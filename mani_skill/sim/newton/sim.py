@@ -140,7 +140,7 @@ class NewtonSim(BaseSim):
         # simulation poses. ``cfg.spacing`` only separates the worlds in the viewer.
         final_model_builder.replicate(
             self.scene_mb,
-            world_count=self.num_envs,
+            copy_count=self.num_envs,
             spacing=(0.0, 0.0, 0.0),
         )
         scene0_body_index: dict[str, int] = {}
@@ -205,7 +205,7 @@ class NewtonSim(BaseSim):
             )
             self._next_state = self.model.state()
             self._control = self.model.control()
-            self._contacts = self.model.contacts()
+            self._contacts = self._collision_pipeline.contacts()
         newton.eval_fk(
             self.model,
             self.model.joint_q,  # pyright: ignore[reportArgumentType]

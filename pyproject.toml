@@ -35,7 +35,7 @@ dependencies = [
     "transforms3d>=0.4.2",
     "trimesh>=4.12.2",
     "tyro>=1.0.13",
-    "warp-lang>=1.15.0",
+    "warp-lang>=1.19.0",
 ]
 
 [project.optional-dependencies]
@@ -44,9 +44,9 @@ sapien = [
 ]
 newton = [
     "imgui-bundle>=1.92.801",
-    "mujoco==3.10",
-    "mujoco-warp==3.10.0.2",
-    "newton>=1.4.0",
+    "mujoco==3.17",
+    "mujoco-warp==3.17.0",
+    "newton>=1.8.0",
     "pyglet>2",
 ]
 gymnasium = [
