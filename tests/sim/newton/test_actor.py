@@ -166,6 +166,12 @@ def test_newton_actor_batched_state_round_trip() -> None:
     )
 
 
+@pytest.mark.xfail(
+    raises=NotImplementedError,
+    strict=True,
+    reason="Different objects in different environments (heterogeneous worlds) are "
+    "not implemented yet; planned for milestone M6.",
+)
 def test_newton_actor_replication_respects_scene_idxs() -> None:
     sim = NewtonSim(num_envs=3, cfg=NewtonSimConfig(spacing=0.0))
     sim.physics_device = None

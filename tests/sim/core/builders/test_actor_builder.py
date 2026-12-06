@@ -97,7 +97,8 @@ def test_actor_builder_records_all_collisions_and_visuals() -> None:
 
     builder.add_plane_visual(
         pose=pose,
-        scale=[1, 2, 3],
+        width=1.0,
+        length=2.0,
         material=material,
         name="plane_visual",
     )
@@ -202,7 +203,8 @@ def test_actor_builder_records_all_collisions_and_visuals() -> None:
     assert builder.visual_records == [
         PlaneVisualRecord(
             pose=pose_record,
-            scale=(1.0, 2.0, 3.0),
+            width=1.0,
+            length=2.0,
             material=material,
             name="plane_visual",
         ),
