@@ -25,6 +25,9 @@ class NewtonSimConfig(BaseSimConfig):
     """Configure the Newton simulation backend."""
 
     viewer_backend: VIEWER_BACKENDS = "rtx"
+    contacts_per_world: int = 1024
+    """Rigid contact budget of one parallel world. The collision pipeline allocates this
+    many contacts for every world, and MuJoCo Warp uses it as its per-world ``nconmax``."""
 
 
 class NewtonSim(BaseSim):
@@ -121,21 +124,33 @@ class NewtonSim(BaseSim):
         if self._compiled:
             return
 
-        for actor in self.actors.values():
+        # Actor builders are merged after the scene's dummy root and any earlier actors,
+        # so each actor's local body index is shifted by the bodies already present.
+        template_body_index: dict[str, int] = {}
+        for name, actor in self.actors.items():
             if actor.builder.scene_idxs is None:
+                body_offset = len(self.scene_mb.body_q)
                 self.scene_mb.add_builder(actor.mb)
+                if actor.body_index >= 0:
+                    template_body_index[name] = body_offset + actor.body_index
         final_model_builder = newton.ModelBuilder()
 
-        # replicate the scene model builder num_envs times
+        # Replicate the scene template once per environment. All worlds stay at the origin:
+        # Newton never collides shapes of different worlds, so environment-local poses equal
+        # simulation poses. ``cfg.spacing`` only separates the worlds in the viewer.
         final_model_builder.replicate(
             self.scene_mb,
             world_count=self.num_envs,
-            spacing=(self.cfg.spacing, self.cfg.spacing, 0.0),
+            spacing=(0.0, 0.0, 0.0),
         )
-        for actor in self.actors.values():
+        scene0_body_index: dict[str, int] = {}
+        for name, actor in self.actors.items():
             if actor.builder.scene_idxs is not None:
                 if tuple(actor.builder.scene_idxs) == (0,):
+                    body_offset = len(final_model_builder.body_q)
                     final_model_builder.add_builder(actor.mb)
+                    if actor.body_index >= 0:
+                        scene0_body_index[name] = body_offset + actor.body_index
                 else:
                     raise NotImplementedError(
                         "Currently the newton package/backend does not "
@@ -147,26 +162,32 @@ class NewtonSim(BaseSim):
             self._setup_viewer()
 
         bodies_per_world = len(self.scene_mb.body_q)
-        for actor in self.actors.values():
-            actor.set_body_indices(
-                wp.array(
-                    [
-                        actor.body_index + world_index * bodies_per_world
-                        for world_index in range(self.num_envs)
-                    ],
-                    dtype=wp.int32,
-                    device=device,
-                )
-            )
+        for name, actor in self.actors.items():
+            if name in template_body_index:
+                indices = [
+                    template_body_index[name] + world_index * bodies_per_world
+                    for world_index in range(self.num_envs)
+                ]
+            elif name in scene0_body_index:
+                indices = [scene0_body_index[name]]
+            else:
+                # Static actors are attached to the world and own no body.
+                indices = []
+            actor.set_body_indices(wp.array(indices, dtype=wp.int32, device=device))
 
         self.state = self.model.state()
         if self.can_physics():
-            contact_max = 1024
-            self.model.rigid_contact_max = contact_max
+            contact_max = (
+                self.cfg.contacts_per_world
+                if isinstance(self.cfg, NewtonSimConfig)
+                else NewtonSimConfig.contacts_per_world
+            )
+            # The collision pipeline's budget covers all worlds; MuJoCo's nconmax is per world.
+            self.model.rigid_contact_max = contact_max * self.num_envs
             self._collision_pipeline = newton.CollisionPipeline(
                 self.model,
                 reduce_contacts=True,
-                rigid_contact_max=contact_max,
+                rigid_contact_max=contact_max * self.num_envs,
                 broad_phase="nxn",
             )
             self._solver = newton.solvers.SolverMuJoCo(
@@ -224,6 +245,7 @@ class NewtonSim(BaseSim):
         else:
             raise ValueError(f"Invalid viewer backend: {self.cfg.viewer_backend}")
         self._viewer.set_model(self.model)
+        self._viewer.set_world_offsets((self.cfg.spacing, self.cfg.spacing, 0.0))
 
     def render_human(self) -> ViewerBase:
         """Render the Newton scene for human viewing."""

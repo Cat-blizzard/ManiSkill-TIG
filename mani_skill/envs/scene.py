@@ -20,10 +20,11 @@ class ManiSkillScene:
 
     def close(self) -> None:
         """
-        Closes the scene.
+        Closes the scene. A backend shared by physics and rendering is closed once.
         """
         self.physics_sim.close()
-        self.render_sim.close()
+        if self.render_sim is not self.physics_sim:
+            self.render_sim.close()
 
     def create_actor_builder(self) -> ActorBuilder:
         """Create a backend-agnostic actor builder for this scene."""

@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
+import pytest
 import trimesh
 import warp as wp
 
@@ -192,4 +193,63 @@ def test_newton_actor_replication_respects_scene_idxs() -> None:
     np.testing.assert_allclose(
         selected_scenes.pose.numpy(),
         [[4.0, 5.0, 6.0, 0.0, 0.0, 0.0, 1.0]] * 2,
+    )
+
+
+def test_newton_actor_broadcasts_single_pose_and_velocity() -> None:
+    sim = NewtonSim(num_envs=3, cfg=NewtonSimConfig(spacing=0.0))
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    box = _add_box(scene, "box", [1.0, 2.0, 3.0])
+    other = _add_box(scene, "other", [4.0, 5.0, 6.0])
+    sim.compile_physical_scene()
+
+    box.pose = Pose([0.5, 0.25, 0.75])
+    box.linear_velocity = wp.array([[1.0, 2.0, 3.0]], dtype=wp.vec3, device="cpu")
+
+    np.testing.assert_allclose(
+        box.pose.numpy(), [[0.5, 0.25, 0.75, 0.0, 0.0, 0.0, 1.0]] * 3
+    )
+    np.testing.assert_allclose(
+        _warp_to_numpy(box.linear_velocity), [[1.0, 2.0, 3.0]] * 3
+    )
+    # Writing one actor must not touch the other actor's bodies.
+    np.testing.assert_allclose(
+        other.pose.numpy(), [[4.0, 5.0, 6.0, 0.0, 0.0, 0.0, 1.0]] * 3
+    )
+
+
+def test_newton_actor_rejects_wrong_batch_size() -> None:
+    sim = NewtonSim(num_envs=3, cfg=NewtonSimConfig(spacing=0.0))
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    box = _add_box(scene, "box", [1.0, 2.0, 3.0])
+    sim.compile_physical_scene()
+
+    with pytest.raises(ValueError, match="expected 1 or 3"):
+        box.pose = Pose([[0.0, 0.0, 1.0], [0.0, 0.0, 2.0]])
+
+
+def test_scene_close_closes_shared_backend_once() -> None:
+    sim = NewtonSim(num_envs=1, cfg=NewtonSimConfig(spacing=0.0))
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    _add_box(scene, "box", [0.0, 0.0, 1.0])
+    sim.compile_physical_scene()
+
+    scene.close()
+
+
+@pytest.mark.gpu_sim
+def test_newton_actor_accepts_cpu_pose_on_cuda_sim() -> None:
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    sim = NewtonSim(
+        num_envs=2, cfg=NewtonSimConfig(spacing=0.0), physics_device="cuda:0"
+    )
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    box = _add_box(scene, "box", [1.0, 2.0, 3.0])
+    sim.compile_physical_scene()
+
+    box.pose = Pose([0.0, 0.0, 4.0], device="cpu")
+
+    np.testing.assert_allclose(
+        box.pose.numpy(), [[0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 1.0]] * 2
     )

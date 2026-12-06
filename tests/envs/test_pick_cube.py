@@ -1,0 +1,61 @@
+# Verifies that PickCube-v1 simulates its cube on the default Newton backends.
+
+import numpy as np
+import pytest
+import warp as wp
+
+from mani_skill.envs.make import make
+from mani_skill.envs.tasks.pick_cube import PickCube
+from mani_skill.sim.core import Pose
+
+pytestmark = pytest.mark.gpu_sim
+
+
+def _cube_heights(env: PickCube) -> np.ndarray:
+    """Return the cube height of every parallel environment."""
+    return env.cube.pose.numpy()[:, 2]
+
+
+@pytest.fixture(autouse=True)
+def _require_cuda() -> None:
+    """Skip when no CUDA device is visible, since the default backends run on CUDA."""
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+
+
+def test_pick_cube_rests_on_table_in_every_env() -> None:
+    env = make("PickCube-v1", obs_mode="none", num_envs=4)
+    assert isinstance(env, PickCube)
+    np.testing.assert_allclose(_cube_heights(env), 0.05, atol=1e-6)
+    for _ in range(60):
+        env.step(None)
+    np.testing.assert_allclose(_cube_heights(env), 0.05, atol=2e-3)
+    env.scene.close()
+
+
+def test_pick_cube_dropped_cube_falls_and_settles_in_every_env() -> None:
+    env = make("PickCube-v1", obs_mode="none", num_envs=4)
+    assert isinstance(env, PickCube)
+    env.cube.pose = Pose((0.0, 0.0, 0.30))
+    env.step(None)
+    after_one_step = _cube_heights(env)
+    # A real free fall: lower than the start, far above the table after 1/60 s.
+    assert np.all((after_one_step > 0.25) & (after_one_step < 0.30))
+    for _ in range(90):
+        env.step(None)
+    np.testing.assert_allclose(_cube_heights(env), 0.05, atol=2e-3)
+    env.scene.close()
+
+
+def test_pick_cube_env_poses_are_local_to_each_env() -> None:
+    env = make("PickCube-v1", obs_mode="none", num_envs=3)
+    assert isinstance(env, PickCube)
+    env.cube.pose = Pose([[0.1, 0.0, 0.05], [0.0, 0.1, 0.05], [-0.1, 0.0, 0.05]])
+    for _ in range(30):
+        env.step(None)
+    np.testing.assert_allclose(
+        env.cube.pose.numpy()[:, :3],
+        [[0.1, 0.0, 0.05], [0.0, 0.1, 0.05], [-0.1, 0.0, 0.05]],
+        atol=2e-3,
+    )
+    env.scene.close()

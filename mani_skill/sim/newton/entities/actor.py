@@ -32,9 +32,10 @@ def _scatter_pose_kernel(
     body_q: wp.array[wp.transformf],
     body_indices: wp.array[wp.int32],
     values: wp.array[wp.transformf],
+    stride: int,
 ):
     index = wp.tid()
-    body_q[body_indices[index]] = values[index]
+    body_q[body_indices[index]] = values[index * stride]
 
 
 @wp.kernel
@@ -52,11 +53,12 @@ def _scatter_linear_velocity_kernel(
     body_qd: wp.array[wp.spatial_vectorf],
     body_indices: wp.array[wp.int32],
     values: wp.array[wp.vec3f],
+    stride: int,
 ):
     index = wp.tid()
     body_index = body_indices[index]
     current = body_qd[body_index]
-    value = values[index]
+    value = values[index * stride]
     body_qd[body_index] = wp.spatial_vectorf(
         value[0], value[1], value[2], current[3], current[4], current[5]
     )
@@ -77,11 +79,12 @@ def _scatter_angular_velocity_kernel(
     body_qd: wp.array[wp.spatial_vectorf],
     body_indices: wp.array[wp.int32],
     values: wp.array[wp.vec3f],
+    stride: int,
 ):
     index = wp.tid()
     body_index = body_indices[index]
     current = body_qd[body_index]
-    value = values[index]
+    value = values[index * stride]
     body_qd[body_index] = wp.spatial_vectorf(
         current[0], current[1], current[2], value[0], value[1], value[2]
     )
@@ -121,6 +124,45 @@ class NewtonActor:
         """
         self._body_indices = body_indices
 
+    def _prepare_values(
+        self, values: wp.array, device: wp.Device, name: str
+    ) -> tuple[wp.array, int]:
+        """Move per-environment values to the state device and choose their read stride.
+
+        Args:
+            values: One value per environment, or a single value for all environments.
+            device: Device of the Newton state that is written.
+            name: Name of the written quantity, used in error messages.
+
+        Returns:
+            The values on ``device`` and the stride (1, or 0 to broadcast one value).
+
+        Raises:
+            ValueError: If the number of values is neither 1 nor the number of environments.
+        """
+        count = len(self._body_indices)
+        if len(values) not in (1, count):
+            raise ValueError(
+                f"{name} for actor {self.builder.name!r} has {len(values)} entries; "
+                f"expected 1 or {count}"
+            )
+        if values.device != device:
+            values = values.to(device)
+        stride = 1 if len(values) == count else 0
+        return values, stride
+
+    def _sync_joint_coordinates(self) -> None:
+        """Recompute generalized joint coordinates from the edited body state.
+
+        Solvers such as MuJoCo integrate ``joint_q`` / ``joint_qd`` and overwrite
+        ``body_q`` / ``body_qd`` from them, so a body-state edit alone would be undone
+        by the next physics step.
+        """
+        state = self.sim.state
+        if state.joint_q is None or state.joint_qd is None:
+            return
+        newton.eval_ik(self.sim.model, state, state.joint_q, state.joint_qd)
+
     @property
     def pose(self) -> Pose:
         """Gather and return the actor pose for every environment."""
@@ -140,13 +182,19 @@ class NewtonActor:
 
     @pose.setter
     def pose(self, value: Pose) -> None:
-        """Scatter batched actor poses into Newton's rigid-body state."""
+        """Scatter batched actor poses into Newton's rigid-body state.
+
+        A pose with a single entry is applied to every environment.
+        """
+        device = self.sim.state.body_q.device
+        values, stride = self._prepare_values(value.raw_pose, device, "pose")
         wp.launch(
             _scatter_pose_kernel,
             dim=len(self._body_indices),
-            inputs=[self.sim.state.body_q, self._body_indices, value.raw_pose],
-            device=self.sim.state.body_q.device,
+            inputs=[self.sim.state.body_q, self._body_indices, values, stride],
+            device=device,
         )
+        self._sync_joint_coordinates()
 
     @property
     def linear_velocity(self) -> wp.array[wp.vec3f]:
@@ -167,13 +215,19 @@ class NewtonActor:
 
     @linear_velocity.setter
     def linear_velocity(self, value: wp.array[wp.vec3f]) -> None:
-        """Scatter batched linear velocity into Newton's rigid-body state."""
+        """Scatter batched linear velocity into Newton's rigid-body state.
+
+        A single velocity is applied to every environment.
+        """
+        device = self.sim.state.body_qd.device
+        values, stride = self._prepare_values(value, device, "linear_velocity")
         wp.launch(
             _scatter_linear_velocity_kernel,
             dim=len(self._body_indices),
-            inputs=[self.sim.state.body_qd, self._body_indices, value],
-            device=self.sim.state.body_qd.device,
+            inputs=[self.sim.state.body_qd, self._body_indices, values, stride],
+            device=device,
         )
+        self._sync_joint_coordinates()
 
     @property
     def angular_velocity(self) -> wp.array[wp.vec3f]:
@@ -194,10 +248,16 @@ class NewtonActor:
 
     @angular_velocity.setter
     def angular_velocity(self, value: wp.array[wp.vec3f]) -> None:
-        """Scatter batched angular velocity into Newton's rigid-body state."""
+        """Scatter batched angular velocity into Newton's rigid-body state.
+
+        A single velocity is applied to every environment.
+        """
+        device = self.sim.state.body_qd.device
+        values, stride = self._prepare_values(value, device, "angular_velocity")
         wp.launch(
             _scatter_angular_velocity_kernel,
             dim=len(self._body_indices),
-            inputs=[self.sim.state.body_qd, self._body_indices, value],
-            device=self.sim.state.body_qd.device,
+            inputs=[self.sim.state.body_qd, self._body_indices, values, stride],
+            device=device,
         )
+        self._sync_joint_coordinates()
