@@ -667,6 +667,7 @@ sapien = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "mani-skill", extra = ["newton"] },
     { name = "nvidia-ml-py" },
     { name = "pre-commit" },
     { name = "pyright" },
@@ -710,6 +711,7 @@ provides-extras = ["gymnasium", "newton", "sapien"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "mani-skill", extras = ["newton"], editable = "." },
     { name = "nvidia-ml-py", specifier = ">=13.610.43" },
     { name = "pre-commit", specifier = ">=4.6.0" },
     { name = "pyright", specifier = ">=1.1.411" },
