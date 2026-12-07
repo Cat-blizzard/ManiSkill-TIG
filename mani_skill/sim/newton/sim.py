@@ -1,23 +1,35 @@
 # Defines the Newton simulation backend and its construction entry points.
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal, cast
 
 import newton
+import numpy as np
 import warp as wp
 from newton.viewer import ViewerBase
 
 from mani_skill.sim.core.base_sim import RENDER_MODES, BaseSim, BaseSimConfig
 from mani_skill.sim.core.builders.actor import ActorBuilder
+from mani_skill.sim.core.builders.articulation import ArticulationBuilder
 from mani_skill.sim.newton.builders.actor import (
     add_collision_records,
     add_visual_records,
     pose_record_to_transform,
 )
+from mani_skill.sim.newton.builders.articulation import compile_articulation
 from mani_skill.sim.newton.entities.actor import NewtonActor
+from mani_skill.sim.newton.entities.articulation import NewtonArticulation
 from mani_skill.utils.logging import logger
 
 VIEWER_BACKENDS = Literal["gl", "rtx", "viser"]
+
+IntArray = np.ndarray[Any, np.dtype[np.int64]]
+
+
+def _int_numpy(array: wp.array[Any] | None) -> IntArray:
+    """Copy an integer Warp array of the model to a NumPy int64 array."""
+    assert array is not None
+    return np.asarray(cast(np.ndarray[Any, Any], array.numpy()), dtype=np.int64)
 
 
 @dataclass(frozen=True)
@@ -37,6 +49,7 @@ class NewtonSim(BaseSim):
     physics_device: str | None
     render_device: str | None
     actors: dict[str, NewtonActor]
+    articulations: dict[str, NewtonArticulation]
     _viewer: ViewerBase | None
     """The viewer for the Newton scene."""
 
@@ -115,6 +128,166 @@ class NewtonSim(BaseSim):
         self.actors[builder.name] = actor
         return actor
 
+    def add_articulation_builder(
+        self,
+        builder: ArticulationBuilder,
+        *,
+        fix_root_link: bool,
+        build_mimic_joints: bool = True,
+        build_physics: bool = True,
+        build_render: bool = True,
+    ) -> NewtonArticulation:
+        """Compile an articulation description into the Newton scene template.
+
+        Args:
+            builder: Validated backend-neutral articulation description.
+            fix_root_link: Whether the root link is fixed to the world.
+            build_mimic_joints: Whether to compile the recorded mimic relationships.
+            build_physics: Whether to compile collision and physical data.
+            build_render: Whether to compile visual data.
+
+        Returns:
+            Newton articulation bound to the compiled data after scene compilation.
+
+        Raises:
+            RuntimeError: If the scene is already compiled.
+            ValueError: If the name is already used.
+            NotImplementedError: If the articulation is restricted to some environments.
+        """
+        if self._compiled:
+            raise RuntimeError("cannot add an articulation after the scene is compiled")
+        if builder.name in self.articulations or builder.name in self.actors:
+            raise ValueError(f"an entity named {builder.name!r} already exists")
+        if builder.scene_idxs is not None:
+            raise NotImplementedError(
+                "Articulations restricted to some environments (heterogeneous worlds) "
+                "are not implemented yet; planned for milestone M6."
+            )
+        compiled = compile_articulation(
+            builder,
+            fix_root_link=fix_root_link,
+            build_mimic_joints=build_mimic_joints,
+            build_physics=build_physics,
+            build_render=build_render,
+        )
+        articulation = NewtonArticulation(self, builder, compiled)
+        self.articulations[builder.name] = articulation
+        return articulation
+
+    def notify_model_changed(self, flags: int) -> None:
+        """Tell the solver that model arrays were edited in place.
+
+        Args:
+            flags: ``newton.ModelFlags`` describing the edited arrays.
+        """
+        solver = getattr(self, "_solver", None)
+        if solver is not None:
+            solver.notify_model_changed(flags)
+
+    def _add_articulations_to_template(self) -> dict[str, dict[str, list[int]]]:
+        """Merge every articulation into the scene template.
+
+        The template offsets are read just before each merge, so each articulation's
+        template indices are exact rather than inferred.
+
+        Returns:
+            Template-world indices of every articulation's links, joints, active-joint
+            coordinates and DOFs, and of the articulation itself.
+        """
+        template: dict[str, dict[str, list[int]]] = {}
+        for name, articulation in self.articulations.items():
+            mb = articulation.mb
+            body0 = len(self.scene_mb.body_q)
+            joint0 = self.scene_mb.joint_count
+            coord0 = self.scene_mb.joint_coord_count
+            dof0 = self.scene_mb.joint_dof_count
+            articulation0 = self.scene_mb.articulation_count
+            self.scene_mb.add_builder(mb)
+            compiled = articulation.compiled
+            active = [compiled.joints[link] for link in compiled.active_joints]
+            template[name] = {
+                "bodies": [body0 + body for body in compiled.link_bodies],
+                "joints": [joint0 + joint.joint for joint in compiled.joints],
+                "coords": [coord0 + joint.coord for joint in active],
+                "dofs": [dof0 + joint.dof for joint in active],
+                "articulation": [articulation0],
+            }
+        return template
+
+    def _bind_articulations(
+        self,
+        template: dict[str, dict[str, list[int]]],
+        device: str | None,
+    ) -> None:
+        """Bind every articulation to its global indices and check them.
+
+        Global index = start of the world + template index. Every world is checked to
+        hold as many entities as the template, and every link and joint label is checked
+        in every world, so a wrong offset fails here instead of silently reading another
+        body.
+
+        Args:
+            template: Template indices returned by ``_add_articulations_to_template``.
+            device: Device of the Newton model.
+
+        Raises:
+            RuntimeError: If the compiled model does not have the expected layout.
+        """
+        if not self.articulations:
+            return
+        model = self.model
+        worlds = np.arange(self.num_envs)
+        starts: dict[str, IntArray] = {}
+        template_counts = {
+            "bodies": len(self.scene_mb.body_q),
+            "joints": self.scene_mb.joint_count,
+            "coords": self.scene_mb.joint_coord_count,
+            "dofs": self.scene_mb.joint_dof_count,
+            "articulation": self.scene_mb.articulation_count,
+        }
+        for key, array in (
+            ("bodies", model.body_world_start),
+            ("joints", model.joint_world_start),
+            ("coords", model.joint_coord_world_start),
+            ("dofs", model.joint_dof_world_start),
+            ("articulation", model.articulation_world_start),
+        ):
+            start = _int_numpy(array)
+            counts = start[1 : self.num_envs + 1] - start[: self.num_envs]
+            if not np.all(counts == template_counts[key]):
+                raise RuntimeError(
+                    f"compiled worlds do not hold {template_counts[key]} {key} each: "
+                    f"{sorted(set(counts.tolist()))}"
+                )
+            starts[key] = start[worlds].reshape(-1, 1)
+
+        body_labels: list[str] = model.body_label
+        joint_labels: list[str] = model.joint_label
+        for name, articulation in self.articulations.items():
+            indices: dict[str, IntArray] = {
+                key: starts[key] + np.asarray(values, dtype=np.int64).reshape(1, -1)
+                for key, values in template[name].items()
+            }
+            compiled = articulation.compiled
+            expected_bodies = [f"{name}/{link}" for link in compiled.link_names]
+            expected_joints = [f"{name}/{joint.name}" for joint in compiled.joints]
+            for world in range(self.num_envs):
+                bodies = [body_labels[int(i)] for i in indices["bodies"][world]]
+                joints = [joint_labels[int(i)] for i in indices["joints"][world]]
+                if bodies != expected_bodies or joints != expected_joints:
+                    raise RuntimeError(
+                        f"articulation {name!r} has unexpected bodies or joints in world "
+                        f"{world}: {bodies} / {joints}"
+                    )
+            articulation.bind(
+                link_bodies=indices["bodies"],
+                joint_indices=indices["joints"],
+                coords=indices["coords"],
+                dofs=indices["dofs"],
+                articulations=indices["articulation"].reshape(-1),
+                device=device or "cpu",
+            )
+
     def _compile_scene(self, device: str | None) -> None:
         """Replicate and finalize the scene template on one device.
 
@@ -127,12 +300,16 @@ class NewtonSim(BaseSim):
         # Actor builders are merged after the scene's dummy root and any earlier actors,
         # so each actor's local body index is shifted by the bodies already present.
         template_body_index: dict[str, int] = {}
+        template_articulation_index: dict[str, int] = {}
         for name, actor in self.actors.items():
             if actor.builder.scene_idxs is None:
                 body_offset = len(self.scene_mb.body_q)
+                articulation_offset = self.scene_mb.articulation_count
                 self.scene_mb.add_builder(actor.mb)
                 if actor.body_index >= 0:
                     template_body_index[name] = body_offset + actor.body_index
+                    template_articulation_index[name] = articulation_offset
+        articulation_template = self._add_articulations_to_template()
         final_model_builder = newton.ModelBuilder()
 
         # Replicate the scene template once per environment. All worlds stay at the origin:
@@ -144,13 +321,16 @@ class NewtonSim(BaseSim):
             spacing=(0.0, 0.0, 0.0),
         )
         scene0_body_index: dict[str, int] = {}
+        scene0_articulation_index: dict[str, int] = {}
         for name, actor in self.actors.items():
             if actor.builder.scene_idxs is not None:
                 if tuple(actor.builder.scene_idxs) == (0,):
                     body_offset = len(final_model_builder.body_q)
+                    articulation_offset = final_model_builder.articulation_count
                     final_model_builder.add_builder(actor.mb)
                     if actor.body_index >= 0:
                         scene0_body_index[name] = body_offset + actor.body_index
+                        scene0_articulation_index[name] = articulation_offset
                 else:
                     raise NotImplementedError(
                         "Currently the newton package/backend does not "
@@ -161,19 +341,32 @@ class NewtonSim(BaseSim):
         if self.render_mode == "human":
             self._setup_viewer()
 
-        bodies_per_world = len(self.scene_mb.body_q)
+        body_world_start = _int_numpy(self.model.body_world_start)
+        articulation_world_start = _int_numpy(self.model.articulation_world_start)
+        worlds = range(self.num_envs)
         for name, actor in self.actors.items():
             if name in template_body_index:
                 indices = [
-                    template_body_index[name] + world_index * bodies_per_world
-                    for world_index in range(self.num_envs)
+                    int(body_world_start[world]) + template_body_index[name]
+                    for world in worlds
+                ]
+                articulations = [
+                    int(articulation_world_start[world])
+                    + template_articulation_index[name]
+                    for world in worlds
                 ]
             elif name in scene0_body_index:
                 indices = [scene0_body_index[name]]
+                articulations = [scene0_articulation_index[name]]
             else:
                 # Static actors are attached to the world and own no body.
                 indices = []
+                articulations = []
             actor.set_body_indices(wp.array(indices, dtype=wp.int32, device=device))
+            actor.set_articulation_indices(
+                wp.array(articulations, dtype=wp.int32, device=device)
+            )
+        self._bind_articulations(articulation_template, device)
 
         self.state = self.model.state()
         if self.can_physics():
@@ -204,7 +397,7 @@ class NewtonSim(BaseSim):
                 use_mujoco_contacts=False,
             )
             self._next_state = self.model.state()
-            self._control = self.model.control()
+            self.control = self.model.control()
             self._contacts = self._collision_pipeline.contacts()
         newton.eval_fk(
             self.model,
@@ -287,7 +480,7 @@ class NewtonSim(BaseSim):
         self._solver.step(  # pyright: ignore[reportUnknownMemberType]
             state_in=self.state,
             state_out=self._next_state,
-            control=self._control,
+            control=self.control,
             contacts=self._contacts,
             dt=self.timestep,
         )

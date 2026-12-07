@@ -115,6 +115,7 @@ class NewtonActor:
         """The ActorBuilder for the actor."""
         self.body_index = body_index
         self._body_indices: wp.array[wp.int32]
+        self._articulation_indices: wp.array[wp.int32] | None = None
 
     def set_body_indices(self, body_indices: wp.array[wp.int32]) -> None:
         """Bind the actor to its packed body indices after scene compilation.
@@ -123,6 +124,16 @@ class NewtonActor:
             body_indices: One body index for every replicated environment.
         """
         self._body_indices = body_indices
+
+    def set_articulation_indices(
+        self, articulation_indices: wp.array[wp.int32]
+    ) -> None:
+        """Bind the actor to the Newton articulation of its free joint in every environment.
+
+        Args:
+            articulation_indices: One articulation index for every body of the actor.
+        """
+        self._articulation_indices = articulation_indices
 
     def _prepare_values(
         self, values: wp.array, device: wp.Device, name: str
@@ -161,7 +172,14 @@ class NewtonActor:
         state = self.sim.state
         if state.joint_q is None or state.joint_qd is None:
             return
-        newton.eval_ik(self.sim.model, state, state.joint_q, state.joint_qd)
+        indices = self._articulation_indices
+        if indices is not None and len(indices) == 0:
+            return
+        # Only this actor's joints are recovered, so articulations elsewhere in the scene
+        # keep their joint coordinates exactly.
+        newton.eval_ik(
+            self.sim.model, state, state.joint_q, state.joint_qd, indices=indices
+        )
 
     @property
     def pose(self) -> Pose:

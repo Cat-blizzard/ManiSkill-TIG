@@ -1,0 +1,354 @@
+# Compiles backend-neutral articulation descriptions into Newton model builders.
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+import newton
+import numpy as np
+import warp as wp
+
+from mani_skill.sim.core.builders.pose_math import (
+    compose_poses,
+    invert_pose,
+    quat_to_matrix,
+)
+from mani_skill.sim.core.builders.records import (
+    ContinuousJointRecord,
+    DriveMode,
+    DriveRecord,
+    FixedJointRecord,
+    PoseRecord,
+    PrismaticJointRecord,
+    RevoluteJointRecord,
+    RevoluteUnwrappedJointRecord,
+)
+from mani_skill.sim.newton.builders.actor import (
+    add_collision_records,
+    add_visual_records,
+    pose_record_to_transform,
+)
+from mani_skill.utils.logging import logger
+
+if TYPE_CHECKING:
+    from mani_skill.sim.core.builders.articulation import ArticulationBuilder
+
+GRAVCOMP_ATTRIBUTE = "mujoco:gravcomp"
+"""Newton custom body attribute through which SolverMuJoCo compensates gravity."""
+
+_TARGET_MODES: dict[DriveMode, newton.JointTargetMode] = {
+    "none": newton.JointTargetMode.NONE,
+    "position": newton.JointTargetMode.POSITION,
+    "velocity": newton.JointTargetMode.VELOCITY,
+    "position_velocity": newton.JointTargetMode.POSITION_VELOCITY,
+    "effort": newton.JointTargetMode.EFFORT,
+}
+
+
+@dataclass
+class CompiledJoint:
+    """Template-local layout of one articulation joint."""
+
+    name: str
+    joint: int
+    """Joint index in the articulation's Newton model builder."""
+    type: str
+    parent_link: int
+    """Index of the parent link in the articulation, or -1 for the world."""
+    active_index: int | None
+    """Column in the articulation's qpos, or None for a joint without a DOF in qpos."""
+    coord: int
+    """First joint coordinate in the articulation's Newton model builder."""
+    dof: int
+    """First joint DOF in the articulation's Newton model builder."""
+    drive_mode: DriveMode
+    pose_in_parent: PoseRecord
+    pose_in_child: PoseRecord
+
+
+@dataclass
+class CompiledArticulation:
+    """An articulation compiled into its own Newton model builder."""
+
+    model_builder: newton.ModelBuilder
+    link_names: list[str]
+    link_parents: list[int]
+    link_bodies: list[int]
+    """Body index of every link in ``model_builder``."""
+    joints: list[CompiledJoint]
+    """Incoming joint of every link, in link order."""
+    fixed_root_link: bool
+    active_joints: list[int] = field(default_factory=lambda: list[int]())
+    """Link (and joint) index of every active joint, in qpos order."""
+
+
+def _principal_inertia(
+    orientation: tuple[float, float, float, float], moments: tuple[float, float, float]
+) -> wp.mat33:
+    """Rotate principal moments of inertia into the body frame."""
+    rotation = quat_to_matrix(orientation)
+    tensor = rotation @ np.diag(moments) @ rotation.T
+    return wp.mat33(*(float(value) for value in tensor.reshape(-1)))
+
+
+def _drive_kwargs(drive: DriveRecord | None) -> dict[str, Any]:
+    """Return the Newton joint arguments of a drive."""
+    if drive is None:
+        drive = DriveRecord(mode="none")
+    kwargs: dict[str, Any] = {
+        "actuator_mode": _TARGET_MODES[drive.mode],
+        "target_ke": drive.stiffness,
+        "target_kd": drive.damping,
+    }
+    if math.isfinite(drive.force_limit):
+        kwargs["effort_limit"] = drive.force_limit
+    return kwargs
+
+
+def compile_articulation(
+    builder: ArticulationBuilder,
+    *,
+    fix_root_link: bool,
+    build_mimic_joints: bool,
+    build_physics: bool,
+    build_render: bool,
+) -> CompiledArticulation:
+    """Compile an articulation description into a standalone Newton model builder.
+
+    Links become Newton links in builder order and every link's incoming joint becomes
+    one Newton joint, so link ``i`` and joint ``i`` share an index. Movable joints move
+    along or about the x-axis of their joint frame, which matches the record convention.
+
+    Args:
+        builder: Validated backend-neutral articulation description.
+        fix_root_link: Whether the root link is fixed to the world.
+        build_mimic_joints: Whether to compile the recorded mimic relationships.
+        build_physics: Whether to compile collision and physical data.
+        build_render: Whether to compile visual data.
+
+    Returns:
+        The Newton model builder and the template-local layout of the articulation.
+    """
+    mb = newton.ModelBuilder()
+    newton.solvers.SolverMuJoCo.register_custom_attributes(mb)
+    prefix = builder.name
+    link_bodies: list[int] = []
+    link_poses: list[PoseRecord] = []
+    joints: list[CompiledJoint] = []
+    joint_indices: list[int] = []
+    active_joints: list[int] = []
+    warned_velocity_limit = False
+
+    for link in builder.link_builders:
+        record = link.joint_record
+        # Initial world pose with every joint at zero; FK recomputes it after compile.
+        if link.parent is None:
+            world_pose = builder.initial_pose
+        else:
+            world_pose = compose_poses(
+                compose_poses(link_poses[link.parent.index], record.pose_in_parent),
+                invert_pose(record.pose_in_child),
+            )
+        link_poses.append(world_pose)
+
+        mass_kwargs: dict[str, Any] = {}
+        properties = link.mass_properties
+        if properties is not None and build_physics:
+            mass_kwargs = {
+                "mass": properties.mass,
+                "com": wp.vec3(*properties.cmass_local_pose.position),
+                "inertia": _principal_inertia(
+                    properties.cmass_local_pose.orientation, properties.inertia
+                ),
+                "lock_inertia": True,
+            }
+        body = mb.add_link(
+            xform=pose_record_to_transform(world_pose),
+            label=f"{prefix}/{link.link_name}",
+            custom_attributes=(
+                {GRAVCOMP_ATTRIBUTE: 1.0} if link.disable_gravity else None
+            ),
+            **mass_kwargs,
+        )
+        link_bodies.append(body)
+        if build_physics:
+            add_collision_records(mb, body, link)
+        if build_render:
+            add_visual_records(mb, body, link)
+
+        joint_label = f"{prefix}/{link.joint_name}"
+        parent_body = -1 if link.parent is None else link_bodies[link.parent.index]
+        coord = mb.joint_coord_count
+        dof = mb.joint_dof_count
+        active_index: int | None = None
+        joint_type: str
+        if link.parent is None:
+            if fix_root_link:
+                joint_type = "fixed"
+                joint = mb.add_joint_fixed(
+                    -1,
+                    body,
+                    parent_xform=pose_record_to_transform(builder.initial_pose),
+                    label=joint_label,
+                )
+            else:
+                joint_type = "free"
+                joint = mb.add_joint_free(body, label=joint_label)
+                initial = builder.initial_pose
+                mb.joint_q[coord : coord + 7] = [
+                    *initial.position,
+                    *initial.orientation,
+                ]
+        elif isinstance(record, FixedJointRecord):
+            joint_type = "fixed"
+            joint = mb.add_joint_fixed(
+                parent_body,
+                body,
+                parent_xform=pose_record_to_transform(record.pose_in_parent),
+                child_xform=pose_record_to_transform(record.pose_in_child),
+                label=joint_label,
+            )
+        else:
+            common: dict[str, Any] = {
+                "parent_xform": pose_record_to_transform(record.pose_in_parent),
+                "child_xform": pose_record_to_transform(record.pose_in_child),
+                "axis": (1.0, 0.0, 0.0),
+                "damping": record.damping,
+                "friction": record.friction,
+                "armature": record.armature,
+                "label": joint_label,
+                **_drive_kwargs(record.drive),
+            }
+            if math.isfinite(record.velocity_limit):
+                common["velocity_limit"] = record.velocity_limit
+                if not warned_velocity_limit:
+                    logger.warning(
+                        "Articulation %r sets joint velocity limits; the Newton MuJoCo "
+                        "solver ignores them.",
+                        prefix,
+                    )
+                    warned_velocity_limit = True
+            if isinstance(record, (RevoluteJointRecord, RevoluteUnwrappedJointRecord)):
+                joint_type = (
+                    "revolute"
+                    if isinstance(record, RevoluteJointRecord)
+                    else "revolute_unwrapped"
+                )
+                joint = mb.add_joint_revolute(  # pyright: ignore[reportUnknownMemberType]
+                    parent_body,
+                    body,
+                    limit_lower=record.limits[0],
+                    limit_upper=record.limits[1],
+                    **common,
+                )
+            elif isinstance(record, ContinuousJointRecord):
+                joint_type = "continuous"
+                joint = mb.add_joint_revolute(  # pyright: ignore[reportUnknownMemberType]
+                    parent_body, body, **common
+                )
+            elif isinstance(record, PrismaticJointRecord):
+                joint_type = "prismatic"
+                joint = mb.add_joint_prismatic(
+                    parent_body,
+                    body,
+                    limit_lower=record.limits[0],
+                    limit_upper=record.limits[1],
+                    **common,
+                )
+            else:
+                raise ValueError(
+                    f"link {link.link_name!r} has an undefined joint to its parent"
+                )
+            active_index = len(active_joints)
+            active_joints.append(link.index)
+
+        drive = record.drive
+        joints.append(
+            CompiledJoint(
+                name=link.joint_name,
+                joint=joint,
+                type=joint_type,
+                parent_link=-1 if link.parent is None else link.parent.index,
+                active_index=active_index,
+                coord=coord,
+                dof=dof,
+                drive_mode=(
+                    "none" if active_index is None or drive is None else drive.mode
+                ),
+                pose_in_parent=(
+                    builder.initial_pose
+                    if link.parent is None
+                    else record.pose_in_parent
+                ),
+                pose_in_child=PoseRecord()
+                if link.parent is None
+                else record.pose_in_child,
+            )
+        )
+        joint_indices.append(joint)
+
+    mb.add_articulation(joint_indices, label=prefix)
+
+    if build_mimic_joints:
+        by_name = {joint.name: joint for joint in joints}
+        for mimic in builder.mimic_joint_records:
+            mb.set_joint_mimic(
+                by_name[mimic.joint].joint,
+                by_name[mimic.mimic].joint,
+                coeffs=(mimic.offset, mimic.multiplier),
+            )
+
+    if build_physics:
+        _filter_self_collisions(mb, builder, link_bodies)
+
+    return CompiledArticulation(
+        model_builder=mb,
+        link_names=[link.link_name for link in builder.link_builders],
+        link_parents=[
+            -1 if link.parent is None else link.parent.index
+            for link in builder.link_builders
+        ],
+        link_bodies=link_bodies,
+        joints=joints,
+        fixed_root_link=fix_root_link,
+        active_joints=active_joints,
+    )
+
+
+def _filter_self_collisions(
+    mb: newton.ModelBuilder,
+    builder: ArticulationBuilder,
+    link_bodies: list[int],
+) -> None:
+    """Disable collisions between links that must not collide with each other.
+
+    Args:
+        mb: Newton model builder of the articulation.
+        builder: Articulation description with the self-collision settings.
+        link_bodies: Body index of every link.
+    """
+    colliding = int(newton.ShapeFlags.COLLIDE_SHAPES)
+    shapes_by_link: list[list[int]] = [
+        [
+            shape
+            for shape in mb.body_shapes.get(body, [])
+            if mb.shape_flags[shape] & colliding
+        ]
+        for body in link_bodies
+    ]
+    pairs: set[tuple[int, int]] = set()
+    if builder.disable_self_collisions:
+        for first in range(len(link_bodies)):
+            for second in range(first + 1, len(link_bodies)):
+                pairs.add((first, second))
+    link_index = {link.link_name: link.index for link in builder.link_builders}
+    for link1, link2 in builder.disabled_collision_pairs:
+        first, second = sorted((link_index[link1], link_index[link2]))
+        if first != second:
+            pairs.add((first, second))
+    for first, second in sorted(pairs):
+        for shape_a in shapes_by_link[first]:
+            for shape_b in shapes_by_link[second]:
+                mb.add_shape_collision_filter_pair(shape_a, shape_b)
