@@ -31,6 +31,7 @@ dependencies = [
     "numpy>=2.4.6",
     "opencv-python>=4.13.0.92",
     "rich>=15.0.0",
+    "scipy>=1.17.1",
     "tqdm>=4.68.2",
     "transforms3d>=0.4.2",
     "trimesh>=4.12.2",
