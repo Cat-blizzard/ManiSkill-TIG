@@ -11,6 +11,7 @@ import warp as wp
 from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.entities.actor import Actor
 from mani_skill.sim.core.pose import Pose
+from mani_skill.sim.newton.builders.actor import _load_mesh
 from mani_skill.sim.newton.entities.actor import NewtonActor
 from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
 
@@ -114,6 +115,29 @@ def test_newton_compiles_mesh_collision_and_visual_records(tmp_path: Path) -> No
 
     assert sim.model.body_count == 1
     assert sim.model.shape_count == 4
+
+
+def test_newton_mesh_loading_keeps_the_file_normals(tmp_path: Path) -> None:
+    box = trimesh.creation.box(extents=(1.0, 1.0, 1.0))
+    up = np.tile([0.0, 0.0, 1.0], (len(box.vertices), 1))
+    box = trimesh.Trimesh(box.vertices, box.faces, vertex_normals=up, process=False)
+    scene = trimesh.Scene()
+    scene.add_geometry(
+        box, transform=trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])
+    )
+    scene.add_geometry(box.copy(include_cache=True))
+    path = tmp_path / "boxes.glb"
+    scene.export(path)
+
+    mesh = _load_mesh(str(path), compute_inertia=False)
+    normals = np.asarray(mesh.normals)
+    count = len(box.vertices)
+    assert normals.shape == (2 * count, 3)
+    # The rotated piece's +z normals turn into -y; the other piece keeps +z.
+    minus_y = np.all(np.abs(normals - [0.0, -1.0, 0.0]) < 1e-6, axis=1)
+    plus_z = np.all(np.abs(normals - [0.0, 0.0, 1.0]) < 1e-6, axis=1)
+    assert minus_y.sum() == count
+    assert plus_z.sum() == count
 
 
 def test_newton_actor_batched_state_round_trip() -> None:

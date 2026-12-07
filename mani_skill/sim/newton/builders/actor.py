@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import newton
 import numpy as np
@@ -86,6 +86,50 @@ def _visual_config() -> newton.ModelBuilder.ShapeConfig:
     )
 
 
+def _load_trimesh(filename: str) -> tuple[trimesh.Trimesh, np.ndarray[Any, Any]]:
+    """Load a mesh file as one triangle mesh in file coordinates, with vertex normals.
+
+    The pieces of a scene file are merged like ``trimesh.load_mesh(force="mesh")`` does,
+    but the vertex normals stored in the file are kept. Merging drops them, and trimesh
+    then recomputes them from the faces, which replaces the normals the mesh was authored
+    with and is slow for detailed meshes such as Panda's visual meshes.
+
+    Args:
+        filename: Mesh file to load.
+
+    Returns:
+        The merged mesh and its unit vertex normals.
+    """
+    scene = trimesh.load_scene(filename, process=False)  # pyright: ignore[reportUnknownMemberType]
+    pieces: list[trimesh.Trimesh] = []
+    normals: list[np.ndarray[Any, Any]] = []
+    for node_name in scene.graph.nodes_geometry:
+        transform, geometry_name = scene.graph[node_name]
+        geometry = scene.geometry[geometry_name]  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        if not isinstance(geometry, trimesh.Trimesh):
+            continue
+        matrix = np.asarray(transform, dtype=np.float64)[:3, :3]
+        # Normals transform with the inverse transpose of the linear part.
+        piece_normals = np.asarray(
+            geometry.vertex_normals, dtype=np.float64
+        ) @ np.linalg.inv(matrix)
+        piece_normals /= np.maximum(
+            np.linalg.norm(piece_normals, axis=1, keepdims=True), 1e-12
+        )
+        piece = geometry.copy()  # pyright: ignore[reportUnknownMemberType]
+        piece.apply_transform(transform)  # pyright: ignore[reportUnknownMemberType]
+        pieces.append(piece)
+        normals.append(piece_normals)
+    if not pieces:
+        raise ValueError(f"{filename} contains no triangle mesh")
+    mesh = (
+        pieces[0]
+        if len(pieces) == 1
+        else cast(trimesh.Trimesh, trimesh.util.concatenate(pieces))  # pyright: ignore[reportUnknownMemberType]
+    )
+    return mesh, np.concatenate(normals)
+
+
 def _load_mesh(filename: str, *, compute_inertia: bool = True) -> newton.Mesh:
     """Load one triangle mesh and its visual material as Newton geometry.
 
@@ -96,9 +140,7 @@ def _load_mesh(filename: str, *, compute_inertia: bool = True) -> newton.Mesh:
     Returns:
         Newton mesh geometry.
     """
-    mesh = trimesh.load_mesh(  # pyright: ignore[reportUnknownMemberType]
-        filename, force="mesh", process=False
-    )
+    mesh, vertex_normals = _load_trimesh(filename)
     visual = mesh.visual
     material = getattr(visual, "material", None)
 
@@ -142,7 +184,7 @@ def _load_mesh(filename: str, *, compute_inertia: bool = True) -> newton.Mesh:
     return newton.Mesh(
         np.asarray(mesh.vertices, dtype=np.float32),
         np.asarray(mesh.faces, dtype=np.int32).reshape(-1),
-        normals=np.asarray(mesh.vertex_normals, dtype=np.float32),
+        normals=np.asarray(vertex_normals, dtype=np.float32),
         uvs=None if uvs is None else np.asarray(uvs, dtype=np.float32),
         compute_inertia=compute_inertia,
         color=color,
