@@ -13,6 +13,7 @@ from mani_skill.sim.core.builders.records import (
     ConvexMeshCollisionRecord,
     CylinderCollisionRecord,
     CylinderVisualRecord,
+    MassPropertiesRecord,
     MeshVisualRecord,
     MultipleConvexMeshCollisionRecord,
     NonconvexMeshCollisionRecord,
@@ -78,6 +79,9 @@ class ActorBuilder:
         self.scene_idxs: list[int] | None = None
         """The scene indices of the actor. If none, actor will be replicated in every parallel
         environment."""
+        self.mass_properties: MassPropertiesRecord | None = None
+        """Explicit mass properties. If None, mass and inertia follow from the collision
+        shapes and their densities."""
 
     def set_scene_idxs(self, scene_idxs: list[int]) -> Self:
         """Restrict this actor to selected parallel scene indices.
@@ -118,6 +122,46 @@ class ActorBuilder:
             This builder.
         """
         self.name = name
+        return self
+
+    def set_mass_and_inertia(
+        self,
+        mass: float,
+        cmass_local_pose: Pose | None = None,
+        inertia: Sequence[float] = (0.0, 0.0, 0.0),
+    ) -> Self:
+        """Set explicit mass properties instead of deriving them from collision shapes.
+
+        Args:
+            mass: Body mass.
+            cmass_local_pose: Center of mass and principal-axis orientation in the body
+                frame. Defaults to the body origin with the body axes.
+            inertia: Principal moments of inertia about the axes of ``cmass_local_pose``.
+
+        Raises:
+            TypeError: If cmass_local_pose is not a Pose.
+            ValueError: If cmass_local_pose has a batch size other than 1, or a value is
+                negative.
+
+        Returns:
+            This builder.
+        """
+        if cmass_local_pose is not None:
+            if not isinstance(cmass_local_pose, Pose):  # pyright: ignore[reportUnnecessaryIsInstance]
+                raise TypeError("cmass_local_pose must be a Pose object")
+            if len(cmass_local_pose) != 1:
+                raise ValueError(
+                    "cmass_local_pose must have a batch size of 1; "
+                    f"got {len(cmass_local_pose)}"
+                )
+        principal_inertia = _vector3(inertia, "inertia")
+        if mass < 0.0 or min(principal_inertia) < 0.0:
+            raise ValueError("mass and inertia must not be negative")
+        self.mass_properties = MassPropertiesRecord(
+            mass=float(mass),
+            cmass_local_pose=pose_to_record(cmass_local_pose),
+            inertia=principal_inertia,
+        )
         return self
 
     @validate_pose

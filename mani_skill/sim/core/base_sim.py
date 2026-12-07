@@ -12,6 +12,7 @@ from mani_skill.sim.core.entities.articulation import Articulation
 
 if TYPE_CHECKING:
     from mani_skill.sim.core.builders.actor import ActorBuilder
+    from mani_skill.sim.core.builders.articulation import ArticulationBuilder
 
 RENDER_MODES = Literal["human", "rgb_array"]
 """The modes of rendering to use that are available."""
@@ -67,8 +68,8 @@ class BaseSim(ABC):
     like a GPU simulation."""
     actors: dict[str, Any]
     """The dictionary of backend-specific actors in the simulation backend."""
-    articulations: dict[str, Articulation]
-    """The dictionary of articulations in the simulation backend."""
+    articulations: dict[str, Any]
+    """The dictionary of backend-specific articulations in the simulation backend."""
     _gpu_sim_initialized: bool
     """whether the GPU simulation has been initialized"""
     _physics_steps: int
@@ -147,6 +148,29 @@ class BaseSim(ABC):
 
         Returns:
             The backend-specific actor bound to the compiled data.
+        """
+        raise NotImplementedError()
+
+    def add_articulation_builder(
+        self,
+        builder: ArticulationBuilder,
+        *,
+        fix_root_link: bool,
+        build_mimic_joints: bool = True,
+        build_physics: bool = True,
+        build_render: bool = True,
+    ) -> Any:
+        """Compile an articulation description into this simulation backend.
+
+        Args:
+            builder: Validated backend-neutral articulation description.
+            fix_root_link: Whether the root link is fixed to the world.
+            build_mimic_joints: Whether to compile the recorded mimic relationships.
+            build_physics: Whether to compile collision and physical data.
+            build_render: Whether to compile visual data.
+
+        Returns:
+            The backend-specific articulation bound to the compiled data.
         """
         raise NotImplementedError()
 

@@ -173,14 +173,65 @@ VisualRecord: TypeAlias = (
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MassPropertiesRecord:
+    """Describe explicit mass properties of a body.
+
+    The inertia is stored in its principal frame, as SAPIEN does: ``cmass_local_pose``
+    places the center of mass and orients the principal axes in the body frame, and
+    ``inertia`` holds the principal moments about those axes.
+    """
+
+    mass: float
+    cmass_local_pose: PoseRecord = PoseRecord()
+    inertia: Vector3 = (0.0, 0.0, 0.0)
+
+
+DriveMode: TypeAlias = Literal[
+    "none", "position", "velocity", "position_velocity", "effort"
+]
+"""How a joint is actuated.
+
+- ``none``: passive joint without a drive.
+- ``position``: tracks a position target; the damping acts on the joint velocity.
+- ``velocity``: tracks a velocity target.
+- ``position_velocity``: tracks a position and a velocity target,
+  ``stiffness * (q_target - q) + damping * (qd_target - qd)``.
+- ``effort``: driven only by applied joint forces.
+"""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DriveRecord:
+    """Describe the drive of a joint.
+
+    The mode is fixed when the articulation is built because some backends (MuJoCo Warp)
+    create their actuators at compile time. Stiffness, damping and the force limit are
+    initial values that can be changed after the build.
+    """
+
+    mode: DriveMode = "position"
+    stiffness: float = 0.0
+    damping: float = 0.0
+    force_limit: float = float("inf")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class _JointRecordBase:
-    """Provide fields shared by every typed articulation joint record."""
+    """Provide fields shared by every typed articulation joint record.
+
+    Movable joints move along or about the x-axis of the joint frame. The joint frame is
+    ``pose_in_parent`` in the parent link frame and ``pose_in_child`` in the child link
+    frame; the two coincide when the joint position is zero.
+    """
 
     name: str = ""
     pose_in_parent: PoseRecord = PoseRecord()
     pose_in_child: PoseRecord = PoseRecord()
     friction: float = 0.0
     damping: float = 0.0
+    armature: float = 0.0
+    velocity_limit: float = float("inf")
+    drive: DriveRecord | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

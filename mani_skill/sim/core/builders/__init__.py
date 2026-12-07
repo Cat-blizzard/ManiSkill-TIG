@@ -31,10 +31,19 @@ from .records import (
     CylinderVisualRecord as CylinderVisualRecord,
 )
 from .records import (
+    DriveMode as DriveMode,
+)
+from .records import (
+    DriveRecord as DriveRecord,
+)
+from .records import (
     FixedJointRecord as FixedJointRecord,
 )
 from .records import (
     JointRecord as JointRecord,
+)
+from .records import (
+    MassPropertiesRecord as MassPropertiesRecord,
 )
 from .records import (
     MeshVisualRecord as MeshVisualRecord,

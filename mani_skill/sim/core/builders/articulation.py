@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import replace
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Self, cast
 
 from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.records import (
+    ContinuousJointRecord,
     FixedJointRecord,
     JointRecord,
     MimicJointRecord,
+    PlaneCollisionRecord,
     PoseRecord,
+    PrismaticJointRecord,
+    RevoluteJointRecord,
+    RevoluteUnwrappedJointRecord,
     UndefinedJointRecord,
 )
 from mani_skill.sim.core.builders.utils import pose_to_record, validate_pose
@@ -19,6 +25,14 @@ from mani_skill.sim.core.pose import Pose
 if TYPE_CHECKING:
     from mani_skill.envs.scene import ManiSkillScene
     from mani_skill.sim.core.entities.articulation import Articulation
+
+MOVABLE_JOINT_RECORDS = (
+    RevoluteJointRecord,
+    RevoluteUnwrappedJointRecord,
+    ContinuousJointRecord,
+    PrismaticJointRecord,
+)
+"""Joint record types with one degree of freedom."""
 
 
 class LinkBuilder(ActorBuilder):
@@ -43,6 +57,8 @@ class LinkBuilder(ActorBuilder):
         self.index = index
         self.parent = parent
         self.joint_record: JointRecord = UndefinedJointRecord()
+        self.disable_gravity = False
+        """Whether gravity is compensated for this link, as ManiSkill does for robots."""
 
     def set_joint_name(self, name: str) -> Self:
         """Set the current joint record's name.
@@ -68,19 +84,66 @@ class LinkBuilder(ActorBuilder):
         self.joint_record = joint_record
         return self
 
+    def set_disable_gravity(self, disable_gravity: bool = True) -> Self:
+        """Choose whether gravity acts on this link.
+
+        Args:
+            disable_gravity: True to compensate gravity for this link.
+
+        Returns:
+            This builder.
+        """
+        self.disable_gravity = disable_gravity
+        return self
+
+    @property
+    def link_name(self) -> str:
+        """The link name, or ``link_<index>`` when no name is set."""
+        return self.name or f"link_{self.index}"
+
+    @property
+    def joint_name(self) -> str:
+        """The incoming joint name, or ``joint_<index>`` when no name is set."""
+        return self.joint_record.name or f"joint_{self.index}"
+
+    @property
+    def has_mass(self) -> bool:
+        """Whether this link has mass of its own, explicit or from dense collisions."""
+        if self.mass_properties is not None:
+            return self.mass_properties.mass > 0.0
+        return any(
+            getattr(record, "density", 0.0) > 0.0
+            for record in self.collision_records
+            if not isinstance(record, PlaneCollisionRecord)
+        )
+
     def validate(self) -> None:
         """Validate whether the joint record is valid for this link position.
 
         Raises:
-            ValueError: If a root has a movable joint or a child has an undefined joint.
+            ValueError: If a root has a movable joint, a child has an undefined joint, a
+                joint without a degree of freedom has a drive, or limits are reversed.
         """
+        record = self.joint_record
         if self.parent is None:
-            if not isinstance(
-                self.joint_record, (UndefinedJointRecord, FixedJointRecord)
-            ):
+            if not isinstance(record, (UndefinedJointRecord, FixedJointRecord)):
                 raise ValueError("the root link joint must be undefined or fixed")
-        elif isinstance(self.joint_record, UndefinedJointRecord):
+        elif isinstance(record, UndefinedJointRecord):
             raise ValueError("a non-root link must define its joint type")
+        if not isinstance(record, MOVABLE_JOINT_RECORDS):
+            if record.drive is not None and record.drive.mode != "none":
+                raise ValueError(
+                    f"joint {self.joint_name!r} has no degree of freedom but has a drive"
+                )
+        elif isinstance(
+            record,
+            (RevoluteJointRecord, RevoluteUnwrappedJointRecord, PrismaticJointRecord),
+        ):
+            lower, upper = record.limits
+            if math.isnan(lower) or math.isnan(upper) or lower > upper:
+                raise ValueError(
+                    f"joint {self.joint_name!r} has invalid limits {record.limits}"
+                )
 
 
 class ArticulationBuilder:
@@ -101,6 +164,37 @@ class ArticulationBuilder:
         """The mimic joint records of the articulation."""
         self.name = ""
         """The name of the articulation once built."""
+        self.scene_idxs: list[int] | None = None
+        """The scene indices of the articulation. If None, it is built in every parallel
+        environment."""
+        self.disable_self_collisions = False
+        """Whether links of this articulation never collide with each other."""
+        self.disabled_collision_pairs: list[tuple[str, str]] = []
+        """Pairs of link names that never collide with each other (e.g. from an SRDF)."""
+
+    def set_name(self, name: str) -> Self:
+        """Set the name of the articulation once built.
+
+        Args:
+            name: Articulation name.
+
+        Returns:
+            This builder.
+        """
+        self.name = name
+        return self
+
+    def set_scene_idxs(self, scene_idxs: list[int] | None) -> Self:
+        """Restrict this articulation to selected parallel scene indices.
+
+        Args:
+            scene_idxs: Parallel scene IDs, or None for every environment.
+
+        Returns:
+            This builder.
+        """
+        self.scene_idxs = scene_idxs
+        return self
 
     @validate_pose
     def set_initial_pose(self, pose: Pose) -> Self:
@@ -173,6 +267,120 @@ class ArticulationBuilder:
         )
         return self
 
+    def disable_collision_between(self, link1: str, link2: str) -> Self:
+        """Never collide two links of this articulation with each other.
+
+        Args:
+            link1: Name of the first link.
+            link2: Name of the second link.
+
+        Returns:
+            This builder.
+        """
+        self.disabled_collision_pairs.append((link1, link2))
+        return self
+
+    def resolve_fix_root_link(self, fix_root_link: bool | None) -> bool:
+        """Decide whether the root link is fixed to the world.
+
+        Args:
+            fix_root_link: Explicit choice, or None to follow the root joint record.
+
+        Returns:
+            True if the root is fixed.
+        """
+        if fix_root_link is not None:
+            return fix_root_link
+        return isinstance(self.link_builders[0].joint_record, FixedJointRecord)
+
+    def validate(self, fix_root_link: bool | None = None) -> None:
+        """Check that the description can be compiled by every backend.
+
+        Args:
+            fix_root_link: Root choice that will be used to build, or None to follow the
+                root joint record.
+
+        Raises:
+            ValueError: If the description is inconsistent.
+        """
+        if not self.link_builders:
+            raise ValueError("an articulation needs at least one link")
+        for link_builder in self.link_builders:
+            link_builder.validate()
+
+        link_names = [link.link_name for link in self.link_builders]
+        joint_names = [link.joint_name for link in self.link_builders]
+        for kind, names in (("link", link_names), ("joint", joint_names)):
+            duplicates = sorted({name for name in names if names.count(name) > 1})
+            if duplicates:
+                raise ValueError(f"duplicate {kind} names: {duplicates}")
+
+        links_by_joint = {link.joint_name: link for link in self.link_builders}
+        followers = {record.joint for record in self.mimic_joint_records}
+        for record in self.mimic_joint_records:
+            for name in (record.joint, record.mimic):
+                link = links_by_joint.get(name)
+                if link is None or not isinstance(
+                    link.joint_record, MOVABLE_JOINT_RECORDS
+                ):
+                    raise ValueError(
+                        f"mimic joint {name!r} must name a joint with one degree of freedom"
+                    )
+            if record.joint == record.mimic:
+                raise ValueError(f"joint {record.joint!r} cannot mimic itself")
+            if record.mimic in followers:
+                raise ValueError(
+                    f"joint {record.mimic!r} follows another joint and cannot be mimicked"
+                )
+        if len(followers) != len(self.mimic_joint_records):
+            raise ValueError("a joint can follow only one other joint")
+
+        for link1, link2 in self.disabled_collision_pairs:
+            for name in (link1, link2):
+                if name not in link_names:
+                    raise ValueError(
+                        f"unknown link {name!r} in a disabled collision pair"
+                    )
+
+        self._validate_masses(self.resolve_fix_root_link(fix_root_link))
+
+    def _validate_masses(self, fix_root_link: bool) -> None:
+        """Require mass on every body that can move.
+
+        A body can move if its incoming joint has a degree of freedom, or if it is a
+        floating root. Links attached through fixed joints move with their parent, so the
+        mass of a whole fixed-joint group counts.
+
+        Args:
+            fix_root_link: Whether the root is fixed to the world.
+
+        Raises:
+            ValueError: If a movable group has no mass.
+        """
+        children: dict[int, list[LinkBuilder]] = {}
+        for link in self.link_builders:
+            if link.parent is not None:
+                children.setdefault(link.parent.index, []).append(link)
+
+        def group_has_mass(link: LinkBuilder) -> bool:
+            if link.has_mass:
+                return True
+            return any(
+                group_has_mass(child)
+                for child in children.get(link.index, [])
+                if isinstance(child.joint_record, FixedJointRecord)
+            )
+
+        for link in self.link_builders:
+            movable = isinstance(link.joint_record, MOVABLE_JOINT_RECORDS) or (
+                link.parent is None and not fix_root_link
+            )
+            if movable and not group_has_mass(link):
+                raise ValueError(
+                    f"link {link.link_name!r} can move but has no mass; set its mass "
+                    "properties or give it a collision shape with a positive density"
+                )
+
     def build(
         self,
         name: str = "",
@@ -180,19 +388,59 @@ class ArticulationBuilder:
         fix_root_link: bool | None = None,
         build_mimic_joints: bool = True,
     ) -> Articulation:
-        """Build an articulation after backend compilation support is implemented.
+        """Compile the articulation in the scene's simulation backends.
 
         Args:
-            name: Unique articulation name.
-            fix_root_link: Whether to override the root joint as fixed.
+            name: Unique articulation name. Defaults to the name set with set_name.
+            fix_root_link: Whether to fix the root link to the world. None follows the
+                root joint record: fixed for a fixed record, floating for an undefined one.
             build_mimic_joints: Whether to compile recorded mimic relationships.
 
+        Returns:
+            The backend-neutral articulation spanning the scene's backends.
+
         Raises:
-            NotImplementedError: Until simulation backends implement record compilation.
+            ValueError: If the articulation has no name or its description is invalid.
         """
-        self.name = name
-        for link_builder in self.link_builders:
-            link_builder.validate()
-        raise NotImplementedError(
-            "Articulation record compilation is not implemented yet"
+        from mani_skill.sim.core.entities.articulation import Articulation
+
+        if name:
+            self.name = name
+        if not self.name:
+            raise ValueError("an articulation needs a name")
+        self.validate(fix_root_link)
+        fixed_root = self.resolve_fix_root_link(fix_root_link)
+
+        scene = cast("ManiSkillScene", self.scene)
+        physics_sim = scene.physics_sim
+        render_sim = scene.render_sim
+        shared_sim = physics_sim is render_sim
+
+        physics_articulation = physics_sim.add_articulation_builder(
+            self,
+            fix_root_link=fixed_root,
+            build_mimic_joints=build_mimic_joints,
+            build_physics=True,
+            build_render=shared_sim,
         )
+        render_articulation = physics_articulation
+        if not shared_sim:
+            render_articulation = render_sim.add_articulation_builder(
+                self,
+                fix_root_link=fixed_root,
+                build_mimic_joints=build_mimic_joints,
+                build_physics=False,
+                build_render=True,
+            )
+
+        articulation = Articulation(
+            name=self.name,
+            physics_sim=physics_sim,
+            render_sim=render_sim,
+            physics_articulation=physics_articulation,
+            render_articulation=render_articulation,
+        )
+        articulation.scene_idxs = (
+            range(physics_sim.num_envs) if self.scene_idxs is None else self.scene_idxs
+        )
+        return articulation
