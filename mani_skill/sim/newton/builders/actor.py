@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import math
 from typing import TYPE_CHECKING, Any, cast
 
 import newton
@@ -10,6 +11,10 @@ import numpy as np
 import trimesh
 import warp as wp
 
+from mani_skill.sim.core.builders.pose_math import (
+    compose_poses,
+    quat_from_axis_angle,
+)
 from mani_skill.sim.core.builders.records import (
     BoxCollisionRecord,
     BoxVisualRecord,
@@ -42,6 +47,25 @@ def pose_record_to_transform(pose: PoseRecord) -> wp.transform:
         The equivalent Warp transform.
     """
     return wp.transform(pose.position, pose.orientation)
+
+
+_Z_TO_X = PoseRecord(orientation=quat_from_axis_angle((0.0, 1.0, 0.0), 0.5 * math.pi))
+"""Rotation that turns Newton's z-aligned capsules and cylinders onto the record x-axis."""
+
+
+def x_aligned_transform(pose: PoseRecord) -> wp.transform:
+    """Return the Newton transform of a capsule or cylinder record.
+
+    Records align capsules and cylinders with their local x-axis, as SAPIEN does, while
+    Newton aligns them with the local z-axis.
+
+    Args:
+        pose: Pose record of the capsule or cylinder.
+
+    Returns:
+        The transform to pass to Newton's capsule and cylinder shape functions.
+    """
+    return pose_record_to_transform(compose_poses(pose, _Z_TO_X))
 
 
 def _collision_config(
@@ -252,7 +276,7 @@ def add_collision_records(
         elif isinstance(record, CapsuleCollisionRecord):
             model_builder.add_shape_capsule(
                 body_index,
-                xform=xform,
+                xform=x_aligned_transform(record.pose),
                 radius=record.radius,
                 half_height=record.half_length,
                 cfg=cfg,
@@ -261,7 +285,7 @@ def add_collision_records(
         elif isinstance(record, CylinderCollisionRecord):
             model_builder.add_shape_cylinder(
                 body_index,
-                xform=xform,
+                xform=x_aligned_transform(record.pose),
                 radius=record.radius,
                 half_height=record.half_length,
                 cfg=cfg,
@@ -354,7 +378,7 @@ def add_visual_records(
         elif isinstance(record, CapsuleVisualRecord):
             model_builder.add_shape_capsule(
                 body_index,
-                xform=xform,
+                xform=x_aligned_transform(record.pose),
                 radius=record.radius,
                 half_height=record.half_length,
                 cfg=cfg,
@@ -363,7 +387,7 @@ def add_visual_records(
         elif isinstance(record, CylinderVisualRecord):
             model_builder.add_shape_cylinder(
                 body_index,
-                xform=xform,
+                xform=x_aligned_transform(record.pose),
                 radius=record.radius,
                 half_height=record.half_length,
                 cfg=cfg,

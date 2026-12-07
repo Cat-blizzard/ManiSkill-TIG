@@ -117,6 +117,36 @@ def test_newton_compiles_mesh_collision_and_visual_records(tmp_path: Path) -> No
     assert sim.model.shape_count == 4
 
 
+def test_newton_aligns_capsules_and_cylinders_with_the_record_x_axis() -> None:
+    sim = NewtonSim()
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    builder = scene.create_actor_builder()
+    builder.add_capsule_collision(radius=0.1, half_length=0.5)
+    builder.add_cylinder_collision(
+        pose=Pose([1.0, 0.0, 0.0], [0.0, 0.0, 0.70710678, 0.70710678]),
+        radius=0.1,
+        half_length=0.5,
+    )
+    builder.add_capsule_visual(radius=0.1, half_length=0.5)
+    builder.add_cylinder_visual(radius=0.1, half_length=0.5)
+    actor = builder.build("rods")
+    sim.compile_physical_scene()
+
+    shapes = cast(NewtonActor, actor.physics_actor).mb.shape_transform
+    assert len(shapes) == 4
+    expected_axes = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), (1.0, 0.0, 0.0)]
+    for transform, expected in zip(shapes, expected_axes):
+        axis = wp.quat_rotate(
+            wp.transform_get_rotation(transform), wp.vec3(0.0, 0.0, 1.0)
+        )
+        np.testing.assert_allclose(np.array(axis), expected, atol=1e-6)
+    np.testing.assert_allclose(
+        np.array(wp.transform_get_translation(shapes[1])), [1.0, 0.0, 0.0], atol=1e-7
+    )
+
+    sim.close()
+
+
 def test_newton_mesh_loading_keeps_the_file_normals(tmp_path: Path) -> None:
     box = trimesh.creation.box(extents=(1.0, 1.0, 1.0))
     up = np.tile([0.0, 0.0, 1.0], (len(box.vertices), 1))
