@@ -26,6 +26,7 @@ from mani_skill.sim.core.builders.records import (
     MeshVisualRecord,
     MultipleConvexMeshCollisionRecord,
     NonconvexMeshCollisionRecord,
+    PhysicalMaterialRecord,
     PlaneCollisionRecord,
     PlaneVisualRecord,
     PoseRecord,
@@ -75,21 +76,29 @@ def _collision_config(
     """Create an invisible Newton collision configuration.
 
     Args:
-        material: Optional native Newton shape configuration.
+        material: Optional backend-agnostic material record or native Newton shape
+            configuration.
         density: Shape density used for mass and inertia computation.
 
     Returns:
         A shape configuration for collision-only geometry.
     """
     # TODO (stao): fix and refactor how we handle multiple backend shape configs
-    cfg = cast(
-        newton.ModelBuilder.ShapeConfig,
-        (
-            copy.copy(material)
-            if material is not None
-            else newton.ModelBuilder.ShapeConfig()
-        ),
-    )
+    if isinstance(material, PhysicalMaterialRecord):
+        # MuJoCo has one friction coefficient; the static one decides when a grasped
+        # object starts to slip.
+        cfg = newton.ModelBuilder.ShapeConfig(
+            mu=material.static_friction, restitution=material.restitution
+        )
+    else:
+        cfg = cast(
+            newton.ModelBuilder.ShapeConfig,
+            (
+                copy.copy(material)
+                if material is not None
+                else newton.ModelBuilder.ShapeConfig()
+            ),
+        )
     cfg.density = density
     cfg.is_visible = False
     return cfg

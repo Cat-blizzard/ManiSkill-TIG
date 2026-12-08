@@ -310,6 +310,7 @@ class NewtonArticulation(ArticulationAPI):
         self._articulations: wp.array[wp.int32]
         self._all_envs: wp.array[wp.int32]
         self._all_columns: wp.array[wp.int32]
+        self._column_cache: dict[tuple[str, ...], wp.array[wp.int32]] = {}
 
     # ------------------------------------------------------------------------ #
     # Compilation
@@ -438,10 +439,18 @@ class NewtonArticulation(ArticulationAPI):
         return wp.array(ids.astype(np.int32), dtype=wp.int32, device=self.device)
 
     def _columns(self, joints: Sequence[str] | None) -> wp.array[wp.int32]:
-        """Return the qpos columns of named active joints (default: all)."""
+        """Return the qpos columns of named active joints (default: all).
+
+        The arrays are cached by joint names, so a controller that writes the same
+        joints every step does not allocate.
+        """
         self._require_bound()
         if joints is None:
             return self._all_columns
+        key = tuple(joints)
+        cached = self._column_cache.get(key)
+        if cached is not None:
+            return cached
         columns: list[int] = []
         by_name = {joint.name: joint for joint in self._joints}
         for name in joints:
@@ -449,9 +458,11 @@ class NewtonArticulation(ArticulationAPI):
             if joint is None or joint.active_index is None:
                 raise ValueError(f"{name!r} is not an active joint of {self.name!r}")
             columns.append(joint.active_index)
-        return wp.array(
+        array = wp.array(
             np.asarray(columns, dtype=np.int32), dtype=wp.int32, device=self.device
         )
+        self._column_cache[key] = array
+        return array
 
     def _row_stride(self, rows: int, selected: int, name: str) -> int:
         """Return 1 for one row per selected environment and 0 to broadcast one row."""

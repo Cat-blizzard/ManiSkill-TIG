@@ -19,6 +19,18 @@ class PoseRecord:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PhysicalMaterialRecord:
+    """Describe the contact material of a collision shape, as in SAPIEN.
+
+    Backends with a single friction coefficient (MuJoCo) use the static friction.
+    """
+
+    static_friction: float = 0.3
+    dynamic_friction: float = 0.3
+    restitution: float = 0.0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class _CollisionRecordBase:
     """Provide fields shared by every typed collision record."""
 

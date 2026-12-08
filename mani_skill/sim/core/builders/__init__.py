@@ -58,6 +58,9 @@ from .records import (
     NonconvexMeshCollisionRecord as NonconvexMeshCollisionRecord,
 )
 from .records import (
+    PhysicalMaterialRecord as PhysicalMaterialRecord,
+)
+from .records import (
     PlaneCollisionRecord as PlaneCollisionRecord,
 )
 from .records import (
