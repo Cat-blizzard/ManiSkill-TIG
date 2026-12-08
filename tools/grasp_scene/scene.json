@@ -1,0 +1,17 @@
+{
+  "cube_half_size_m": 0.02,
+  "cube_density_kg_m3": 1000,
+  "cube_spawn_xyz_m": [0, 0, 0.022],
+  "table_half_size_m": [0.36, 0.3, 0.025],
+  "table_center_xyz_m": [0, 0, -0.025],
+  "surface_friction": 0.5,
+  "finger_friction": 2,
+  "restitution": 0,
+  "robot_base_xyz_m": [-0.615, 0, 0],
+  "initial_qpos": [0, 0.5208905047439688, 0, -1.9702536107519752, 0, 2.491144115495944, 0.7853981633974483, 0.04, 0.04],
+  "gravity_m_s2": [0, 0, -9.81],
+  "physics_hz": 240,
+  "control_hz": 60,
+  "settle_steps": 60,
+  "expected_tcp_pose_xyzw": [0, 0, 0.1, 1, 0, 0, 0]
+}
