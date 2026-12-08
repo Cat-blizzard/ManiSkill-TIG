@@ -40,6 +40,7 @@ SECTIONS: list[tuple[str, tuple[Suite, ...]]] = [
     ("m1_tracking", ("quick", "full")),
     ("m1_drawer", ("quick", "full")),
     ("m1_force_limit", ("quick", "full")),
+    ("determinism", ("quick", "full")),
 ]
 
 
@@ -73,6 +74,8 @@ class Context:
     ms3_python: str | None
     record_ms3: bool
     gpu: int | None
+    second_gpu: int | None = None
+    """Physical index of a second GPU for the layer 4 cross-GPU rows, or None."""
     notes: dict[str, Any] = field(default_factory=lambda: dict[str, Any]())
     """Values sections share during one run, such as the ManiSkill 3 versions."""
 
@@ -170,6 +173,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--suite", choices=("quick", "full"), default="quick")
     parser.add_argument("--gpu", type=int, default=None, help="physical GPU index")
+    parser.add_argument(
+        "--second-gpu",
+        type=int,
+        default=None,
+        help="physical index of a second GPU, for layer 4's cross-GPU comparison",
+    )
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--ms3-python", default=None)
     parser.add_argument("--record-ms3", action="store_true")
@@ -203,6 +212,7 @@ def main(argv: list[str] | None = None) -> int:
             ms3_python=args.ms3_python,
             record_ms3=args.record_ms3,
             gpu=args.gpu,
+            second_gpu=args.second_gpu,
         )
         for module_name, suites in SECTIONS:
             if args.suite not in suites or (args.only and module_name not in args.only):

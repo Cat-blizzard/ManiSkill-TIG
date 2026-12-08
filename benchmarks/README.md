@@ -28,6 +28,7 @@ run. What fails CI are the tests in `tests/parity`.
 | M1 three-way tracking | `layers/m1_tracking.py` | quick, full | M1's joint target sequences replayed by MS4 (CPU, GPU) and PhysX (CPU, GPU); every number of M1 report 3.3 recomputed. Full adds the no-force-limit and zero-damping variants |
 | M1 drawer | `layers/m1_drawer.py` | quick, full | The generated drawer pulled and pushed by a joint force, MS4 at 1 and 1024 worlds; M1 report 3.4 |
 | M1 force limit | `layers/m1_force_limit.py` | quick, full | Effective drive force of a slider under a force limit; M1 report 3.5 |
+| Layer 4: determinism | `layers/determinism.py` | quick (D3, part), full | Whether MS4 and PhysX reproduce their own runs bit for bit: same process, another process, reference world 0/5/15, N = 1/16/256/1024, identical worlds, CUDA graph on and off, a second GPU, warp CPU; PhysX CPU with and without enhanced determinism. Else the largest difference at control steps 1, 10, 60, 180 |
 
 In layer 1 a value over its tolerance is explained only by an entry of
 `KNOWN_DIFFERENCES`, whose condition must hold for it (exact values, or the property
@@ -42,6 +43,15 @@ printed wrongly are listed in `m1_tracking.KNOWN` with the reason and what holds
 instead; `tests/parity/test_tracking_parity.py` checks them. MS4's spread over the 16
 worlds changes from run to run, so `m1_tracking.RECORDED` shows it next to M1's number
 without comparing it.
+
+Layer 4 (`scenes/determinism.py`) has three scenes: D3, the Panda tracking M1's S3
+targets with a cube held at its fingers, which close at 0.2 s (S3 itself keeps the
+gripper open); D1, an undriven Panda swinging from a fixed root with no contact; D2,
+an undriven Panda on the ground collapsing onto three stacked cubes. World 0 holds the
+reference start; the other worlds start from states perturbed with their own seed.
+Every MS4 run is a worker process; `--second-gpu` names the GPU for the cross-GPU rows
+(left out without it). Rows are bitwise or not, with no pass line;
+`tests/parity/test_determinism_bounds.py` checks the comparison code.
 
 ## Layout
 

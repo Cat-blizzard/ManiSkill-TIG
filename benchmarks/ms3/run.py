@@ -249,11 +249,110 @@ def task_force_limit(spec: dict, out: Path) -> None:
     out.write_text(json.dumps(rows, indent=1))
 
 
+def _rotation_angle(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Angle (rad) between xyzw quaternions (as benchmarks/layers/determinism.py)."""
+    a = a.astype(np.float64)
+    b = b.astype(np.float64)
+    ax, aw = a[..., :3], a[..., 3:]
+    bx, bw = b[..., :3], b[..., 3:]
+    rw = (aw * bw + (ax * bx).sum(-1, keepdims=True))[..., 0]
+    rx = aw * bx - bw * ax - np.cross(ax, bx)
+    return 2 * np.arctan2(np.linalg.norm(rx, axis=-1), np.abs(rw))
+
+
+def _summarize(qpos: list, bodies: list, reference_world: int, prismatic: list) -> dict:
+    """As benchmarks/layers/determinism.py summarize()."""
+    q = np.stack(qpos)
+    b = np.stack(bodies)
+    ref_q = q[:, reference_world]
+    ref_b = b[:, reference_world]
+    dq = np.abs(q.astype(np.float64) - ref_q[:, None].astype(np.float64))
+    arm = [j for j in range(q.shape[2]) if j not in prismatic]
+    fingers = [j for j in prismatic if j < q.shape[2]]
+    zero = np.zeros(len(q))
+    if b.shape[2]:
+        dp = np.linalg.norm(
+            b[..., :3].astype(np.float64) - ref_b[:, None, :, :3], axis=-1
+        )
+        dr = _rotation_angle(
+            b[..., 3:], np.broadcast_to(ref_b[:, None, :, 3:], b[..., 3:].shape)
+        )
+        spread_m, spread_rad = dp.max(axis=(1, 2)), dr.max(axis=(1, 2))
+    else:
+        spread_m, spread_rad = zero, zero
+    return {
+        "qpos": ref_q,
+        "bodies": ref_b,
+        "spread_joint_rad": dq[:, :, arm].max(axis=(1, 2)),
+        "spread_finger_m": dq[:, :, fingers].max(axis=(1, 2)) if fingers else zero,
+        "spread_body_m": spread_m,
+        "spread_body_rad": spread_rad,
+    }
+
+
+def _frame(articulation: Any, actors: list, n: int) -> tuple:
+    """Joint positions (N, dof) and actor poses (N, nb, 7; xyzw quaternions)."""
+    q = to_numpy(articulation.get_qpos()).astype(np.float32).copy()
+    poses = []
+    for actor in actors:
+        pose = actor.pose
+        p = to_numpy(pose.p).astype(np.float32)
+        wxyz = to_numpy(pose.q).astype(np.float32)
+        poses.append(np.concatenate([p, wxyz[:, 1:], wxyz[:, :1]], axis=1))
+    bodies = np.stack(poses, axis=1) if poses else np.zeros((n, 0, 7), np.float32)
+    return q, bodies
+
+
+def task_determinism(spec: dict, out: Path) -> None:
+    """Layer 4: run one scene several times in this process; ``out`` is a folder that
+    gets ``LABEL.npz`` per run (reference world trajectory and spread over worlds)."""
+    task = spec["task"]
+    out.mkdir(parents=True, exist_ok=True)
+    actions = (
+        None if task["actions"] is None else np.asarray(task["actions"], np.float32)
+    )
+    meta = {}
+    for run in task["runs"]:
+        run_spec = {k: v for k, v in spec.items() if k != "task"}
+        run_spec["run"] = {**spec["run"], "num_envs": run["num_envs"]}
+        run_spec["task"] = {"init": {**run["init"], "tracked": task["tracked"]}}
+        env = make_env(run_spec)
+        base = env.unwrapped
+        n = base.num_envs
+        if task["tracked"] == "robot":
+            articulation = base.agent.robot
+        else:
+            articulation = base.urdfs[task["tracked"]]
+        actors = [base.actors_by_name[name] for name in task["free_actors"]]
+
+        q0, b0 = _frame(articulation, actors, n)
+        qs, bs = [q0], [b0]
+        start = time.perf_counter()
+        for t in range(task["steps"]):
+            if actions is None:
+                env.step(None)
+            elif base.gpu_sim_enabled:
+                env.step(
+                    torch.as_tensor(np.tile(actions[t], (n, 1)), device=base.device)
+                )
+            else:
+                env.step(actions[t])
+            q, b = _frame(articulation, actors, n)
+            qs.append(q)
+            bs.append(b)
+        meta[run["label"]] = {"seconds": round(time.perf_counter() - start, 3)}
+        env.close()
+        summary = _summarize(qs, bs, run["reference_world"], task["prismatic"])
+        np.savez_compressed(out / f"{run['label']}.npz", **summary)
+    (out / "meta.json").write_text(json.dumps(meta))
+
+
 TASKS = {
     "compile": task_compile,
     "tracking": task_tracking,
     "drawer": task_drawer,
     "force_limit": task_force_limit,
+    "determinism": task_determinism,
 }
 
 

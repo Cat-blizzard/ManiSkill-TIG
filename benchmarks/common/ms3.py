@@ -35,7 +35,12 @@ def sha256(path: Path) -> str:
 
 
 def run_task(
-    context: Context, task: str, spec: dict[str, Any], name: str, timeout: int = 3600
+    context: Context,
+    task: str,
+    spec: dict[str, Any],
+    name: str,
+    timeout: int = 3600,
+    env_overrides: dict[str, str] | None = None,
 ) -> Path:
     """Run ``benchmarks/ms3/run.py TASK`` on ``spec`` and return its output path.
 
@@ -45,6 +50,8 @@ def run_task(
         spec: Exported scene plus ``run`` and ``task`` parameters.
         name: Output file name inside the work folder.
         timeout: Seconds before the run is stopped.
+        env_overrides: Environment variables to set for the run, such as
+            ``CUDA_VISIBLE_DEVICES`` for another GPU.
 
     Raises:
         RuntimeError: If the run fails; the message holds the end of its output.
@@ -55,6 +62,7 @@ def run_task(
     out = context.work_dir / name
     env = dict(os.environ)
     env.pop("PYTHONPATH", None)
+    env.update(env_overrides or {})
     # The work folder holds no mani_skill, so ManiSkill 4 cannot shadow ManiSkill 3.
     result = subprocess.run(
         [context.ms3_python, str(RUNNER), task, str(spec_path), str(out)],

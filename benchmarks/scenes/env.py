@@ -136,6 +136,8 @@ class ParityEnv(BaseEnv):
         """
         self.spec = spec
         self._sim_config_override = sim_config
+        self.on_episode_start: Callable[[ParityEnv], None] | None = None
+        """Called at the end of every episode reset, to set a start other than rest."""
         self.urdf_articulations: dict[str, Articulation] = {}
         self.parity_actors: dict[str, Actor] = {}
         self.parity_articulations: dict[str, Articulation] = {}
@@ -190,7 +192,8 @@ class ParityEnv(BaseEnv):
         }
 
     def _initialize_episode(self) -> None:
-        if self.agent is None:
-            return
-        rest = self.agent.keyframes.get("rest")
-        self.agent.reset(None if rest is None else rest.qpos)
+        if self.agent is not None:
+            rest = self.agent.keyframes.get("rest")
+            self.agent.reset(None if rest is None else rest.qpos)
+        if self.on_episode_start is not None:
+            self.on_episode_start(self)

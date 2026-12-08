@@ -40,6 +40,10 @@ class NewtonSimConfig(BaseSimConfig):
     contacts_per_world: int = 1024
     """Rigid contact budget of one parallel world. The collision pipeline allocates this
     many contacts for every world, and MuJoCo Warp uses it as its per-world ``nconmax``."""
+    use_cuda_graph: bool = True
+    """On a CUDA device, capture one control step (collision detection and the physics
+    steps) as a CUDA graph and replay it. Turn off to launch the kernels one by one, for
+    example to time the parts of a step or to check that the graph changes no result."""
 
 
 class NewtonSim(BaseSim):
@@ -464,8 +468,11 @@ class NewtonSim(BaseSim):
             self.model.joint_qd,  # pyright: ignore[reportArgumentType]
             self.state,
         )
+        use_cuda_graph = (
+            self.cfg.use_cuda_graph if isinstance(self.cfg, NewtonSimConfig) else True
+        )
         if self.physics_device is not None:  # equivalent to self.can_physics()
-            if self.physics_device[:4] == "cuda":
+            if self.physics_device[:4] == "cuda" and use_cuda_graph:
                 with wp.ScopedCapture() as capture:
                     self.control_step()
                 self._control_step_graph = capture.graph

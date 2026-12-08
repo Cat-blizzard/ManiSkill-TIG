@@ -24,6 +24,7 @@ import torch
 from mani_skill.envs.sapien_env import BaseEnv
 from mani_skill.utils.building.ground import build_ground
 from mani_skill.utils.registration import register_env
+from mani_skill.utils.structs.pose import Pose
 from mani_skill.utils.structs.types import SimConfig
 
 RECORD = "__record__"
@@ -266,6 +267,25 @@ class ParityEnv(BaseEnv):
                 device=self.device,
             )
             self.agent.reset(rest.repeat(len(env_idx), 1))
+        start = self.scene_spec.get("task", {}).get("init")
+        if start is not None:
+            self._apply_start(start)
+
+    def _apply_start(self, start: dict) -> None:
+        """Set a start other than rest: ``tracked`` is ``robot`` or a URDF
+        articulation; ``qpos`` has one row per world; ``actor_poses`` maps an actor
+        to one (x, y, z, qx, qy, qz, qw) row per world."""
+        qpos = torch.as_tensor(start["qpos"], dtype=torch.float32, device=self.device)
+        if start["tracked"] == "robot":
+            self.agent.reset(qpos)
+        else:
+            articulation = self.urdfs[start["tracked"]]
+            articulation.set_qpos(qpos)
+            articulation.set_qvel(torch.zeros_like(qpos))
+        for name, rows in start.get("actor_poses", {}).items():
+            pose = torch.as_tensor(rows, dtype=torch.float32, device=self.device)
+            wxyz = torch.cat([pose[:, 6:7], pose[:, 3:6]], dim=1)
+            self.actors_by_name[name].set_pose(Pose.create_from_pq(pose[:, :3], wxyz))
 
     def _before_simulation_step(self) -> None:
         if self.joint_force is None or not self.urdfs:

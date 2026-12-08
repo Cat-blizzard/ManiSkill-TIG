@@ -66,6 +66,19 @@
    },
    "command": "python -m benchmarks.report --suite quick --gpu 2 --only compile_parity --ms3-python <ms3-python> --record-ms3 --out <out>"
   },
+  "determinism.json": {
+   "sha256": "207338bce7231d3cf90a981b3d11974dacfa7e6a1ab93c4bfc676c490008ed58",
+   "bytes": 23758,
+   "what": "ManiSkill 3 PhysX layer 4 comparisons (bitwise or largest difference)",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "08da7ccf6c47 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --second-gpu 3 --ms3-python <ms3-python> --record-ms3 --only determinism --out <out>"
+  },
   "drawer/cpu_default.json": {
    "sha256": "2bc64c010e7e9304e6db5c217c89d189216fdfd14cef41798bc379eb0eeb42ee",
    "bytes": 173,
