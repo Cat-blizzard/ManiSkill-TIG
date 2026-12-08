@@ -3,6 +3,14 @@
 import json
 from pathlib import Path
 
+import numpy as np
+
+
+def represented_root_xyz(position, world_offset):
+    """Express the nominal local pose after PhysX's float32 world/local conversion."""
+    offset = np.asarray(world_offset, dtype=np.float32)
+    return (offset + np.asarray(position, dtype=np.float32)) - offset
+
 
 def load_protocol(path):
     data = json.loads(Path(path).read_text(encoding="utf-8"))

@@ -6,6 +6,7 @@ import math
 
 import numpy as np
 from compare import phase_metrics
+from protocol import represented_root_xyz
 
 
 def read(path):
@@ -71,7 +72,9 @@ def collect(run, protocol):
         np.testing.assert_allclose(damping, protocol["dof_damping_Ns_m"], rtol=1e-6)
         np.testing.assert_allclose(
             settings["actual_initial_root_xyz"],
-            protocol["root_position_m"],
+            represented_root_xyz(
+                protocol["root_position_m"], settings.get("world0_offset_m", [0, 0, 0])
+            ),
             rtol=0,
             atol=1e-6,
         )
@@ -137,6 +140,8 @@ def write_report(run, manifest):
         "",
         "越界量取第 0 个环境每个物理步的位置。判定取每个控制步的末帧，"
         "要求开度至少 75%、滑轨速度绝对值 ≤0.1 m/s。夹具的把手只作平移。",
+        "PhysX GPU 在全局坐标中存储并行场景。根位置校验按该环境的实际偏移做一次"
+        " float32 坐标往返；原始局部读数及环境偏移均保存在清单中。",
         "",
         "## 运行参数",
         "",

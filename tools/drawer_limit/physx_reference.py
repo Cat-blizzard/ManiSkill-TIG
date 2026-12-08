@@ -17,7 +17,7 @@ import torch
 from mani_skill.envs.sapien_env import BaseEnv
 from mani_skill.utils.registration import register_env
 from mani_skill.utils.structs.types import SimConfig
-from protocol import load_protocol
+from protocol import load_protocol, represented_root_xyz
 from run_provenance import runtime_provenance
 
 
@@ -114,6 +114,7 @@ def run(args, fixture, name, phases, replay=None):
         substeps = base.sim_freq // control_hz
         root = base.cabinet.root_pose
         root_xyz = root.p[0].cpu().numpy()
+        offset = base.scene.scene_offsets_np[0] if base.gpu_sim_enabled else np.zeros(3)
         root_xyzw = root.q[0].cpu().numpy()[[1, 2, 3, 0]]
         urdf_sha256 = hashlib.sha256(args.urdf.read_bytes()).hexdigest()
         joint = base.cabinet.active_joints[0]._objs[0]
@@ -142,7 +143,10 @@ def run(args, fixture, name, phases, replay=None):
                 base.scene.px.timestep, 1 / replay["sim_hz"], rtol=1e-7
             )
             np.testing.assert_allclose(
-                root_xyz, replay["root_position_m"], atol=1e-6, rtol=0
+                root_xyz,
+                represented_root_xyz(replay["root_position_m"], offset),
+                atol=1e-6,
+                rtol=0,
             )
             yaw = replay["root_yaw_rad"] / 2
             expected_q = [0, 0, math.sin(yaw), math.cos(yaw)]
@@ -186,6 +190,7 @@ def run(args, fixture, name, phases, replay=None):
             gravity_m_s2=np.asarray(base.scene.px.get_config().gravity).tolist(),
             enable_tgs=bool(base.scene.px.get_config().enable_tgs),
             actual_initial_root_xyz=root_xyz.tolist(),
+            world0_offset_m=offset.tolist(),
             actual_initial_root_xyzw=root_xyzw.tolist(),
             actual_initial_q_m=float(q[0, 0]),
             actual_initial_v_m_s=float(v[0, 0]),
