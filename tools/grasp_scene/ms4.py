@@ -32,9 +32,9 @@ class ScenePanda(Panda):
         )
 
 
-def add_box(scene, name, position, half_size, material, density, static=False):
+def add_box(scene, name, pose, half_size, material, density, static=False):
     builder = scene.create_actor_builder()
-    builder.set_initial_pose(Pose(position))
+    builder.set_initial_pose(pose)
     builder.add_box_collision(half_size=half_size, material=material, density=density)
     return builder.build_static(name) if static else builder.build(name)
 
@@ -48,12 +48,12 @@ def snapshot(robot, cube):
 
 
 @contextmanager
-def settled_scene(spec, finger_armature):
+def settled_scene(spec, finger_armature, device="cpu"):
     """Build and verify the shared fixture, then keep its settled state live."""
     cfg = NewtonSimConfig(
         spacing=0.0, sim_freq=spec["physics_hz"], control_freq=spec["control_hz"]
     )
-    sim = NewtonSim(num_envs=1, cfg=cfg, physics_device="cpu")
+    sim = NewtonSim(num_envs=1, cfg=cfg, physics_device=device)
     scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
     robot = ScenePanda(scene, spec)
     surface = PhysicalMaterialRecord(
@@ -64,16 +64,18 @@ def settled_scene(spec, finger_armature):
     table = add_box(
         scene,
         "table",
-        spec["table_center_xyz_m"],
+        Pose(spec["table_center_xyz_m"]),
         spec["table_half_size_m"],
         surface,
         density=0.0,
         static=True,
     )
+    half_yaw = 0.5 * np.deg2rad(spec.get("cube_yaw_deg", 0.0))
+    cube_quaternion = [0.0, 0.0, float(np.sin(half_yaw)), float(np.cos(half_yaw))]
     cube = add_box(
         scene,
         "cube",
-        spec["cube_spawn_xyz_m"],
+        Pose(spec["cube_spawn_xyz_m"], cube_quaternion),
         [spec["cube_half_size_m"]] * 3,
         surface,
         spec["cube_density_kg_m3"],
@@ -102,6 +104,13 @@ def settled_scene(spec, finger_armature):
         if finger_armature is not None:
             np.testing.assert_allclose(solver_armatures, finger_armature)
         robot.reset(np.array(spec["initial_qpos"], dtype=np.float32))
+        spawn = cube.pose.numpy()[0]
+        np.testing.assert_allclose(
+            spawn[:3], spec["cube_spawn_xyz_m"], rtol=0, atol=1e-6
+        )
+        # A quaternion and its negation encode the same orientation.
+        sign = -1 if np.dot(spawn[3:], cube_quaternion) < 0 else 1
+        np.testing.assert_allclose(sign * spawn[3:], cube_quaternion, rtol=0, atol=1e-6)
 
         model = sim.model
         shape_body = model.shape_body.numpy()
@@ -148,7 +157,9 @@ def settled_scene(spec, finger_armature):
         gravity = model.gravity.numpy()[0].tolist()
         np.testing.assert_allclose(gravity, spec["gravity_m_s2"], atol=1e-5)
         data = {
-            "backend": "MS4 Newton MJWarp CPU",
+            "backend": f"MS4 Newton MJWarp {'GPU' if model.device.is_cuda else 'CPU'}",
+            "physics_device": str(model.device),
+            "cuda_graph": sim._control_step_graph is not None,
             "newton_version": version("newton"),
             "mujoco_warp_version": version("mujoco-warp"),
             "settle_steps": spec["settle_steps"],
@@ -194,7 +205,12 @@ def measure(spec, finger_armature):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--finger-armature", type=float)
+    parser.add_argument(
+        "--finger-armature",
+        type=float,
+        default=0.0,
+        help="Experiment value (0.0 reproduces the original M1 baseline)",
+    )
     args = parser.parse_args()
     spec = json.loads(
         Path(__file__).with_name("scene.json").read_text(encoding="utf-8")

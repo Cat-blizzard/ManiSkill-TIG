@@ -3,8 +3,8 @@
 The three runs load the same collision scene from `scene.json` and hold the open
 Panda still while the cube settles. The scene is a standalone headless fixture
 for comparing MS3 PhysX CPU with MS4 Newton MJWarp CPU. Both Newton runs use
-the same Panda. The candidate run sets the two finger joint armatures to 0.1
-for that instance.
+the same Panda. The benchmark compares the original M1 finger armature of 0
+with 0.1, the Newton Panda default selected in the loaded-grasp comparison.
 
 The static tabletop spans 0.72 × 0.60 m with its top at world z = 0. The
 40 mm cube has density 1000 kg/m³, giving a mass of 64 g. Its bottom starts
@@ -25,7 +25,7 @@ Each Python interpreter should import its own installed ManiSkill package.
 results=../../benchmark_results/grasp-scene
 mkdir -p "$results"
 "$MS3_PYTHON" ms3.py --output "$results/ms3.json"
-"$MS4_PYTHON" ms4.py --output "$results/ms4.json"
+"$MS4_PYTHON" ms4.py --finger-armature 0 --output "$results/ms4.json"
 "$MS4_PYTHON" ms4.py --finger-armature 0.1 --output "$results/ms4-armature.json"
 "$MS4_PYTHON" check.py "$results"
 ```
@@ -70,7 +70,7 @@ replay_dir="$results/replay"
 for mode in steady moving; do
     plan="$replay_dir/$mode.npz"
     "$MS3_PYTHON" replay_ms3.py --plan "$plan" --output "$replay_dir/ms3-$mode.npz"
-    "$MS4_PYTHON" replay_ms4.py --plan "$plan" --output "$replay_dir/ms4-$mode.npz"
+    "$MS4_PYTHON" replay_ms4.py --plan "$plan" --finger-armature 0 --output "$replay_dir/ms4-$mode.npz"
     "$MS4_PYTHON" replay_ms4.py --plan "$plan" --finger-armature 0.1 --output "$replay_dir/ms4a-$mode.npz"
 done
 "$MS3_PYTHON" replay_ms3.py --plan "$replay_dir/steady.npz" --output "$replay_dir/ms3-steady-repeat.npz"
@@ -101,3 +101,6 @@ transfer was about 1.19 mm for steady and 1.40 mm for moving with either
 armature. All four Newton runs produced line-search iteration-limit warnings
 at the existing solver settings. These measurements cover one centred cube
 pose, two control sequences and one CPU environment per run.
+
+The [loaded-grasp comparison](loaded-grasp.md) extends these trajectories to
+different masses and initial poses to evaluate the Panda finger default.

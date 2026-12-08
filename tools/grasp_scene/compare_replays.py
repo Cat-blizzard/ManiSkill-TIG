@@ -81,6 +81,7 @@ def metrics(trace, phase, fixture):
         closing_pad_overlap_mm=float(overlap[closing].max()),
         max_pad_overlap_mm=float(overlap.max()),
         hold_end_pad_overlap_mm=float(overlap[end(phase, "hold")]),
+        hold_peak_pad_overlap_mm=float(overlap[lift : end(phase, "hold") + 1].max()),
         closing_tcp_x_travel_mm=float((tcp[close, 0] - tcp[approach, 0]) * 1000),
         drive_readback_max_abs=float(
             np.max(np.abs(trace["drive_target"][1:] - trace["q_target"]))
@@ -89,8 +90,12 @@ def metrics(trace, phase, fixture):
             np.max(np.abs(trace["qpos"][closing, 7] - trace["qpos"][closing, 8])) * 1000
         ),
         lift_end_mm=float(height[lift] * 1000),
+        peak_cube_lift_mm=float(height.max() * 1000),
         min_carry_height_mm=float(np.min(height[carrying]) * 1000),
         carry_relative_drift_mm=float(slip.max() * 1000),
+        carry_relative_rotation_deg=float(
+            np.rad2deg((rot[lift].inv() * rot[carrying]).magnitude().max())
+        ),
         carried=bool(carried),
         released_on_table=released,
         final_xy_mm=(cube[-1, :2] * 1000).tolist(),

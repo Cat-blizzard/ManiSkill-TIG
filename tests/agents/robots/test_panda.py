@@ -35,6 +35,12 @@ def _track(num_envs: int, physics_backend: str) -> np.ndarray[Any, Any]:
     assert isinstance(agent, Panda)
     assert agent.control_mode == "pd_joint_pos"
     assert env.single_action_space.shape == (8,)
+    for name in agent.arm_joint_names:
+        joint = agent.robot.find_joint_by_name(name)
+        np.testing.assert_array_equal(_numpy(joint.armature), np.zeros(num_envs))
+    for name in agent.gripper_joint_names:
+        joint = agent.robot.find_joint_by_name(name)
+        np.testing.assert_allclose(_numpy(joint.armature), np.full(num_envs, 0.1))
     rest = np.asarray(Panda.keyframes["rest"].qpos, dtype=np.float32)
     np.testing.assert_allclose(
         _numpy(agent.robot.get_qpos()), np.tile(rest, (num_envs, 1)), atol=1e-6
@@ -58,8 +64,9 @@ def test_panda_tracks_fixed_targets_in_one_env() -> None:
 
 
 @pytest.mark.gpu_sim
-def test_panda_tracks_fixed_targets_in_1024_envs() -> None:
+@pytest.mark.parametrize("num_envs", [1, 1024])
+def test_panda_tracks_fixed_targets_on_gpu(num_envs: int) -> None:
     if not wp.is_cuda_available():
         pytest.skip("CUDA is not available")
-    error = _track(1024, "newton.mj_warp:cuda")
+    error = _track(num_envs, "newton.mj_warp:cuda")
     assert error.max() < TOLERANCE, error.max(axis=0)

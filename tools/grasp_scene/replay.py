@@ -6,6 +6,7 @@ from io import BytesIO
 from pathlib import Path
 
 import numpy as np
+from grasp_cases import case_digest
 
 
 def scene_digest():
@@ -23,7 +24,20 @@ def panda_action(qtarget, lower, upper):
     return action
 
 
-def run_replay(plan_path, output_path, backend, read_state, step, *, finger_armatures):
+def run_replay(
+    plan_path,
+    output_path,
+    backend,
+    read_state,
+    step,
+    *,
+    finger_armatures,
+    case=None,
+    cube_mass_kg=None,
+    initial_cube_pose=None,
+    physics_device=None,
+    cuda_graph=None,
+):
     """Apply command i on [i/hz, (i+1)/hz); state i is sampled before that command."""
     plan_path, output_path = Path(plan_path), Path(output_path)
     # Hash the bytes actually loaded, even if a plan is replaced concurrently.
@@ -73,6 +87,19 @@ def run_replay(plan_path, output_path, backend, read_state, step, *, finger_arma
         err_msg=f"{backend}: drive readback differs from the frozen plan",
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    case_fields = {}
+    if case is not None:
+        if cube_mass_kg is None or initial_cube_pose is None:
+            raise ValueError("Case runs must record actual cube mass and spawn pose")
+        case_fields = dict(
+            case=case,
+            case_sha256=case_digest(case),
+            cube_mass_kg=float(cube_mass_kg),
+            initial_cube_pose=np.asarray(initial_cube_pose).reshape(7),
+        )
+    device_fields = {}
+    if physics_device is not None:
+        device_fields = dict(physics_device=physics_device, cuda_graph=cuda_graph)
     np.savez_compressed(
         output_path,
         **trace,
@@ -84,4 +111,6 @@ def run_replay(plan_path, output_path, backend, read_state, step, *, finger_arma
         finger_armatures=np.asarray(finger_armatures).reshape(2),
         plan_sha256=hashlib.sha256(raw).hexdigest(),
         scene_sha256=scene_digest(),
+        **case_fields,
+        **device_fields,
     )

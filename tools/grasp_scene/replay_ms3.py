@@ -1,19 +1,20 @@
 """Replay frozen Panda position targets in the MS3 / PhysX CPU reference scene."""
 
 import argparse
-import json
 from pathlib import Path
 
 import numpy as np
+from grasp_cases import case_spec
 from ms3 import GraspScene, pose_xyzw
 from replay import panda_action, run_replay
 
 
-def replay_ms3(plan_path, output_path):
-    spec = json.loads(Path(__file__).with_name("scene.json").read_text())
+def replay_ms3(plan_path, output_path, case=None):
+    spec = case_spec(case)
     env = GraspScene(spec)
     try:
         env.reset(seed=0)
+        spawn, mass = env.check_spawn()
         env.settle()
         agent = env.agent
         gripper = agent.controller.controllers["gripper"].config
@@ -50,6 +51,9 @@ def replay_ms3(plan_path, output_path):
             read_state,
             step,
             finger_armatures=[float(joint.armature.item()) for joint in fingers],
+            case=case,
+            cube_mass_kg=mass,
+            initial_cube_pose=spawn,
         )
     finally:
         env.close()
@@ -59,5 +63,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--case")
     args = parser.parse_args()
-    replay_ms3(args.plan, args.output)
+    replay_ms3(args.plan, args.output, args.case)

@@ -44,6 +44,13 @@ class GraspScene(EmptyEnv):
         pose = sapien.Pose(self.settings["robot_base_xyz_m"])
         BaseEnv._load_agent(self, options, pose)
 
+    def cube_spawn_pose(self):
+        half_yaw = np.deg2rad(self.settings.get("cube_yaw_deg", 0)) / 2
+        return sapien.Pose(
+            self.settings["cube_spawn_xyz_m"],
+            [np.cos(half_yaw), 0, 0, np.sin(half_yaw)],
+        )
+
     def _load_scene(self, options):
         spec = self.settings
         friction = spec["surface_friction"]
@@ -59,7 +66,7 @@ class GraspScene(EmptyEnv):
             density=spec["cube_density_kg_m3"],
             material=material,
         )
-        cube.initial_pose = sapien.Pose(spec["cube_spawn_xyz_m"])
+        cube.initial_pose = self.cube_spawn_pose()
         self.cube = cube.build(name="cube")
 
         friction = spec["finger_friction"]
@@ -71,7 +78,7 @@ class GraspScene(EmptyEnv):
     def _initialize_episode(self, env_idx, options):
         qpos = torch.tensor(self.settings["initial_qpos"], dtype=torch.float32)
         self.agent.reset(qpos[None, :])
-        self.cube.set_pose(sapien.Pose(self.settings["cube_spawn_xyz_m"]))
+        self.cube.set_pose(self.cube_spawn_pose())
         self.cube.set_linear_velocity([0, 0, 0])
         self.cube.set_angular_velocity([0, 0, 0])
 
@@ -81,6 +88,24 @@ class GraspScene(EmptyEnv):
             "tcp_pose": pose_xyzw(self.agent.tcp.pose),
             "qpos": vector(self.agent.robot.get_qpos()),
         }
+
+    def check_spawn(self):
+        """Read the pre-contact PhysX pose and mass back before any settling step."""
+        pose = np.asarray(pose_xyzw(self.cube.pose))
+        np.testing.assert_allclose(
+            pose[:3], self.settings["cube_spawn_xyz_m"], rtol=0, atol=1e-7
+        )
+        half_yaw = np.deg2rad(self.settings.get("cube_yaw_deg", 0)) / 2
+        expected_q = np.array([0, 0, np.sin(half_yaw), np.cos(half_yaw)])
+        # Antipodal quaternions represent the same orientation.
+        q = pose[3:] if pose[3:] @ expected_q >= 0 else -pose[3:]
+        np.testing.assert_allclose(q, expected_q, rtol=0, atol=1e-6)
+        mass = float(self.cube._bodies[0].mass)
+        expected_mass = (2 * self.settings["cube_half_size_m"]) ** 3 * self.settings[
+            "cube_density_kg_m3"
+        ]
+        np.testing.assert_allclose(mass, expected_mass, rtol=2e-6, atol=1e-9)
+        return pose, mass
 
     def settle(self):
         """Hold the reference configuration while the cube settles on the table."""
@@ -114,6 +139,7 @@ def box_info(shape):
 def measure(env):
     spec = env.settings
     env.reset(seed=0)
+    env.check_spawn()
     agent = env.agent
     robot = agent.robot
     cube_body = env.cube._bodies[0]
@@ -167,10 +193,13 @@ def measure(env):
 
 
 def main():
+    from grasp_cases import case_spec
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--case")
     args = parser.parse_args()
-    spec = json.loads(Path(__file__).with_name("scene.json").read_text())
+    spec = case_spec(args.case)
     env = GraspScene(spec)
     try:
         result = measure(env)

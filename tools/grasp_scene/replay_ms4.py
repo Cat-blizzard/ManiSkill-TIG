@@ -1,15 +1,20 @@
 """Replay absolute Panda joint commands on the settled Newton grasp fixture."""
 
 import argparse
-import json
 from pathlib import Path
 
+from grasp_cases import CASES, case_spec
 from ms4 import settled_scene, snapshot
 from replay import panda_action, run_replay
 
 
-def replay(spec, plan_path, output_path, finger_armature):
-    with settled_scene(spec, finger_armature) as (sim, robot, cube, fixture):
+def replay(spec, plan_path, output_path, finger_armature, case=None, device="cpu"):
+    with settled_scene(spec, finger_armature, device=device) as (
+        sim,
+        robot,
+        cube,
+        fixture,
+    ):
         left = robot.robot.find_link_by_name("panda_leftfinger")
         right = robot.robot.find_link_by_name("panda_rightfinger")
         primary_joints = [*robot.arm_joint_names, robot.gripper_joint_names[0]]
@@ -32,10 +37,15 @@ def replay(spec, plan_path, output_path, finger_armature):
         run_replay(
             plan_path,
             output_path,
-            "ms4" if finger_armature is None else "ms4a",
+            "ms4" if fixture["solver_finger_armatures"] == [0.0, 0.0] else "ms4a",
             read_state,
             step,
             finger_armatures=fixture["solver_finger_armatures"],
+            case=case,
+            cube_mass_kg=fixture["cube_mass_kg"],
+            initial_cube_pose=fixture["initial"]["cube_pose"],
+            physics_device=fixture["physics_device"],
+            cuda_graph=fixture["cuda_graph"],
         )
 
 
@@ -43,9 +53,22 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--finger-armature", type=float)
-    args = parser.parse_args()
-    spec = json.loads(
-        Path(__file__).with_name("scene.json").read_text(encoding="utf-8")
+    parser.add_argument(
+        "--finger-armature",
+        type=float,
+        default=0.0,
+        help="Experiment value (0.0 reproduces the original M1 baseline)",
     )
-    replay(spec, args.plan, args.output, args.finger_armature)
+    parser.add_argument(
+        "--device", default="cpu", help="Warp physics device, e.g. cuda:0"
+    )
+    parser.add_argument("--case", choices=CASES)
+    args = parser.parse_args()
+    replay(
+        case_spec(args.case),
+        args.plan,
+        args.output,
+        args.finger_armature,
+        case=args.case,
+        device=args.device,
+    )

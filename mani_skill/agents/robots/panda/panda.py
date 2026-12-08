@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 
 from mani_skill import PACKAGE_ASSET_DIR
@@ -11,6 +13,7 @@ from mani_skill.agents.controllers.pd_joint_pos import (
     PDJointPosMimicControllerConfig,
 )
 from mani_skill.agents.registration import register_agent
+from mani_skill.sim.core.builders.articulation import ArticulationBuilder
 from mani_skill.sim.core.builders.records import PoseRecord
 from mani_skill.sim.core.entities.link import Link
 from mani_skill.sim.core.pose import Pose
@@ -84,6 +87,20 @@ class Panda(BaseAgent):
 
     tcp: Link
     """The tool center point link."""
+
+    def _load_articulation_builder(
+        self, initial_pose: Pose | None
+    ) -> ArticulationBuilder:
+        """Apply the finger inertia used for Panda contact in the Newton backend."""
+        builder = super()._load_articulation_builder(initial_pose)
+        if self.scene.physics_sim.id == "newton":
+            for link in builder.link_builders:
+                joint = link.joint_record
+                if joint.name in self.gripper_joint_names:
+                    # Reflected inertia in kg for these two prismatic joints.
+                    # It reduces pad penetration during grasp closure at 240 Hz.
+                    link.set_joint_properties(replace(joint, armature=0.1))
+        return builder
 
     @property
     def _controller_configs(self) -> dict[str, ControllerConfigs]:
