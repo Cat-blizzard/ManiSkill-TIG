@@ -1,0 +1,90 @@
+"""Tolerances of every compared quantity, fixed before the comparisons ran.
+
+A value outside its tolerance is reported as "exceeds", never accepted by changing the
+number here. Each entry states where the number comes from.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Tolerance:
+    """One tolerance and its basis."""
+
+    value: float
+    unit: str
+    basis: str
+
+
+# Layer 1: the model MS4 compiles against the one ManiSkill 3 builds in PhysX.
+_F32 = (
+    "both engines store float32 (relative precision 1.2e-7); plan G6 layer 1 asks 1e-6"
+)
+COMPILE: dict[str, Tolerance] = {
+    "mass": Tolerance(1e-6, "relative", _F32),
+    "com": Tolerance(1e-6, "m", _F32 + "; centre of mass in the world frame"),
+    "inertia": Tolerance(
+        1e-6,
+        "relative to the largest principal moment",
+        _F32
+        + "; full 3x3 tensor in the world frame, so axis order and sign cannot differ",
+    ),
+    "link_pose_position": Tolerance(1e-6, "m", _F32),
+    "link_pose_rotation": Tolerance(1e-6, "rad", _F32),
+    "joint_axis": Tolerance(
+        1e-6,
+        "rad",
+        _F32 + "; angle between the world-frame axes at the initial configuration",
+    ),
+    "joint_anchor": Tolerance(
+        1e-6, "m", _F32 + "; joint frame origin in the world frame"
+    ),
+    "joint_limits": Tolerance(1e-6, "rad or m", _F32),
+    "joint_friction": Tolerance(1e-6, "absolute", _F32),
+    "joint_damping": Tolerance(1e-6, "absolute", _F32),
+    "joint_armature": Tolerance(1e-6, "absolute", _F32),
+    "drive": Tolerance(1e-6, "relative", _F32 + "; stiffness, damping, force limit"),
+    "link_damping": Tolerance(1e-6, "absolute", _F32 + "; linear and angular"),
+    "shape_size": Tolerance(1e-6, "m", _F32),
+    "shape_pose_position": Tolerance(1e-6, "m", _F32),
+    "shape_pose_rotation": Tolerance(1e-6, "rad", _F32),
+    "capsule_ends": Tolerance(
+        1e-6,
+        "m",
+        _F32
+        + "; end points of the axis in the world frame, so the x-axis (SAPIEN) and "
+        "z-axis (Newton) conventions cannot differ",
+    ),
+    "friction": Tolerance(
+        1e-6,
+        "absolute",
+        "MS4 has one friction coefficient and takes the static one (M1 report 4.1 item 7); "
+        "compared with ManiSkill 3's static friction",
+    ),
+    "restitution": Tolerance(1e-6, "absolute", _F32),
+    "convex_support": Tolerance(
+        1e-6,
+        "m",
+        "support distance along 26 fixed directions; the support function determines a "
+        "convex body",
+    ),
+    "convex_volume": Tolerance(1e-6, "relative", _F32),
+}
+
+# M1 comparisons moved into the framework.
+TRACKING_FLAG = {
+    "revolute": Tolerance(
+        1e-2, "rad", "M1 design: flag a trajectory difference above 0.01 rad"
+    ),
+    "prismatic": Tolerance(1e-3, "m", "M1 design D11: 1 mm for the Panda fingers"),
+}
+DRAWER_OFF_AXIS = Tolerance(1e-3, "m", "M1 acceptance: off-axis drift at most 1 mm")
+DRAWER_STROKE = Tolerance(
+    1e-3, "m", "M1 acceptance: the full stroke is reached within 1 mm"
+)
+
+# The framework against the numbers printed in the M1 report: equal to the digits the
+# report prints (see benchmarks/layers/m1_numbers.py).
+M1_DIGITS = "equal to the significant digits printed in the M1 report"

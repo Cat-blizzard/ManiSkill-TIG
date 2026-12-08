@@ -1,0 +1,247 @@
+"""Run the consistency and speed benchmarks and write one Markdown report.
+
+Usage::
+
+    python -m benchmarks.report --suite quick|full [--gpu 2] [--out PATH]
+        [--ms3-python PATH] [--record-ms3] [--only SECTION ...]
+
+Without ``--ms3-python`` the ManiSkill 3 side is read from the stored reference data in
+``benchmarks/reference``. With it, the ManiSkill 3 side runs live in that interpreter's
+environment; ``--record-ms3`` then rewrites the stored reference data.
+
+The report states results; the exit code is 0 unless a section failed to run. The tests
+in ``tests/parity`` are what fails CI.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+import os
+import sys
+import tempfile
+import time
+import traceback
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal
+
+from benchmarks.common.run_info import REPO, git_info, gpu_info, package_versions
+
+Suite = Literal["quick", "full"]
+Status = Literal["pass", "exceeds", "recorded", "error"]
+
+REFERENCE_DIR = REPO / "benchmarks" / "reference" / "ms3-3.0.1"
+
+# (module under benchmarks.layers, suites it runs in). Order is report order.
+SECTIONS: list[tuple[str, tuple[Suite, ...]]] = []
+
+
+@dataclass
+class Check:
+    """One line of the summary table."""
+
+    name: str
+    status: Status
+    detail: str = ""
+    explained_by: str = ""
+    """Report section that explains an "exceeds" line; empty means unexplained."""
+
+
+@dataclass
+class Section:
+    """What one benchmark layer contributes to the report."""
+
+    title: str
+    checks: list[Check] = field(default_factory=lambda: list[Check]())
+    markdown: str = ""
+
+
+@dataclass
+class Context:
+    """Options every section receives."""
+
+    suite: Suite
+    work_dir: Path
+    reference_dir: Path
+    ms3_python: str | None
+    record_ms3: bool
+    gpu: int | None
+
+    @property
+    def live_ms3(self) -> bool:
+        """Whether the ManiSkill 3 side runs now instead of being read from storage."""
+        return self.ms3_python is not None
+
+
+def default_out_path(commit: str) -> Path:
+    """Return ``ms4-work/reports/parity-<commit>.md`` next to the repository, if that
+    folder exists, else ``./parity-<commit>.md``."""
+    reports = REPO.parent / "ms4-work" / "reports"
+    name = f"parity-{commit[:7] or 'unknown'}.md"
+    return reports / name if reports.is_dir() else Path.cwd() / name
+
+
+def _status_cell(check: Check) -> str:
+    if check.status != "exceeds":
+        return check.status
+    return (
+        f"exceeds ({check.explained_by})"
+        if check.explained_by
+        else "exceeds (unexplained)"
+    )
+
+
+def render(
+    sections: list[Section], header: dict[str, Any], seconds: float, suite: Suite
+) -> str:
+    """Return the Markdown report."""
+    git = header["git"]
+    lines = [
+        f"# MS4 parity report ({suite})",
+        "",
+        f"- Commit: `{git['commit']}` on `{git['branch']}`"
+        + (" with uncommitted changes" if git["dirty"] else ""),
+        "- Packages: "
+        + ", ".join(
+            f"{name} {version}" for name, version in header["versions"].items()
+        ),
+        f"- GPU: {header['gpu'].get('name', 'none')}"
+        + (
+            f" (index {header['gpu']['index']}, driver {header['gpu']['driver']})"
+            if header["gpu"]
+            else ""
+        ),
+        f"- ManiSkill 3 side: {header['ms3']}",
+        f"- Reference data: MANIFEST sha256 `{header['manifest_sha256']}`",
+        f"- Run time: {seconds:.0f} s",
+        "",
+        "## Summary",
+        "",
+        "| Section | Check | Result | Detail |",
+        "|---|---|---|---|",
+    ]
+    for section in sections:
+        for check in section.checks:
+            lines.append(
+                f"| {section.title} | {check.name} | {_status_cell(check)} | {check.detail} |"
+            )
+    counts = {
+        status: sum(c.status == status for s in sections for c in s.checks)
+        for status in ("pass", "exceeds", "recorded", "error")
+    }
+    unexplained = sum(
+        c.status == "exceeds" and not c.explained_by for s in sections for c in s.checks
+    )
+    lines += [
+        "",
+        f"{counts['pass']} pass, {counts['exceeds']} exceed their tolerance "
+        f"({unexplained} unexplained), {counts['recorded']} recorded only, "
+        f"{counts['error']} failed to run.",
+        "",
+    ]
+    for section in sections:
+        lines += [f"## {section.title}", "", section.markdown.rstrip(), ""]
+    return "\n".join(lines)
+
+
+def manifest_sha256(reference_dir: Path) -> str:
+    """Return the sha256 of the reference MANIFEST.json, or "none"."""
+    import hashlib
+
+    manifest = reference_dir / "MANIFEST.json"
+    if not manifest.exists():
+        return "none"
+    return hashlib.sha256(manifest.read_bytes()).hexdigest()[:16]
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse the command line, run the sections, write the report."""
+    parser = argparse.ArgumentParser(
+        description="Run the MS4 consistency and speed benchmarks."
+    )
+    parser.add_argument("--suite", choices=("quick", "full"), default="quick")
+    parser.add_argument("--gpu", type=int, default=None, help="physical GPU index")
+    parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--ms3-python", default=None)
+    parser.add_argument("--record-ms3", action="store_true")
+    parser.add_argument(
+        "--only", nargs="*", default=None, help="section modules to run"
+    )
+    args = parser.parse_args(argv)
+    if args.record_ms3 and args.ms3_python is None:
+        parser.error("--record-ms3 needs --ms3-python")
+    if args.gpu is not None:
+        # Before anything imports warp or torch.
+        os.environ["CUDA_VISIBLE_DEVICES"] = str(args.gpu)
+
+    start = time.perf_counter()
+    header: dict[str, Any] = {
+        "git": git_info(),
+        "versions": package_versions(),
+        "gpu": gpu_info(args.gpu),
+        "ms3": f"live ({args.ms3_python})"
+        if args.ms3_python
+        else "stored reference data",
+        "manifest_sha256": manifest_sha256(REFERENCE_DIR),
+    }
+    sections: list[Section] = []
+    failed = False
+    with tempfile.TemporaryDirectory(prefix="ms4-parity-") as tmp:
+        context = Context(
+            suite=args.suite,
+            work_dir=Path(tmp),
+            reference_dir=REFERENCE_DIR,
+            ms3_python=args.ms3_python,
+            record_ms3=args.record_ms3,
+            gpu=args.gpu,
+        )
+        for module_name, suites in SECTIONS:
+            if args.suite not in suites or (args.only and module_name not in args.only):
+                continue
+            section_start = time.perf_counter()
+            try:
+                module = importlib.import_module(f"benchmarks.layers.{module_name}")
+                section: Section = module.run(context)
+            except Exception:  # one broken section must not hide the others
+                failed = True
+                section = Section(
+                    title=module_name,
+                    checks=[Check("run", "error", "see the section for the traceback")],
+                    markdown="```\n" + traceback.format_exc() + "```",
+                )
+            section.markdown += (
+                f"\n\n_Section time: {time.perf_counter() - section_start:.0f} s._"
+            )
+            sections.append(section)
+            print(
+                f"[report] {module_name}: {time.perf_counter() - start:.0f} s",
+                flush=True,
+            )
+    seconds = time.perf_counter() - start
+    text = render(sections, header, seconds, args.suite)
+    out = args.out or default_out_path(header["git"]["commit"])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    out.with_suffix(".json").write_text(
+        json.dumps(
+            {
+                "header": header,
+                "seconds": seconds,
+                "checks": [
+                    {"section": s.title, **c.__dict__}
+                    for s in sections
+                    for c in s.checks
+                ],
+            },
+            indent=1,
+        ),
+        encoding="utf-8",
+    )
+    print(f"[report] wrote {out} in {seconds:.0f} s")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

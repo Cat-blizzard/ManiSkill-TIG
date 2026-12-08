@@ -90,14 +90,18 @@ markers = [
 exclude = [
     "**/__pycache__",
     "mani_skill/assets",
+    # Runs inside a ManiSkill 3 environment and imports its mani_skill package.
+    "benchmarks/ms3",
 ]
-include = ["mani_skill"]
+include = ["mani_skill", "benchmarks"]
 pythonVersion = "3.13"
 typeCheckingMode = "strict"
 
 [[tool.pyright.executionEnvironments]]
 root = "tests"
 reportPrivateUsage = "none"
+# Tests also import the benchmark helpers from the repository root.
+extraPaths = ["."]
 
 [[tool.pyright.executionEnvironments]]
 root = "."
