@@ -163,6 +163,27 @@ def store_reference(context: Context, rel: str, produced: Path, what: str) -> No
     (context.reference_dir / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n")
 
 
+def store_input(
+    reference_dir: Path, rel: str, source: Path, what: str, origin: str
+) -> None:
+    """Store a file the benchmark reads as input (such as M1's joint target sequences,
+    which are kept rather than regenerated) and record it in ``MANIFEST.json``."""
+    manifest = _load_manifest(reference_dir)
+    files: dict[str, Any] = manifest.setdefault("files", {})
+    target = reference_dir / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+    files[rel] = {
+        "sha256": sha256(target),
+        "bytes": target.stat().st_size,
+        "what": what,
+        "recorded_at": datetime.date.today().isoformat(),
+        "origin": origin,
+    }
+    manifest["files"] = dict(sorted(files.items()))
+    (reference_dir / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n")
+
+
 def ms3_result(
     context: Context,
     task: str,

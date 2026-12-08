@@ -37,6 +37,9 @@ REFERENCE_DIR = REPO / "benchmarks" / "reference" / "ms3-3.0.1"
 # (module under benchmarks.layers, suites it runs in). Order is report order.
 SECTIONS: list[tuple[str, tuple[Suite, ...]]] = [
     ("compile_parity", ("quick", "full")),
+    ("m1_tracking", ("quick", "full")),
+    ("m1_drawer", ("quick", "full")),
+    ("m1_force_limit", ("quick", "full")),
 ]
 
 

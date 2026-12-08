@@ -248,6 +248,14 @@ class ParityEnv(BaseEnv):
             data["name"]: build_articulation(self.scene, data)
             for data in self.scene_spec.get("articulations", [])
         }
+        # As M1: while building, before PhysX GPU is set up.
+        variant = self.scene_spec.get("run", {}).get("variant", "default")
+        if variant in ("zeroed", "zero_link_damping"):
+            for articulation in (
+                *self.urdfs.values(),
+                *self.articulations_by_name.values(),
+            ):
+                zero_physx_defaults(articulation, joint_friction=variant == "zeroed")
 
     def _initialize_episode(self, env_idx: torch.Tensor, options: dict) -> None:
         robot = self.scene_spec.get("robot")
@@ -287,11 +295,13 @@ class ParityEnv(BaseEnv):
         return {}
 
 
-def zero_physx_defaults(articulation: Any) -> None:
-    """Set PhysX's default joint friction (0.05) and link damping (0.05) to 0, which the
-    URDF does not ask for and MS4 does not have."""
-    for joint in articulation.active_joints:
-        joint.set_friction(0.0)
+def zero_physx_defaults(articulation: Any, joint_friction: bool = True) -> None:
+    """Set PhysX's default link damping (0.05) and, with ``joint_friction``, its default
+    joint friction (0.05) to 0: the URDF does not ask for them and MS4 has neither.
+    Joint friction given 0 while building stays 0.05; only this call clears it."""
+    if joint_friction:
+        for joint in articulation.active_joints:
+            joint.set_friction(0.0)
     for link in articulation.links:
         for obj in link._objs:
             obj.linear_damping = 0.0

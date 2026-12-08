@@ -22,7 +22,7 @@ import dump
 import gymnasium as gym
 import numpy as np
 import torch
-from parity_env import ParityEnv, zero_physx_defaults  # noqa: F401 (registers the env)
+from parity_env import ParityEnv  # noqa: F401 (registers the env)
 
 import mani_skill.envs  # noqa: F401
 
@@ -77,8 +77,19 @@ def task_compile(spec: dict, out: Path) -> None:
     out.write_text(json.dumps(result, indent=1))
 
 
+def _world0_and_spread(frames: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+    """World 0 of every frame, and per frame the largest difference of any world from
+    world 0 (the reference data keep only these, not every world)."""
+    stacked = np.stack(frames).astype(np.float64)
+    spread = np.abs(stacked - stacked[:, :1]).reshape(len(frames), -1).max(axis=1)
+    return stacked[:, 0].astype(np.float32), spread.astype(np.float32)
+
+
 def task_tracking(spec: dict, out: Path) -> None:
-    """Replay a joint target sequence with pd_joint_pos (M1's three-way comparison)."""
+    """Replay a joint target sequence with pd_joint_pos (M1's three-way comparison).
+
+    Writes qpos (T+1, dof) and tcp (T+1, 3) of world 0 and qpos_spread (T+1,).
+    """
     task = spec["task"]
     if spec["run"].get("variant") == "no_force_limit":
         no_force_limit()
@@ -113,26 +124,38 @@ def task_tracking(spec: dict, out: Path) -> None:
         tcps.append(tcp().copy())
     elapsed = time.perf_counter() - start
     env.close()
+    q0, spread = _world0_and_spread(qpos)
     np.savez_compressed(
         out,
-        qpos=np.stack(qpos).astype(np.float32),
-        tcp=np.stack(tcps).astype(np.float32),
+        qpos=q0,
+        tcp=np.stack(tcps)[:, 0].astype(np.float32),
+        qpos_spread=spread,
     )
     out.with_suffix(".json").write_text(
-        json.dumps(dict(seconds=round(elapsed, 2), touching_contacts_cpu=touching))
+        json.dumps(
+            dict(
+                num_envs=num_envs,
+                seconds=round(elapsed, 2),
+                touching_contacts_cpu=touching,
+            )
+        )
     )
 
 
 def task_drawer(spec: dict, out: Path) -> None:
-    """Pull and push the generated drawer with a joint force (M1's drawer test)."""
+    """Pull and push the generated drawer with a joint force (M1's drawer test).
+
+    Writes qpos (T+1,) and handle (T+1, 3) of world 0, qpos_spread (T+1,), and
+    off_axis (T+1,): the largest distance of any world's handle from the line through
+    its start along ``task["axis"]``.
+    """
     task = spec["task"]
     env = make_env(spec)
     base = env.unwrapped
     cabinet = next(iter(base.urdfs.values()))
-    if spec["run"].get("variant") == "zeroed":
-        zero_physx_defaults(cabinet)
     drawer = cabinet.links_map[task["drawer_link"]]
     handle_local = np.asarray(task["handle_in_drawer"], dtype=np.float64)
+    axis = np.asarray(task["axis"], dtype=np.float64)
 
     def rotate_wxyz(q: np.ndarray, v: np.ndarray) -> np.ndarray:
         w, xyz = q[:, :1], q[:, 1:]
@@ -142,7 +165,7 @@ def task_drawer(spec: dict, out: Path) -> None:
     qs, hs = [], []
 
     def record() -> None:
-        qs.append(to_numpy(cabinet.get_qpos())[:, 0].astype(np.float64))
+        qs.append(to_numpy(cabinet.get_qpos())[:, :1].astype(np.float64))
         pose = drawer.pose
         p = to_numpy(pose.p).astype(np.float64)
         q = to_numpy(pose.q).astype(np.float64)
@@ -157,13 +180,24 @@ def task_drawer(spec: dict, out: Path) -> None:
             record()
     joint = cabinet.active_joints[0]._objs[0]
     link = drawer._objs[0]
+    num_envs = base.num_envs
     env.close()
+    q0, spread = _world0_and_spread(qs)
+    handles = np.stack(hs)  # (T+1, N, 3)
+    offset = handles - handles[:1]
+    along = offset @ axis
+    off_axis = np.linalg.norm(offset - along[..., None] * axis, axis=2).max(axis=1)
     np.savez_compressed(
-        out, qpos=np.stack(qs, axis=1).astype(np.float64), handle=np.stack(hs, axis=1)
+        out,
+        qpos=q0[:, 0].astype(np.float64),
+        handle=handles[:, 0],
+        qpos_spread=spread,
+        off_axis=off_axis,
     )
     out.with_suffix(".json").write_text(
         json.dumps(
             dict(
+                num_envs=num_envs,
                 joint_friction=float(joint.friction),
                 joint_damping=float(joint.damping),
                 link_damping=[float(link.linear_damping), float(link.angular_damping)],
@@ -185,8 +219,6 @@ def task_force_limit(spec: dict, out: Path) -> None:
         env = make_env(case_spec)
         base = env.unwrapped
         rig = next(iter(base.articulations_by_name.values()))
-        if spec["run"].get("variant") == "zeroed":
-            zero_physx_defaults(rig)
         slide = rig.active_joints[0]
         n = base.num_envs
         slide.set_drive_target(torch.full((n,), case["target"], device=base.device))
@@ -202,12 +234,15 @@ def task_force_limit(spec: dict, out: Path) -> None:
         t = steps / spec["sim"]["control_freq"]
         v = to_numpy(rig.get_qvel())[:, 0].astype(np.float64)
         mass = spec["task"]["mass"]
+        link = rig.links[1]._objs[0]
         rows.append(
             dict(
                 case=case["name"],
+                num_envs=n,
                 F_eff_min=float((mass * v / t).min()),
                 F_eff_max=float((mass * v / t).max()),
                 joint_friction=float(slide._objs[0].friction),
+                link_damping=[float(link.linear_damping), float(link.angular_damping)],
             )
         )
         env.close()

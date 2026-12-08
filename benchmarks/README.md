@@ -25,12 +25,23 @@ run. What fails CI are the tests in `tests/parity`.
 | Section | Module | Suites | What it compares |
 |---|---|---|---|
 | Layer 1: compiled model | `layers/compile_parity.py` | quick, full | Bodies, shapes, joints and drives of the Panda, xArm6, SO100, the generated drawer cabinet and one actor per shape kind, in the world frame, against PhysX |
+| M1 three-way tracking | `layers/m1_tracking.py` | quick, full | M1's joint target sequences replayed by MS4 (CPU, GPU) and PhysX (CPU, GPU); every number of M1 report 3.3 recomputed. Full adds the no-force-limit and zero-damping variants |
+| M1 drawer | `layers/m1_drawer.py` | quick, full | The generated drawer pulled and pushed by a joint force, MS4 at 1 and 1024 worlds; M1 report 3.4 |
+| M1 force limit | `layers/m1_force_limit.py` | quick, full | Effective drive force of a slider under a force limit; M1 report 3.5 |
 
 In layer 1 a value over its tolerance is explained only by an entry of
 `KNOWN_DIFFERENCES`, whose condition must hold for it (exact values, or the property
 the reason states). `tests/parity/test_compile_parity.py` pins which known differences
 occur in which scene and how often; entries marked as MS4 defects are left unfixed for
 a decision.
+
+The M1 sections compare each recomputed number with M1's report at the digits it
+printed (`common/digits.py`). M1's joint target sequences are stored as inputs in
+`reference/ms3-3.0.1/tracking/seq_*.npz`, not regenerated. Numbers that the report
+printed wrongly are listed in `m1_tracking.KNOWN` with the reason and what holds
+instead; `tests/parity/test_tracking_parity.py` checks them. MS4's spread over the 16
+worlds changes from run to run, so `m1_tracking.RECORDED` shows it next to M1's number
+without comparing it.
 
 ## Layout
 

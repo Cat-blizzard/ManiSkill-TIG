@@ -1,0 +1,57 @@
+[
+ {
+  "case": "a position",
+  "num_envs": 16,
+  "F_eff_min": 4.478147029876709,
+  "F_eff_max": 4.478147029876709,
+  "joint_friction": 0.05000000074505806,
+  "link_damping": [
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "case": "b position_velocity v*=0",
+  "num_envs": 16,
+  "F_eff_min": 4.478147029876709,
+  "F_eff_max": 4.478147029876709,
+  "joint_friction": 0.05000000074505806,
+  "link_damping": [
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "case": "c position_velocity v*=10",
+  "num_envs": 16,
+  "F_eff_min": 4.478147029876709,
+  "F_eff_max": 4.478147029876709,
+  "joint_friction": 0.05000000074505806,
+  "link_damping": [
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "case": "d velocity v*=10",
+  "num_envs": 16,
+  "F_eff_min": 4.478147029876709,
+  "F_eff_max": 4.478147029876709,
+  "joint_friction": 0.05000000074505806,
+  "link_damping": [
+   0.0,
+   0.0
+  ]
+ },
+ {
+  "case": "c' limit 3 N",
+  "num_envs": 16,
+  "F_eff_min": 2.4781525135040283,
+  "F_eff_max": 2.4781525135040283,
+  "joint_friction": 0.05000000074505806,
+  "link_damping": [
+   0.0,
+   0.0
+  ]
+ }
+]

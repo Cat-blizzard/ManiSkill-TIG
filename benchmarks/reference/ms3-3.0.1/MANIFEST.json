@@ -65,6 +65,946 @@
     "memory_mib": 32607
    },
    "command": "python -m benchmarks.report --suite quick --gpu 2 --only compile_parity --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "drawer/cpu_default.json": {
+   "sha256": "2bc64c010e7e9304e6db5c217c89d189216fdfd14cef41798bc379eb0eeb42ee",
+   "bytes": 173,
+   "what": "ManiSkill 3 PhysX CPU drawer pull and push (default): world 0 joint position and handle, off-axis distance and spread over the worlds",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "drawer/cpu_default.npz": {
+   "sha256": "fbba803da47fb3df91b452a32294ce4d666cc7d4bc1220af123241bcdf2fdad4",
+   "bytes": 2829,
+   "what": "ManiSkill 3 PhysX CPU drawer pull and push (default): world 0 joint position and handle, off-axis distance and spread over the worlds",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "drawer/cpu_zeroed.json": {
+   "sha256": "4fcb9a70df3e1a6496a4a7caea873ad10e116de5859c7068e6d61882bde381ca",
+   "bytes": 125,
+   "what": "ManiSkill 3 PhysX CPU drawer pull and push (zeroed): world 0 joint position and handle, off-axis distance and spread over the worlds",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "drawer/cpu_zeroed.npz": {
+   "sha256": "15ca7d853927c986d3c061be5dd338fa78f3de44ce7a4080ad72c5a753e01012",
+   "bytes": 2960,
+   "what": "ManiSkill 3 PhysX CPU drawer pull and push (zeroed): world 0 joint position and handle, off-axis distance and spread over the worlds",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "drawer/gpu_default.json": {
+   "sha256": "ae3276b07bf38931ce9d95be7474a2443bb9937db7c11417101a88be14f2902f",
+   "bytes": 176,
+   "what": "ManiSkill 3 PhysX GPU drawer pull and push (default): world 0 joint position and handle, off-axis distance and spread over the worlds",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "drawer/gpu_default.npz": {
+   "sha256": "91c84ef04ec7927273f629b240eeaa39a83e1cf36a522964a05fafa92a17e99b",
+   "bytes": 2624,
+   "what": "ManiSkill 3 PhysX GPU drawer pull and push (default): world 0 joint position and handle, off-axis distance and spread over the worlds",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "drawer/gpu_zeroed.json": {
+   "sha256": "71ddab0d6abb284f03bb9a95b0e03f4649ffbb2a6ce7c51fbe56900a6ea79829",
+   "bytes": 128,
+   "what": "ManiSkill 3 PhysX GPU drawer pull and push (zeroed): world 0 joint position and handle, off-axis distance and spread over the worlds",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "drawer/gpu_zeroed.npz": {
+   "sha256": "c56ec69441603d9347f7226397250ef225fe84ac82e973649ba3a4b5c38187ac",
+   "bytes": 2530,
+   "what": "ManiSkill 3 PhysX GPU drawer pull and push (zeroed): world 0 joint position and handle, off-axis distance and spread over the worlds",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "force_limit/cpu_zero_link_damping.json": {
+   "sha256": "9cd52ca68339540057b4cdf0ed15c1efa6242f40301eda57cf4b3975345ec68d",
+   "bytes": 1022,
+   "what": "ManiSkill 3 PhysX CPU force limit cases (zero_link_damping): F_eff",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "force_limit/cpu_zeroed.json": {
+   "sha256": "c6b48fbad237cefadceff882893b5866523694c88cc8ed713d76d02d8d1283d6",
+   "bytes": 942,
+   "what": "ManiSkill 3 PhysX CPU force limit cases (zeroed): F_eff",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "force_limit/gpu_zero_link_damping.json": {
+   "sha256": "5fc85b960be64a17a5d48c42f073fa00357925627adf1f0c0d968491c42c9f3d",
+   "bytes": 1027,
+   "what": "ManiSkill 3 PhysX GPU force limit cases (zero_link_damping): F_eff",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "force_limit/gpu_zeroed.json": {
+   "sha256": "72bca2b7d1061189f7e54ebec052e1999d34ededa21262c1f57e805e8e78cd89",
+   "bytes": 947,
+   "what": "ManiSkill 3 PhysX GPU force limit cases (zeroed): F_eff",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_panda_S1.json": {
+   "sha256": "f2e84ed73839948260a8c80f9370ff59b7ce77035db2aba5e4d805e314e6e751",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_panda_S1.npz": {
+   "sha256": "530cc1a4d135e32cee01040d036c1d447537350d84667881663959b87acec667",
+   "bytes": 3346,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_panda_S2.json": {
+   "sha256": "6b7dcac7c274a70565ce51585d9e9811c4025a2c62e0ac547b55de14ffff5385",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S2 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_panda_S2.npz": {
+   "sha256": "9d531e9c6fac920a41adcaeef48b1cb56cb59259340d8a340bfb35a51b26fb99",
+   "bytes": 15223,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S2 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_panda_S3.json": {
+   "sha256": "09ab3631b4aab8a04e8cb7fc65a4e0d453db9300ec1db1f5d2345d9ac40ea253",
+   "bytes": 60,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S3 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_panda_S3.npz": {
+   "sha256": "06fe727eeb858f0d75851c1d1510866427442c776f7c709e034d56153dc8f995",
+   "bytes": 3942,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S3 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_panda_S4.json": {
+   "sha256": "161665345544e1c090a6c576a1de6ec0c0e1714a9a973c32f012f76ef4ed79a6",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_panda_S4.npz": {
+   "sha256": "b7a67b6c43714342c3bfa3d3609ed2301ae4ec3ed4d5fefd2f8cfb36f44db222",
+   "bytes": 26781,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_so100_S1.json": {
+   "sha256": "848213adc15c76ce98a558f712d46fd0599969c3d189dea4c7cd9e761d034c8c",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's so100 S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_so100_S1.npz": {
+   "sha256": "c522fd45d4969d80ddec234fe603830bc8050a922e99491c31c271e8ebac75b4",
+   "bytes": 2592,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's so100 S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_so100_S4.json": {
+   "sha256": "73292228766149b05a2216c5731153306c944f55eb57c1ea5fd9710aa082ad82",
+   "bytes": 60,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's so100 S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_so100_S4.npz": {
+   "sha256": "99a39e79f57c36d87040cc2ede0ec57be977a914473011807c6cc63889dc7886",
+   "bytes": 20399,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's so100 S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_xarm6_nogripper_S1.json": {
+   "sha256": "9bdcdb698eaedb264d738752b92a1e7039ddec15f2062ff016f994081fce4f7c",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's xarm6_nogripper S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_xarm6_nogripper_S1.npz": {
+   "sha256": "f3c4b925bb6031407a205ad62b362e7a96b4a05bef40a2f6c360069a102cd8e7",
+   "bytes": 1804,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's xarm6_nogripper S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_xarm6_nogripper_S4.json": {
+   "sha256": "cc3a62b05239bd9236f2973f651eb7901727bfa17541cc10aa6955b14d970ce2",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's xarm6_nogripper S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/cpu_xarm6_nogripper_S4.npz": {
+   "sha256": "33fb861d9570ed5c0e540d383862dd61a558f3d1c7e6fc79662b624dd37af36a",
+   "bytes": 20632,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's xarm6_nogripper S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_panda_S1.json": {
+   "sha256": "6171f2817075ec67a62878bfa76d9aed6e41ed31971f79c8c03435d25efaf0ae",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_panda_S1.npz": {
+   "sha256": "8e00aa83dc0e9ea060240bbad5ab66ec0019b3da0ec5836b274a69bb07f30f01",
+   "bytes": 2864,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_panda_S2.json": {
+   "sha256": "47048ef59614941cf233b18faf8d6b1589bf27159116eb43709dede9e9dd79cb",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S2 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_panda_S2.npz": {
+   "sha256": "b0b6a8ad8aa3060598a64053126a521ca77a2f760c05126290b71dd6707bf585",
+   "bytes": 15037,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S2 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_panda_S3.json": {
+   "sha256": "e825a1bb64dfc93b1c1e396d8fa06edd9a81fc2f0d87f74b59fbeab809b17a0f",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S3 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_panda_S3.npz": {
+   "sha256": "36de6e52d8982c898f988a6fcdfede83c3b76d45e195cc7f2ad33249ff338924",
+   "bytes": 3842,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S3 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_panda_S4.json": {
+   "sha256": "555873c31065087aac0c0cfab072e933fab48035a8b4eee30e26ada53ed83e70",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_panda_S4.npz": {
+   "sha256": "7c6393bc436e1c7d8fb92697b7b5f91af009924022271ff3fec45bf5e2fc31f8",
+   "bytes": 26669,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_so100_S1.json": {
+   "sha256": "7a807b7dca8b49ad1869637f773e6a33443b55eab0a24eb2885403a3d8144826",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's so100 S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_so100_S1.npz": {
+   "sha256": "b08efe03df2ce1e35c8b584fa4ad8e4c82afab7a0d4968af1e8475d300ff6083",
+   "bytes": 2516,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's so100 S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_so100_S4.json": {
+   "sha256": "d9b13ac0ecae5a64efe3eef36826e627a4da5f2949bfc863eedf8ceb5d1fc5ae",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's so100 S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_so100_S4.npz": {
+   "sha256": "8d88e07d80e8173870e2880bf03021cb11658e611a855edca3abd80968cd5bd7",
+   "bytes": 20170,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's so100 S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_xarm6_nogripper_S1.json": {
+   "sha256": "97a13dbb477c76aeb0712593480f8a844babce303d85407e40a2a554531ed91f",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's xarm6_nogripper S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_xarm6_nogripper_S1.npz": {
+   "sha256": "cbe926735fecf5dd1042d4b1493e82e257d1f5c3a8ce2ef362706648fd050f5c",
+   "bytes": 1770,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's xarm6_nogripper S1 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_xarm6_nogripper_S4.json": {
+   "sha256": "5e9caabea31d212f9fed9636389e0c08abad10f2ca76ed5f60ddbb9f5c5bfe06",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's xarm6_nogripper S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/gpu_xarm6_nogripper_S4.npz": {
+   "sha256": "3e596b2873cd16291972d1d32d777d0cacca787491f0aa8fdeea21390e3ef3a4",
+   "bytes": 20351,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's xarm6_nogripper S4 (default): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_panda_S1.json": {
+   "sha256": "1ad2cf6c04e0ffa8676f26bf49b60735a9af920981420f3cde52dc2eb41e521b",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_panda_S1.npz": {
+   "sha256": "7c924ef817b963f3794f20a89c9b298d0033036b23e8371b02f86fc49a6610d3",
+   "bytes": 3384,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_panda_S2.json": {
+   "sha256": "3f2ff19878764eb0f1fcdfd3e8d08c424b94b6367b903c8e0476d96c63139859",
+   "bytes": 60,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S2 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_panda_S2.npz": {
+   "sha256": "53e954c763a06d9659274aa87f8e84a59237957dbe971c996f8cd6db0e0dc142",
+   "bytes": 15221,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S2 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_panda_S3.json": {
+   "sha256": "f2e84ed73839948260a8c80f9370ff59b7ce77035db2aba5e4d805e314e6e751",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S3 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_panda_S3.npz": {
+   "sha256": "d07bd8b75847ccb9e41e30f227eb62f6c57224977837adf00bb863327c596825",
+   "bytes": 3863,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's panda S3 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_so100_S1.json": {
+   "sha256": "709a7e8030a04efc8faa0948b09b9ac4ddf4fc8eab3227186001638675efd487",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's so100 S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_so100_S1.npz": {
+   "sha256": "c522fd45d4969d80ddec234fe603830bc8050a922e99491c31c271e8ebac75b4",
+   "bytes": 2592,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's so100 S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_so100_S4.json": {
+   "sha256": "223d588794b0567a163a4b9dd1fc8d215141bba8b29ed62205135d34f7ffa429",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's so100 S4 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_so100_S4.npz": {
+   "sha256": "99a39e79f57c36d87040cc2ede0ec57be977a914473011807c6cc63889dc7886",
+   "bytes": 20399,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's so100 S4 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_xarm6_nogripper_S1.json": {
+   "sha256": "d8ae8dfa1c2cd08fd745c4baee2b9ee20b0f525420f0ef53818743773660e7bc",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's xarm6_nogripper S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_cpu_xarm6_nogripper_S1.npz": {
+   "sha256": "b31a798fdd690b41773d3c495654ad36cab23353ae94494dc54c47338bf51d45",
+   "bytes": 1800,
+   "what": "ManiSkill 3 PhysX CPU replay of M1's xarm6_nogripper S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_panda_S1.json": {
+   "sha256": "a429ac86ad2b85c1208017f8f180fbca513f3f9b04306876bf90459fdee84634",
+   "bytes": 61,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_panda_S1.npz": {
+   "sha256": "7c3bd06ecc8b1fc52df8e867e507c713597c5fda77f93229463e04bb60da9c4b",
+   "bytes": 2907,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_panda_S2.json": {
+   "sha256": "c738a87b9ff1046a21eafb6f9f05eb3db13b438fa414c2a302f851f164c10866",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S2 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_panda_S2.npz": {
+   "sha256": "8c7bb4c6d752fc084bc2647e7c8c1c77e02281285e0ccd12e4806c136303bb23",
+   "bytes": 15012,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S2 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_panda_S3.json": {
+   "sha256": "7e4a594e9277a4befe6a3386e39809e6ca74dfd597509f929ca1c61f80c043f2",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S3 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_panda_S3.npz": {
+   "sha256": "d611b7e466fe1e2cd535193e3fa3f91363bc85d4de82515c18a159f1c6bd11e7",
+   "bytes": 3747,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's panda S3 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_so100_S1.json": {
+   "sha256": "daca7577f47b93923ead52b4bdda3d4467080e82f9582cac766c7fe07462e7d8",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's so100 S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_so100_S1.npz": {
+   "sha256": "b08efe03df2ce1e35c8b584fa4ad8e4c82afab7a0d4968af1e8475d300ff6083",
+   "bytes": 2516,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's so100 S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_so100_S4.json": {
+   "sha256": "229bee18882ae60c805ee018b4ece582d4e73c6d4c4f49200be7c034ad213e58",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's so100 S4 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_so100_S4.npz": {
+   "sha256": "8d88e07d80e8173870e2880bf03021cb11658e611a855edca3abd80968cd5bd7",
+   "bytes": 20170,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's so100 S4 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_xarm6_nogripper_S1.json": {
+   "sha256": "b62ec658cb5352db993a83cd974b51091305edafa03df04ad20d069c475dce13",
+   "bytes": 62,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's xarm6_nogripper S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/nfl_gpu_xarm6_nogripper_S1.npz": {
+   "sha256": "13334b481ec615ed9e28bbdff401f1530228f2aac29146dfa98c48c86c4fa0e5",
+   "bytes": 1770,
+   "what": "ManiSkill 3 PhysX GPU, 16 worlds replay of M1's xarm6_nogripper S1 (no_force_limit): world 0 qpos and TCP, spread over the worlds",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "75fcaf421985 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only m1_tracking --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "tracking/seq_panda_S1.npz": {
+   "sha256": "f5e5848751322fd2eaeb8e9f5911b020adf8a533becbe4525d4cfd4034bd2c46",
+   "bytes": 19946,
+   "what": "M1 joint target sequence panda S1: actions, rest, joint_targets (input)",
+   "recorded_at": "2026-12-08",
+   "origin": "M1, generated by ms4-work/scripts/m1_sequences.py; kept, not regenerated"
+  },
+  "tracking/seq_panda_S2.npz": {
+   "sha256": "ff07158d87758b41ddbdb487afb482a658c92f68eb1791e3282dfae2b3e467f0",
+   "bytes": 38666,
+   "what": "M1 joint target sequence panda S2: actions, rest, joint_targets (input)",
+   "recorded_at": "2026-12-08",
+   "origin": "M1, generated by ms4-work/scripts/m1_sequences.py; kept, not regenerated"
+  },
+  "tracking/seq_panda_S3.npz": {
+   "sha256": "f16b70f05be3f25278c670d9717761d6fa316d396c80997970c6f460d3345476",
+   "bytes": 19946,
+   "what": "M1 joint target sequence panda S3: actions, rest, joint_targets (input)",
+   "recorded_at": "2026-12-08",
+   "origin": "M1, generated by ms4-work/scripts/m1_sequences.py; kept, not regenerated"
+  },
+  "tracking/seq_panda_S4.npz": {
+   "sha256": "db5abc12365a4c8bad5865e2b07614add31cd821273fc5790aeb7e233bad8e65",
+   "bytes": 63626,
+   "what": "M1 joint target sequence panda S4: actions, rest, joint_targets (input)",
+   "recorded_at": "2026-12-08",
+   "origin": "M1, generated by ms4-work/scripts/m1_sequences.py; kept, not regenerated"
+  },
+  "tracking/seq_so100_S1.npz": {
+   "sha256": "161e183666114490bf1aa5c031be9880034d431669ba0c5af88851d925c96107",
+   "bytes": 14114,
+   "what": "M1 joint target sequence so100 S1: actions, rest, joint_targets (input)",
+   "recorded_at": "2026-12-08",
+   "origin": "M1, generated by ms4-work/scripts/m1_sequences.py; kept, not regenerated"
+  },
+  "tracking/seq_so100_S4.npz": {
+   "sha256": "76cfc60a631b24580bc69025b34cf5d9465c7653671b9074f6092b1987b26ddc",
+   "bytes": 44354,
+   "what": "M1 joint target sequence so100 S4: actions, rest, joint_targets (input)",
+   "recorded_at": "2026-12-08",
+   "origin": "M1, generated by ms4-work/scripts/m1_sequences.py; kept, not regenerated"
+  },
+  "tracking/seq_xarm6_nogripper_S1.npz": {
+   "sha256": "03c19005ab7b13238f67009c5ba3b5ebc8de42467521bf48134f77764a186023",
+   "bytes": 14114,
+   "what": "M1 joint target sequence xarm6_nogripper S1: actions, rest, joint_targets (input)",
+   "recorded_at": "2026-12-08",
+   "origin": "M1, generated by ms4-work/scripts/m1_sequences.py; kept, not regenerated"
+  },
+  "tracking/seq_xarm6_nogripper_S4.npz": {
+   "sha256": "36e1fe83b083b9383b67b0694b35eb7930585f5ab8356176fbde28c745cdaa3c",
+   "bytes": 44354,
+   "what": "M1 joint target sequence xarm6_nogripper S4: actions, rest, joint_targets (input)",
+   "recorded_at": "2026-12-08",
+   "origin": "M1, generated by ms4-work/scripts/m1_sequences.py; kept, not regenerated"
   }
  },
  "ms3": {
