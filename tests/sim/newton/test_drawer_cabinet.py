@@ -159,7 +159,7 @@ def _build(
 ) -> tuple[NewtonSim, Articulation, DrawerCabinet]:
     cabinet = drawer_cabinet()
     path = tmp_path / "drawer_cabinet.urdf"
-    path.write_text(cabinet.urdf)
+    path.write_bytes(cabinet.urdf.encode("utf-8"))
     sim = NewtonSim(
         num_envs=num_envs, cfg=NewtonSimConfig(spacing=0.0), physics_device=device
     )

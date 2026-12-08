@@ -1,0 +1,17 @@
+{
+  "case": "drawer-direct-v1",
+  "urdf_sha256": "67d0728a2fd8a76258a241f017e792b40b08db9c032fcdd71568cce9801debed",
+  "root_position_m": [0.6, -0.3, 0.2],
+  "root_yaw_rad": 0.5235987755982988,
+  "initial_q_m": 0.0,
+  "initial_v_m_s": 0.0,
+  "range_m": [0.0, 0.30],
+  "drawer_mass_kg": 1.1701248,
+  "dof_damping_Ns_m": 20.0,
+  "sim_hz": 240,
+  "control_hz": 60,
+  "phases": [
+    {"name": "open", "force_N": 10.0, "physics_steps": 360},
+    {"name": "closed", "force_N": -10.0, "physics_steps": 360}
+  ]
+}
