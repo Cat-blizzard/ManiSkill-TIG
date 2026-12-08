@@ -35,7 +35,9 @@ Status = Literal["pass", "exceeds", "recorded", "error"]
 REFERENCE_DIR = REPO / "benchmarks" / "reference" / "ms3-3.0.1"
 
 # (module under benchmarks.layers, suites it runs in). Order is report order.
-SECTIONS: list[tuple[str, tuple[Suite, ...]]] = []
+SECTIONS: list[tuple[str, tuple[Suite, ...]]] = [
+    ("compile_parity", ("quick", "full")),
+]
 
 
 @dataclass

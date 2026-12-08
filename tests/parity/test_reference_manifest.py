@@ -1,0 +1,38 @@
+# The stored ManiSkill 3 reference data: every file is listed in MANIFEST.json with its
+# sha256, nothing else is stored, the total stays small, and the data was recorded with
+# the locked ManiSkill 3 environment in benchmarks/ms3-env.
+
+import hashlib
+import json
+
+from benchmarks.common.ms3 import LOCK, MANIFEST
+from benchmarks.report import REFERENCE_DIR
+
+MAX_BYTES = 5 * 1024 * 1024
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def test_reference_files_match_the_manifest() -> None:
+    manifest = json.loads((REFERENCE_DIR / MANIFEST).read_text())
+    listed: dict[str, dict[str, object]] = manifest["files"]
+    stored = {
+        str(path.relative_to(REFERENCE_DIR))
+        for path in REFERENCE_DIR.rglob("*")
+        if path.is_file() and path.name != MANIFEST
+    }
+    assert stored == set(listed)
+    for name, entry in listed.items():
+        data = (REFERENCE_DIR / name).read_bytes()
+        assert entry["sha256"] == _sha256(data), name
+        assert entry["bytes"] == len(data), name
+
+
+def test_reference_data_is_small_and_from_the_locked_environment() -> None:
+    manifest = json.loads((REFERENCE_DIR / MANIFEST).read_text())
+    total = sum(p.stat().st_size for p in REFERENCE_DIR.rglob("*") if p.is_file())
+    assert total <= MAX_BYTES, total
+    assert manifest["ms3"]["mani-skill"] == "3.0.1"
+    assert manifest["ms3_env_lock_sha256"] == _sha256(LOCK.read_bytes())

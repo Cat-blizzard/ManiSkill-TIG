@@ -20,6 +20,18 @@ the summary table.
 The report only states results: its exit code is non-zero only if a section failed to
 run. What fails CI are the tests in `tests/parity`.
 
+## Sections
+
+| Section | Module | Suites | What it compares |
+|---|---|---|---|
+| Layer 1: compiled model | `layers/compile_parity.py` | quick, full | Bodies, shapes, joints and drives of the Panda, xArm6, SO100, the generated drawer cabinet and one actor per shape kind, in the world frame, against PhysX |
+
+In layer 1 a value over its tolerance is explained only by an entry of
+`KNOWN_DIFFERENCES`, whose condition must hold for it (exact values, or the property
+the reason states). `tests/parity/test_compile_parity.py` pins which known differences
+occur in which scene and how often; entries marked as MS4 defects are left unfixed for
+a decision.
+
 ## Layout
 
 | Path | What |

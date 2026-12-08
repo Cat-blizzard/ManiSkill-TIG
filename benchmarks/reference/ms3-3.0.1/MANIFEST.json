@@ -1,0 +1,78 @@
+{
+ "schema": 1,
+ "files": {
+  "compile/compile_drawer.json": {
+   "sha256": "dc1de8011172b8386612503dfdc97b20bad979261cae63f4c04b6f49ba7a9287",
+   "bytes": 9009,
+   "what": "PhysX model of the compile_drawer scene (benchmarks/ms3/dump.py)",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "fcdb6714fba3 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only compile_parity --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "compile/compile_panda.json": {
+   "sha256": "a4a109d73e7559ea00de6bb5e965507afd56dd0840917dfb991fae6225ee3dbd",
+   "bytes": 149944,
+   "what": "PhysX model of the compile_panda scene (benchmarks/ms3/dump.py)",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "fcdb6714fba3 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only compile_parity --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "compile/compile_shapes.json": {
+   "sha256": "e4f001ef7430444e7f9cf0ef92fb5049d3ab869a6bfebe01e421c68051d948a6",
+   "bytes": 11399,
+   "what": "PhysX model of the compile_shapes scene (benchmarks/ms3/dump.py)",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "fcdb6714fba3 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only compile_parity --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "compile/compile_so100.json": {
+   "sha256": "37d2d951336d60df3b66283d919b85e71f37a39921371e30e4553cab95d219ef",
+   "bytes": 80689,
+   "what": "PhysX model of the compile_so100 scene (benchmarks/ms3/dump.py)",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "fcdb6714fba3 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only compile_parity --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "compile/compile_xarm6_nogripper.json": {
+   "sha256": "aa02c045041a11929a187f44d71dd5cc0072875ee85dcf5d3946e18ef6641b91",
+   "bytes": 91058,
+   "what": "PhysX model of the compile_xarm6_nogripper scene (benchmarks/ms3/dump.py)",
+   "recorded_at": "2026-12-08",
+   "ms4_commit": "fcdb6714fba3 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite quick --gpu 2 --only compile_parity --ms3-python <ms3-python> --record-ms3 --out <out>"
+  }
+ },
+ "ms3": {
+  "python": "3.12.11",
+  "mani-skill": "3.0.1",
+  "sapien": "3.0.3",
+  "torch": "2.8.0",
+  "numpy": "2.5.5"
+ },
+ "ms3_env_lock_sha256": "a96dbf8d001d97291f8fb998683fd7d9d1917d380a0f3cf6f58f115e3447dd1f"
+}
