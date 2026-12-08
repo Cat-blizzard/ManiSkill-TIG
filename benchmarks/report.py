@@ -68,6 +68,8 @@ class Context:
     ms3_python: str | None
     record_ms3: bool
     gpu: int | None
+    notes: dict[str, Any] = field(default_factory=lambda: dict[str, Any]())
+    """Values sections share during one run, such as the ManiSkill 3 versions."""
 
     @property
     def live_ms3(self) -> bool:

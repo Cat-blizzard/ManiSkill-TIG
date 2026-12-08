@@ -36,18 +36,25 @@ run. What fails CI are the tests in `tests/parity`.
 ## The ManiSkill 3 side
 
 ManiSkill 3 and ManiSkill 4 are both the package `mani_skill`, so they cannot share an
-environment. Scenes are exported as JSON (`common/records_io.py`); `ms3/run.py` rebuilds
-them in SAPIEN and writes its results to files. Robots and URDF files are loaded on both
-sides by each version's own URDF loader.
+environment. A scene (`scenes/env.py`) is exported as JSON (`common/records_io.py`);
+`ms3/run.py TASK SPEC OUT` rebuilds it in SAPIEN (`ms3/parity_env.py`), runs one task
+and writes the result to a file. `common/ms3.py` starts it in its own interpreter, with
+the report's temporary folder as working directory, so ManiSkill 4 is never on its path.
+Robots and URDF files are loaded on both sides by each version's own loader. One process
+runs one PhysX backend: PhysX GPU can only be enabled before any other PhysX use.
 
 Without `--ms3-python` the report reads the stored results in `reference/ms3-3.0.1`. To
 run the ManiSkill 3 side live, or to record new reference data:
 
 ```
 cd benchmarks/ms3-env && uv sync --frozen          # once
+export MS_ASSET_DIR=/path/to/ms3-assets            # ManiSkill 3 downloads robots here
 python -m benchmarks.report --suite full \
     --ms3-python benchmarks/ms3-env/.venv/bin/python --record-ms3
 ```
 
-`--record-ms3` rewrites the reference files and `MANIFEST.json`. Commit reference data
-changes on their own, with the reason in the message.
+`--record-ms3` rewrites the reference files it produces and their entries in
+`MANIFEST.json`: sha256, size, date, MS4 commit, GPU and command line (paths left out).
+The manifest also holds the ManiSkill 3 package versions and the sha256 of
+`ms3-env/uv.lock`, which `tests/parity/test_reference_manifest.py` checks. Commit
+reference data changes on their own, with the reason in the message.

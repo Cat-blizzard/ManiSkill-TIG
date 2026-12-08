@@ -1,0 +1,14 @@
+# The ManiSkill 3.0.1 environment the benchmark reference data is recorded with.
+# Separate from the MS4 environment: both packages are called mani_skill.
+[project]
+name = "ms3-ref"
+version = "0.0.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "mani-skill==3.0.1",
+    "sapien==3.0.3",
+    "torch==2.8.0",
+]
+
+[tool.uv]
+package = false
