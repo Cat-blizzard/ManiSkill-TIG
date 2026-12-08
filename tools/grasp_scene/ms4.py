@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from contextlib import contextmanager
 from copy import deepcopy
 from importlib.metadata import version
 from pathlib import Path
@@ -46,7 +47,9 @@ def snapshot(robot, cube):
     }
 
 
-def measure(spec, finger_armature):
+@contextmanager
+def settled_scene(spec, finger_armature):
+    """Build and verify the shared fixture, then keep its settled state live."""
     cfg = NewtonSimConfig(
         spacing=0.0, sim_freq=spec["physics_hz"], control_freq=spec["control_hz"]
     )
@@ -178,9 +181,14 @@ def measure(spec, finger_armature):
             "cube_linear_velocity_m_s": cube.linear_velocity.numpy()[0].tolist(),
             "cube_angular_velocity_rad_s": cube.angular_velocity.numpy()[0].tolist(),
         }
-        return data
+        yield sim, robot, cube, data
     finally:
         sim.close()
+
+
+def measure(spec, finger_armature):
+    with settled_scene(spec, finger_armature) as (_, _, _, data):
+        return data
 
 
 if __name__ == "__main__":

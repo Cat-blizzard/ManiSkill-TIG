@@ -82,6 +82,19 @@ class GraspScene(EmptyEnv):
             "qpos": vector(self.agent.robot.get_qpos()),
         }
 
+    def settle(self):
+        """Hold the reference configuration while the cube settles on the table."""
+        gripper = self.agent.controller.controllers["gripper"].config
+        qpos = self.settings["initial_qpos"]
+        if qpos[7] != qpos[8]:
+            raise ValueError("Panda's mimic controller requires equal finger targets")
+        finger_action = (
+            2 * (qpos[7] - gripper.lower) / (gripper.upper - gripper.lower) - 1
+        )
+        hold = np.array([*qpos[:7], finger_action], dtype=np.float32)
+        for _ in range(self.settings["settle_steps"]):
+            self.step(hold)
+
 
 def box_info(shape):
     material = shape.physical_material
@@ -144,15 +157,7 @@ def measure(env):
         initial=env.state(),
     )
 
-    # MS3 takes absolute arm targets and one normalized finger command.
-    gripper = agent.controller.controllers["gripper"].config
-    qpos = spec["initial_qpos"]
-    if qpos[7] != qpos[8]:
-        raise ValueError("Panda's mimic controller requires equal finger targets")
-    finger_action = 2 * (qpos[7] - gripper.lower) / (gripper.upper - gripper.lower) - 1
-    hold = np.array([*qpos[:7], finger_action], dtype=np.float32)
-    for _ in range(spec["settle_steps"]):
-        env.step(hold)
+    env.settle()
     result["settled"] = {
         **env.state(),
         "cube_linear_velocity_m_s": vector(env.cube.linear_velocity),

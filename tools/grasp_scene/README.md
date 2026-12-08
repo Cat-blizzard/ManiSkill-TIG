@@ -54,3 +54,50 @@ The following measurements were taken on CPU with MS3 3.0.1 and MS4 at
 | MS3 PhysX | 0 | 20.000 mm | 80.000 mm |
 | MS4 Newton | 0 | 19.892 mm | 80.108 mm |
 | MS4 Newton | 0.1 | 19.892 mm | 80.108 mm |
+
+## Replay the paired grasps
+
+Generate both plans once from the MS3 Panda's forward kinematics and reuse the
+same NPZ files for all three runs. Each plan stores 627 commands at 60 Hz.
+Each command contains seven absolute arm joint targets in radians and the
+primary finger target in metres. At command index `i`, the input is applied at
+`i/60` seconds and the resulting state is sampled at `(i+1)/60` seconds.
+State zero follows the common one-second settling period.
+
+```sh
+replay_dir="$results/replay"
+"$MS3_PYTHON" plan_grasp.py --output-dir "$replay_dir"
+for mode in steady moving; do
+    plan="$replay_dir/$mode.npz"
+    "$MS3_PYTHON" replay_ms3.py --plan "$plan" --output "$replay_dir/ms3-$mode.npz"
+    "$MS4_PYTHON" replay_ms4.py --plan "$plan" --output "$replay_dir/ms4-$mode.npz"
+    "$MS4_PYTHON" replay_ms4.py --plan "$plan" --finger-armature 0.1 --output "$replay_dir/ms4a-$mode.npz"
+done
+"$MS3_PYTHON" replay_ms3.py --plan "$replay_dir/steady.npz" --output "$replay_dir/ms3-steady-repeat.npz"
+"$MS4_PYTHON" compare_replays.py "$replay_dir" --fixture "$results/ms3.json"
+```
+
+The steady grasp pauses for one second above the cube at grasp height.
+The moving grasp commands 24 mm of horizontal TCP travel during the same
+0.45-second finger closure. Both then lift, hold, transfer, lower, release
+and retreat. Every trace records the plan hash, drive-target readbacks, arm
+and finger positions, cube pose, TCP pose and both finger link poses.
+
+`summary.json` reports the sampled maximum pad–cube overlap using the two
+oriented collision boxes, the largest horizontal cube displacement during
+closure and the maximum change of cube position in the TCP frame during
+hold and transfer. The pre-contact comparison uses the last common sample
+before any finger box comes within a projected 2 mm of the cube or PhysX
+reports a finger–cube force above 0.01 N. The cube counts as carried
+when its centre stays at least 50 mm above its initial height throughout hold
+and transfer. Release requires a separated gripper and a final cube centre
+within 2 mm of its settled height.
+
+On the M1 finish CPU runs, all six combinations carried and released the cube.
+Peak pad–cube overlap during closure was 0.36 / 13.70 / 4.30 mm for the steady
+grasp and 0.36 / 13.49 / 3.98 mm for the moving grasp, in PhysX / Newton /
+Newton with finger armature 0.1 order. Newton's relative drift during hold and
+transfer was about 1.19 mm for steady and 1.40 mm for moving with either
+armature. All four Newton runs produced line-search iteration-limit warnings
+at the existing solver settings. These measurements cover one centred cube
+pose, two control sequences and one CPU environment per run.
