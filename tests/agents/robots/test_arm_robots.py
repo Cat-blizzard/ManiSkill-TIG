@@ -10,6 +10,7 @@ import pytest
 import warp as wp
 
 from mani_skill.agents.base_agent import BaseAgent
+from mani_skill.agents.robots import SO100
 from mani_skill.envs.make import make
 from mani_skill.envs.tasks.empty import EmptyEnv
 from mani_skill.sim.core.entities.articulation import Articulation
@@ -18,6 +19,7 @@ Array = np.ndarray[Any, Any]
 
 TARGET_OFFSETS: dict[str, list[float]] = {
     "xarm6_nogripper": [0.3, 0.3, -0.3, 0.3, -0.3, 0.3],
+    "so100": [0.3, 0.3, -0.3, -0.3, 0.3, 0.3],
 }
 """Joint targets relative to the rest keyframe, inside the joint limits."""
 SECONDS = 2.0
@@ -155,3 +157,44 @@ def test_robot_in_1024_envs(uid: str) -> None:
     if not wp.is_cuda_available():
         pytest.skip("CUDA is not available")
     _check_robot(uid, 1024, "newton.mj_warp:cuda")
+
+
+def _check_so100_tcp(num_envs: int, physics_backend: str) -> None:
+    env = make(
+        "Empty-v1",
+        obs_mode="none",
+        num_envs=num_envs,
+        physics_backend=physics_backend,
+        render_backend=physics_backend.replace("mj_warp", "warp"),
+        robot_uids="so100",
+    )
+    agent = env.agent
+    assert isinstance(agent, SO100)
+    qpos = np.array(
+        [[0.3, -0.5, 0.8, 0.2, -0.4, 0.5], [-0.2, 0.4, -0.6, -0.3, 0.7, -0.9]]
+    )
+    agent.robot.set_qpos(np.resize(qpos, (num_envs, 6)).astype(np.float32))
+    pose = agent.tcp_pose
+    assert str(cast(Any, pose.raw_pose).device) == str(
+        cast(Any, agent.robot.get_qpos()).device
+    )
+    tcp = _numpy(pose)
+    tip1 = _numpy(agent.finger1_tip.pose)
+    tip2 = _numpy(agent.finger2_tip.pose)
+    jaw = _numpy(agent.finger1_link.pose)
+    np.testing.assert_allclose(tcp[:, :3], 0.5 * (tip1[:, :3] + tip2[:, :3]), atol=1e-7)
+    np.testing.assert_array_equal(tcp[:, 3:], jaw[:, 3:])
+    # The jaws are apart, so the midpoint is not a tip.
+    assert np.linalg.norm(tip1[:, :3] - tip2[:, :3], axis=1).min() > 1e-3
+    env.scene.close()
+
+
+def test_so100_tcp_is_between_the_jaw_tips() -> None:
+    _check_so100_tcp(2, "newton.mj_warp:cpu")
+
+
+@pytest.mark.gpu_sim
+def test_so100_tcp_is_between_the_jaw_tips_on_gpu() -> None:
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    _check_so100_tcp(1024, "newton.mj_warp:cuda")
