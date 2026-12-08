@@ -109,8 +109,8 @@ class NewtonSim(BaseSim):
             Newton actor bound to the resulting body.
         """
         actor_model_builder = newton.ModelBuilder()
-        # TODO (stao): handle static objects, may need to call add_shape directly since
-        # add_shape_box and other builder functions do not have a static option
+        # A static actor owns no body: its shapes are attached to the world, and the
+        # NewtonActor places them at the actor's initial pose.
         if builder.body_type != "static" and build_physics:
             body_index = actor_model_builder.add_body(
                 xform=pose_record_to_transform(builder.initial_pose),
@@ -288,6 +288,56 @@ class NewtonSim(BaseSim):
                 device=device or "cpu",
             )
 
+    def _bind_static_actors(
+        self,
+        template_shape_index: dict[str, int],
+        scene0_shape_index: dict[str, int],
+        device: str | None,
+    ) -> None:
+        """Bind every static actor to its compiled shapes and check them.
+
+        A static actor built for every environment has one copy of its shapes in every
+        world, at the start of the world plus its template index. One built only in
+        scene 0 has a single global copy.
+
+        Args:
+            template_shape_index: First template shape of every replicated static actor.
+            scene0_shape_index: First global shape of every scene-0 static actor.
+            device: Device of the Newton model.
+
+        Raises:
+            RuntimeError: If a static actor's shapes are not where they are expected.
+        """
+        model = self.model
+        shape_world_start = _int_numpy(model.shape_world_start)
+        shape_world = _int_numpy(model.shape_world)
+        shape_body = _int_numpy(model.shape_body)
+        for name, actor in self.actors.items():
+            if not actor.is_static:
+                continue
+            count = len(actor.mb.shape_type)
+            local = np.arange(count, dtype=np.int64).reshape(1, -1)
+            if name in template_shape_index:
+                worlds = np.arange(self.num_envs, dtype=np.int64)
+                indices = (
+                    shape_world_start[: self.num_envs].reshape(-1, 1)
+                    + template_shape_index[name]
+                    + local
+                )
+                expected_world = np.repeat(worlds.reshape(-1, 1), count, axis=1)
+            else:
+                indices = scene0_shape_index[name] + local
+                expected_world = np.full_like(indices, -1)
+            if count and (
+                not np.array_equal(shape_world[indices], expected_world)
+                or np.any(shape_body[indices] != -1)
+            ):
+                raise RuntimeError(
+                    f"static actor {name!r} does not own world-attached shapes at the "
+                    "expected indices"
+                )
+            actor.bind_static(indices, device)
+
     def _compile_scene(self, device: str | None) -> None:
         """Replicate and finalize the scene template on one device.
 
@@ -301,14 +351,18 @@ class NewtonSim(BaseSim):
         # so each actor's local body index is shifted by the bodies already present.
         template_body_index: dict[str, int] = {}
         template_articulation_index: dict[str, int] = {}
+        template_shape_index: dict[str, int] = {}
         for name, actor in self.actors.items():
             if actor.builder.scene_idxs is None:
                 body_offset = len(self.scene_mb.body_q)
                 articulation_offset = self.scene_mb.articulation_count
+                shape_offset = self.scene_mb.shape_count
                 self.scene_mb.add_builder(actor.mb)
                 if actor.body_index >= 0:
                     template_body_index[name] = body_offset + actor.body_index
                     template_articulation_index[name] = articulation_offset
+                elif actor.is_static:
+                    template_shape_index[name] = shape_offset
         articulation_template = self._add_articulations_to_template()
         final_model_builder = newton.ModelBuilder()
 
@@ -322,15 +376,19 @@ class NewtonSim(BaseSim):
         )
         scene0_body_index: dict[str, int] = {}
         scene0_articulation_index: dict[str, int] = {}
+        scene0_shape_index: dict[str, int] = {}
         for name, actor in self.actors.items():
             if actor.builder.scene_idxs is not None:
                 if tuple(actor.builder.scene_idxs) == (0,):
                     body_offset = len(final_model_builder.body_q)
                     articulation_offset = final_model_builder.articulation_count
+                    shape_offset = final_model_builder.shape_count
                     final_model_builder.add_builder(actor.mb)
                     if actor.body_index >= 0:
                         scene0_body_index[name] = body_offset + actor.body_index
                         scene0_articulation_index[name] = articulation_offset
+                    elif actor.is_static:
+                        scene0_shape_index[name] = shape_offset
                 else:
                     raise NotImplementedError(
                         "Currently the newton package/backend does not "
@@ -366,6 +424,7 @@ class NewtonSim(BaseSim):
             actor.set_articulation_indices(
                 wp.array(articulations, dtype=wp.int32, device=device)
             )
+        self._bind_static_actors(template_shape_index, scene0_shape_index, device)
         self._bind_articulations(articulation_template, device)
 
         self.state = self.model.state()

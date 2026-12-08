@@ -8,6 +8,7 @@ import warp as wp
 
 from mani_skill.sim.core.entities.base_entity import BaseEntity
 from mani_skill.sim.core.pose import Pose
+from mani_skill.sim.core.types import ArrayLike
 
 if TYPE_CHECKING:
     from mani_skill.sim.core.base_sim import BaseSim
@@ -49,7 +50,23 @@ class Actor(BaseEntity):
     @pose.setter
     def pose(self, value: Pose) -> None:
         """Set the batched pose on the authoritative physics backend."""
-        self.physics_actor.pose = value
+        self.set_pose(value)
+
+    def set_pose(self, value: Pose, env_idx: ArrayLike | None = None) -> None:
+        """Set the pose in the selected environments on the physics backend.
+
+        A static actor is teleported. It has no simulated state to copy to a separate
+        rendering backend later, so its rendering copy is moved here too.
+
+        Args:
+            value: One pose per selected environment, or a single pose for all of them.
+            env_idx: Environments to write (default: all).
+        """
+        self.physics_actor.set_pose(value, env_idx)
+        if self.render_actor is not self.physics_actor and getattr(
+            self.render_actor, "is_static", False
+        ):
+            self.render_actor.set_pose(value, env_idx)
 
     @property
     def linear_velocity(self) -> wp.array[wp.vec3f]:
