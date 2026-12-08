@@ -1,10 +1,15 @@
 # Defines the base class and common construction options for ManiSkill envs, based on Gymnasium
 
-from typing import Any, Literal, Sequence, cast
+import importlib
+from typing import TYPE_CHECKING, Any, Literal, Sequence, cast
 
 from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.base_sim import RENDER_MODES, BaseSim, BaseSimConfig
 from mani_skill.sim.core.utils.backend import BackendInfo, parse_sim_and_render_backend
+
+if TYPE_CHECKING:
+    from mani_skill.agents.base_agent import BaseAgent
+    from mani_skill.agents.spaces import BoxSpec
 
 
 class BaseEnv:
@@ -17,6 +22,10 @@ class BaseEnv:
     _render_sim: BaseSim
     scene: ManiSkillScene
     sim_config: BaseSimConfig
+    agent: "BaseAgent | None"
+    """The robot of the task, or None for a task without robot."""
+    default_robot_uids: str | None = None
+    """The robot the task loads when ``robot_uids`` is None."""
 
     def __init__(
         self,
@@ -27,6 +36,8 @@ class BaseEnv:
         num_envs: int = 1,
         physics_backend: str = "newton.mj_warp:cuda",
         render_backend: str = "newton.warp:cuda",
+        robot_uids: str | None = None,
+        control_mode: str | None = None,
     ):
         """Initialize a ManiSkill environment.
 
@@ -39,12 +50,25 @@ class BaseEnv:
             physics_backend: The backend to use for physics simulation.
             render_backend: The backend to use for rendering. This determines what is used for
                 rendering images for both qualitative/visualization as well as for the observation.
+            robot_uids: The uid of the registered robot to load. None loads the task's
+                default robot, if it has one. Several robots (multi-agent tasks) are
+                planned for milestone M3.
+            control_mode: The robot's control mode. Defaults to the robot's first one.
         """
         self.obs_mode = obs_mode
         self.reward_mode = reward_mode
         self.render_mode = render_mode
         self.num_envs = num_envs
         self.backend = parse_sim_and_render_backend(physics_backend, render_backend)
+        if robot_uids is not None and not isinstance(robot_uids, str):  # pyright: ignore[reportUnnecessaryIsInstance]
+            raise NotImplementedError(
+                "Several robots (multi-agent tasks) are planned for milestone M3."
+            )
+        self.robot_uids = (
+            robot_uids if robot_uids is not None else self.default_robot_uids
+        )
+        self._control_mode = control_mode
+        self.agent = None
         # TODO (stao): handle sim config overrides
         self.sim_config = self._default_sim_config
         self.scene = None  # type: ignore
@@ -60,8 +84,30 @@ class BaseEnv:
     # ------------------------------------------------------------
 
     def step(self, action: Any) -> tuple[Any, Any, Any, Any, Any]:
+        """Run one control step.
+
+        Args:
+            action: The robot's action, shape ``(N, dim)`` or ``(dim,)``. None keeps the
+                previous targets.
+        """
+        if action is not None and self.agent is not None:
+            self.agent.set_action(action)
         self.step_action()
         return None, None, None, None, None
+
+    @property
+    def single_action_space(self) -> "BoxSpec":
+        """The robot's action space for one environment."""
+        if self.agent is None:
+            raise RuntimeError("this environment has no robot")
+        return self.agent.single_action_space
+
+    @property
+    def action_space(self) -> "BoxSpec":
+        """The robot's action space for all environments, shape ``(N, dim)``."""
+        if self.agent is None:
+            raise RuntimeError("this environment has no robot")
+        return self.agent.action_space
 
     def reset(
         self,
@@ -165,14 +211,46 @@ class BaseEnv:
             physics_sim=self._physics_sim,
             render_sim=self._render_sim,
         )
+        self._load_agent()
         self._load_scene()
 
         self.scene.physics_sim.compile_physical_scene()
         self.scene.render_sim.compile_render_scene()
+        if self.agent is not None:
+            self.agent.initialize()
 
     # ------------------------------------------------------------
     # Task-specific methods
     # ------------------------------------------------------------
+    def _load_agent(self, initial_agent_poses: Any = None) -> None:
+        """Build the robot named by ``robot_uids`` before the scene is compiled.
+
+        Args:
+            initial_agent_poses: Root pose of the robot (a ``Pose``), or None.
+
+        Raises:
+            ValueError: If no robot is registered under ``robot_uids``.
+        """
+        self.agent = None
+        if self.robot_uids is None:
+            return
+        from mani_skill.agents.registration import REGISTERED_AGENTS
+
+        importlib.import_module("mani_skill.agents.robots")  # registers built-in robots
+
+        spec = REGISTERED_AGENTS.get(self.robot_uids)
+        if spec is None:
+            raise ValueError(
+                f"no robot is registered as {self.robot_uids!r}; registered: "
+                f"{sorted(REGISTERED_AGENTS)}"
+            )
+        self.agent = spec.agent_cls(
+            self.scene,
+            control_freq=self.sim_config.control_freq,
+            control_mode=self._control_mode,
+            initial_pose=initial_agent_poses,
+        )
+
     def _load_scene(self) -> None:
         pass
 
