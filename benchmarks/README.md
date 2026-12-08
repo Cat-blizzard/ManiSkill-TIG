@@ -29,6 +29,7 @@ run. What fails CI are the tests in `tests/parity`.
 | M1 drawer | `layers/m1_drawer.py` | quick, full | The generated drawer pulled and pushed by a joint force, MS4 at 1 and 1024 worlds; M1 report 3.4 |
 | M1 force limit | `layers/m1_force_limit.py` | quick, full | Effective drive force of a slider under a force limit; M1 report 3.5 |
 | Layer 4: determinism | `layers/determinism.py` | quick (D3, part), full | Whether MS4 and PhysX reproduce their own runs bit for bit: same process, another process, reference world 0/5/15, N = 1/16/256/1024, identical worlds, CUDA graph on and off, a second GPU, warp CPU; PhysX CPU with and without enhanced determinism. Else the largest difference at control steps 1, 10, 60, 180 |
+| Speed | `layers/throughput.py` | quick (T2, MS4 with its graph only, N = 1/1024/4096), full | `env.step` of MS4 (Newton, CUDA graph) and ManiSkill 3 PhysX GPU on the same GPU, scenes T1-T3 with 1 to 4096 worlds at 240/60 Hz; the ratio MS4/PhysX against the 70 % target, and MS4's time split into collision detection, physics steps and the rest, synchronized with the graph off, and as the GPU's time of each part run as a graph of its own |
 
 In layer 1 a value over its tolerance is explained only by an entry of
 `KNOWN_DIFFERENCES`, whose condition must hold for it (exact values, or the property
@@ -52,6 +53,15 @@ reference start; the other worlds start from states perturbed with their own see
 Every MS4 run is a worker process; `--second-gpu` names the GPU for the cross-GPU rows
 (left out without it). Rows are bitwise or not, with no pass line;
 `tests/parity/test_determinism_bounds.py` checks the comparison code.
+
+The speed scenes (`scenes/throughput.py`) are laid out as ManiSkill 3's PickCube: T1,
+the Panda alone following sines; T2, the hand circling above a cube on a table; T3, the
+closed gripper pressing on a stack of three cubes and sweeping across it. Each
+measurement runs in its own process: 50 warm-up control steps, then 5 groups of 200,
+the GPU synchronized around each group, the median group reported. A group that finds
+another program computing on the GPU is measured again and counted. Without
+`--ms3-python` the PhysX columns come from `reference/ms3-3.0.1/throughput.json`, and
+only if it was recorded on the same GPU model.
 
 ## Layout
 

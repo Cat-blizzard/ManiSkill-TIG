@@ -235,6 +235,19 @@
    },
    "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
   },
+  "throughput.json": {
+   "sha256": "cfe45bff0d6fa0da15612c803799b0232231ea23ec4fbcee41feb02d0af603ce",
+   "bytes": 10157,
+   "what": "ManiSkill 3 PhysX speed (design 5)",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "85249beafeac with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --ms3-python <ms3-python> --record-ms3 --only throughput --out <out>"
+  },
   "tracking/cpu_panda_S1.json": {
    "sha256": "f2e84ed73839948260a8c80f9370ff59b7ce77035db2aba5e4d805e314e6e751",
    "bytes": 61,

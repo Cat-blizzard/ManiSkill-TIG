@@ -347,12 +347,116 @@ def task_determinism(spec: dict, out: Path) -> None:
     (out / "meta.json").write_text(json.dumps(meta))
 
 
+def _nvidia_smi(args: list) -> list:
+    import subprocess
+
+    result = subprocess.run(
+        ["nvidia-smi", *args, "--format=csv,noheader,nounits"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return [
+        [cell.strip() for cell in line.split(",")]
+        for line in result.stdout.strip().splitlines()
+        if line.strip()
+    ]
+
+
+def _gpu_busy(index: int, threshold: int) -> bool:
+    """As benchmarks/layers/throughput.py gpu_busy()."""
+    time.sleep(1.0)
+    samples = []
+    for _ in range(3):
+        rows = _nvidia_smi(["--query-gpu=utilization.gpu", f"--id={index}"])
+        samples.append(int(rows[0][0]) if rows and rows[0][0].isdigit() else 0)
+        time.sleep(0.1)
+    return max(samples) > threshold
+
+
+def _own_memory_mib():
+    import os
+
+    for row in _nvidia_smi(["--query-compute-apps=pid,used_memory"]):
+        if row[0].isdigit() and int(row[0]) == os.getpid():
+            return int(row[1])
+    return None
+
+
+def task_throughput(spec: dict, out: Path) -> None:
+    """Speed of env.step (design 5.2), as benchmarks/layers/throughput.py measures MS4:
+    warm-up, then timed groups with the GPU synchronized around each."""
+    import statistics
+
+    task = spec["task"]
+    began = time.perf_counter()
+    env = make_env(spec)
+    base = env.unwrapped
+    gpu = base.gpu_sim_enabled
+    if gpu:
+        torch.cuda.synchronize()
+    init_s = time.perf_counter() - began
+    n = base.num_envs
+    actions = np.load(task["actions"])  # (period, N, 8)
+    period = len(actions)
+    if gpu:
+        steps_actions = torch.as_tensor(actions, device=base.device)
+    else:
+        steps_actions = actions[:, 0]
+
+    def synchronize() -> None:
+        if gpu:
+            torch.cuda.synchronize()
+
+    t = 0
+    for _ in range(task["warmup"]):
+        env.step(steps_actions[t % period])
+        t += 1
+    synchronize()
+    seconds = []
+    retries = 0
+    index = task["gpu_index"]
+    while len(seconds) < task["groups"]:
+        if (
+            index is not None
+            and _gpu_busy(index, task["busy_utilization"])
+            and retries < 3 * task["groups"]
+        ):
+            retries += 1
+            time.sleep(5.0)
+            continue
+        synchronize()
+        start = time.perf_counter()
+        for _ in range(task["group_steps"]):
+            env.step(steps_actions[t % period])
+            t += 1
+        synchronize()
+        seconds.append(time.perf_counter() - start)
+    contacts = None
+    if not gpu:
+        contacts = sum(len(c.points) for c in base.scene.get_contacts()) / n
+    median = statistics.median(seconds)
+    ms = 1000 * median / task["group_steps"]
+    result = {
+        "ms_per_step": ms,
+        "env_steps_per_s": n * 1000 / ms,
+        "group_ms_per_step": [1000 * s / task["group_steps"] for s in seconds],
+        "busy_retries": retries,
+        "init_s": init_s,
+        "memory_mib": _own_memory_mib() if gpu else None,
+        "contacts_per_world": contacts,
+    }
+    env.close()
+    out.write_text(json.dumps(result))
+
+
 TASKS = {
     "compile": task_compile,
     "tracking": task_tracking,
     "drawer": task_drawer,
     "force_limit": task_force_limit,
     "determinism": task_determinism,
+    "throughput": task_throughput,
 }
 
 
