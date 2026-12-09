@@ -30,7 +30,11 @@ def _write(tmp_path: Path, body: str, extra: str = "", world: str = "") -> str:
     return str(path)
 
 
-STRUCTURAL = {
+WRIST = ARM.format(hand_joint='<joint name="wrist" axis="1 0 0"/>')
+SECOND_ARM = WRIST.replace('name="', 'name="b_')
+HFIELD = '<asset><hfield name="h" nrow="3" ncol="3" size="1 1 0.1 0.1"/></asset>'
+
+STRUCTURAL: dict[str, tuple[str, ...]] = {
     "ball_joint": (ARM.format(hand_joint='<joint name="wrist" type="ball"/>'), ""),
     "connect": (
         ARM.format(hand_joint='<joint name="wrist" axis="1 0 0"/>'),
@@ -45,27 +49,44 @@ STRUCTURAL = {
         ARM.format(hand_joint='<joint name="wrist" axis="1 0 0"/>'),
         '<equality><joint joint1="wrist" joint2="hinge" polycoef="0 1 0.5 0 0"/></equality>',
     ),
+    "weld": (WRIST, '<equality><weld body1="hand"/></equality>'),
+    "coupling_between_articulations": (
+        WRIST + SECOND_ARM,
+        '<equality><joint joint1="b_hinge" joint2="hinge"/></equality>',
+    ),
+    "flex": (
+        WRIST,
+        '<deformable><flex name="f" dim="1" body="arm hand" vertex="0 0 0 0 0 0" '
+        'element="0 1"/></deformable>',
+    ),
+    "mocap_with_children": (
+        WRIST,
+        "",
+        '<body name="m" mocap="true" pos="1 0 0"><geom type="box" size="0.1 0.1 0.1"/>'
+        '<body name="m_child" pos="0 0 0.3"><geom type="sphere" size="0.05"/></body>'
+        "</body>",
+    ),
+    "height_field": (WRIST, HFIELD, '<geom type="hfield" hfield="h"/>'),
 }
+"""Body, elements after the worldbody, and worldbody elements before the body."""
 
 
 @pytest.mark.parametrize("case", list(STRUCTURAL))
 def test_structural_elements_raise_in_strict_mode(tmp_path: Path, case: str) -> None:
-    body, extra = STRUCTURAL[case]
     with pytest.raises(ValueError, match="strict=False"):
-        MJCFLoader().parse(_write(tmp_path, body, extra))
+        MJCFLoader().parse(_write(tmp_path, *STRUCTURAL[case]))
 
 
 @pytest.mark.parametrize("case", list(STRUCTURAL))
 def test_structural_elements_are_skipped_when_not_strict(
     tmp_path: Path, case: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    body, extra = STRUCTURAL[case]
     loader = MJCFLoader()
     loader.strict = False
     with caplog.at_level(logging.WARNING):
-        parsed = loader.parse(_write(tmp_path, body, extra))
-    assert "skipped because strict is False" in caplog.text
-    (builder,) = parsed["articulation_builders"]
+        parsed = loader.parse(_write(tmp_path, *STRUCTURAL[case]))
+    assert caplog.text.count("skipped because strict is False") == 1
+    builder = parsed["articulation_builders"][0]
     assert builder.movable_joint_names[0] == "hinge"
     if case == "ball_joint":
         hand = builder.link_builders[-1]
@@ -74,28 +95,131 @@ def test_structural_elements_are_skipped_when_not_strict(
         assert builder.mimic_joint_records == []
 
 
-def test_height_fields_raise_in_strict_mode(tmp_path: Path) -> None:
-    path = tmp_path / "model.xml"
-    path.write_text(
-        '<mujoco><asset><hfield name="h" nrow="3" ncol="3" size="1 1 0.1 0.1"/></asset>'
-        '<worldbody><geom type="hfield" hfield="h"/></worldbody></mujoco>'
-    )
+def test_height_fields_name_the_geom_type(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="height field"):
-        MJCFLoader().parse(str(path))
+        MJCFLoader().parse(_write(tmp_path, *STRUCTURAL["height_field"]))
 
 
+def _actuators(*actuators: str) -> str:
+    return f"<actuator>{''.join(actuators)}</actuator>"
+
+
+COSMETIC: dict[str, tuple[str, str, str]] = {
+    # Elements whose warning has one key for the file appear twice.
+    "cameras": (
+        "",
+        '<camera name="c1" pos="0 0 2"/><camera name="c2" pos="0 1 2"/>',
+        "cameras are not imported",
+    ),
+    "lights": (
+        "",
+        '<light name="l1" pos="0 0 3"/><light name="l2" pos="0 1 3"/>',
+        "lights are not imported",
+    ),
+    "textures": (
+        '<asset><texture name="t1" type="2d" builtin="checker" width="8" height="8" '
+        'rgb1="1 1 1" rgb2="0 0 0"/><texture name="t2" type="2d" builtin="flat" '
+        'width="8" height="8" rgb1="1 0 0"/><material name="m" texture="t1"/></asset>',
+        '<geom name="floor" type="plane" size="1 1 0.1" material="m"/>',
+        "textures are not imported",
+    ),
+    "contact_pairs": (
+        '<contact><pair geom1="arm_geom" geom2="hand_geom"/>'
+        '<pair geom1="hand_geom" geom2="arm_geom" condim="1"/></contact>',
+        "",
+        "contact pairs are not imported",
+    ),
+    "skins": (
+        '<deformable><skin name="s" vertex="0 0 0 0.1 0 0 0 0.1 0" face="0 1 2">'
+        '<bone body="hand" bindpos="0 0 0" bindquat="1 0 0 0" vertid="0 1 2" '
+        'vertweight="1 1 1"/></skin></deformable>',
+        "",
+        "skins are not imported",
+    ),
+    "exclusion_between_entities": (
+        '<contact><exclude body1="arm" body2="ball"/>'
+        '<exclude body1="hand" body2="ball"/></contact>',
+        '<body name="ball" pos="1 0 1"><freejoint/><geom type="sphere" size="0.05"/>'
+        "</body>",
+        "<exclude> pairs between different articulations or actors are not imported",
+    ),
+    # Elements whose warning has one key per element appear once.
+    "actuated_tendon": (
+        '<tendon><fixed name="t"><joint joint="hinge" coef="1"/></fixed></tendon>'
+        + _actuators('<motor tendon="t"/>'),
+        "",
+        "tendon 't' is not imported; actuators on it are skipped",
+    ),
+    "partial_gravity_compensation": (
+        "",
+        '<body name="lift" pos="1 0 1" gravcomp="0.5"><joint type="slide"/>'
+        '<geom type="sphere" size="0.05"/></body>',
+        "body 'lift' has partial gravity compensation 0.5; it is not imported",
+    ),
+    "actor_gravity_compensation": (
+        "",
+        '<body name="float" pos="1 0 1" gravcomp="1"><freejoint/>'
+        '<geom type="sphere" size="0.05"/></body>',
+        "body 'float' has gravity compensation 1.0, which actors do not have",
+    ),
+    "site_actuator": (
+        _actuators('<motor name="push" site="tip" gear="0 0 1 0 0 0"/>'),
+        "",
+        "actuator 'push' does not drive one hinge or slide joint",
+    ),
+    "activation_dynamics": (
+        _actuators(
+            '<general name="filtered" joint="hinge" dyntype="filter" dynprm="0.1"/>'
+        ),
+        "",
+        "actuator 'filtered' has activation dynamics or a non-fixed gain",
+    ),
+    "unusual_bias": (
+        _actuators(
+            '<general name="odd" joint="hinge" biastype="affine" biasprm="1 -2 -3"/>'
+        ),
+        "",
+        "actuator 'odd' is not a position, velocity or motor actuator",
+    ),
+    "asymmetric_force_range": (
+        _actuators(
+            '<motor name="lopsided" joint="hinge" forcelimited="true" forcerange="-1 2"/>'
+        ),
+        "",
+        "actuator 'lopsided' has an asymmetric force range",
+    ),
+    "several_actuators": (
+        _actuators('<motor name="first" joint="hinge"/>', '<motor joint="hinge"/>'),
+        "",
+        "joint 'hinge' has several actuators; the first one gives its drive",
+    ),
+    "inactive_equality": (
+        '<equality><joint name="off" joint1="wrist" joint2="hinge" active="false"/>'
+        "</equality>",
+        "",
+        "equality 'off' is inactive at the start; not imported",
+    ),
+    "equality_solver": (
+        '<equality><joint name="stiff" joint1="wrist" joint2="hinge" '
+        'solref="0.01 1"/></equality>',
+        "",
+        "equality 'stiff' sets solref",
+    ),
+}
+"""Elements after the worldbody, worldbody elements before the arm, and the warning."""
+
+
+@pytest.mark.parametrize("case", list(COSMETIC))
 def test_cosmetic_elements_warn_once(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, case: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    world = (
-        '<camera name="c1" pos="0 0 2"/><camera name="c2" pos="0 1 2"/>'
-        '<light name="l" pos="0 0 3"/>'
-    )
-    body = ARM.format(hand_joint='<joint name="wrist" axis="1 0 0"/>')
+    extra, world, message = COSMETIC[case]
     with caplog.at_level(logging.WARNING):
-        MJCFLoader().parse(_write(tmp_path, body, world=world))
-    assert caplog.text.count("cameras are not imported") == 1
-    assert caplog.text.count("lights are not imported") == 1
+        parsed = MJCFLoader().parse(_write(tmp_path, WRIST, extra, world))
+    assert caplog.text.count(message) == 1
+    assert "strict" not in caplog.text
+    joints = [b.movable_joint_names for b in parsed["articulation_builders"]]
+    assert ["hinge", "wrist"] in joints
 
 
 def test_free_joint_settings_warn_once(

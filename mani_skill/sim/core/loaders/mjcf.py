@@ -454,6 +454,13 @@ class _Parser:
         has_joints = any(self._joints(b) for b in subtree)
         if _FREE in types and len(subtree) == 1:
             self._check_free_joint(joints[0])
+            gravcomp = float(m.body_gravcomp[body])
+            if gravcomp != 0.0:
+                self.warn_once(
+                    f"gravcomp {body}",
+                    f"body {self.body_name(body)!r} has gravity compensation "
+                    f"{gravcomp}, which actors do not have; it is not imported",
+                )
             actor = self._actor(body)
             self.dynamic_actors[actor.name] = (actor, int(m.jnt_qposadr[joints[0]]))
             return
