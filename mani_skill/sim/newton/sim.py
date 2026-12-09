@@ -44,6 +44,10 @@ class NewtonSimConfig(BaseSimConfig):
     """On a CUDA device, capture one control step (collision detection and the physics
     steps) as a CUDA graph and replay it. Turn off to launch the kernels one by one, for
     example to time the parts of a step or to check that the graph changes no result."""
+    collide_every_substep: bool = False
+    """Detect contacts before every physics step instead of once per control step. The
+    contacts then follow bodies that move fast within a control step, at the cost of
+    one collision detection per physics step."""
 
 
 class NewtonSim(BaseSim):
@@ -537,9 +541,15 @@ class NewtonSim(BaseSim):
         self._physics_steps += self.cfg.sim_freq // self.cfg.control_freq
 
     def _control_step(self):
-        self._collision_pipeline.collide(self.state, self._contacts)
         physics_steps = self.cfg.sim_freq // self.cfg.control_freq
+        every_step = (
+            isinstance(self.cfg, NewtonSimConfig) and self.cfg.collide_every_substep
+        )
+        if not every_step:
+            self._collision_pipeline.collide(self.state, self._contacts)
         for _ in range(physics_steps):
+            if every_step:
+                self._collision_pipeline.collide(self.state, self._contacts)
             self.physics_step()
         if physics_steps % 2:
             # Each physics step swaps the two state buffers, so after an odd number the

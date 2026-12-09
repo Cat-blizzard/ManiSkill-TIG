@@ -138,3 +138,67 @@ def test_capturing_the_graph_does_not_advance_the_simulation_time() -> None:
     sim.control_step()
     assert sim.sim_time == pytest.approx(1 / 20)
     sim.close()
+
+
+def _cube_on_ground(
+    collide_every_substep: bool, device: str | None
+) -> tuple[NewtonSim, Actor]:
+    """A 4 cm cube 1 cm above the ground, 240/60 Hz."""
+    sim = NewtonSim(
+        num_envs=1,
+        cfg=NewtonSimConfig(spacing=0.0, collide_every_substep=collide_every_substep),
+        physics_device=device,
+    )
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    ground = scene.create_actor_builder()
+    ground.add_plane_collision()
+    ground.build_static("ground")
+    builder = scene.create_actor_builder()
+    builder.add_box_collision(half_size=(0.02, 0.02, 0.02))
+    builder.set_initial_pose(Pose((0.0, 0.0, 0.03)))
+    cube = builder.build("cube")
+    sim.compile_physical_scene()
+    return sim, cube
+
+
+@pytest.mark.parametrize("collide_every_substep", [False, True])
+def test_collision_detection_runs_once_per_control_step_or_per_physics_step(
+    collide_every_substep: bool,
+) -> None:
+    sim, _ = _cube_on_ground(collide_every_substep, None)
+    pipeline = cast(Any, sim)._collision_pipeline
+    collide = pipeline.collide
+    calls: list[int] = []
+
+    def counting(*args: Any, **kwargs: Any) -> Any:
+        calls.append(1)
+        return collide(*args, **kwargs)
+
+    pipeline.collide = counting
+    sim.control_step()
+    sim.close()
+    assert len(calls) == (4 if collide_every_substep else 1)
+
+
+@pytest.mark.parametrize("collide_every_substep", [False, True])
+def test_cube_lands_and_rests_with_either_contact_rate(
+    collide_every_substep: bool,
+) -> None:
+    sim, cube = _cube_on_ground(collide_every_substep, None)
+    for _ in range(60):
+        sim.control_step()
+    height = _height(cube)
+    sim.close()
+    assert abs(height - 0.02) < 1e-3
+
+
+@pytest.mark.gpu_sim
+def test_cuda_graph_with_contacts_at_every_physics_step() -> None:
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    sim, cube = _cube_on_ground(True, "cuda:0")
+    for _ in range(60):
+        sim.control_step()
+    height = _height(cube)
+    sim.close()
+    assert abs(height - 0.02) < 1e-3
