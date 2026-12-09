@@ -149,10 +149,15 @@ def summary(groups: dict[str, Any], num_envs: int) -> dict[str, Any]:
 
 
 def measure_ms4(
-    scene_name: str, num_envs: int, index: int | None, breakdown: bool = True
+    scene_name: str,
+    num_envs: int,
+    index: int | None,
+    breakdown: bool = True,
+    collide_every_substep: bool = False,
 ) -> dict[str, Any]:
     """MS4's numbers for one scene and number of worlds (run in its own process);
-    without ``breakdown`` only with the graph."""
+    without ``breakdown`` only with the graph. ``collide_every_substep`` detects
+    contacts before every physics step (layer ``contact_frequency``)."""
     from benchmarks.scenes.env import ParityEnv
     from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
 
@@ -168,7 +173,10 @@ def measure_ms4(
             num_envs=num_envs,
             device="cuda",
             sim_config=NewtonSimConfig(
-                sim_freq=240, control_freq=60, use_cuda_graph=cuda_graph
+                sim_freq=240,
+                control_freq=60,
+                use_cuda_graph=cuda_graph,
+                collide_every_substep=collide_every_substep,
             ),
             control_mode="pd_joint_pos",
         )
@@ -315,7 +323,11 @@ def measure_ms4(
 def worker(config_path: str) -> None:
     config = json.loads(Path(config_path).read_text())
     result = measure_ms4(
-        config["scene"], config["num_envs"], config["gpu_index"], config["breakdown"]
+        config["scene"],
+        config["num_envs"],
+        config["gpu_index"],
+        config["breakdown"],
+        config.get("collide_every_substep", False),
     )
     Path(config["out"]).write_text(json.dumps(result))
 
@@ -323,8 +335,16 @@ def worker(config_path: str) -> None:
 # ---------------------------------------------------------------------------------- #
 # Running the processes
 # ---------------------------------------------------------------------------------- #
-def run_ms4(context: Context, scene: str, num_envs: int) -> dict[str, Any]:
-    name = f"speed_ms4_{scene}_{num_envs}"
+def run_ms4(
+    context: Context,
+    scene: str,
+    num_envs: int,
+    breakdown: bool | None = None,
+    collide_every_substep: bool = False,
+) -> dict[str, Any]:
+    """Measure MS4 in a process of its own; ``breakdown`` defaults to the full suite."""
+    every = "_every_substep" if collide_every_substep else ""
+    name = f"speed_ms4_{scene}_{num_envs}{every}"
     out = context.work_dir / f"{name}.json"
     config = context.work_dir / f"{name}.config.json"
     config.write_text(
@@ -333,7 +353,10 @@ def run_ms4(context: Context, scene: str, num_envs: int) -> dict[str, Any]:
                 "scene": scene,
                 "num_envs": num_envs,
                 "gpu_index": context.gpu,
-                "breakdown": context.suite == "full",
+                "breakdown": context.suite == "full"
+                if breakdown is None
+                else breakdown,
+                "collide_every_substep": collide_every_substep,
                 "out": str(out),
             }
         )
