@@ -220,13 +220,28 @@ class MJCFLoader:
     def load_file_as_articulation_builder(self, mjcf_file: str) -> ArticulationBuilder:
         """Parse an MJCF file that holds exactly one articulation.
 
+        The file's actors, such as a floor, are not loaded; a warning names them.
+
         Raises:
             ValueError: If the file does not hold exactly one articulation.
         """
-        builders = self.parse(mjcf_file)["articulation_builders"]
+        parsed = self.parse(mjcf_file)
+        builders = parsed["articulation_builders"]
         if len(builders) != 1:
             raise ValueError(
                 f"{mjcf_file} holds {len(builders)} articulations; expected exactly one"
+            )
+        actors = [
+            builder.name
+            for builder in parsed["actor_builders"]
+            + parsed["static_actor_builders"]
+            + parsed["kinematic_actor_builders"]
+        ]
+        if actors:
+            logger.warning(
+                "%s: only the articulation is loaded; the actors %s are not.",
+                mjcf_file,
+                ", ".join(repr(name) for name in actors),
             )
         return builders[0]
 
