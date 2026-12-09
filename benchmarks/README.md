@@ -28,6 +28,7 @@ run. What fails CI are the tests in `tests/parity`.
 | M1 three-way tracking | `layers/m1_tracking.py` | quick, full | M1's joint target sequences replayed by MS4 (CPU, GPU) and PhysX (CPU, GPU); every number of M1 report 3.3 recomputed. Full adds the no-force-limit and zero-damping variants |
 | M1 drawer | `layers/m1_drawer.py` | quick, full | The generated drawer pulled and pushed by a joint force, MS4 at 1 and 1024 worlds; M1 report 3.4 |
 | M1 force limit | `layers/m1_force_limit.py` | quick, full | Effective drive force of a slider under a force limit; M1 report 3.5 |
+| Layer 2: basic scenes | `layers/basic.py` | quick (part), full | A cube in free fall against the exact semi-implicit Euler solution; a cube at rest; a cube on slopes of 15 to 45 deg against Coulomb friction; stacks of 3 and 5 cubes; and how each engine combines two friction coefficients. MS4 on the CPU and the GPU (1 and 1024 worlds), PhysX CPU and GPU |
 | Layer 4: determinism | `layers/determinism.py` | quick (D3, part), full | Whether MS4 and PhysX reproduce their own runs bit for bit: same process, another process, reference world 0/5/15, N = 1/16/256/1024, identical worlds, CUDA graph on and off, a second GPU, warp CPU; PhysX CPU with and without enhanced determinism. Else the largest difference at control steps 1, 10, 60, 180 |
 | Speed | `layers/throughput.py` | quick (T2, MS4 with its graph only, N = 1/1024/4096), full | `env.step` of MS4 (Newton, CUDA graph) and ManiSkill 3 PhysX GPU on the same GPU, scenes T1-T3 with 1 to 4096 worlds at 240/60 Hz; the ratio MS4/PhysX against the 70 % target, and MS4's time split into collision detection, physics steps and the rest, synchronized with the graph off, and as the GPU's time of each part run as a graph of its own |
 
@@ -44,6 +45,14 @@ printed wrongly are listed in `m1_tracking.KNOWN` with the reason and what holds
 instead; `tests/parity/test_tracking_parity.py` checks them. MS4's spread over the 16
 worlds changes from run to run, so `m1_tracking.RECORDED` shows it next to M1's number
 without comparing it.
+
+Layer 2 (`scenes/basic.py`) builds its scenes with explicit materials and masses, so
+neither engine's defaults enter; PhysX's default body damping is set to 0. Its
+tolerances (`tolerances.py`, each with its source) come from the thresholds of the
+ManiSkill tasks the scenes stand for and were fixed before the first run. A number over
+its tolerance on an MS4 column is explained only by an entry of `basic.KNOWN`;
+`tests/parity/test_basic_scenes.py` checks the metrics and that the explained
+differences still occur as stated.
 
 Layer 4 (`scenes/determinism.py`) has three scenes: D3, the Panda tracking M1's S3
 targets with a cube held at its fingers, which close at 0.2 s (S3 itself keeps the

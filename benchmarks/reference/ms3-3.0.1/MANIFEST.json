@@ -1,6 +1,292 @@
 {
  "schema": 1,
  "files": {
+  "basic/fall_cpu.npz": {
+   "sha256": "0200a9bc0b5350a6e65207ed94dd3d568423eb6567d5463f1a70c4e14b11bd49",
+   "bytes": 2450,
+   "what": "ManiSkill 3 PhysX CPU layer 2 scene 'fall': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/fall_gpu.npz": {
+   "sha256": "eeb0c6db02c56a8e5d3fb800383c313b7a96c70607bc75871eb0dc36e69dbe14",
+   "bytes": 2434,
+   "what": "ManiSkill 3 PhysX GPU layer 2 scene 'fall': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_15_cpu.npz": {
+   "sha256": "f38324221fb9a30ba825efaf795692962d60c314a80efe2f3806648c0a78e641",
+   "bytes": 1883,
+   "what": "ManiSkill 3 PhysX CPU layer 2 scene 'incline 15 deg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_15_gpu.npz": {
+   "sha256": "6fb5981f736b4f7ffdd4f8d13bea87d3c10774be10851fdd084fc6f606d51134",
+   "bytes": 4911,
+   "what": "ManiSkill 3 PhysX GPU layer 2 scene 'incline 15 deg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_25_cpu.npz": {
+   "sha256": "3169b106d942250653f7c5cd4641272497ebcd91713bb27f5390fd31c7c83135",
+   "bytes": 2181,
+   "what": "ManiSkill 3 PhysX CPU layer 2 scene 'incline 25 deg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_25_gpu.npz": {
+   "sha256": "8abd931c2a74726f4fa5c93347bc740196ddcba1de36f7a0a77a1a323afbe727",
+   "bytes": 6156,
+   "what": "ManiSkill 3 PhysX GPU layer 2 scene 'incline 25 deg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_28_cpu.npz": {
+   "sha256": "e54424e0bb3bfe117d173c6f62078df865cdb13584d0c4cb67b23ac057ba9370",
+   "bytes": 6373,
+   "what": "ManiSkill 3 PhysX CPU layer 2 scene 'incline 28 deg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_28_gpu.npz": {
+   "sha256": "3ba731cdba7abc07571ef9313ec1786513b71a15d0009f833ae48ceeab42f6c7",
+   "bytes": 6402,
+   "what": "ManiSkill 3 PhysX GPU layer 2 scene 'incline 28 deg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_33_cpu.npz": {
+   "sha256": "c67200304a1005bcd67d79ba930934c48b736ce5b59b2887ddc9f15bedd35c63",
+   "bytes": 6460,
+   "what": "ManiSkill 3 PhysX CPU layer 2 scene 'incline 33 deg, cube 0.3 on slope 0.8': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_33_gpu.npz": {
+   "sha256": "383abc95f122ff211de5af0423728b49d4b78fc9dd30d19b37506d8a7ec4dee0",
+   "bytes": 6388,
+   "what": "ManiSkill 3 PhysX GPU layer 2 scene 'incline 33 deg, cube 0.3 on slope 0.8': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_35_cpu.npz": {
+   "sha256": "bce6bf5e794f3a4726e23f59fe5f26f255cddf7ee481068b1b3b75c74bc54374",
+   "bytes": 6433,
+   "what": "ManiSkill 3 PhysX CPU layer 2 scene 'incline 35 deg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_35_gpu.npz": {
+   "sha256": "ee5be0dd23c71ef3ce3d8c38b7e95d4764f0bd9a1058250f939ec06202cd2938",
+   "bytes": 6428,
+   "what": "ManiSkill 3 PhysX GPU layer 2 scene 'incline 35 deg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_45_cpu.npz": {
+   "sha256": "16c1abc5d2ced53689494af29394c457b6fea64fcfb8c0e21d13ff6a178a3593",
+   "bytes": 6420,
+   "what": "ManiSkill 3 PhysX CPU layer 2 scene 'incline 45 deg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/incline_45_gpu.npz": {
+   "sha256": "90094f800209966480afdfc7f70e573cad94c5d1a793b990de00cbbf9e4b077f",
+   "bytes": 6425,
+   "what": "ManiSkill 3 PhysX GPU layer 2 scene 'incline 45 deg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/rest_0p064kg_cpu.npz": {
+   "sha256": "e68b4e57742627d93d00d502b0c6e66637e85b52392d548c747dec0d0e090d06",
+   "bytes": 2252,
+   "what": "ManiSkill 3 PhysX CPU layer 2 scene 'rest 0.064 kg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/rest_0p064kg_gpu.npz": {
+   "sha256": "2c0837a0d84cd5260fd3fe4f2cca6f879be0615af1d9973927c205badeebdb51",
+   "bytes": 23898,
+   "what": "ManiSkill 3 PhysX GPU layer 2 scene 'rest 0.064 kg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/rest_1kg_cpu.npz": {
+   "sha256": "a7690f7c684b70a8aa734f58201b5b777977ae2262a9c8cf5e904853ef91bf19",
+   "bytes": 2225,
+   "what": "ManiSkill 3 PhysX CPU layer 2 scene 'rest 1 kg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/rest_1kg_gpu.npz": {
+   "sha256": "64a6cbece5e656ca0d25f390e35bc86555fe89d07e7404331ebe221ace530e3c",
+   "bytes": 23319,
+   "what": "ManiSkill 3 PhysX GPU layer 2 scene 'rest 1 kg': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/stack_3_cpu.npz": {
+   "sha256": "3b6aa391794ceb4bd08f7719b9b705d86ef9a4b802f5d72529906ff074353e7f",
+   "bytes": 4595,
+   "what": "ManiSkill 3 PhysX CPU layer 2 scene 'stack of 3': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/stack_3_gpu.npz": {
+   "sha256": "93a8f784d6339ffe81a1b09a3162d2a61e9a917eba900330343b78411f8783c1",
+   "bytes": 71679,
+   "what": "ManiSkill 3 PhysX GPU layer 2 scene 'stack of 3': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/stack_5_cpu.npz": {
+   "sha256": "95e38b68823967c3eefc41a0a128d4c1f516e64d1f479dcd0aead255fe11f50e",
+   "bytes": 7274,
+   "what": "ManiSkill 3 PhysX CPU layer 2 scene 'stack of 5': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "basic/stack_5_gpu.npz": {
+   "sha256": "a743d0034b42c8e26a07d8a3c3185953558db29e8a069a462ed7bd4835efc7c0",
+   "bytes": 136890,
+   "what": "ManiSkill 3 PhysX GPU layer 2 scene 'stack of 5': world 0 cube poses and velocities per control step",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
   "compile/compile_drawer.json": {
    "sha256": "dc1de8011172b8386612503dfdc97b20bad979261cae63f4c04b6f49ba7a9287",
    "bytes": 9009,

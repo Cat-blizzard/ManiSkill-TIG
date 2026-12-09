@@ -250,7 +250,11 @@ class ParityEnv(BaseEnv):
             for data in self.scene_spec.get("articulations", [])
         }
         # As M1: while building, before PhysX GPU is set up.
-        variant = self.scene_spec.get("run", {}).get("variant", "default")
+        run = self.scene_spec.get("run", {})
+        if run.get("zero_actor_damping"):
+            for actor in self.actors_by_name.values():
+                zero_actor_damping(actor)
+        variant = run.get("variant", "default")
         if variant in ("zeroed", "zero_link_damping"):
             for articulation in (
                 *self.urdfs.values(),
@@ -272,20 +276,42 @@ class ParityEnv(BaseEnv):
             self._apply_start(start)
 
     def _apply_start(self, start: dict) -> None:
-        """Set a start other than rest: ``tracked`` is ``robot`` or a URDF
-        articulation; ``qpos`` has one row per world; ``actor_poses`` maps an actor
-        to one (x, y, z, qx, qy, qz, qw) row per world."""
-        qpos = torch.as_tensor(start["qpos"], dtype=torch.float32, device=self.device)
-        if start["tracked"] == "robot":
-            self.agent.reset(qpos)
-        else:
-            articulation = self.urdfs[start["tracked"]]
-            articulation.set_qpos(qpos)
-            articulation.set_qvel(torch.zeros_like(qpos))
+        """Set a start other than rest, each part optional: ``tracked`` is ``robot``
+        or an articulation's name, ``qpos`` and ``qvel`` (zero if left out) have one row
+        per world; ``actor_poses`` maps
+        an actor to one (x, y, z, qx, qy, qz, qw) row per world; ``actor_velocities``
+        maps an actor to one (vx, vy, vz, wx, wy, wz) row, for every world or per
+        world."""
+        if "qpos" in start:
+            qpos = torch.as_tensor(
+                start["qpos"], dtype=torch.float32, device=self.device
+            )
+            qvel = torch.as_tensor(
+                start.get("qvel", torch.zeros_like(qpos).tolist()),
+                dtype=torch.float32,
+                device=self.device,
+            )
+            if start["tracked"] == "robot":
+                self.agent.reset(qpos)
+            else:
+                tracked = start["tracked"]
+                articulation = (
+                    self.urdfs[tracked]
+                    if tracked in self.urdfs
+                    else self.articulations_by_name[tracked]
+                )
+                articulation.set_qpos(qpos)
+                articulation.set_qvel(qvel)
         for name, rows in start.get("actor_poses", {}).items():
             pose = torch.as_tensor(rows, dtype=torch.float32, device=self.device)
             wxyz = torch.cat([pose[:, 6:7], pose[:, 3:6]], dim=1)
             self.actors_by_name[name].set_pose(Pose.create_from_pq(pose[:, :3], wxyz))
+        for name, rows in start.get("actor_velocities", {}).items():
+            velocity = torch.as_tensor(rows, dtype=torch.float32, device=self.device)
+            velocity = velocity.expand(self.num_envs, 6)
+            actor = self.actors_by_name[name]
+            actor.set_linear_velocity(velocity[:, :3])
+            actor.set_angular_velocity(velocity[:, 3:])
 
     def _before_simulation_step(self) -> None:
         if self.joint_force is None or not self.urdfs:
@@ -313,6 +339,15 @@ class ParityEnv(BaseEnv):
 
     def _get_obs_extra(self, info: dict) -> dict:
         return {}
+
+
+def zero_actor_damping(actor: Any) -> None:
+    """Set PhysX's default damping of a dynamic actor (linear 0, angular 0.05) to 0:
+    MS4 has none."""
+    for body in actor._bodies:
+        if hasattr(body, "linear_damping"):
+            body.linear_damping = 0.0
+            body.angular_damping = 0.0
 
 
 def zero_physx_defaults(articulation: Any, joint_friction: bool = True) -> None:

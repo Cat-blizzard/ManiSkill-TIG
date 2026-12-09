@@ -249,6 +249,42 @@ def task_force_limit(spec: dict, out: Path) -> None:
     out.write_text(json.dumps(rows, indent=1))
 
 
+def task_trajectory(spec: dict, out: Path) -> None:
+    """Layer 2 scenes without a robot (benchmarks/scenes/basic.py): no action; per
+    control step, world 0's position, xyzw orientation, linear and angular velocity of
+    each listed cube, and the largest distance of any world's cube from world 0's."""
+    task = spec["task"]
+    env = make_env(spec)
+    base = env.unwrapped
+    cubes = [base.actors_by_name[name] for name in task["cubes"]]
+    frames = []
+
+    def frame() -> None:
+        p = np.stack([to_numpy(c.pose.p) for c in cubes], axis=1)
+        wxyz = np.stack([to_numpy(c.pose.q) for c in cubes], axis=1)
+        v = np.stack([to_numpy(c.linear_velocity) for c in cubes], axis=1)
+        w = np.stack([to_numpy(c.angular_velocity) for c in cubes], axis=1)
+        frames.append(
+            (p, np.concatenate([wxyz[..., 1:], wxyz[..., :1]], axis=-1), v, w)
+        )
+
+    frame()
+    for _ in range(task["steps"]):
+        env.step(None)
+        frame()
+    env.close()
+    p = np.stack([f[0] for f in frames]).astype(np.float64)  # (T+1, N, nb, 3)
+    spread = np.linalg.norm(p - p[:, :1], axis=-1).max(axis=(1, 2))
+    np.savez_compressed(
+        out,
+        p=p[:, 0].astype(np.float32),
+        q=np.stack([f[1] for f in frames])[:, 0].astype(np.float32),
+        v=np.stack([f[2] for f in frames])[:, 0].astype(np.float32),
+        w=np.stack([f[3] for f in frames])[:, 0].astype(np.float32),
+        spread=spread.astype(np.float32),
+    )
+
+
 def _rotation_angle(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Angle (rad) between xyzw quaternions (as benchmarks/layers/determinism.py)."""
     a = a.astype(np.float64)
@@ -457,6 +493,7 @@ TASKS = {
     "force_limit": task_force_limit,
     "determinism": task_determinism,
     "throughput": task_throughput,
+    "trajectory": task_trajectory,
 }
 
 

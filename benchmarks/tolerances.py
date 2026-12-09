@@ -88,3 +88,45 @@ DRAWER_STROKE = Tolerance(
 # The framework against the numbers printed in the M1 report: equal to the digits the
 # report prints (see benchmarks/layers/m1_numbers.py).
 M1_DIGITS = "equal to the significant digits printed in the M1 report"
+
+# Layer 2, Goal 5 design 2.1-2.4. Without an analytic answer, a tolerance is a fifth of
+# the ManiSkill 3 task threshold it protects (design 1.5), so a physics difference stays
+# an order of magnitude below what flips a task's success.
+_FIFTH = "a fifth of ManiSkill 3 StackCube's "
+BASIC: dict[str, Tolerance] = {
+    "fall_position": Tolerance(
+        1e-5,
+        "m",
+        "the M2 report measured 1.5e-6 m from the semi-implicit Euler solution after "
+        "1 s of free fall at 240 Hz; about 7 times that",
+    ),
+    "fall_velocity": Tolerance(1e-5, "m/s", "as the position"),
+    "fall_rotation": Tolerance(
+        1e-4,
+        "rad",
+        "float32 quaternion integration, about 1e-7 rad per step over 240 steps",
+    ),
+    "rest_drift": Tolerance(1e-3, "m", _FIFTH + "5 mm in z"),
+    "rest_penetration": Tolerance(1e-3, "m", _FIFTH + "5 mm in z"),
+    "rest_linear_speed": Tolerance(
+        2e-3, "m/s", _FIFTH + "static cube, 1e-2 m/s; after the first 0.5 s"
+    ),
+    "rest_angular_speed": Tolerance(
+        0.1, "rad/s", _FIFTH + "static cube, 0.5 rad/s; after the first 0.5 s"
+    ),
+    "against_physx_cpu": Tolerance(
+        1e-3, "m", _FIFTH + "5 mm in z; final position against PhysX CPU"
+    ),
+    "incline_hold": Tolerance(
+        1e-3, "m", _FIFTH + "5 mm in z; slide along a slope that should hold"
+    ),
+    "incline_acceleration": Tolerance(
+        0.05,
+        "relative",
+        "Coulomb friction on both sides; fitted acceleration against g (sin - mu cos)",
+    ),
+    "stack_drift": Tolerance(1e-3, "m", _FIFTH + "5 mm in z; top cube in xy"),
+    "stack_sink": Tolerance(
+        1e-3, "m per layer", _FIFTH + "5 mm in z; top cube's fall in z"
+    ),
+}

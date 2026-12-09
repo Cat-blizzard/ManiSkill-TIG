@@ -40,6 +40,7 @@ SECTIONS: list[tuple[str, tuple[Suite, ...]]] = [
     ("m1_tracking", ("quick", "full")),
     ("m1_drawer", ("quick", "full")),
     ("m1_force_limit", ("quick", "full")),
+    ("basic", ("quick", "full")),
     ("determinism", ("quick", "full")),
     ("throughput", ("quick", "full")),
 ]
