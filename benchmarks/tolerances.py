@@ -193,3 +193,40 @@ TASK_SUCCESS_RATE = Tolerance(
     "plan G6 (design 6.4): a replay's success rate against PhysX CPU's; further off is "
     "sorted into chaos and physics differences (design 6.5, Q6), not failed",
 )
+
+
+# MJCF import (import design, section 5). Oracle 1: the loader's records against the
+# MjModel MuJoCo compiles. Oracle 2: the MjModel SolverMuJoCo builds from those records
+# against the original. Oracle 3: the same comparison for Newton's own MJCF importer.
+_F64 = "the loader copies float64 numbers from the MjModel"
+IMPORT_RECORDS: dict[str, Tolerance] = {
+    "number": Tolerance(1e-12, "relative", _F64),
+    "pose": Tolerance(
+        1e-10, "m or rad", _F64 + "; poses composed in float64 along the chains"
+    ),
+}
+_NEWTON_F32 = "Newton stores the model in float32 (relative precision 1.2e-7)"
+IMPORT_MODEL: dict[str, Tolerance] = {
+    "parameter": Tolerance(
+        1e-6,
+        "relative to the larger magnitude",
+        _NEWTON_F32 + "; masses, inertias, joint and contact settings, drives",
+    ),
+    "pose": Tolerance(
+        1e-5,
+        "m or rad",
+        _NEWTON_F32
+        + "; world frames of bodies, joints and geoms at the initial positions, and "
+        "Newton's forward kinematics, composed along chains of up to ten bodies",
+    ),
+}
+IMPORT_TRAJECTORY_FACTOR = 10.0
+"""A MuJoCo trajectory of the converted model may deviate from the original's by this
+times the deviation of the original with every float parameter rounded to float32, the
+precision the conversion goes through."""
+IMPORT_TRAJECTORY_FLOOR = Tolerance(
+    1e-9,
+    "m or rad",
+    "below this the float32 control group's deviation is rounding noise of float64 "
+    "integration over the run",
+)
