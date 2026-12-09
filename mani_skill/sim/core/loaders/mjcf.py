@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal, TypedDict
 
 import numpy as np
@@ -52,6 +52,7 @@ from mani_skill.sim.core.builders.records import (
     SphereVisualRecord,
     UndefinedJointRecord,
     Vector3,
+    VisualMaterialRecord,
     VisualRecord,
 )
 from mani_skill.utils.logging import logger
@@ -73,6 +74,9 @@ record."""
 
 TRIMESH_EXTENSIONS = (".obj", ".stl")
 """Mesh files that the backends load directly; other meshes are passed inline."""
+
+DEFAULT_GEOM_RGBA = (0.5, 0.5, 0.5, 1.0)
+"""MuJoCo's geom rgba; a geom whose rgba differs takes it over its material's."""
 
 EQUALITY_SOLREF = (0.02, 1.0)
 EQUALITY_SOLIMP = (0.9, 0.95, 0.001, 0.5, 2.0)
@@ -944,7 +948,20 @@ class _Parser:
                 )
             elif kind == _MESH:
                 visual = self._mesh_visual(name, pose, int(m.geom_dataid[geom]))
+            if visual is not None:
+                material = VisualMaterialRecord(base_color=self._rgba(geom))
+                visual = replace(visual, material=material)
         return collision, visual
+
+    def _rgba(self, geom: int) -> tuple[float, float, float, float]:
+        """A geom's colour as MuJoCo draws it: its own rgba unless that is the default
+        and it has a material."""
+        m = self.m
+        rgba = tuple(float(x) for x in m.geom_rgba[geom])
+        material = int(m.geom_matid[geom])
+        if material >= 0 and rgba == DEFAULT_GEOM_RGBA:
+            rgba = tuple(float(x) for x in m.mat_rgba[material])
+        return (rgba[0], rgba[1], rgba[2], rgba[3])
 
     def _compiled_mesh(self, mesh: int) -> MeshData:
         m = self.m

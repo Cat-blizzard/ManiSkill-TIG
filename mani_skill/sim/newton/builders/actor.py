@@ -35,6 +35,7 @@ from mani_skill.sim.core.builders.records import (
     PoseRecord,
     SphereCollisionRecord,
     SphereVisualRecord,
+    VisualMaterialRecord,
 )
 
 if TYPE_CHECKING:
@@ -505,6 +506,12 @@ def add_visual_records(
     for record in builder.visual_records:
         cfg = _visual_config()
         xform = pose_record_to_transform(record.pose)
+        # Without a colour, Newton uses a mesh file's own colour, then its palette.
+        color = (
+            record.material.base_color[:3]
+            if isinstance(record.material, VisualMaterialRecord)
+            else None
+        )
 
         if isinstance(record, PlaneVisualRecord):
             model_builder.add_shape_plane(
@@ -513,6 +520,7 @@ def add_visual_records(
                 width=record.width,
                 length=record.length,
                 cfg=cfg,
+                color=color,
                 label=record.name or None,
             )
         elif isinstance(record, BoxVisualRecord):
@@ -523,6 +531,7 @@ def add_visual_records(
                 hy=record.half_size[1],
                 hz=record.half_size[2],
                 cfg=cfg,
+                color=color,
                 label=record.name or None,
             )
         elif isinstance(record, CapsuleVisualRecord):
@@ -532,6 +541,7 @@ def add_visual_records(
                 radius=record.radius,
                 half_height=record.half_length,
                 cfg=cfg,
+                color=color,
                 label=record.name or None,
             )
         elif isinstance(record, CylinderVisualRecord):
@@ -541,6 +551,7 @@ def add_visual_records(
                 radius=record.radius,
                 half_height=record.half_length,
                 cfg=cfg,
+                color=color,
                 label=record.name or None,
             )
         elif isinstance(record, SphereVisualRecord):
@@ -549,6 +560,7 @@ def add_visual_records(
                 xform=xform,
                 radius=record.radius,
                 cfg=cfg,
+                color=color,
                 label=record.name or None,
             )
         elif isinstance(record, MeshVisualRecord):  # pyright: ignore[reportUnnecessaryIsInstance]
@@ -558,5 +570,6 @@ def add_visual_records(
                 mesh=_record_mesh(record, compute_inertia=False),
                 scale=record.scale,
                 cfg=cfg,
+                color=color,
                 label=record.name or None,
             )

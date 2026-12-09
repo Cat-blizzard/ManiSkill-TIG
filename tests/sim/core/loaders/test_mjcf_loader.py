@@ -443,3 +443,28 @@ def test_mimic_and_keyframe(features: tuple[ParsedMJCFData, mujoco.MjModel]) -> 
     ball = key.root_poses["ball"]
     assert ball.position == (-1.0, 0.0, 0.4)
     assert ball.orientation == (0.0, 0.0, 0.0, 1.0)
+
+
+def test_visual_colours_follow_mujoco(tmp_path: Path) -> None:
+    path = tmp_path / "colours.xml"
+    path.write_text(
+        '<mujoco><asset><material name="red" rgba="1 0 0 1"/></asset><worldbody>'
+        '<geom name="plain" type="sphere" size="0.1"/>'
+        '<geom name="own" type="sphere" size="0.1" pos="1 0 0" rgba="0 1 0 1"/>'
+        '<geom name="painted" type="sphere" size="0.1" pos="2 0 0" material="red"/>'
+        '<geom name="both" type="sphere" size="0.1" pos="3 0 0" material="red" '
+        'rgba="0 0 1 0.5"/>'
+        "</worldbody></mujoco>"
+    )
+    (world,) = MJCFLoader().parse(str(path))["static_actor_builders"]
+    colours = {
+        record.name: getattr(record.material, "base_color", None)
+        for record in world.visual_records
+    }
+    # A geom's own rgba wins over its material's unless it is MuJoCo's default.
+    assert colours == {
+        "plain": (0.5, 0.5, 0.5, 1.0),
+        "own": (0.0, 1.0, 0.0, 1.0),
+        "painted": (1.0, 0.0, 0.0, 1.0),
+        "both": (0.0, 0.0, 1.0, 0.5),
+    }

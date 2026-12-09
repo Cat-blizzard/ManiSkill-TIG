@@ -10,7 +10,11 @@ import trimesh
 import warp as wp
 
 from mani_skill.envs.scene import ManiSkillScene
-from mani_skill.sim.core.builders.records import MeshData, NonconvexMeshCollisionRecord
+from mani_skill.sim.core.builders.records import (
+    MeshData,
+    NonconvexMeshCollisionRecord,
+    VisualMaterialRecord,
+)
 from mani_skill.sim.core.entities.actor import Actor
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.newton.builders.actor import _load_mesh
@@ -99,6 +103,23 @@ def test_newton_compiles_primitive_collision_and_visual_records() -> None:
 
     assert sim.model.body_count == 1
     assert sim.model.shape_count == 10
+
+
+def test_newton_shows_the_colour_of_a_visual_material() -> None:
+    sim = NewtonSim()
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    builder = scene.create_actor_builder()
+    red = VisualMaterialRecord(base_color=(1.0, 0.0, 0.0, 0.5))
+    builder.add_box_visual(material=red, name="red")
+    builder.add_sphere_visual(material=object(), name="native")
+    builder.build_static("painted")
+    sim.compile_physical_scene()
+
+    colours = _warp_to_numpy(sim.model.shape_color)
+    labels = [label.rsplit("/", 1)[-1] for label in sim.model.shape_label]
+    np.testing.assert_array_equal(colours[labels.index("red")], [1.0, 0.0, 0.0])
+    # A material Newton does not understand leaves the palette colour.
+    assert not np.array_equal(colours[labels.index("native")], [1.0, 0.0, 0.0])
 
 
 def test_newton_compiles_mesh_collision_and_visual_records(tmp_path: Path) -> None:

@@ -103,5 +103,8 @@ from .records import (
     UndefinedJointRecord as UndefinedJointRecord,
 )
 from .records import (
+    VisualMaterialRecord as VisualMaterialRecord,
+)
+from .records import (
     VisualRecord as VisualRecord,
 )

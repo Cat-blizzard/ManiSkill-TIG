@@ -32,6 +32,17 @@ class PhysicalMaterialRecord:
     restitution: float = 0.0
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class VisualMaterialRecord:
+    """Describe the appearance of a visual shape, for any backend.
+
+    A visual record's ``material`` may hold one; backends ignore what they cannot show.
+    """
+
+    base_color: tuple[float, float, float, float] = (1.0, 1.0, 1.0, 1.0)
+    """RGBA, each in [0, 1]."""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True, eq=False)
 class MeshData:
     """A triangle mesh given by its vertices and faces instead of a file.
@@ -226,6 +237,7 @@ class _VisualRecordBase:
     name: str = ""
     pose: PoseRecord = PoseRecord()
     material: object | None = None
+    """A ``VisualMaterialRecord``, or a material only one backend understands."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
