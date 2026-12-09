@@ -5,6 +5,7 @@ from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.articulation import ArticulationBuilder
 from mani_skill.sim.core.loaders.mjcf import MJCFLoader
 from mani_skill.sim.core.loaders.urdf import URDFLoader
+from mani_skill.sim.core.loaders.usd import USDLoader
 
 
 class ManiSkillScene:
@@ -39,6 +40,10 @@ class ManiSkillScene:
     def create_mjcf_loader(self) -> MJCFLoader:
         """Create an MJCF loader whose builders are built in this scene."""
         return MJCFLoader(scene=self)
+
+    def create_usd_loader(self) -> USDLoader:
+        """Create a USD loader whose builders are built in this scene."""
+        return USDLoader(scene=self)
 
     def create_articulation_builder(self) -> ArticulationBuilder:
         """Create a backend-agnostic articulation builder for this scene."""
