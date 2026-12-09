@@ -18,6 +18,7 @@ from mani_skill.sim.core.builders.records import (
     CapsuleCollisionRecord,
     ConvexMeshCollisionRecord,
     CylinderCollisionRecord,
+    EllipsoidCollisionRecord,
     FixedJointRecord,
     MeshVisualRecord,
     MultiAxisJointRecord,
@@ -320,14 +321,15 @@ def test_geoms_match_mujoco(features: tuple[ParsedMJCFData, mujoco.MjModel]) -> 
     assert isinstance(_link(base, "finger_a").collision_records[0], BoxCollisionRecord)
     assert isinstance(_link(base, "hip").collision_records[0], SphereCollisionRecord)
 
-    # Ellipsoid and mesh collisions carry the compiled vertices in the geom frame.
     ellipsoid = _link(base, "slider").collision_records[0]
-    assert (
-        isinstance(ellipsoid, ConvexMeshCollisionRecord) and ellipsoid.mesh is not None
-    )
-    radii = model.geom_size[model.geom("slider_geom").id]
+    assert isinstance(ellipsoid, EllipsoidCollisionRecord)
+    assert ellipsoid.radii == tuple(model.geom_size[model.geom("slider_geom").id])
+    # An ellipsoid is drawn as an icosphere on the ellipsoid; mesh collisions carry the
+    # compiled vertices in the geom frame.
+    drawn = _link(base, "slider").visual_records[0]
+    assert isinstance(drawn, MeshVisualRecord) and drawn.mesh is not None
     np.testing.assert_allclose(
-        ((ellipsoid.mesh.vertices / radii) ** 2).sum(axis=1), 1.0, rtol=1e-9
+        ((drawn.mesh.vertices / ellipsoid.radii) ** 2).sum(axis=1), 1.0, rtol=1e-9
     )
     for link_name, geom_name in (
         ("finger_b", "finger_b_geom"),

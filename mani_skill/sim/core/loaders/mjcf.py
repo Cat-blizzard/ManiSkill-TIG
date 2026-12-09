@@ -33,6 +33,7 @@ from mani_skill.sim.core.builders.records import (
     CylinderCollisionRecord,
     CylinderVisualRecord,
     DriveRecord,
+    EllipsoidCollisionRecord,
     FixedJointRecord,
     JointAxisRecord,
     JointRecord,
@@ -67,7 +68,8 @@ body whose joints one multi-axis joint cannot represent. MuJoCo rejects massless
 bodies; the deviation from MuJoCo grows linearly with this share."""
 
 ELLIPSOID_SUBDIVISIONS = 3
-"""Subdivisions of the icosphere whose hull approximates an ellipsoid collision."""
+"""Subdivisions of the icosphere that draws an ellipsoid; there is no ellipsoid visual
+record."""
 
 TRIMESH_EXTENSIONS = (".obj", ".stl")
 """Mesh files that the backends load directly; other meshes are passed inline."""
@@ -864,13 +866,8 @@ class _Parser:
                     pose=pose, half_size=_vector(size), **shared
                 )
             elif kind == _ELLIPSOID:
-                self.warn_once(
-                    "ellipsoid",
-                    "ellipsoid collisions are approximated by the hull of a subdivided "
-                    "icosphere",
-                )
-                collision = ConvexMeshCollisionRecord(
-                    pose=pose, mesh=_ellipsoid_mesh(size), **shared
+                collision = EllipsoidCollisionRecord(
+                    pose=pose, radii=_vector(size), **shared
                 )
             elif kind == _MESH:
                 collision = ConvexMeshCollisionRecord(

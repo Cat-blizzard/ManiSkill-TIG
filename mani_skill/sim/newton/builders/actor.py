@@ -25,6 +25,7 @@ from mani_skill.sim.core.builders.records import (
     ConvexMeshCollisionRecord,
     CylinderCollisionRecord,
     CylinderVisualRecord,
+    EllipsoidCollisionRecord,
     MeshVisualRecord,
     MultipleConvexMeshCollisionRecord,
     NonconvexMeshCollisionRecord,
@@ -425,6 +426,17 @@ def add_collision_records(
                 body_index,
                 xform=xform,
                 radius=record.radius,
+                cfg=cfg,
+                label=record.name or None,
+                custom_attributes=custom_attributes,
+            )
+        elif isinstance(record, EllipsoidCollisionRecord):
+            model_builder.add_shape_ellipsoid(
+                body_index,
+                xform=xform,
+                rx=record.radii[0],
+                ry=record.radii[1],
+                rz=record.radii[2],
                 cfg=cfg,
                 label=record.name or None,
                 custom_attributes=custom_attributes,

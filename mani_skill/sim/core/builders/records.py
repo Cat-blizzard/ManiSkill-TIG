@@ -160,6 +160,14 @@ class SphereCollisionRecord(_CollisionRecordBase):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class EllipsoidCollisionRecord(_CollisionRecordBase):
+    """Describe an ellipsoid collision with semi-axes along the local x, y and z axes."""
+
+    radii: Vector3 = (1.0, 1.0, 1.0)
+    density: float = 1000.0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ConvexMeshCollisionRecord(_CollisionRecordBase):
     """Describe one convex collision mesh, from a file or inline data."""
 
@@ -204,6 +212,7 @@ CollisionRecord: TypeAlias = (
     | CapsuleCollisionRecord
     | CylinderCollisionRecord
     | SphereCollisionRecord
+    | EllipsoidCollisionRecord
     | ConvexMeshCollisionRecord
     | MultipleConvexMeshCollisionRecord
     | NonconvexMeshCollisionRecord

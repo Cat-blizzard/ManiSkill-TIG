@@ -13,6 +13,7 @@ from mani_skill.sim.core.builders.records import (
     ConvexMeshCollisionRecord,
     CylinderCollisionRecord,
     CylinderVisualRecord,
+    EllipsoidCollisionRecord,
     MassPropertiesRecord,
     MeshData,
     MeshVisualRecord,
@@ -344,6 +345,47 @@ class ActorBuilder:
                 name=name,
                 pose=pose_to_record(pose),
                 radius=float(radius),
+                material=material,
+                density=density,
+            )
+        )
+        return self
+
+    @validate_pose
+    def add_ellipsoid_collision(
+        self,
+        *,
+        pose: Pose | None = None,
+        radii: Sequence[float] = (1.0, 1.0, 1.0),
+        material: object | None = None,
+        density: float = 1000.0,
+        name: str = "",
+    ) -> Self:
+        """Record an ellipsoid collision.
+
+        Args:
+            radii: Semi-axes along the local x, y and z axes.
+            name: Optional shape name.
+            pose: Shape pose in the actor frame.
+            material: Backend-agnostic or backend-native material descriptor.
+            density: Shape density used for automatic mass calculation.
+
+        Raises:
+            TypeError: If pose is not a Pose.
+            ValueError: If pose does not contain exactly one transform, or radii
+                does not have three entries.
+
+        Returns:
+            This builder.
+        """
+        values = tuple(float(radius) for radius in radii)
+        if len(values) != 3:
+            raise ValueError(f"radii must have 3 entries, got {len(values)}")
+        self.collision_records.append(
+            EllipsoidCollisionRecord(
+                name=name,
+                pose=pose_to_record(pose),
+                radii=(values[0], values[1], values[2]),
                 material=material,
                 density=density,
             )

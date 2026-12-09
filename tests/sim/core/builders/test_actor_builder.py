@@ -9,6 +9,7 @@ from mani_skill.sim.core.builders.records import (
     ConvexMeshCollisionRecord,
     CylinderCollisionRecord,
     CylinderVisualRecord,
+    EllipsoidCollisionRecord,
     MeshVisualRecord,
     MultipleConvexMeshCollisionRecord,
     NonconvexMeshCollisionRecord,
@@ -67,6 +68,13 @@ def test_actor_builder_records_all_collisions_and_visuals() -> None:
         material=material,
         density=40,
         name="sphere_collision",
+    )
+    builder.add_ellipsoid_collision(
+        pose=pose,
+        radii=[0.1, 0.2, 0.3],
+        material=material,
+        density=45,
+        name="ellipsoid_collision",
     )
     builder.add_convex_collision_from_file(
         "convex.obj",
@@ -172,6 +180,13 @@ def test_actor_builder_records_all_collisions_and_visuals() -> None:
             material=material,
             density=40,
             name="sphere_collision",
+        ),
+        EllipsoidCollisionRecord(
+            pose=pose_record,
+            radii=(0.1, 0.2, 0.3),
+            material=material,
+            density=45,
+            name="ellipsoid_collision",
         ),
         ConvexMeshCollisionRecord(
             filename="convex.obj",

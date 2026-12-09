@@ -37,6 +37,9 @@ from .records import (
     DriveRecord as DriveRecord,
 )
 from .records import (
+    EllipsoidCollisionRecord as EllipsoidCollisionRecord,
+)
+from .records import (
     FixedJointRecord as FixedJointRecord,
 )
 from .records import (

@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Any, cast
 
+import newton
 import numpy as np
 import pytest
 import trimesh
@@ -150,6 +151,31 @@ def test_newton_inline_meshes_match_the_same_mesh_from_a_file(tmp_path: Path) ->
         np.testing.assert_allclose(
             inertia[body], inertia[file_body], rtol=1e-5, atol=1e-9
         )
+
+
+def test_newton_compiles_ellipsoids_with_their_exact_mass() -> None:
+    radii = (0.1, 0.2, 0.3)
+    sim = NewtonSim()
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    builder = scene.create_actor_builder()
+    builder.add_ellipsoid_collision(radii=radii, density=500.0)
+    builder.build("ellipsoid")
+    sim.compile_physical_scene()
+
+    shape_type = _warp_to_numpy(sim.model.shape_type)
+    assert list(shape_type) == [int(newton.GeoType.ELLIPSOID)]
+    np.testing.assert_allclose(
+        _warp_to_numpy(sim.model.shape_scale)[0], radii, rtol=1e-7
+    )
+    body = list(sim.model.body_label).index("ellipsoid")
+    a, b, c = radii
+    mass = 500.0 * 4.0 / 3.0 * np.pi * a * b * c
+    assert _warp_to_numpy(sim.model.body_mass)[body] == pytest.approx(mass, rel=1e-6)
+    np.testing.assert_allclose(
+        np.diag(_warp_to_numpy(sim.model.body_inertia)[body]),
+        mass / 5.0 * np.array([b * b + c * c, a * a + c * c, a * a + b * b]),
+        rtol=1e-5,
+    )
 
 
 def test_newton_aligns_capsules_and_cylinders_with_the_record_x_axis() -> None:
