@@ -11,6 +11,7 @@ from newton.viewer import ViewerBase
 from mani_skill.sim.core.base_sim import RENDER_MODES, BaseSim, BaseSimConfig
 from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.articulation import ArticulationBuilder
+from mani_skill.sim.core.builders.records import DEFAULT_COLLISION_BITS
 from mani_skill.sim.newton.builders.actor import (
     add_collision_records,
     add_visual_records,
@@ -48,6 +49,76 @@ class NewtonSimConfig(BaseSimConfig):
     """Detect contacts before every physics step instead of once per control step. The
     contacts then follow bodies that move fast within a control step, at the cost of
     one collision detection per physics step."""
+
+
+def _collide(first: tuple[int, int], second: tuple[int, int]) -> bool:
+    """Apply MuJoCo's contype and conaffinity rule to two shapes."""
+    return bool(first[0] & second[1] or second[0] & first[1])
+
+
+def _colliding_shapes(mb: newton.ModelBuilder) -> list[int]:
+    colliding = int(newton.ShapeFlags.COLLIDE_SHAPES)
+    return [
+        shape for shape in range(mb.shape_count) if mb.shape_flags[shape] & colliding
+    ]
+
+
+def _filter_collision_bits(
+    mb: newton.ModelBuilder, collision_bits: dict[int, tuple[int, int]]
+) -> None:
+    """Filter the template shape pairs that the collision masks keep apart.
+
+    Only pairs with a non-default shape are checked, so scenes whose shapes all have
+    the default masks get no new filter pairs. Pairs Newton never collides (two shapes
+    of one body, two static shapes) are skipped.
+    """
+    if not collision_bits:
+        return
+    shape_body = mb.shape_body
+    for first in sorted(collision_bits):
+        if not mb.shape_flags[first] & int(newton.ShapeFlags.COLLIDE_SHAPES):
+            continue
+        for second in _colliding_shapes(mb):
+            if second == first or (second in collision_bits and second < first):
+                continue
+            if shape_body[first] == shape_body[second]:
+                continue
+            if not _collide(
+                collision_bits[first],
+                collision_bits.get(second, DEFAULT_COLLISION_BITS),
+            ):
+                mb.add_shape_collision_filter_pair(first, second)
+
+
+def _filter_scene0_collision_bits(
+    mb: newton.ModelBuilder,
+    template_bits: dict[int, tuple[int, int]],
+    template_shape_count: int,
+    num_envs: int,
+    scene0_bits: dict[int, tuple[int, int]],
+) -> None:
+    """Filter pairs of a scene-0 shape and a replicated template shape.
+
+    The scene-0 shapes are global, so a pair filtered in one world is filtered in all.
+    """
+    if not scene0_bits or not (
+        template_bits
+        or any(bits != DEFAULT_COLLISION_BITS for bits in scene0_bits.values())
+    ):
+        return
+    colliding = int(newton.ShapeFlags.COLLIDE_SHAPES)
+    for ground, ground_bits in scene0_bits.items():
+        if not mb.shape_flags[ground] & colliding:
+            continue
+        for shape in range(template_shape_count):
+            if not mb.shape_flags[shape] & colliding:
+                continue
+            if _collide(ground_bits, template_bits.get(shape, DEFAULT_COLLISION_BITS)):
+                continue
+            for world in range(num_envs):
+                mb.add_shape_collision_filter_pair(
+                    world * template_shape_count + shape, ground
+                )
 
 
 class NewtonSim(BaseSim):
@@ -127,12 +198,16 @@ class NewtonSim(BaseSim):
             )
         else:
             body_index = -1
+        collision_bits: dict[int, tuple[int, int]] = {}
         if build_physics:
-            add_collision_records(actor_model_builder, body_index, builder)
+            collision_bits = add_collision_records(
+                actor_model_builder, body_index, builder
+            )
         if build_render:
             add_visual_records(actor_model_builder, body_index, builder)
 
         actor = NewtonActor(self, actor_model_builder, builder, body_index)
+        actor.collision_bits = collision_bits
         self.actors[builder.name] = actor
         return actor
 
@@ -192,11 +267,17 @@ class NewtonSim(BaseSim):
         if solver is not None:
             solver.notify_model_changed(flags)
 
-    def _add_articulations_to_template(self) -> dict[str, dict[str, list[int]]]:
+    def _add_articulations_to_template(
+        self, collision_bits: dict[int, tuple[int, int]]
+    ) -> dict[str, dict[str, list[int]]]:
         """Merge every articulation into the scene template.
 
         The template offsets are read just before each merge, so each articulation's
         template indices are exact rather than inferred.
+
+        Args:
+            collision_bits: Receives the non-default collision masks of the merged
+                shapes, by template shape index.
 
         Returns:
             Template-world indices of every articulation's links, joints, active-joint
@@ -210,8 +291,11 @@ class NewtonSim(BaseSim):
             coord0 = self.scene_mb.joint_coord_count
             dof0 = self.scene_mb.joint_dof_count
             articulation0 = self.scene_mb.articulation_count
+            shape0 = self.scene_mb.shape_count
             self.scene_mb.add_builder(mb)
             compiled = articulation.compiled
+            for shape, bits in compiled.collision_bits.items():
+                collision_bits[shape0 + shape] = bits
             active = [compiled.joints[index] for index in compiled.active_joints]
             template[name] = {
                 "bodies": [body0 + body for body in compiled.link_bodies],
@@ -360,18 +444,23 @@ class NewtonSim(BaseSim):
         template_body_index: dict[str, int] = {}
         template_articulation_index: dict[str, int] = {}
         template_shape_index: dict[str, int] = {}
+        template_bits: dict[int, tuple[int, int]] = {}
         for name, actor in self.actors.items():
             if actor.builder.scene_idxs is None:
                 body_offset = len(self.scene_mb.body_q)
                 articulation_offset = self.scene_mb.articulation_count
                 shape_offset = self.scene_mb.shape_count
                 self.scene_mb.add_builder(actor.mb)
+                for shape, bits in actor.collision_bits.items():
+                    template_bits[shape_offset + shape] = bits
                 if actor.body_index >= 0:
                     template_body_index[name] = body_offset + actor.body_index
                     template_articulation_index[name] = articulation_offset
                 elif actor.is_static:
                     template_shape_index[name] = shape_offset
-        articulation_template = self._add_articulations_to_template()
+        articulation_template = self._add_articulations_to_template(template_bits)
+        _filter_collision_bits(self.scene_mb, template_bits)
+        template_shape_count = self.scene_mb.shape_count
         final_model_builder = newton.ModelBuilder()
 
         # Replicate the scene template once per environment. All worlds stay at the origin:
@@ -385,6 +474,7 @@ class NewtonSim(BaseSim):
         scene0_body_index: dict[str, int] = {}
         scene0_articulation_index: dict[str, int] = {}
         scene0_shape_index: dict[str, int] = {}
+        scene0_bits: dict[int, tuple[int, int]] = {}
         for name, actor in self.actors.items():
             if actor.builder.scene_idxs is not None:
                 if tuple(actor.builder.scene_idxs) == (0,):
@@ -392,6 +482,10 @@ class NewtonSim(BaseSim):
                     articulation_offset = final_model_builder.articulation_count
                     shape_offset = final_model_builder.shape_count
                     final_model_builder.add_builder(actor.mb)
+                    for shape in range(actor.mb.shape_count):
+                        scene0_bits[shape_offset + shape] = actor.collision_bits.get(
+                            shape, DEFAULT_COLLISION_BITS
+                        )
                     if actor.body_index >= 0:
                         scene0_body_index[name] = body_offset + actor.body_index
                         scene0_articulation_index[name] = articulation_offset
@@ -403,6 +497,13 @@ class NewtonSim(BaseSim):
                         "support heterogeneous worlds the way SAPIEN does. Currently only support "
                         "homogeneous worlds and (ground) planes in scene 0."
                     )
+        _filter_scene0_collision_bits(
+            final_model_builder,
+            template_bits,
+            template_shape_count,
+            self.num_envs,
+            scene0_bits,
+        )
         self.model = final_model_builder.finalize(device=device)
         if self.render_mode == "human":
             self._setup_viewer()

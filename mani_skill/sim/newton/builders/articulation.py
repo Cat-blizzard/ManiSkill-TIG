@@ -99,6 +99,11 @@ class CompiledArticulation:
     fixed_root_link: bool
     active_joints: list[int] = field(default_factory=lambda: list[int]())
     """Index in ``joints`` of every active joint, in qpos order."""
+    collision_bits: dict[int, tuple[int, int]] = field(
+        default_factory=lambda: dict[int, tuple[int, int]]()
+    )
+    """Collision type and affinity of every shape with non-default masks, by shape
+    index in ``model_builder``."""
 
 
 def _principal_inertia(
@@ -211,6 +216,7 @@ def compile_articulation(
     joints: list[CompiledJoint] = []
     joint_indices: list[int] = []
     active_joints: list[int] = []
+    collision_bits: dict[int, tuple[int, int]] = {}
     warned_velocity_limit = False
 
     for link in builder.link_builders:
@@ -246,7 +252,7 @@ def compile_articulation(
         )
         link_bodies.append(body)
         if build_physics:
-            add_collision_records(mb, body, link)
+            collision_bits.update(add_collision_records(mb, body, link))
         if build_render:
             add_visual_records(mb, body, link)
 
@@ -431,6 +437,7 @@ def compile_articulation(
         joints=joints,
         fixed_root_link=fix_root_link,
         active_joints=active_joints,
+        collision_bits=collision_bits,
     )
 
 

@@ -16,6 +16,7 @@ from mani_skill.sim.core.builders.pose_math import (
     quat_from_axis_angle,
 )
 from mani_skill.sim.core.builders.records import (
+    DEFAULT_COLLISION_BITS,
     BoxCollisionRecord,
     BoxVisualRecord,
     CapsuleCollisionRecord,
@@ -265,17 +266,27 @@ def add_collision_records(
     model_builder: newton.ModelBuilder,
     body_index: int,
     builder: ActorBuilder,
-) -> None:
+) -> dict[int, tuple[int, int]]:
     """Add every collision record to a Newton body.
 
     Args:
         model_builder: Newton scene model builder to update.
         body_index: Parent Newton body index.
         builder: Backend-neutral actor description.
+
+    Returns:
+        Collision type and affinity of every added shape whose masks are not the
+        default, by shape index in ``model_builder``. The scene turns them into
+        collision filter pairs once every shape is known.
     """
+    collision_bits: dict[int, tuple[int, int]] = {}
     for record in builder.collision_records:
         density = getattr(record, "density", 0.0)
         cfg = _collision_config(record.material, density)
+        bits = (record.collision_type, record.collision_affinity)
+        if bits == (0, 0):
+            cfg.has_shape_collision = False
+        first_shape = model_builder.shape_count
         xform = pose_record_to_transform(record.pose)
 
         if isinstance(record, PlaneCollisionRecord):
@@ -362,6 +373,10 @@ def add_collision_records(
                 cfg=cfg,
                 label=record.name or None,
             )
+        if bits != DEFAULT_COLLISION_BITS:
+            for shape in range(first_shape, model_builder.shape_count):
+                collision_bits[shape] = bits
+    return collision_bits
 
 
 def add_visual_records(

@@ -73,6 +73,20 @@ class MeshData:
         return hash((self.vertices.tobytes(), self.faces.tobytes()))
 
 
+DEFAULT_COLLISION_BITS = (1, 1)
+"""Collision type and affinity of a shape that collides with every default shape."""
+
+
+def _check_collision_bits(record: Any) -> None:
+    """Require collision type and affinity to be 32-bit masks."""
+    for field in ("collision_type", "collision_affinity"):
+        value = getattr(record, field)
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError(f"{field} must be an int, not {type(value).__name__}")
+        if not 0 <= value < 2**32:
+            raise ValueError(f"{field} must be a 32-bit mask, not {value}")
+
+
 def _check_mesh_source(record: Any) -> None:
     """Require exactly one of a mesh file and inline mesh data."""
     if bool(record.filename) == (record.mesh is not None):
@@ -83,11 +97,22 @@ def _check_mesh_source(record: Any) -> None:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class _CollisionRecordBase:
-    """Provide fields shared by every typed collision record."""
+    """Provide fields shared by every typed collision record.
+
+    ``collision_type`` and ``collision_affinity`` follow MuJoCo's ``contype`` and
+    ``conaffinity``: two shapes can collide when the type of either shares a bit with
+    the affinity of the other. Other filters (disabled link pairs, parent and child
+    links) apply on top. A shape with both masks zero collides with nothing.
+    """
 
     name: str = ""
     pose: PoseRecord = PoseRecord()
     material: object | None = None
+    collision_type: int = 1
+    collision_affinity: int = 1
+
+    def __post_init__(self) -> None:
+        _check_collision_bits(self)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -139,6 +164,7 @@ class ConvexMeshCollisionRecord(_CollisionRecordBase):
     density: float = 1000.0
 
     def __post_init__(self) -> None:
+        _check_collision_bits(self)
         _check_mesh_source(self)
 
 
@@ -163,6 +189,7 @@ class NonconvexMeshCollisionRecord(_CollisionRecordBase):
     density: float = 1000.0
 
     def __post_init__(self) -> None:
+        _check_collision_bits(self)
         _check_mesh_source(self)
 
 

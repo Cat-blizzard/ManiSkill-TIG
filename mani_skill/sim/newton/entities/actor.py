@@ -139,6 +139,9 @@ class NewtonActor:
         self.body_index = body_index
         self.is_static = builder.body_type == "static"
         """Whether the actor is static: its shapes are attached to the world, not a body."""
+        self.collision_bits: dict[int, tuple[int, int]] = {}
+        """Collision type and affinity of every shape with non-default masks, by shape
+        index in :attr:`mb`."""
         self._body_indices: wp.array[wp.int32]
         self._articulation_indices: wp.array[wp.int32] | None = None
         self._shape_local = (
