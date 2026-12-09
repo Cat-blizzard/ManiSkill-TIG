@@ -322,6 +322,138 @@ def task_limit_impact(spec: dict, out: Path) -> None:
     )
 
 
+def _grasp_frame(base: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """World 0's cube position, the cube in the TCP frame and the finger joints, as
+    benchmarks/scenes/grasp.py records them."""
+    cube = to_numpy(base.actors_by_name["cube"].pose.p)[0].astype(np.float64)
+    tcp = base.agent.tcp.pose
+    p = to_numpy(tcp.p)[0].astype(np.float64)
+    w, x, y, z = to_numpy(tcp.q)[0].astype(np.float64)
+    u = -np.array([x, y, z])
+    d = cube - p
+    t = 2.0 * np.cross(u, d)
+    in_tcp = d + w * t + np.cross(u, t)
+    fingers = to_numpy(base.agent.robot.get_qpos())[0, 7:9].astype(np.float64)
+    return cube, in_tcp, fingers
+
+
+def _save_grasp(out: Path, frames: list, extra: dict) -> None:
+    np.savez_compressed(
+        out,
+        cube=np.asarray([f[0] for f in frames], np.float32),
+        in_tcp=np.asarray([f[1] for f in frames], np.float32),
+        fingers=np.asarray([f[2] for f in frames], np.float32),
+        **extra,
+    )
+
+
+def task_grasp_plan(spec: dict, out: Path) -> None:
+    """Plan the grasp (benchmarks/scenes/grasp.py) with ManiSkill 3's mplib motion
+    planner and the functions of its PickCube solution, on PhysX CPU, recording every
+    action and the frames of this run. Segment marks: the action index each segment
+    starts at."""
+    import sapien
+    from mani_skill.examples.motionplanning.base_motionplanner.utils import (
+        compute_grasp_info_by_obb,
+        get_actor_obb,
+    )
+    from mani_skill.examples.motionplanning.panda.motionplanner import (
+        PandaArmMotionPlanningSolver,
+    )
+
+    task = spec["task"]
+    env = make_env(spec)
+    base = env.unwrapped
+    actions: list[np.ndarray] = []
+    frames = [_grasp_frame(base)]
+    step = env.step
+
+    def recording_step(action: Any) -> Any:
+        actions.append(np.asarray(action, np.float32).copy())
+        result = step(action)
+        frames.append(_grasp_frame(base))
+        return result
+
+    env.step = recording_step
+    planner = PandaArmMotionPlanningSolver(
+        env,
+        debug=False,
+        vis=False,
+        base_pose=base.agent.robot.pose,
+        visualize_target_grasp_pose=False,
+        print_env_info=False,
+    )
+    cube = base.actors_by_name["cube"]
+    # As ManiSkill 3's PickCube solution.
+    obb = get_actor_obb(cube)
+    approaching = np.array([0, 0, -1])
+    target_closing = (
+        base.agent.tcp.pose.to_transformation_matrix()[0, :3, 1].cpu().numpy()
+    )
+    info = compute_grasp_info_by_obb(
+        obb, approaching=approaching, target_closing=target_closing, depth=0.025
+    )
+    grasp = base.agent.build_grasp_pose(approaching, info["closing"], cube.pose.sp.p)
+    marks: dict[str, int] = {}
+
+    def move(pose: Any) -> None:
+        if planner.move_to_pose_with_screw(pose) == -1:
+            raise RuntimeError(f"screw motion to {pose} failed")
+
+    def above(dz: float, dy: float = 0.0) -> Any:
+        return sapien.Pose(grasp.p + np.array([0.0, dy, dz]), grasp.q)
+
+    marks["reach"] = len(actions)
+    move(grasp * sapien.Pose([0, 0, -task["approach"]]))
+    move(grasp)
+    marks["close"] = len(actions)
+    planner.close_gripper(t=task["close_steps"])
+    planner.close_gripper(t=task["hold_steps"])
+    marks["lift"] = len(actions)
+    move(above(task["lift"]))
+    marks["shake"] = len(actions)
+    for _ in range(task["shakes"]):
+        for dy in (task["shake"], -task["shake"], 0.0):
+            move(above(task["lift"], dy))
+    marks["lower"] = len(actions)
+    move(grasp)
+    marks["release"] = len(actions)
+    planner.open_gripper(t=task["close_steps"])
+    planner.open_gripper(t=task["hold_steps"])
+    marks["retreat"] = len(actions)
+    move(above(task["retreat"]))
+    marks["end"] = len(actions)
+    env.close()
+    _save_grasp(
+        out,
+        frames,
+        dict(
+            actions=np.asarray(actions, np.float32),
+            marks=np.asarray([marks[name] for name in task["segments"]], np.int32),
+            grasp_pose=np.concatenate([grasp.p, grasp.q]).astype(np.float32),
+        ),
+    )
+
+
+def task_grasp(spec: dict, out: Path) -> None:
+    """Replay the planned grasp (``task["plan"]``: the planning task's output) and
+    record world 0's frames."""
+    actions = np.load(spec["task"]["plan"])["actions"]
+    env = make_env(spec)
+    base = env.unwrapped
+    frames = [_grasp_frame(base)]
+    for action in actions:
+        if base.gpu_sim_enabled:
+            env.step(
+                torch.as_tensor(np.tile(action, (base.num_envs, 1)), device=base.device)
+            )
+        else:
+            env.step(action)
+        frames.append(_grasp_frame(base))
+    env.close()
+    _save_grasp(out, frames, {})
+
+
 def _rotation_angle(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Angle (rad) between xyzw quaternions (as benchmarks/layers/determinism.py)."""
     a = a.astype(np.float64)
@@ -532,6 +664,8 @@ TASKS = {
     "throughput": task_throughput,
     "trajectory": task_trajectory,
     "limit_impact": task_limit_impact,
+    "grasp_plan": task_grasp_plan,
+    "grasp": task_grasp,
 }
 
 

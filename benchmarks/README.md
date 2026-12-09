@@ -28,6 +28,9 @@ run. What fails CI are the tests in `tests/parity`.
 | M1 three-way tracking | `layers/m1_tracking.py` | quick, full | M1's joint target sequences replayed by MS4 (CPU, GPU) and PhysX (CPU, GPU); every number of M1 report 3.3 recomputed. Full adds the no-force-limit and zero-damping variants |
 | M1 drawer | `layers/m1_drawer.py` | quick, full | The generated drawer pulled and pushed by a joint force, MS4 at 1 and 1024 worlds; M1 report 3.4 |
 | M1 force limit | `layers/m1_force_limit.py` | quick, full | Effective drive force of a slider under a force limit; M1 report 3.5 |
+| Layer 2: basic scenes | `layers/basic.py` | quick (part), full | A cube in free fall against the exact semi-implicit Euler solution; a cube at rest; a cube on slopes of 15 to 45 deg against Coulomb friction; stacks of 3 and 5 cubes; and how each engine combines two friction coefficients. MS4 on the CPU and the GPU (1 and 1024 worlds), PhysX CPU and GPU |
+| Layer 2: joint limit impact | `layers/limit.py` | quick (part), full | A link of 0.1, 1 or 10 kg on a prismatic joint hitting its limit at 0.1 to 1 m/s: overshoot, settling time, rebound. MS4 with Newton's default limit gains and with ke 1e5 and critical damping, PhysX CPU and GPU |
+| Layer 2: grasp | `layers/grasp.py` | quick (0.2 kg, finger sets A and B, CPU), full | The Panda picks up a 4 cm cube of 0.05 to 1 kg, lifts, shakes, lowers and releases it, replaying joint targets planned by ManiSkill 3's motion planner: push while closing, finger gap, penetration, slip, whether the cube drops, where it ends. MS4 with four finger settings (as now; armature 0.1; also limit solimp dmax 0.99; pad friction 1.15) on the CPU and the GPU (1 and 1024 worlds), PhysX CPU and GPU |
 | Layer 4: determinism | `layers/determinism.py` | quick (D3, part), full | Whether MS4 and PhysX reproduce their own runs bit for bit: same process, another process, reference world 0/5/15, N = 1/16/256/1024, identical worlds, CUDA graph on and off, a second GPU, warp CPU; PhysX CPU with and without enhanced determinism. Else the largest difference at control steps 1, 10, 60, 180 |
 | Speed | `layers/throughput.py` | quick (T2, MS4 with its graph only, N = 1/1024/4096), full | `env.step` of MS4 (Newton, CUDA graph) and ManiSkill 3 PhysX GPU on the same GPU, scenes T1-T3 with 1 to 4096 worlds at 240/60 Hz; the ratio MS4/PhysX against the 70 % target, and MS4's time split into collision detection, physics steps and the rest, synchronized with the graph off, and as the GPU's time of each part run as a graph of its own |
 
@@ -44,6 +47,19 @@ printed wrongly are listed in `m1_tracking.KNOWN` with the reason and what holds
 instead; `tests/parity/test_tracking_parity.py` checks them. MS4's spread over the 16
 worlds changes from run to run, so `m1_tracking.RECORDED` shows it next to M1's number
 without comparing it.
+
+Layer 2 (`scenes/basic.py`, `scenes/limit.py`) builds its scenes with explicit materials
+and masses, so neither engine's defaults enter; PhysX's default body damping is set to
+0. The grasp (`scenes/grasp.py`) keeps the Panda as it is and PhysX's default damping:
+it measures what a ManiSkill user gets. Its joint targets are planned once on PhysX CPU
+with ManiSkill 3's mplib planner, which runs in its own environment
+(`ms3-plan-env`, numpy < 2), and stored as `reference/ms3-3.0.1/grasp/plan.npz`; every
+side replays them. Its tolerances (`tolerances.py`, each with its source) come from the thresholds of
+the ManiSkill tasks the scenes stand for and were fixed before the first run. A number
+over its tolerance on an MS4 column is explained only by an entry of `basic.KNOWN` (or,
+for the limits, the reasons in `limit.py`); `tests/parity/test_basic_scenes.py` and
+`tests/parity/test_limit_impact.py` check the metrics and that the explained differences
+still occur as stated.
 
 Layer 4 (`scenes/determinism.py`) has three scenes: D3, the Panda tracking M1's S3
 targets with a cube held at its fingers, which close at 0.2 s (S3 itself keeps the
@@ -95,6 +111,10 @@ export MS_ASSET_DIR=/path/to/ms3-assets            # ManiSkill 3 downloads robot
 python -m benchmarks.report --suite full \
     --ms3-python benchmarks/ms3-env/.venv/bin/python --record-ms3
 ```
+
+To plan the grasp anew as well, add `--ms3-plan-python
+benchmarks/ms3-plan-env/.venv/bin/python` (set up the same way); without it the stored
+plan is replayed.
 
 `--record-ms3` rewrites the reference files it produces and their entries in
 `MANIFEST.json`: sha256, size, date, MS4 commit, GPU and command line (paths left out).

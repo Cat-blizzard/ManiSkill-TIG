@@ -148,3 +148,34 @@ LIMIT: dict[str, Tolerance] = {
         0.1, "of the impact speed", "largest speed away from the limit after touching"
     ),
 }
+
+# Grasp, Goal 5 design 3.5 (M1 report 5.5). "Against PhysX CPU": the difference from
+# PhysX CPU's number; "MS4": MS4's own number.
+GRASP: dict[str, Tolerance] = {
+    "push": Tolerance(
+        2e-3,
+        "m",
+        "against PhysX CPU; how far closing the gripper pushes the cube in xy (design "
+        "3.5, Q4)",
+    ),
+    "finger_gap": Tolerance(
+        1e-3, "m", "MS4; |q1 - q2| while closing and holding, StackCube's z / 5"
+    ),
+    "penetration_max": Tolerance(
+        1e-3,
+        "m",
+        "MS4; 0.04 - (q1 + q2) while holding the 4 cm cube, StackCube's z / 5",
+    ),
+    "slip": Tolerance(
+        2e-3,
+        "m",
+        "against PhysX CPU; the cube's largest move in the TCP frame while lifted and "
+        "shaken (design 3.5, Q4)",
+    ),
+    "release": Tolerance(
+        5e-3,
+        "m",
+        "against PhysX CPU; the cube's position after letting go, PickCube's 25 mm / 5",
+    ),
+}
+"""Also: whether the cube drops while held must be the same as on PhysX CPU."""

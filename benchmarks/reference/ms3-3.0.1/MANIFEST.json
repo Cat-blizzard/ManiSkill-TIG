@@ -521,6 +521,124 @@
    },
    "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
   },
+  "grasp/0p05kg_cpu.npz": {
+   "sha256": "837fd9c67d408017e981b48b2908479458d31d74b55b129308ae4b8c940e59d7",
+   "bytes": 19004,
+   "what": "ManiSkill 3 PhysX CPU replay of the planned grasp, 0.05 kg cube: world 0 cube, cube-in-TCP and finger frames",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "84c594f4915d with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>"
+  },
+  "grasp/0p05kg_gpu.npz": {
+   "sha256": "d49b72190159c39a8f3fb77ffbc32a9b4d10d2b0b888cd7a41122cff63bb995f",
+   "bytes": 19288,
+   "what": "ManiSkill 3 PhysX GPU replay of the planned grasp, 0.05 kg cube: world 0 cube, cube-in-TCP and finger frames",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "84c594f4915d with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>"
+  },
+  "grasp/0p2kg_cpu.npz": {
+   "sha256": "e567e8ccf6b751b03bdddb34a564d91de7180d5f39b9189f31a84b895866a2b1",
+   "bytes": 19085,
+   "what": "ManiSkill 3 PhysX CPU replay of the planned grasp, 0.2 kg cube: world 0 cube, cube-in-TCP and finger frames",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "84c594f4915d with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>"
+  },
+  "grasp/0p2kg_gpu.npz": {
+   "sha256": "e665ea3627b4d5e069945e116db2c9a6bc328fca6176cac6cde704c7f3ab3059",
+   "bytes": 19680,
+   "what": "ManiSkill 3 PhysX GPU replay of the planned grasp, 0.2 kg cube: world 0 cube, cube-in-TCP and finger frames",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "84c594f4915d with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>"
+  },
+  "grasp/0p5kg_cpu.npz": {
+   "sha256": "bf28aba10632a9075c9cd3a14b5a2bce01fbbea1133643078845f4666219d6c3",
+   "bytes": 19331,
+   "what": "ManiSkill 3 PhysX CPU replay of the planned grasp, 0.5 kg cube: world 0 cube, cube-in-TCP and finger frames",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "84c594f4915d with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>"
+  },
+  "grasp/0p5kg_gpu.npz": {
+   "sha256": "a761ab92d484f1b86fdf272464996262b4cf53bbf1cddf9593e6e3a74e9bdbdf",
+   "bytes": 19898,
+   "what": "ManiSkill 3 PhysX GPU replay of the planned grasp, 0.5 kg cube: world 0 cube, cube-in-TCP and finger frames",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "84c594f4915d with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>"
+  },
+  "grasp/1kg_cpu.npz": {
+   "sha256": "30a2ca3587c983a6e926f4add703240c5434534cfc27dae39a2b971da1aa227d",
+   "bytes": 19765,
+   "what": "ManiSkill 3 PhysX CPU replay of the planned grasp, 1 kg cube: world 0 cube, cube-in-TCP and finger frames",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "84c594f4915d with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>"
+  },
+  "grasp/1kg_gpu.npz": {
+   "sha256": "7840285e186e1b998a67f2951006bc2e4238c919c8b062c6ad56cd3907e598f2",
+   "bytes": 19962,
+   "what": "ManiSkill 3 PhysX GPU replay of the planned grasp, 1 kg cube: world 0 cube, cube-in-TCP and finger frames",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "84c594f4915d with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>"
+  },
+  "grasp/plan.npz": {
+   "sha256": "64b250dde1189e64e3bdc5ae6457fe769a62286af7bb2acc6a034d8500a8618b",
+   "bytes": 40112,
+   "what": "ManiSkill 3 mplib plan of the grasp on PhysX CPU, 0.2 kg cube: actions, segment marks, and the planning run's cube, cube-in-TCP and finger frames",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "84c594f4915d with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>",
+   "environment": "ms3-plan-env"
+  },
   "limit/0p1kg_cpu.npz": {
    "sha256": "d621e03e31fa12705117ad234f8f041830dbfaed170f4eb66f2a1c064ed9d39a",
    "bytes": 2239,
@@ -1404,5 +1522,6 @@
   "torch": "2.8.0",
   "numpy": "2.5.5"
  },
- "ms3_env_lock_sha256": "a96dbf8d001d97291f8fb998683fd7d9d1917d380a0f3cf6f58f115e3447dd1f"
+ "ms3_env_lock_sha256": "a96dbf8d001d97291f8fb998683fd7d9d1917d380a0f3cf6f58f115e3447dd1f",
+ "ms3_plan_env_lock_sha256": "b534c4f37d86e7f7895762bd7e6b6cb476f43d45d80010876a8f4b333d13899e"
 }

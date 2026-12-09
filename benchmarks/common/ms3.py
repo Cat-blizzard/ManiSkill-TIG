@@ -3,6 +3,8 @@
 ``--ms3-python`` names the interpreter of a ManiSkill 3.0.1 environment (see
 ``benchmarks/ms3-env``). Without it, results come from ``benchmarks/reference``. With
 ``--record-ms3`` the fresh results are copied there and ``MANIFEST.json`` is updated.
+Motion plans run in ``benchmarks/ms3-plan-env`` (``--ms3-plan-python``): ManiSkill 3's
+mplib 0.1.1 crashes with the numpy 2 of the reference environment.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ if TYPE_CHECKING:
 
 RUNNER = REPO / "benchmarks" / "ms3" / "run.py"
 LOCK = REPO / "benchmarks" / "ms3-env" / "uv.lock"
+PLAN_LOCK = REPO / "benchmarks" / "ms3-plan-env" / "uv.lock"
 MANIFEST = "MANIFEST.json"
 SIDE_FILES = (".json",)
 """Results whose task also writes ``<name>.json`` next to them keep it with them."""
@@ -41,6 +44,7 @@ def run_task(
     name: str,
     timeout: int = 3600,
     env_overrides: dict[str, str] | None = None,
+    python: str | None = None,
 ) -> Path:
     """Run ``benchmarks/ms3/run.py TASK`` on ``spec`` and return its output path.
 
@@ -52,11 +56,13 @@ def run_task(
         timeout: Seconds before the run is stopped.
         env_overrides: Environment variables to set for the run, such as
             ``CUDA_VISIBLE_DEVICES`` for another GPU.
+        python: Interpreter to run instead of ``context.ms3_python``.
 
     Raises:
         RuntimeError: If the run fails; the message holds the end of its output.
     """
-    assert context.ms3_python is not None
+    python = python or context.ms3_python
+    assert python is not None
     spec_path = context.work_dir / f"{name}.spec.json"
     spec_path.write_text(json.dumps(spec, allow_nan=False))
     out = context.work_dir / name
@@ -65,7 +71,7 @@ def run_task(
     env.update(env_overrides or {})
     # The work folder holds no mani_skill, so ManiSkill 4 cannot shadow ManiSkill 3.
     result = subprocess.run(
-        [context.ms3_python, str(RUNNER), task, str(spec_path), str(out)],
+        [python, str(RUNNER), task, str(spec_path), str(out)],
         cwd=context.work_dir,
         env=env,
         capture_output=True,
@@ -112,7 +118,11 @@ def _load_manifest(reference_dir: Path) -> dict[str, Any]:
 def recording_command(argv: list[str]) -> str:
     """The report command line, with machine-specific paths left out."""
     out: list[str] = []
-    hide = {"--ms3-python": "<ms3-python>", "--out": "<out>"}
+    hide = {
+        "--ms3-python": "<ms3-python>",
+        "--ms3-plan-python": "<ms3-plan-python>",
+        "--out": "<out>",
+    }
     skip = ""
     for arg in argv:
         if skip:
@@ -137,9 +147,12 @@ def _end_with_newline(path: Path) -> None:
         path.write_bytes(data + b"\n")
 
 
-def store_reference(context: Context, rel: str, produced: Path, what: str) -> None:
+def store_reference(
+    context: Context, rel: str, produced: Path, what: str, plan: bool = False
+) -> None:
     """Copy a fresh result (and its side files) into the reference data and record it
-    in ``MANIFEST.json``: its sha256, size, and how and where it was recorded."""
+    in ``MANIFEST.json``: its sha256, size, and how and where it was recorded. A plan
+    (``plan``) also records the planning environment's lock."""
     manifest = _load_manifest(context.reference_dir)
     files: dict[str, Any] = manifest.setdefault("files", {})
     pairs = [(rel, produced)]
@@ -164,9 +177,13 @@ def store_reference(context: Context, rel: str, produced: Path, what: str) -> No
             "gpu": gpu,
             "command": recording_command(sys.argv[1:]),
         }
+        if plan:
+            files[name]["environment"] = "ms3-plan-env"
     manifest["schema"] = 1
     manifest["ms3"] = ms3_versions(context)
     manifest["ms3_env_lock_sha256"] = sha256(LOCK)
+    if plan:
+        manifest["ms3_plan_env_lock_sha256"] = sha256(PLAN_LOCK)
     manifest["files"] = dict(sorted(files.items()))
     (context.reference_dir / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n")
 
@@ -199,6 +216,7 @@ def ms3_result(
     rel: str,
     what: str,
     timeout: int = 3600,
+    plan: bool = False,
 ) -> Path:
     """The ManiSkill 3 result of a task: run live (and stored with ``--record-ms3``),
     or read from the reference data.
@@ -210,14 +228,20 @@ def ms3_result(
         rel: Path of the result inside the reference folder.
         what: One-line description for the manifest.
         timeout: Seconds before a live run is stopped.
+        plan: A motion plan: it runs live only with ``--ms3-plan-python``, in that
+            interpreter, and is read from the reference data otherwise.
 
     Raises:
         FileNotFoundError: Without ``--ms3-python`` and without stored data.
     """
-    if context.live_ms3:
-        out = run_task(context, task, spec, rel.replace("/", "__"), timeout)
+    live = context.ms3_plan_python is not None if plan else context.live_ms3
+    if live:
+        python = context.ms3_plan_python if plan else None
+        out = run_task(
+            context, task, spec, rel.replace("/", "__"), timeout, None, python
+        )
         if context.record_ms3:
-            store_reference(context, rel, out, what)
+            store_reference(context, rel, out, what, plan)
         return out
     path = context.reference_dir / rel
     if not path.exists():

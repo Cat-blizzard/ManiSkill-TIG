@@ -1,0 +1,15 @@
+# The ManiSkill 3.0.1 environment the grasp's motion plan is made with. As ../ms3-env,
+# but numpy < 2: ManiSkill 3's mplib 0.1.1 crashes with numpy 2 (see README.md).
+[project]
+name = "ms3-plan"
+version = "0.0.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "mani-skill==3.0.1",
+    "sapien==3.0.3",
+    "torch==2.8.0",
+    "numpy<2",
+]
+
+[tool.uv]
+package = false

@@ -3,11 +3,13 @@
 Usage::
 
     python -m benchmarks.report --suite quick|full [--gpu 2] [--out PATH]
-        [--ms3-python PATH] [--record-ms3] [--only SECTION ...]
+        [--ms3-python PATH] [--ms3-plan-python PATH] [--record-ms3] [--only SECTION ...]
 
 Without ``--ms3-python`` the ManiSkill 3 side is read from the stored reference data in
 ``benchmarks/reference``. With it, the ManiSkill 3 side runs live in that interpreter's
-environment; ``--record-ms3`` then rewrites the stored reference data.
+environment; ``--record-ms3`` then rewrites the stored reference data. Motion plans
+(the grasp's joint targets) are made in their own environment, ``--ms3-plan-python``
+(see ``benchmarks/ms3-plan-env``); without it the stored plan is replayed.
 
 The report states results; the exit code is 0 unless a section failed to run. The tests
 in ``tests/parity`` are what fails CI.
@@ -42,6 +44,7 @@ SECTIONS: list[tuple[str, tuple[Suite, ...]]] = [
     ("m1_force_limit", ("quick", "full")),
     ("basic", ("quick", "full")),
     ("limit", ("quick", "full")),
+    ("grasp", ("quick", "full")),
     ("determinism", ("quick", "full")),
     ("throughput", ("quick", "full")),
 ]
@@ -79,6 +82,9 @@ class Context:
     gpu: int | None
     second_gpu: int | None = None
     """Physical index of a second GPU for the layer 4 cross-GPU rows, or None."""
+    ms3_plan_python: str | None = None
+    """Interpreter of the ManiSkill 3 planning environment (mplib needs numpy < 2), or
+    None to read the stored plans."""
     notes: dict[str, Any] = field(default_factory=lambda: dict[str, Any]())
     """Values sections share during one run, such as the ManiSkill 3 versions."""
 
@@ -127,6 +133,7 @@ def render(
             else ""
         ),
         f"- ManiSkill 3 side: {header['ms3']}",
+        f"- ManiSkill 3 motion plans: {header.get('ms3_plans', 'stored')}",
         f"- Reference data: MANIFEST sha256 `{header['manifest_sha256']}`",
         f"- Run time: {seconds:.0f} s",
         "",
@@ -184,6 +191,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--ms3-python", default=None)
+    parser.add_argument(
+        "--ms3-plan-python",
+        default=None,
+        help="interpreter of benchmarks/ms3-plan-env, to make the motion plans anew",
+    )
     parser.add_argument("--record-ms3", action="store_true")
     parser.add_argument(
         "--only", nargs="*", default=None, help="section modules to run"
@@ -191,6 +203,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.record_ms3 and args.ms3_python is None:
         parser.error("--record-ms3 needs --ms3-python")
+    if args.ms3_plan_python and args.ms3_python is None:
+        parser.error("--ms3-plan-python needs --ms3-python")
     if args.gpu is not None:
         # Before anything imports warp or torch.
         os.environ["CUDA_VISIBLE_DEVICES"] = str(args.gpu)
@@ -203,6 +217,9 @@ def main(argv: list[str] | None = None) -> int:
         "ms3": f"live ({args.ms3_python})"
         if args.ms3_python
         else "stored reference data",
+        "ms3_plans": f"live ({args.ms3_plan_python})"
+        if args.ms3_plan_python
+        else "stored",
         "manifest_sha256": manifest_sha256(REFERENCE_DIR),
     }
     sections: list[Section] = []
@@ -216,6 +233,7 @@ def main(argv: list[str] | None = None) -> int:
             record_ms3=args.record_ms3,
             gpu=args.gpu,
             second_gpu=args.second_gpu,
+            ms3_plan_python=args.ms3_plan_python,
         )
         for module_name, suites in SECTIONS:
             if args.suite not in suites or (args.only and module_name not in args.only):
