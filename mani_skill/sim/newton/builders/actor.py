@@ -314,7 +314,7 @@ def _shape_engine_params(
         )
     for key, name in SHAPE_CONFIG_PARAMS.items():
         if key in params:
-            setattr(cfg, name, _nonnegative(key, params[key]))
+            setattr(cfg, name, engine_param_number(key, params[key]))
     attributes: dict[str, Any] = {}
     if "mujoco:condim" in params:
         condim = params["mujoco:condim"]
@@ -335,7 +335,8 @@ def _shape_engine_params(
     return attributes or None
 
 
-def _nonnegative(key: str, value: object) -> float:
+def engine_param_number(key: str, value: object) -> float:
+    """Return a non-negative MuJoCo parameter."""
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0.0:
         raise ValueError(f"{key} must be a non-negative number, not {value!r}")
     return float(value)

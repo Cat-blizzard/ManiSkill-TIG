@@ -35,6 +35,7 @@ from mani_skill.sim.newton.builders.actor import (
     SOLREF_MODE_RAW,
     add_collision_records,
     add_visual_records,
+    engine_param_number,
     engine_param_vector,
     pose_record_to_transform,
 )
@@ -132,8 +133,13 @@ def _drive_kwargs(drive: DriveRecord | None) -> dict[str, Any]:
     return kwargs
 
 
-JOINT_ATTRIBUTE_PARAMS = {"mujoco:solreflimit": 2, "mujoco:solimplimit": 5}
-"""MuJoCo joint settings passed as SolverMuJoCo custom attributes, with their sizes."""
+JOINT_ATTRIBUTE_PARAMS = {
+    "mujoco:solreflimit": 2,
+    "mujoco:solimplimit": 5,
+    "mujoco:limit_margin": 0,
+}
+"""MuJoCo joint settings passed as SolverMuJoCo custom attributes, with their sizes (0
+for a single non-negative number)."""
 
 
 def _joint_engine_params(
@@ -159,7 +165,11 @@ def _joint_engine_params(
                     f"joint {label!r} has unknown MuJoCo parameter {key!r}; supported: "
                     f"{sorted(JOINT_ATTRIBUTE_PARAMS)}"
                 )
-            attributes.setdefault(key, {})[dof] = engine_param_vector(key, value, size)
+            attributes.setdefault(key, {})[dof] = (
+                engine_param_number(key, value)
+                if size == 0
+                else engine_param_vector(key, value, size)
+            )
             if key == "mujoco:solreflimit":
                 attributes.setdefault("mujoco:solreflimit_mode", {})[dof] = (
                     SOLREF_MODE_RAW

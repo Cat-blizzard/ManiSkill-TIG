@@ -453,6 +453,7 @@ class _Parser:
             return
         has_joints = any(self._joints(b) for b in subtree)
         if _FREE in types and len(subtree) == 1:
+            self._check_free_joint(joints[0])
             actor = self._actor(body)
             self.dynamic_actors[actor.name] = (actor, int(m.jnt_qposadr[joints[0]]))
             return
@@ -462,6 +463,24 @@ class _Parser:
                     self.static_actors.append(self._actor(b))
             return
         self._articulation(body, subtree)
+
+    def _check_free_joint(self, joint: int) -> None:
+        """Warn about the passive settings of a free joint, which are not imported."""
+        m = self.m
+        dofs = slice(int(m.jnt_dofadr[joint]), int(m.jnt_dofadr[joint]) + 6)
+        settings = {
+            "stiffness": float(m.jnt_stiffness[joint]),
+            "damping": float(np.abs(m.dof_damping[dofs]).max()),
+            "armature": float(np.abs(m.dof_armature[dofs]).max()),
+            "friction loss": float(np.abs(m.dof_frictionloss[dofs]).max()),
+        }
+        found = [name for name, value in settings.items() if value != 0.0]
+        if found:
+            self.warn_once(
+                "free joint settings",
+                f"free joint {self.joint_name(joint)!r} has {', '.join(found)}, which "
+                "MS4 does not import for free joints",
+            )
 
     def _actor(self, body: int) -> ActorBuilder:
         builder = ActorBuilder(scene=self.loader.scene)
@@ -480,6 +499,7 @@ class _Parser:
         free = [j for j in joints if int(m.jnt_type[j]) == _FREE]
         links: dict[int, LinkBuilder] = {}
         if free:
+            self._check_free_joint(free[0])
             root = builder.create_link_builder()
             root.set_joint_properties(
                 UndefinedJointRecord(name=self.joint_name(free[0]))
@@ -635,6 +655,7 @@ class _Parser:
             "engine_params": {
                 "mujoco:solreflimit": tuple(float(x) for x in m.jnt_solref[joint]),
                 "mujoco:solimplimit": tuple(float(x) for x in m.jnt_solimp[joint]),
+                "mujoco:limit_margin": float(m.jnt_margin[joint]),
             },
         }
 

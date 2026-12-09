@@ -122,6 +122,27 @@ def test_joint_limit_parameters_reach_mujoco() -> None:
     np.testing.assert_allclose(_flat(passed, "jnt_solimp"), SOLIMPLIMIT, rtol=1e-6)
 
 
+def test_joint_limit_margin_reaches_mujoco() -> None:
+    plain = _hinge_sim(RevoluteJointRecord(name="hinge", limits=(-1.0, 1.0)))
+    passed = _hinge_sim(
+        RevoluteJointRecord(
+            name="hinge",
+            limits=(-1.0, 1.0),
+            engine_params={"mujoco:limit_margin": 0.05},
+        )
+    )
+    assert not np.allclose(_flat(plain, "jnt_margin"), 0.05)
+    np.testing.assert_allclose(_flat(passed, "jnt_margin"), 0.05, rtol=1e-6)
+    with pytest.raises(ValueError, match="non-negative"):
+        _hinge_sim(
+            RevoluteJointRecord(
+                name="hinge",
+                limits=(-1.0, 1.0),
+                engine_params={"mujoco:limit_margin": -0.05},
+            )
+        )
+
+
 def test_multi_axis_joint_parameters_are_per_axis() -> None:
     def joint(params: dict[str, object]) -> MultiAxisJointRecord:
         return MultiAxisJointRecord(

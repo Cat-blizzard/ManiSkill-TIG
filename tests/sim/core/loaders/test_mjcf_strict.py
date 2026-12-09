@@ -98,6 +98,25 @@ def test_cosmetic_elements_warn_once(
     assert caplog.text.count("lights are not imported") == 1
 
 
+def test_free_joint_settings_warn_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    free = (
+        # <freejoint/> takes no defaults; <joint type="free"/> does.
+        '<body name="{0}" pos="{1} 0 1"><joint type="free"/>'
+        '<geom type="sphere" size="0.1"/></body>'
+    )
+    path = _write(
+        tmp_path,
+        free.format("a", 0) + free.format("b", 1),
+        extra='<default><joint stiffness="5" damping="1"/></default>',
+    )
+    with caplog.at_level(logging.WARNING):
+        MJCFLoader().parse(path)
+    assert caplog.text.count("which MS4 does not import for free joints") == 1
+    assert "stiffness, damping" in caplog.text
+
+
 def test_sensors_are_removed_before_compiling(tmp_path: Path) -> None:
     # The sensor names a site that does not exist, which MuJoCo would reject.
     body = ARM.format(hand_joint='<joint name="wrist" axis="1 0 0"/>')

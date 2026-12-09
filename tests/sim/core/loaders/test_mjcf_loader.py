@@ -255,6 +255,9 @@ def test_joint_settings_match_mujoco(
         assert record.engine_params["mujoco:solreflimit"] == pytest.approx(
             tuple(model.jnt_solref[joint]), rel=RTOL
         )
+        assert record.engine_params["mujoco:limit_margin"] == pytest.approx(
+            model.jnt_margin[joint], rel=RTOL
+        )
     assert settings["elbow"].spring_rest == pytest.approx(math.radians(20.0), rel=RTOL)
     assert settings["elbow"].engine_params["mujoco:solreflimit"] == (0.05, 0.8)
 
