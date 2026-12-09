@@ -282,6 +282,47 @@ class ContinuousJointRecord(_JointRecordBase):
     """Describe a continuous revolute joint."""
 
 
+JointAxisKind: TypeAlias = Literal["revolute", "prismatic"]
+"""Motion of one axis of a multi-axis joint."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class JointAxisRecord:
+    """Describe one degree of freedom of a multi-axis joint.
+
+    Every axis is a joint of its own in the built articulation: it has a name, a column
+    in qpos and its own drive.
+    """
+
+    name: str
+    kind: JointAxisKind
+    axis: Vector3
+    """Unit direction of the axis in the joint frame."""
+    limits: JointLimits = UNBOUNDED_LIMITS
+    friction: float = 0.0
+    damping: float = 0.0
+    armature: float = 0.0
+    velocity_limit: float = float("inf")
+    drive: DriveRecord | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MultiAxisJointRecord(_JointRecordBase):
+    """Describe several degrees of freedom between a link and its parent.
+
+    The axes share the joint frame. The prismatic axes come first and translate the
+    child along their directions; then the revolute axes rotate it in order, each about
+    its direction in the frame left by the rotations before it. This is how MuJoCo moves
+    a body with several joints at one anchor. Revolute axes must be mutually orthogonal
+    so that every backend represents the joint exactly.
+
+    The joint-level friction, damping, armature, velocity limit and drive are unused;
+    they are set per axis.
+    """
+
+    axes: tuple[JointAxisRecord, ...] = ()
+
+
 JointRecord: TypeAlias = (
     UndefinedJointRecord
     | FixedJointRecord
@@ -289,6 +330,7 @@ JointRecord: TypeAlias = (
     | RevoluteUnwrappedJointRecord
     | PrismaticJointRecord
     | ContinuousJointRecord
+    | MultiAxisJointRecord
 )
 
 

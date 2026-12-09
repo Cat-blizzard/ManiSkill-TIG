@@ -212,7 +212,7 @@ class NewtonSim(BaseSim):
             articulation0 = self.scene_mb.articulation_count
             self.scene_mb.add_builder(mb)
             compiled = articulation.compiled
-            active = [compiled.joints[link] for link in compiled.active_joints]
+            active = [compiled.joints[index] for index in compiled.active_joints]
             template[name] = {
                 "bodies": [body0 + body for body in compiled.link_bodies],
                 "joints": [joint0 + joint.joint for joint in compiled.joints],
@@ -232,7 +232,7 @@ class NewtonSim(BaseSim):
         Global index = start of the world + template index. Every world is checked to
         hold as many entities as the template, and every link and joint label is checked
         in every world, so a wrong offset fails here instead of silently reading another
-        body.
+        body. The axes of a multi-axis joint share one Newton joint and its label.
 
         Args:
             template: Template indices returned by ``_add_articulations_to_template``.
@@ -278,7 +278,7 @@ class NewtonSim(BaseSim):
             }
             compiled = articulation.compiled
             expected_bodies = [f"{name}/{link}" for link in compiled.link_names]
-            expected_joints = [f"{name}/{joint.name}" for joint in compiled.joints]
+            expected_joints = [joint.label for joint in compiled.joints]
             for world in range(self.num_envs):
                 bodies = [body_labels[int(i)] for i in indices["bodies"][world]]
                 joints = [joint_labels[int(i)] for i in indices["joints"][world]]

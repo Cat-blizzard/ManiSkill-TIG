@@ -19,10 +19,8 @@ from mani_skill.agents.spaces import BoxSpec
 from mani_skill.sim.core.builders.articulation import ArticulationBuilder
 from mani_skill.sim.core.builders.records import (
     DriveRecord,
-    FixedJointRecord,
     PhysicalMaterialRecord,
     PoseRecord,
-    UndefinedJointRecord,
 )
 from mani_skill.sim.core.entities.articulation import Articulation
 from mani_skill.sim.core.pose import Pose
@@ -248,11 +246,8 @@ class BaseAgent:
                             "modes is planned for milestone M3"
                         )
                     drives.setdefault(name, drive)
-        for link in builder.link_builders:
-            record = link.joint_record
-            if isinstance(record, (FixedJointRecord, UndefinedJointRecord)):
-                continue
-            link.set_joint_properties(replace(record, drive=drives.get(record.name)))
+        for name in builder.movable_joint_names:
+            builder.set_joint_drive(name, drives.get(name))
 
     def _after_loading_articulation(self) -> None:
         """Called after building the articulation, before the scene is compiled."""
@@ -281,13 +276,7 @@ class BaseAgent:
     @property
     def movable_joint_names(self) -> list[str]:
         """Names of the robot's movable joints, in qpos order."""
-        return [
-            link.joint_name
-            for link in self._builder.link_builders
-            if not isinstance(
-                link.joint_record, (FixedJointRecord, UndefinedJointRecord)
-            )
-        ]
+        return self._builder.movable_joint_names
 
     def _configs_of(self, control_mode: str) -> dict[str, ControllerConfig]:
         """Return the controller configurations of a control mode by name."""

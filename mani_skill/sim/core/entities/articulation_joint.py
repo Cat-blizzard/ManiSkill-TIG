@@ -26,9 +26,10 @@ ValuesLike: TypeAlias = ArrayLike | float
 class ArticulationJoint(BaseEntity, ABC):
     """One joint of an articulation, batched over the parallel environments.
 
-    Every link has exactly one incoming joint, so joint ``i`` connects link ``i`` to its
-    parent; the root link's joint connects it to the world. Movable joints move along or
-    about the x-axis of the joint frame.
+    Every link has one incoming joint, except a link with a multi-axis joint record,
+    which has one joint per axis. Joints are listed in link order and, within a link, in
+    axis order; the root link's joint connects it to the world. Every movable joint has
+    one degree of freedom and moves along or about the x-axis of its joint frame.
     """
 
     # ---------------------------------------------------------------------------- #
@@ -37,7 +38,8 @@ class ArticulationJoint(BaseEntity, ABC):
     @property
     @abstractmethod
     def index(self) -> int:
-        """Index of the joint within its articulation (equal to its child link index)."""
+        """Index of the joint in its articulation's joints. It equals the child link index
+        only when no link has a multi-axis joint record."""
 
     @property
     @abstractmethod
@@ -60,14 +62,18 @@ class ArticulationJoint(BaseEntity, ABC):
         """Index of the parent link, or -1 for a joint to the world."""
 
     @property
+    @abstractmethod
     def child_link_index(self) -> int:
         """Index of the child link."""
-        return self.index
 
     @property
     @abstractmethod
     def pose_in_parent(self) -> Pose:
-        """Joint frame in the parent link frame (a single pose)."""
+        """Joint frame in the parent link frame (a single pose).
+
+        For an axis of a multi-axis joint, the shared joint frame turned so that its
+        x-axis points along the axis, at the zero position of the axes before it.
+        """
 
     @property
     @abstractmethod

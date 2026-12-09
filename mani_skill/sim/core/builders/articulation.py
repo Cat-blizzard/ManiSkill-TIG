@@ -9,9 +9,12 @@ from typing import TYPE_CHECKING, Self, cast
 from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.records import (
     ContinuousJointRecord,
+    DriveRecord,
     FixedJointRecord,
+    JointAxisRecord,
     JointRecord,
     MimicJointRecord,
+    MultiAxisJointRecord,
     PlaneCollisionRecord,
     PoseRecord,
     PrismaticJointRecord,
@@ -33,6 +36,9 @@ MOVABLE_JOINT_RECORDS = (
     PrismaticJointRecord,
 )
 """Joint record types with one degree of freedom."""
+
+AXIS_TOLERANCE = 1e-9
+"""Tolerance on the unit length and the orthogonality of multi-axis joint axes."""
 
 
 class LinkBuilder(ActorBuilder):
@@ -103,8 +109,60 @@ class LinkBuilder(ActorBuilder):
 
     @property
     def joint_name(self) -> str:
-        """The incoming joint name, or ``joint_<index>`` when no name is set."""
+        """The incoming joint record name, or ``joint_<index>`` when no name is set.
+
+        A multi-axis joint record is not a joint of the built articulation; its axes are.
+        """
         return self.joint_record.name or f"joint_{self.index}"
+
+    @property
+    def joint_names(self) -> list[str]:
+        """Names of the articulation joints into this link, in qpos order.
+
+        One name for a single joint record, one per axis for a multi-axis record.
+        """
+        record = self.joint_record
+        if isinstance(record, MultiAxisJointRecord):
+            return [axis.name for axis in record.axes]
+        return [self.joint_name]
+
+    @property
+    def movable_joint_names(self) -> list[str]:
+        """Names of the joints into this link that have a degree of freedom."""
+        record = self.joint_record
+        if isinstance(record, MultiAxisJointRecord):
+            return [axis.name for axis in record.axes]
+        if isinstance(record, MOVABLE_JOINT_RECORDS):
+            return [self.joint_name]
+        return []
+
+    def set_joint_drive(self, name: str, drive: DriveRecord | None) -> Self:
+        """Replace the drive of one movable joint into this link.
+
+        Args:
+            name: Joint name, or axis name of a multi-axis joint.
+            drive: New drive, or None for no drive.
+
+        Returns:
+            This builder.
+
+        Raises:
+            KeyError: If no movable joint into this link has that name.
+        """
+        record = self.joint_record
+        if isinstance(record, MultiAxisJointRecord):
+            if name not in [axis.name for axis in record.axes]:
+                raise KeyError(name)
+            axes = tuple(
+                replace(axis, drive=drive) if axis.name == name else axis
+                for axis in record.axes
+            )
+            self.joint_record = replace(record, axes=axes)
+        elif isinstance(record, MOVABLE_JOINT_RECORDS) and name == self.joint_name:
+            self.joint_record = replace(record, drive=drive)
+        else:
+            raise KeyError(name)
+        return self
 
     @property
     def has_mass(self) -> bool:
@@ -130,7 +188,9 @@ class LinkBuilder(ActorBuilder):
                 raise ValueError("the root link joint must be undefined or fixed")
         elif isinstance(record, UndefinedJointRecord):
             raise ValueError("a non-root link must define its joint type")
-        if not isinstance(record, MOVABLE_JOINT_RECORDS):
+        if isinstance(record, MultiAxisJointRecord):
+            self._validate_axes(record)
+        elif not isinstance(record, MOVABLE_JOINT_RECORDS):
             if record.drive is not None and record.drive.mode != "none":
                 raise ValueError(
                     f"joint {self.joint_name!r} has no degree of freedom but has a drive"
@@ -144,6 +204,57 @@ class LinkBuilder(ActorBuilder):
                 raise ValueError(
                     f"joint {self.joint_name!r} has invalid limits {record.limits}"
                 )
+
+    def _validate_axes(self, record: MultiAxisJointRecord) -> None:
+        """Check that a multi-axis joint is one every backend represents exactly.
+
+        Raises:
+            ValueError: If the axes are missing, out of order, not unit length, not
+                orthogonal (revolute), unnamed, have invalid limits, or if joint-level
+                properties are set.
+        """
+        if not record.axes:
+            raise ValueError(f"multi-axis joint {self.joint_name!r} has no axes")
+        default = MultiAxisJointRecord()
+        for field in ("friction", "damping", "armature", "velocity_limit", "drive"):
+            if getattr(record, field) != getattr(default, field):
+                raise ValueError(
+                    f"multi-axis joint {self.joint_name!r} sets {field}; set it per axis"
+                )
+        kinds = [axis.kind for axis in record.axes]
+        prismatic = kinds.count("prismatic")
+        if kinds != ["prismatic"] * prismatic + ["revolute"] * (len(kinds) - prismatic):
+            raise ValueError(
+                f"multi-axis joint {self.joint_name!r} must list its prismatic axes "
+                f"before its revolute axes: {kinds}"
+            )
+        if prismatic > 3 or len(kinds) - prismatic > 3:
+            raise ValueError(
+                f"multi-axis joint {self.joint_name!r} has more than three axes of a kind"
+            )
+        revolute: list[JointAxisRecord] = []
+        for axis in record.axes:
+            if not axis.name:
+                raise ValueError(
+                    f"multi-axis joint {self.joint_name!r} has an unnamed axis"
+                )
+            norm = math.sqrt(sum(value * value for value in axis.axis))
+            if not abs(norm - 1.0) <= AXIS_TOLERANCE:
+                raise ValueError(
+                    f"axis {axis.name!r} has direction {axis.axis}, not a unit vector"
+                )
+            lower, upper = axis.limits
+            if math.isnan(lower) or math.isnan(upper) or lower > upper:
+                raise ValueError(f"axis {axis.name!r} has invalid limits {axis.limits}")
+            if axis.kind == "revolute":
+                for other in revolute:
+                    dot = sum(a * b for a, b in zip(axis.axis, other.axis))
+                    if abs(dot) > AXIS_TOLERANCE:
+                        raise ValueError(
+                            f"revolute axes {other.name!r} and {axis.name!r} are not "
+                            "orthogonal"
+                        )
+                revolute.append(axis)
 
 
 class ArticulationBuilder:
@@ -280,6 +391,32 @@ class ArticulationBuilder:
         self.disabled_collision_pairs.append((link1, link2))
         return self
 
+    @property
+    def movable_joint_names(self) -> list[str]:
+        """Names of the joints with a degree of freedom, in qpos order."""
+        return [
+            name for link in self.link_builders for name in link.movable_joint_names
+        ]
+
+    def set_joint_drive(self, name: str, drive: DriveRecord | None) -> Self:
+        """Replace the drive of a movable joint (or axis of a multi-axis joint).
+
+        Args:
+            name: Joint name.
+            drive: New drive, or None for no drive.
+
+        Returns:
+            This builder.
+
+        Raises:
+            KeyError: If no movable joint has that name.
+        """
+        for link in self.link_builders:
+            if name in link.movable_joint_names:
+                link.set_joint_drive(name, drive)
+                return self
+        raise KeyError(name)
+
     def resolve_fix_root_link(self, fix_root_link: bool | None) -> bool:
         """Decide whether the root link is fixed to the world.
 
@@ -309,7 +446,7 @@ class ArticulationBuilder:
             link_builder.validate()
 
         link_names = [link.link_name for link in self.link_builders]
-        joint_names = [link.joint_name for link in self.link_builders]
+        joint_names = [name for link in self.link_builders for name in link.joint_names]
         for kind, names in (("link", link_names), ("joint", joint_names)):
             duplicates = sorted({name for name in names if names.count(name) > 1})
             if duplicates:
@@ -324,7 +461,8 @@ class ArticulationBuilder:
                     link.joint_record, MOVABLE_JOINT_RECORDS
                 ):
                     raise ValueError(
-                        f"mimic joint {name!r} must name a joint with one degree of freedom"
+                        f"mimic joint {name!r} must name a single joint with one degree "
+                        "of freedom, not an axis of a multi-axis joint"
                     )
             if record.joint == record.mimic:
                 raise ValueError(f"joint {record.joint!r} cannot mimic itself")
@@ -372,9 +510,9 @@ class ArticulationBuilder:
             )
 
         for link in self.link_builders:
-            movable = isinstance(link.joint_record, MOVABLE_JOINT_RECORDS) or (
-                link.parent is None and not fix_root_link
-            )
+            movable = isinstance(
+                link.joint_record, (*MOVABLE_JOINT_RECORDS, MultiAxisJointRecord)
+            ) or (link.parent is None and not fix_root_link)
             if movable and not group_has_mass(link):
                 raise ValueError(
                     f"link {link.link_name!r} can move but has no mass; set its mass "

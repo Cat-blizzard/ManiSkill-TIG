@@ -299,6 +299,10 @@ class NewtonArticulation(ArticulationAPI):
             NewtonArticulationJoint(self, index)
             for index in range(len(compiled.joints))
         ]
+        self.link_joint_indices: list[list[int]] = [[] for _ in compiled.link_names]
+        """Indices of the joints into every link."""
+        for index, joint in enumerate(compiled.joints):
+            self.link_joint_indices[joint.link].append(index)
         self._bound = False
         # Global index tables, filled by bind().
         self._link_bodies: wp.array2d[wp.int32]
@@ -328,7 +332,8 @@ class NewtonArticulation(ArticulationAPI):
 
         Args:
             link_bodies: Body index of every link, shape ``(N, links)``.
-            joint_indices: Joint index of every joint, shape ``(N, links)``.
+            joint_indices: Newton joint index of every joint, shape ``(N, joints)``. The
+                axes of a multi-axis joint share an index.
             coords: First coordinate of every active joint, shape ``(N, dof)``.
             dofs: First DOF of every active joint, shape ``(N, dof)``.
             articulations: Articulation index in every environment, shape ``(N,)``.
@@ -830,8 +835,15 @@ class NewtonLink(Link):
 
     @property
     def joint(self) -> NewtonArticulationJoint:
-        """The incoming joint of this link."""
-        return self.articulation.joints[self._index]
+        """The incoming joint of this link; the first axis for a multi-axis joint."""
+        return self.joints[0]
+
+    @property
+    def joints(self) -> list[NewtonArticulationJoint]:
+        """Every joint into this link: one, or one per axis of a multi-axis joint."""
+        articulation = self.articulation
+        indices = articulation.link_joint_indices[self._index]
+        return [articulation.joints[i] for i in indices]
 
     @property
     def body_indices(self) -> wp.array[wp.int32]:
@@ -923,6 +935,10 @@ class NewtonArticulationJoint(ArticulationJoint):
     @property
     def parent_link_index(self) -> int:
         return self._compiled.parent_link
+
+    @property
+    def child_link_index(self) -> int:
+        return self._compiled.link
 
     @property
     def pose_in_parent(self) -> Pose:

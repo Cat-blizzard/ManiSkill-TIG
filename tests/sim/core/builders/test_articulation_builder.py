@@ -6,7 +6,9 @@ from mani_skill.sim.core.builders.articulation import ArticulationBuilder, LinkB
 from mani_skill.sim.core.builders.records import (
     DriveRecord,
     FixedJointRecord,
+    JointAxisRecord,
     MassPropertiesRecord,
+    MultiAxisJointRecord,
     PoseRecord,
     PrismaticJointRecord,
     RevoluteJointRecord,
@@ -144,3 +146,100 @@ def test_build_needs_a_name() -> None:
     builder, _ = _chain(["base", "arm"])
     with pytest.raises(ValueError, match="name"):
         builder.build()
+
+
+# ---------------------------------------------------------------------------- #
+# Multi-axis joints
+# ---------------------------------------------------------------------------- #
+def _axis(name: str, kind: str, axis: tuple[float, float, float]) -> JointAxisRecord:
+    return JointAxisRecord(name=name, kind=kind, axis=axis)  # pyright: ignore[reportArgumentType]
+
+
+def _multi_axis(*axes: JointAxisRecord) -> ArticulationBuilder:
+    builder, (_, link) = _chain(["base", "body"])
+    link.set_joint_properties(MultiAxisJointRecord(name="d6", axes=axes))
+    return builder
+
+
+def test_multi_axis_joint_names_and_drives() -> None:
+    builder = _multi_axis(
+        _axis("x", "prismatic", (1.0, 0.0, 0.0)),
+        _axis("z", "prismatic", (0.0, 0.0, 1.0)),
+        _axis("ry", "revolute", (0.0, 1.0, 0.0)),
+    )
+    builder.validate()
+    assert builder.movable_joint_names == ["x", "z", "ry"]
+    assert builder.link_builders[1].joint_names == ["x", "z", "ry"]
+    drive = DriveRecord(mode="position", stiffness=5.0)
+    builder.set_joint_drive("z", drive)
+    record = builder.link_builders[1].joint_record
+    assert isinstance(record, MultiAxisJointRecord)
+    assert [axis.drive for axis in record.axes] == [None, drive, None]
+    with pytest.raises(KeyError):
+        builder.set_joint_drive("d6", drive)
+
+
+@pytest.mark.parametrize(
+    ("axes", "match"),
+    [
+        ((), "has no axes"),
+        (
+            (
+                _axis("r", "revolute", (0.0, 1.0, 0.0)),
+                _axis("p", "prismatic", (1.0, 0.0, 0.0)),
+            ),
+            "prismatic axes before",
+        ),
+        (
+            (
+                _axis("a", "revolute", (1.0, 0.0, 0.0)),
+                _axis("b", "revolute", (0.6, 0.8, 0.0)),
+            ),
+            "not orthogonal",
+        ),
+        ((_axis("a", "revolute", (1.0, 1.0, 0.0)),), "not a unit vector"),
+        ((_axis("", "revolute", (1.0, 0.0, 0.0)),), "unnamed axis"),
+        (
+            (
+                _axis("a", "revolute", (1.0, 0.0, 0.0)),
+                _axis("a", "revolute", (0.0, 1.0, 0.0)),
+            ),
+            "duplicate joint names",
+        ),
+        (
+            tuple(_axis(f"p{i}", "prismatic", (1.0, 0.0, 0.0)) for i in range(4)),
+            "more than three",
+        ),
+    ],
+)
+def test_multi_axis_joint_validation(
+    axes: tuple[JointAxisRecord, ...], match: str
+) -> None:
+    with pytest.raises(ValueError, match=match):
+        _multi_axis(*axes).validate()
+
+
+def test_multi_axis_joint_rejects_joint_level_properties_and_mimic() -> None:
+    builder, (_, link) = _chain(["base", "body"])
+    link.set_joint_properties(
+        MultiAxisJointRecord(
+            name="d6", damping=1.0, axes=(_axis("a", "revolute", (1.0, 0.0, 0.0)),)
+        )
+    )
+    with pytest.raises(ValueError, match="sets damping; set it per axis"):
+        builder.validate()
+
+    builder, (_, link, tip) = _chain(["base", "body", "tip"])
+    link.set_joint_properties(
+        MultiAxisJointRecord(name="d6", axes=(_axis("a", "revolute", (1.0, 0.0, 0.0)),))
+    )
+    builder.add_mimic_joint("j2", "a")
+    with pytest.raises(ValueError, match="not an axis of a multi-axis joint"):
+        builder.validate()
+
+    builder, (root, _) = _chain(["base", "body"])
+    root.set_joint_properties(
+        MultiAxisJointRecord(name="d6", axes=(_axis("a", "revolute", (1.0, 0.0, 0.0)),))
+    )
+    with pytest.raises(ValueError, match="root link joint"):
+        builder.validate()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import math
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -14,12 +15,15 @@ from mani_skill.sim.core.builders.pose_math import (
     compose_poses,
     invert_pose,
     quat_to_matrix,
+    quat_x_to_axis,
 )
 from mani_skill.sim.core.builders.records import (
     ContinuousJointRecord,
     DriveMode,
     DriveRecord,
     FixedJointRecord,
+    JointAxisRecord,
+    MultiAxisJointRecord,
     PoseRecord,
     PrismaticJointRecord,
     RevoluteJointRecord,
@@ -33,7 +37,10 @@ from mani_skill.sim.newton.builders.actor import (
 from mani_skill.utils.logging import logger
 
 if TYPE_CHECKING:
-    from mani_skill.sim.core.builders.articulation import ArticulationBuilder
+    from mani_skill.sim.core.builders.articulation import (
+        ArticulationBuilder,
+        LinkBuilder,
+    )
 
 GRAVCOMP_ATTRIBUTE = "mujoco:gravcomp"
 """Newton custom body attribute through which SolverMuJoCo compensates gravity."""
@@ -49,20 +56,28 @@ _TARGET_MODES: dict[DriveMode, newton.JointTargetMode] = {
 
 @dataclass
 class CompiledJoint:
-    """Template-local layout of one articulation joint."""
+    """Template-local layout of one articulation joint.
+
+    Every axis of a multi-axis joint record is a joint of its own; the axes of one record
+    share one Newton D6 joint and differ in their coordinate and DOF.
+    """
 
     name: str
     joint: int
-    """Joint index in the articulation's Newton model builder."""
+    """Newton joint index in the articulation's Newton model builder."""
+    label: str
+    """Label of the Newton joint."""
     type: str
+    link: int
+    """Index of the child link in the articulation."""
     parent_link: int
     """Index of the parent link in the articulation, or -1 for the world."""
     active_index: int | None
     """Column in the articulation's qpos, or None for a joint without a DOF in qpos."""
     coord: int
-    """First joint coordinate in the articulation's Newton model builder."""
+    """First coordinate of this joint in the articulation's Newton model builder."""
     dof: int
-    """First joint DOF in the articulation's Newton model builder."""
+    """First DOF of this joint in the articulation's Newton model builder."""
     drive_mode: DriveMode
     pose_in_parent: PoseRecord
     pose_in_child: PoseRecord
@@ -78,10 +93,11 @@ class CompiledArticulation:
     link_bodies: list[int]
     """Body index of every link in ``model_builder``."""
     joints: list[CompiledJoint]
-    """Incoming joint of every link, in link order."""
+    """Every joint, in link order and, within a link, in axis order. A link with a
+    multi-axis joint record has one joint per axis; every other link has one joint."""
     fixed_root_link: bool
     active_joints: list[int] = field(default_factory=lambda: list[int]())
-    """Link (and joint) index of every active joint, in qpos order."""
+    """Index in ``joints`` of every active joint, in qpos order."""
 
 
 def _principal_inertia(
@@ -107,6 +123,44 @@ def _drive_kwargs(drive: DriveRecord | None) -> dict[str, Any]:
     return kwargs
 
 
+def _axis_config(
+    mb: newton.ModelBuilder, axis: JointAxisRecord
+) -> newton.ModelBuilder.JointDofConfig:
+    """Return the Newton DOF settings of one axis of a multi-axis joint.
+
+    Unset settings take the model builder defaults, as for single-axis joints.
+    """
+    config = copy.copy(mb.default_joint_cfg)
+    config.axis = wp.vec3(*axis.axis)
+    lower, upper = axis.limits
+    if math.isfinite(lower):
+        config.limit_lower = lower
+    if math.isfinite(upper):
+        config.limit_upper = upper
+    config.damping = axis.damping
+    config.friction = axis.friction
+    config.armature = axis.armature
+    if math.isfinite(axis.velocity_limit):
+        config.velocity_limit = axis.velocity_limit
+    drive = _drive_kwargs(axis.drive)
+    config.actuator_mode = drive["actuator_mode"]
+    config.target_ke = drive["target_ke"]
+    config.target_kd = drive["target_kd"]
+    if "effort_limit" in drive:
+        config.effort_limit = drive["effort_limit"]
+    return config
+
+
+def link_parent_index(link: LinkBuilder) -> int:
+    """Return the index of a link's parent, or -1 for the root."""
+    return -1 if link.parent is None else link.parent.index
+
+
+def _axis_pose(pose: PoseRecord, direction: tuple[float, float, float]) -> PoseRecord:
+    """Rotate a joint frame so that its x-axis points along an axis direction."""
+    return compose_poses(pose, PoseRecord(orientation=quat_x_to_axis(direction)))
+
+
 def compile_articulation(
     builder: ArticulationBuilder,
     *,
@@ -117,9 +171,10 @@ def compile_articulation(
 ) -> CompiledArticulation:
     """Compile an articulation description into a standalone Newton model builder.
 
-    Links become Newton links in builder order and every link's incoming joint becomes
-    one Newton joint, so link ``i`` and joint ``i`` share an index. Movable joints move
-    along or about the x-axis of their joint frame, which matches the record convention.
+    Links become Newton links in builder order and every link's incoming joint record
+    becomes one Newton joint. Single-axis joints move along or about the x-axis of their
+    joint frame, which matches the record convention. A multi-axis joint record becomes
+    one Newton D6 joint whose axes are separate articulation joints.
 
     Args:
         builder: Validated backend-neutral articulation description.
@@ -210,6 +265,48 @@ def compile_articulation(
                 child_xform=pose_record_to_transform(record.pose_in_child),
                 label=joint_label,
             )
+        elif isinstance(record, MultiAxisJointRecord):
+            joint_label = f"{prefix}/" + "+".join(axis.name for axis in record.axes)
+            configs = [_axis_config(mb, axis) for axis in record.axes]
+            linear = sum(axis.kind == "prismatic" for axis in record.axes)
+            if not warned_velocity_limit and any(
+                math.isfinite(axis.velocity_limit) for axis in record.axes
+            ):
+                logger.warning(
+                    "Articulation %r sets joint velocity limits; the Newton MuJoCo "
+                    "solver ignores them.",
+                    prefix,
+                )
+                warned_velocity_limit = True
+            joint = mb.add_joint_d6(  # pyright: ignore[reportUnknownMemberType]
+                parent_body,
+                body,
+                linear_axes=configs[:linear],
+                angular_axes=configs[linear:],
+                parent_xform=pose_record_to_transform(record.pose_in_parent),
+                child_xform=pose_record_to_transform(record.pose_in_child),
+                label=joint_label,
+            )
+            for offset, axis in enumerate(record.axes):
+                active_joints.append(len(joints))
+                joints.append(
+                    CompiledJoint(
+                        name=axis.name,
+                        joint=joint,
+                        label=joint_label,
+                        type=axis.kind,
+                        link=link.index,
+                        parent_link=link_parent_index(link),
+                        active_index=len(active_joints) - 1,
+                        coord=coord + offset,
+                        dof=dof + offset,
+                        drive_mode="none" if axis.drive is None else axis.drive.mode,
+                        pose_in_parent=_axis_pose(record.pose_in_parent, axis.axis),
+                        pose_in_child=_axis_pose(record.pose_in_child, axis.axis),
+                    )
+                )
+            joint_indices.append(joint)
+            continue
         else:
             common: dict[str, Any] = {
                 "parent_xform": pose_record_to_transform(record.pose_in_parent),
@@ -262,15 +359,17 @@ def compile_articulation(
                     f"link {link.link_name!r} has an undefined joint to its parent"
                 )
             active_index = len(active_joints)
-            active_joints.append(link.index)
+            active_joints.append(len(joints))
 
         drive = record.drive
         joints.append(
             CompiledJoint(
                 name=link.joint_name,
                 joint=joint,
+                label=joint_label,
                 type=joint_type,
-                parent_link=-1 if link.parent is None else link.parent.index,
+                link=link.index,
+                parent_link=link_parent_index(link),
                 active_index=active_index,
                 coord=coord,
                 dof=dof,

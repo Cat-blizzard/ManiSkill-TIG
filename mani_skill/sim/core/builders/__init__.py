@@ -40,6 +40,12 @@ from .records import (
     FixedJointRecord as FixedJointRecord,
 )
 from .records import (
+    JointAxisKind as JointAxisKind,
+)
+from .records import (
+    JointAxisRecord as JointAxisRecord,
+)
+from .records import (
     JointRecord as JointRecord,
 )
 from .records import (
@@ -50,6 +56,9 @@ from .records import (
 )
 from .records import (
     MimicJointRecord as MimicJointRecord,
+)
+from .records import (
+    MultiAxisJointRecord as MultiAxisJointRecord,
 )
 from .records import (
     MultipleConvexMeshCollisionRecord as MultipleConvexMeshCollisionRecord,
