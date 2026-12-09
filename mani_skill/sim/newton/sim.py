@@ -473,8 +473,10 @@ class NewtonSim(BaseSim):
         )
         if self.physics_device is not None:  # equivalent to self.can_physics()
             if self.physics_device[:4] == "cuda" and use_cuda_graph:
+                # _control_step, not control_step: capturing runs no physics, so the
+                # simulation time must not advance.
                 with wp.ScopedCapture() as capture:
-                    self.control_step()
+                    self._control_step()
                 self._control_step_graph = capture.graph
 
         self._compiled = True
@@ -536,8 +538,17 @@ class NewtonSim(BaseSim):
 
     def _control_step(self):
         self._collision_pipeline.collide(self.state, self._contacts)
-        for _ in range(self.cfg.sim_freq // self.cfg.control_freq):
+        physics_steps = self.cfg.sim_freq // self.cfg.control_freq
+        for _ in range(physics_steps):
             self.physics_step()
+        if physics_steps % 2:
+            # Each physics step swaps the two state buffers, so after an odd number the
+            # result is in the buffer the control step did not start from. Copy it back
+            # (as Newton's State.assign documents for CUDA graphs): a captured graph
+            # always reads and writes the buffers it was captured with, so the state
+            # Python holds must be the same buffer at the start of every control step.
+            self._next_state.assign(self.state)
+            self.state, self._next_state = self._next_state, self.state
 
     def physics_step(self):
         self.state.clear_forces()
