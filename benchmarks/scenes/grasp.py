@@ -153,6 +153,8 @@ class GraspRun:
     """Finger joint positions, (T+1, 2)."""
     spread: float = 0.0
     """Largest distance of any world's cube from world 0's, over the run."""
+    heights: Array | None = None
+    """Every world's cube height per frame, (N, T+1); MS4 runs only."""
 
     def to_npz(self) -> dict[str, Array]:
         return {
@@ -240,9 +242,11 @@ def run_ms4(
     num_envs: int,
     device: str,
     sim_config: NewtonSimConfig | None = None,
+    offsets: Array | None = None,
 ) -> GraspRun:
     """Replay ``actions`` (T, 8) in MS4, every world from the same start;
-    ``sim_config`` replaces the scene's 240/60 Hz configuration."""
+    ``sim_config`` replaces the scene's 240/60 Hz configuration, ``offsets`` (worlds,
+    3) moves each world's cube start (the flip rate's perturbation)."""
     env = ParityEnv(
         grasp_scene(mass),
         num_envs=num_envs,
@@ -253,6 +257,14 @@ def run_ms4(
     cubes: list[Array] = []
     in_tcp: list[Array] = []
     fingers_q: list[Array] = []
+
+    def start(e: ParityEnv) -> None:
+        if offsets is not None:
+            p = np.asarray(CUBE_START) + np.asarray(offsets, np.float64)
+            q = np.tile(np.array([0.0, 0.0, 0.0, 1.0]), (num_envs, 1))
+            e.parity_actors["cube"].set_pose(Pose(p, q=q))
+
+    env.on_episode_start = start
     try:
         env.reset()
         apply_finger_set(env, fingers)
@@ -281,7 +293,16 @@ def run_ms4(
         in_tcp=np.stack(in_tcp),
         fingers=np.stack(fingers_q).astype(np.float64),
         spread=spread,
+        heights=cube_all[:, :, 2].T.copy(),
     )
+
+
+def dropped(z: Array, marks: dict[str, int]) -> bool:
+    """Whether a cube with heights ``z`` per frame was lifted above LIFTED_Z and came
+    back below it before lowering."""
+    carried = z[marks["lift"] : marks["lower"] + 1]
+    lifted = np.flatnonzero(carried > LIFTED_Z)
+    return bool(len(lifted) and (carried[lifted[0] :] < LIFTED_Z).any())
 
 
 def metrics(run: GraspRun, marks: dict[str, int]) -> dict[str, Any]:
@@ -304,8 +325,6 @@ def metrics(run: GraspRun, marks: dict[str, int]) -> dict[str, Any]:
     depth = 2 * HALF - held.sum(axis=1)
     carried = run.in_tcp[lift : lower + 1]
     z = run.cube[lift : lower + 1, 2]
-    lifted = np.flatnonzero(z > LIFTED_Z)
-    dropped = bool(len(lifted) and (z[lifted[0] :] < LIFTED_Z).any())
     push = run.cube[lift, :2] - run.cube[close, :2]
     return {
         "push": push,
@@ -314,7 +333,7 @@ def metrics(run: GraspRun, marks: dict[str, int]) -> dict[str, Any]:
         "penetration_mean": float(depth.mean()),
         "penetration_max": float(depth.max()),
         "slip": float(cast(Array, np.linalg.norm(carried - carried[0], axis=1)).max()),
-        "dropped": dropped,
+        "dropped": dropped(run.cube[:, 2], marks),
         "release": run.cube[marks["retreat"]].copy(),
         "lifted_max_z": float(z.max()),
     }

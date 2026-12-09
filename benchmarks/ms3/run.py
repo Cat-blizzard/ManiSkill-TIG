@@ -21,6 +21,7 @@ from typing import Any
 import dump
 import gymnasium as gym
 import numpy as np
+import task_success
 import torch
 from parity_env import ParityEnv  # noqa: F401 (registers the env)
 
@@ -437,7 +438,27 @@ def task_grasp_plan(spec: dict, out: Path) -> None:
 
 def task_grasp(spec: dict, out: Path) -> None:
     """Replay the planned grasp (``task["plan"]``: the planning task's output) and
-    record world 0's frames."""
+    record world 0's frames. With ``runs`` (a list of ``offset``: the cube's start
+    moved by that vector; one world) it replays once per run, each in a new
+    environment, and writes only the cube's height per frame, ``z`` (runs, frames)."""
+    runs = spec["task"].get("runs")
+    if runs is not None:
+        heights = []
+        for run in runs:
+            moved = json.loads(json.dumps(spec))
+            moved["task"].pop("runs")
+            cube = next(a for a in moved["actors"] if a["name"] == "cube")
+            start = cube["initial_pose"]
+            position = [p + d for p, d in zip(start["position"], run["offset"])]
+            moved["task"]["init"] = {
+                "actor_poses": {"cube": [[*position, *start["orientation"]]]}
+            }
+            path = out.with_name(out.stem + "_run.npz")
+            task_grasp(moved, path)
+            heights.append(np.load(path)["cube"][:, 2])
+            path.unlink()
+        np.savez_compressed(out, z=np.stack(heights).astype(np.float32))
+        return
     actions = np.load(spec["task"]["plan"])["actions"]
     env = make_env(spec)
     base = env.unwrapped
@@ -571,6 +592,177 @@ def task_solutions(spec: dict, out: Path) -> None:
     }  # fmt: skip
     arrays = {k: np.asarray(record[k], dtypes[k]) for k in keys}
     arrays["actions"] = arrays["actions"].reshape(-1, 8)
+    np.savez_compressed(out, **arrays)
+
+
+def _xyzw(raw: np.ndarray) -> np.ndarray:
+    """ManiSkill 3 raw poses (p, wxyz) as (p, xyzw) rows."""
+    return np.concatenate([raw[..., :3], raw[..., 4:7], raw[..., 3:4]], axis=-1)
+
+
+def replay_starts(names: list[str], data: Any, offsets: Any = None) -> list[dict]:
+    """Per seed: the start of its replay, as ``_apply_start`` takes it (one row);
+    ``offsets`` (seeds, 3) moves the first object."""
+    seeds = len(data["steps"])
+    moved = np.zeros((seeds, 3)) if offsets is None else np.asarray(offsets)
+    starts = []
+    for k in range(seeds):
+        poses = _xyzw(data["objects0"][k].astype(np.float64))
+        poses[0, :3] += moved[k]
+        starts.append(
+            {
+                "tracked": "robot",
+                "qpos": [data["qpos0"][k].tolist()],
+                "actor_poses": {n: [poses[i].tolist()] for i, n in enumerate(names)},
+            }
+        )
+    return starts
+
+
+def _final_state(base: Any, names: list[str]) -> dict[str, np.ndarray]:
+    """What the framework's success checks read, for every world."""
+    actors = [base.actors_by_name[n] for n in names]
+    agent = base.agent
+    left, right = agent.finger1_link, agent.finger2_link
+    forces = [
+        to_numpy(base.scene.get_pairwise_contact_forces(link, actors[0]))
+        for link in (left, right)
+    ]
+    directions = [
+        to_numpy(left.pose.to_transformation_matrix()[..., :3, 1]),
+        -to_numpy(right.pose.to_transformation_matrix()[..., :3, 1]),
+    ]
+    return {
+        "final_poses": np.stack([to_numpy(a.pose.raw_pose) for a in actors], axis=1),
+        "final_linear": np.stack([to_numpy(a.linear_velocity) for a in actors], 1),
+        "final_angular": np.stack([to_numpy(a.angular_velocity) for a in actors], 1),
+        "arm_speed": np.abs(to_numpy(agent.robot.get_qvel())[:, :-2]).max(axis=1),
+        "finger_force": np.stack(forces, axis=1),
+        "finger_direction": np.stack(directions, axis=1),
+    }
+
+
+def _replay_run(env: Any, task: dict, data: Any, run: dict) -> tuple[dict, list]:
+    """One replay of every seed in ``env`` (see ``task_replay``). Returns the final
+    states and, if ``run["frames"]``, each seed's frames (step, objects' poses)."""
+    names = task["objects"]
+    settle, every = run.get("settle", 0), task["every"]
+    steps = data["steps"]
+    ends = steps.cumsum()
+    actions = [data["actions"][e - n : e] for n, e in zip(steps, ends)]
+    starts = replay_starts(names, data, run.get("offsets"))
+    seeds = len(steps)
+    base = env.unwrapped
+    finals: list[dict[str, np.ndarray] | None] = [None] * seeds
+    frames: list[list[tuple[int, np.ndarray]]] = [[] for _ in range(seeds)]
+
+    def held(k: int) -> np.ndarray:
+        return np.concatenate([data["qpos0"][k][:7], [1.0]]).astype(np.float32)
+
+    def run_batch(batch: list[int]) -> None:
+        lengths = [settle + len(actions[k]) for k in batch]
+        # A seed whose plan failed before its first action ends at its start.
+        if any(n == 0 for n in lengths):
+            state = _final_state(base, names)
+            for w in (w for w, n in enumerate(lengths) if n == 0):
+                finals[batch[w]] = {k: v[w] for k, v in state.items()}
+
+        def keep_frame(t: int) -> None:
+            if not run.get("frames"):
+                return
+            now = np.stack(
+                [to_numpy(base.actors_by_name[n].pose.raw_pose) for n in names], 1
+            )
+            for w, k in enumerate(batch):
+                if t <= lengths[w] and (t % every == 0 or t == lengths[w]):
+                    frames[k].append((t, now[w].astype(np.float32)))
+
+        keep_frame(0)
+        for t in range(max(lengths)):
+            rows = []
+            for k in batch:
+                i = t - settle
+                if i < 0:
+                    rows.append(held(k))
+                else:
+                    rows.append(actions[k][min(i, len(actions[k]) - 1)])
+            stacked = np.stack(rows)
+            if base.gpu_sim_enabled:
+                env.step(torch.as_tensor(stacked, device=base.device))
+            else:
+                env.step(stacked[0])
+            keep_frame(t + 1)
+            ending = [w for w in range(len(batch)) if lengths[w] == t + 1]
+            if ending:
+                state = _final_state(base, names)
+                for w in ending:
+                    finals[batch[w]] = {k: v[w] for k, v in state.items()}
+
+    if base.gpu_sim_enabled:
+        order = run.get("order") or list(range(seeds))
+        base.scene_spec["task"]["init"] = {
+            "tracked": "robot",
+            "qpos": [starts[k]["qpos"][0] for k in order],
+            "actor_poses": {
+                n: [starts[k]["actor_poses"][n][0] for k in order] for n in names
+            },
+        }
+        env.reset(seed=0)
+        run_batch(list(order))
+    else:
+        for k in range(seeds):
+            base.scene_spec["task"]["init"] = starts[k]
+            env.reset(seed=0)
+            run_batch([k])
+    assert all(f is not None for f in finals)
+    arrays = {
+        key: np.stack([f[key] for f in finals]).astype(np.float32)  # type: ignore[index]
+        for key in finals[0]  # type: ignore[union-attr]
+    }
+    return arrays, frames
+
+
+def task_replay(spec: dict, out: Path) -> None:
+    """Replay recorded solutions (``task["recording"]``, from ``solutions``) in the
+    framework's scene (Goal 5 design 6.2), once per entry of ``task["runs"]``, all in
+    one environment. PhysX CPU runs one world and the seeds one after another, as they
+    were recorded; PhysX GPU runs one world per seed, world w running seed
+    ``order[w]``, and a seed that has ended holds its last action. A run may first hold
+    each seed's start for ``settle`` control steps, and move the first object's start
+    by ``offsets`` (one row per seed).
+
+    Writes, per run and seed in recording order, ``<run>__success`` (judged by
+    ``task_success``); for a run with ``finals`` the state the checks read after the
+    last action (``<run>__final_poses`` and so on); for a run with ``frames`` the
+    objects' positions every ``every`` steps and after the last (``<run>__positions``,
+    ``<run>__pose_steps``, seeds concatenated)."""
+    task = spec["task"]
+    data = np.load(task["recording"])
+    seeds = len(data["steps"])
+    gpu = spec["run"]["backend"] == "physx_cuda"
+    spec = json.loads(json.dumps(spec))
+    spec["task"]["init"] = replay_starts(task["objects"], data)[0]
+    spec["run"]["num_envs"] = seeds if gpu else 1
+    if gpu:
+        spec["task"]["init"] = None
+    env = make_env(spec)
+    arrays: dict[str, np.ndarray] = {}
+    for run in task["runs"]:
+        finals, frames = _replay_run(env, spec["task"], data, run)
+        name = run["name"]
+        arrays[f"{name}__success"] = task_success.success(
+            task["env_id"], finals, data["goal"]
+        )
+        if run.get("finals"):
+            arrays.update({f"{name}__{k}": v for k, v in finals.items()})
+        if run.get("frames"):
+            arrays[f"{name}__positions"] = np.concatenate(
+                [np.stack([f[1][:, :3] for f in seed]) for seed in frames]
+            ).astype(np.float32)
+            arrays[f"{name}__pose_steps"] = np.asarray(
+                [f[0] for seed in frames for f in seed], np.int32
+            )
+    env.close()
     np.savez_compressed(out, **arrays)
 
 
@@ -787,6 +979,7 @@ TASKS = {
     "grasp_plan": task_grasp_plan,
     "grasp": task_grasp,
     "solutions": task_solutions,
+    "replay": task_replay,
 }
 
 

@@ -57,6 +57,25 @@ def test_metrics_of_a_dropped_cube() -> None:
     assert values["slip"] == pytest.approx(0.08)
 
 
+def test_dropped_reads_any_world() -> None:
+    held = np.array([0.02] * 13 + [0.1, 0.2, 0.2, 0.1] + [0.02] * 4)
+    fallen = np.array([0.02] * 13 + [0.1] + [0.02] * 7)
+    never = np.full(END + 1, 0.02)
+    assert [grasp.dropped(z, MARKS) for z in (held, fallen, never)] == [
+        False,
+        True,
+        False,
+    ]
+
+
+def test_flip_offsets() -> None:
+    offsets = np.asarray(layer.flip_offsets())
+    assert offsets.shape == (5, 3)
+    assert np.allclose(np.linalg.norm(offsets, axis=1), 1e-6)
+    assert np.all(offsets[:, 2] == 0)
+    assert len({tuple(o) for o in offsets.tolist()}) == 5
+
+
 def test_the_stored_plan_and_its_replay() -> None:
     plan = np.load(REFERENCE_DIR / "grasp" / "plan.npz")
     marks = plan["marks"]

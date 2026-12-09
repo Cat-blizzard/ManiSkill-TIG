@@ -30,9 +30,9 @@ run. What fails CI are the tests in `tests/parity`.
 | M1 force limit | `layers/m1_force_limit.py` | quick, full | Effective drive force of a slider under a force limit; M1 report 3.5 |
 | Layer 2: basic scenes | `layers/basic.py` | quick (part), full | A cube in free fall against the exact semi-implicit Euler solution; a cube at rest; a cube on slopes of 15 to 45 deg against Coulomb friction; stacks of 3 and 5 cubes; and how each engine combines two friction coefficients. MS4 on the CPU and the GPU (1 and 1024 worlds), PhysX CPU and GPU |
 | Layer 2: joint limit impact | `layers/limit.py` | quick (part), full | A link of 0.1, 1 or 10 kg on a prismatic joint hitting its limit at 0.1 to 1 m/s: overshoot, settling time, rebound. MS4 with Newton's default limit gains and with ke 1e5 and critical damping, PhysX CPU and GPU |
-| Layer 2: grasp | `layers/grasp.py` | quick (0.2 kg, finger sets A and B, CPU), full | The Panda picks up a 4 cm cube of 0.05 to 1 kg, lifts, shakes, lowers and releases it, replaying joint targets planned by ManiSkill 3's motion planner: push while closing, finger gap, penetration, slip, whether the cube drops, where it ends. MS4 with four finger settings (as now; armature 0.1; also limit solimp dmax 0.99; pad friction 1.15) on the CPU and the GPU (1 and 1024 worlds), PhysX CPU and GPU |
+| Layer 2: grasp | `layers/grasp.py` | quick (0.2 kg, finger sets A and B, CPU), full | The Panda picks up a 4 cm cube of 0.05 to 1 kg, lifts, shakes, lowers and releases it, replaying joint targets planned by ManiSkill 3's motion planner: push while closing, finger gap, penetration, slip, whether the cube drops, where it ends. MS4 with four finger settings (as now; armature 0.1; also limit solimp dmax 0.99; pad friction 1.15) on the CPU and the GPU (1 and 1024 worlds), PhysX CPU and GPU. Full also counts how often the cube drops over 5 runs with its start moved by 1e-6 m (and, on a GPU, 5 runs as planned): the flip rate |
 | Layer 2: contact detection per physics step | `layers/contact_frequency.py` | full | Contacts detected once per control step (MS4's default) or before every physics step (`NewtonSimConfig.collide_every_substep`): the cube at rest, the stack of 5, the 35 and 45 deg slopes and the grasp (0.2 and 1 kg, finger sets A and B) on the MS4 CPU next to PhysX CPU, and the GPU time of a control step for T1-T3. Recorded only |
-| Layer 3: task replays | `layers/tasks.py` | quick, full | ManiSkill 3's motion planning solutions of PickCube, PushCube, PullCube and StackCube (Panda, `pd_joint_pos`, seeds 0-49, 100/20 and 240/60 Hz), recorded on PhysX CPU: how many seeds were planned and solved, and how many control steps they take. Recorded only |
+| Layer 3: task replays | `layers/tasks.py` | quick, full | ManiSkill 3's motion planning solutions of PickCube, PushCube, PullCube and StackCube (Panda, `pd_joint_pos`, seeds 0-49, 100/20 and 240/60 Hz), recorded on PhysX CPU, then replayed open loop in the framework's scene on PhysX CPU and GPU and the MS4 CPU and GPU (one world per seed) and judged by one rewrite of the success checks: success rates against PhysX CPU's (G6: 5 points), agreement per seed, object position differences, the same after holding each start for 0.5 s, flip rates (start moved by 1e-6 m; on a GPU also repeated, shuffled across worlds and, on MS4, 20 copies of each seed) and seed classes (agree, chaos, physics). MS4 CPU with grasp finger set B as well. Quick: 5 seeds per task at 100/20 Hz, MS4 CPU |
 | Layer 4: determinism | `layers/determinism.py` | quick (D3, part), full | Whether MS4 and PhysX reproduce their own runs bit for bit: same process, another process, reference world 0/5/15, N = 1/16/256/1024, identical worlds, CUDA graph on and off, a second GPU, warp CPU; PhysX CPU with and without enhanced determinism. Else the largest difference at control steps 1, 10, 60, 180 |
 | Speed | `layers/throughput.py` | quick (T2, MS4 with its graph only, N = 1/1024/4096), full | `env.step` of MS4 (Newton, CUDA graph) and ManiSkill 3 PhysX GPU on the same GPU, scenes T1-T3 with 1 to 4096 worlds at 240/60 Hz; the ratio MS4/PhysX against the 70 % target, and MS4's time split into collision detection, physics steps and the rest, synchronized with the graph off, and as the GPU's time of each part run as a graph of its own |
 
@@ -67,8 +67,19 @@ Layer 3 (`scenes/tasks.py`) records ManiSkill 3's own motion planning solutions
 (`mani_skill.examples.motionplanning.panda.solutions`) of four tasks once per seed on
 PhysX CPU, in the planning environment, at ManiSkill 3's default 100/20 Hz and at
 MS4's 240/60 Hz: the start state, every action, success after every step and the
-objects' poses every 5 steps, in `reference/ms3-3.0.1/tasks/`.
-`tests/parity/test_tasks.py` checks that the recordings are complete and consistent.
+objects' poses every 5 steps, in `reference/ms3-3.0.1/tasks/`. Every side replays
+them open loop in a scene built after ManiSkill 3's (`replay_scene`: the table as a
+kinematic box, the cubes, the Panda at its place; the goal is only a point), from the
+recorded start, and the same code judges them all (`ms3/task_success.py`, numpy only,
+imported on both sides): the success checks of ManiSkill 3.0.1's `evaluate`, with
+`is_grasping` from the finger contact forces (MS4: MuJoCo Warp's contact forces of the
+last physics step). PhysX CPU's replay must reproduce the recording within 1e-6 m.
+Open-loop replays are sensitive to the start, so a seed judged otherwise than on PhysX
+CPU counts as chaos if it flips on its own on either side, and as a physics difference
+if both sides are stable. The MS4 replays run in worker processes
+(`common/workers.py`), eight CPU ones at once. `tests/parity/test_tasks.py` checks the
+recordings, the stored replays, the success rewrite against ManiSkill 3's own outcome,
+and the comparisons.
 
 Layer 4 (`scenes/determinism.py`) has three scenes: D3, the Panda tracking M1's S3
 targets with a cube held at its fingers, which close at 0.2 s (S3 itself keeps the
@@ -94,7 +105,7 @@ only if it was recorded on the same GPU model.
 |---|---|
 | `report.py` | Command entry point |
 | `tolerances.py` | Every tolerance and where it comes from |
-| `common/` | Record serialization, run information, timing |
+| `common/` | Record serialization, run information, timing, worker processes |
 | `scenes/` | Scene definitions, written once with MS4 builders |
 | `layers/` | MS4 runs and comparisons, one module per report section |
 | `ms3/` | The ManiSkill 3 side; runs inside a ManiSkill 3 environment |

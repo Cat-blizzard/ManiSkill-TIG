@@ -179,3 +179,17 @@ GRASP: dict[str, Tolerance] = {
     ),
 }
 """Also: whether the cube drops while held must be the same as on PhysX CPU."""
+
+# Layer 3: task replays, Goal 5 design 6.
+TASK_REPLAY_MATCH = Tolerance(
+    1e-6,
+    "m",
+    "design 6.2: the framework's PhysX CPU replay against ManiSkill 3's own recording, "
+    "every stored position; further apart means the scene is built wrong",
+)
+TASK_SUCCESS_RATE = Tolerance(
+    0.05,
+    "fraction of the seeds",
+    "plan G6 (design 6.4): a replay's success rate against PhysX CPU's; further off is "
+    "sorted into chaos and physics differences (design 6.5, Q6), not failed",
+)

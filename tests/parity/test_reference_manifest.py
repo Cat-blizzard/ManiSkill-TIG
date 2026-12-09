@@ -5,8 +5,9 @@
 
 import hashlib
 import json
+import re
 
-from benchmarks.common.ms3 import LOCK, MANIFEST, PLAN_LOCK
+from benchmarks.common.ms3 import LOCK, MANIFEST, PLAN_LOCK, recording_command
 from benchmarks.report import REFERENCE_DIR
 from benchmarks.scenes import tasks
 
@@ -50,3 +51,18 @@ def test_plans_are_from_the_locked_planning_environment() -> None:
     solutions = {f"tasks/{r.slug}.npz" for r in tasks.recordings()}
     assert plans == {"grasp/plan.npz", *solutions}
     assert manifest["ms3_plan_env_lock_sha256"] == _sha256(PLAN_LOCK.read_bytes())
+
+
+def test_recorded_commands_hold_no_paths() -> None:
+    # The manifest names the command that recorded each file, with the machine's
+    # interpreters and output left out (common/ms3.py recording_command).
+    manifest = json.loads((REFERENCE_DIR / MANIFEST).read_text())
+    for name, entry in manifest["files"].items():
+        command = entry.get("command", "")
+        assert not re.search(r"(^|[\s=])(/|~|[A-Za-z]:\\)", command), name
+    assert recording_command(
+        ["--ms3-python", "/a/python", "--ms3-plan-python=/b/python", "--out", "/c.md"]
+    ) == (
+        "python -m benchmarks.report --ms3-python <ms3-python> "
+        "--ms3-plan-python=<ms3-plan-python> --out <out>"
+    )

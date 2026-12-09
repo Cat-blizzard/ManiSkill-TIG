@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from benchmarks.common.ms3 import ms3_result
-from benchmarks.scenes import grasp
+from benchmarks.scenes import grasp, tasks
 from benchmarks.tolerances import GRASP
 
 if TYPE_CHECKING:
@@ -100,6 +100,99 @@ def run_ms3(context: Context, mass: float, backend: str, plan_path: Path) -> Pat
     )
 
 
+def flip_offsets() -> list[tuple[float, ...]]:
+    """The flip rate's cube start offsets, one per run (as layer 3's first seed)."""
+    return [tasks.perturbation(r, 1)[0] for r in range(tasks.REPEATS)]
+
+
+def run_ms3_flips(context: Context, mass: float, backend: str, plan_path: Path) -> Any:
+    """ManiSkill 3's replays of the plan for the flip rate (design 7): the cube's start
+    perturbed in each run and, on the GPU, also run as planned again; the cube's
+    height per frame (runs, frames)."""
+    gpu = backend == "physx_cuda"
+    side = "gpu" if gpu else "cpu"
+    runs: list[dict[str, Any]] = [{"offset": list(o)} for o in flip_offsets()]
+    if gpu:
+        runs += [{"offset": [0.0, 0.0, 0.0]} for _ in range(tasks.REPEATS)]
+    spec = grasp.grasp_scene(mass).to_json()
+    spec["run"] = {"backend": backend, "num_envs": 1, "control_mode": "pd_joint_pos"}
+    spec["task"] = {"plan": str(plan_path), "runs": runs}
+    path = ms3_result(
+        context,
+        "grasp",
+        spec,
+        stored_name(mass, f"{side}_flips"),
+        f"ManiSkill 3 PhysX {side.upper()} replays of the planned grasp, {mass:g} kg "
+        f"cube, for the flip rate: the cube's height per frame, {len(runs)} runs",
+    )
+    return np.load(path)["z"]
+
+
+def _dropped(heights: Any, marks: dict[str, int]) -> list[bool]:
+    return [grasp.dropped(np.asarray(z, np.float64), marks) for z in heights]
+
+
+def _times(outcomes: list[bool]) -> str:
+    return f"{sum(outcomes)}/{len(outcomes)}"
+
+
+def flips(
+    context: Context,
+    plan_path: Path,
+    marks: dict[str, int],
+    same_start: dict[float, list[bool]],
+) -> tuple[list[str], str]:
+    """Design 7 for the grasp: per mass and side, how often the cube drops over
+    REPEATS runs with the start perturbed and, on a GPU, as planned (MS4 set A).
+    Returns the table and the masses whose outcome flips, per side."""
+    actions = np.load(plan_path)["actions"]
+    offsets = np.asarray(flip_offsets())
+    n = tasks.REPEATS
+    lines = [
+        "",
+        f"**Flip rate** (design 7): how often the cube drops in {n} runs; perturbed: "
+        f"the cube's start moved by {tasks.PERTURBATION:g} m; repeated: GPU runs as "
+        f"planned; same start: MS4's {GPU_WORLDS} GPU worlds above. MS4 with "
+        f"finger set {grasp.SET_A.name}",
+        "",
+        "| Mass | Side | Perturbed: dropped | Repeated: dropped | Same start: dropped |",
+        "|---|---|---|---|---|",
+    ]
+    flipping: dict[str, list[str]] = {}
+
+    def row(mass: float, side: str, *outcomes: list[bool] | None) -> None:
+        cells = ["-" if o is None else _times(o) for o in outcomes]
+        lines.append(f"| {mass:g} kg | {side} | " + " | ".join(cells) + " |")
+        if any(o and 0 < sum(o) < len(o) for o in outcomes):
+            flipping.setdefault(side, []).append(f"{mass:g} kg")
+
+    for mass in grasp.MASSES:
+        cpu = _dropped(run_ms3_flips(context, mass, "physx_cpu", plan_path), marks)
+        gpu = _dropped(run_ms3_flips(context, mass, "physx_cuda", plan_path), marks)
+        row(mass, "PhysX CPU", cpu, None, None)
+        row(mass, "PhysX GPU", gpu[:n], gpu[n:], None)
+        moved = {
+            device: grasp.run_ms4(
+                actions, mass, grasp.SET_A, n, device, offsets=offsets
+            )
+            for device in ("cpu", "cuda")
+        }
+        repeated = [
+            grasp.run_ms4(actions, mass, grasp.SET_A, 1, "cuda").heights
+            for _ in range(n)
+        ]
+        row(mass, "MS4 CPU", _dropped(moved["cpu"].heights, marks), None, None)
+        row(
+            mass,
+            "MS4 GPU",
+            _dropped(moved["cuda"].heights, marks),
+            [_dropped(h, marks)[0] for h in repeated],
+            same_start.get(mass),
+        )
+    summary = "; ".join(f"{k}: {', '.join(v)}" for k, v in flipping.items())
+    return lines, summary or "no mass flips on any side"
+
+
 def _over(values: dict[str, Any], reference: dict[str, Any]) -> list[str]:
     over = [n for n in OWN if values[n] > GRASP[n].value]
     over += [n for n in AGAINST if _against(values, reference, n) > GRASP[n].value]
@@ -137,6 +230,7 @@ def run(context: Context) -> Section:
     rows: list[tuple[float, str, dict[str, Any], list[str]]] = []
     over: dict[str, list[str]] = {s.name: [] for s in sets}
     spreads: list[float] = []
+    same_start: dict[float, list[bool]] = {}
     replay_gap = 0.0
     for mass in masses:
         physx_runs = {
@@ -168,6 +262,8 @@ def run(context: Context) -> Section:
                 over[fingers.name] += [f"{mass:g} kg {n} ({label})" for n in failed]
                 if worlds > 1:
                     spreads.append(result.spread)
+                if worlds > 1 and fingers == grasp.SET_A:
+                    same_start[mass] = _dropped(result.heights, marks)
     checks: list[Check] = []
     for fingers in sets:
         failed = over[fingers.name]
@@ -239,4 +335,8 @@ def run(context: Context) -> Section:
             f"\nLargest distance of any of the {GPU_WORLDS} MS4 GPU worlds' cube from "
             f"world 0's: {max(spreads):.3g} m."
         )
+    if full:
+        flip_lines, summary = flips(context, plan_path, marks, same_start)
+        lines += flip_lines
+        checks.append(Check(name="Grasp flip rate", status="recorded", detail=summary))
     return Section(title="Layer 2: grasp", checks=checks, markdown="\n".join(lines))
