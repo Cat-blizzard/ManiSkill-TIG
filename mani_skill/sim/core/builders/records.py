@@ -1,6 +1,6 @@
 # Defines typed geometry and joint records shared by backend-agnostic builders.
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, Mapping, TypeAlias
 
 import numpy as np
@@ -79,12 +79,12 @@ DEFAULT_COLLISION_BITS = (1, 1)
 
 def _check_collision_bits(record: Any) -> None:
     """Require collision type and affinity to be 32-bit masks."""
-    for field in ("collision_type", "collision_affinity"):
-        value = getattr(record, field)
+    for name in ("collision_type", "collision_affinity"):
+        value = getattr(record, name)
         if isinstance(value, bool) or not isinstance(value, int):
-            raise TypeError(f"{field} must be an int, not {type(value).__name__}")
+            raise TypeError(f"{name} must be an int, not {type(value).__name__}")
         if not 0 <= value < 2**32:
-            raise ValueError(f"{field} must be a 32-bit mask, not {value}")
+            raise ValueError(f"{name} must be a 32-bit mask, not {value}")
 
 
 def _check_mesh_source(record: Any) -> None:
@@ -110,6 +110,11 @@ class _CollisionRecordBase:
     material: object | None = None
     collision_type: int = 1
     collision_affinity: int = 1
+    engine_params: Mapping[str, object] = field(
+        default_factory=lambda: dict[str, object]()
+    )
+    """Engine-specific settings by namespaced key, such as ``"mujoco:condim"``. Each
+    backend reads the keys of its own namespace and ignores the others."""
 
     def __post_init__(self) -> None:
         _check_collision_bits(self)
@@ -338,6 +343,11 @@ class _JointRecordBase:
     spring_rest: float = 0.0
     """Joint position at which the passive spring exerts no force."""
     drive: DriveRecord | None = None
+    engine_params: Mapping[str, object] = field(
+        default_factory=lambda: dict[str, object]()
+    )
+    """Engine-specific settings by namespaced key, such as ``"mujoco:condim"``. Each
+    backend reads the keys of its own namespace and ignores the others."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -402,6 +412,11 @@ class JointAxisRecord:
     spring_rest: float = 0.0
     """Joint position at which the passive spring exerts no force."""
     drive: DriveRecord | None = None
+    engine_params: Mapping[str, object] = field(
+        default_factory=lambda: dict[str, object]()
+    )
+    """Engine-specific settings by namespaced key, such as ``"mujoco:condim"``. Each
+    backend reads the keys of its own namespace and ignores the others."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

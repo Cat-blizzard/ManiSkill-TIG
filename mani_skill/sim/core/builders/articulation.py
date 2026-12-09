@@ -199,6 +199,11 @@ class LinkBuilder(ActorBuilder):
                 raise ValueError(
                     f"joint {self.joint_name!r} has no degree of freedom but has a spring"
                 )
+            if record.engine_params:
+                raise ValueError(
+                    f"joint {self.joint_name!r} has no degree of freedom but has engine "
+                    "parameters"
+                )
         elif isinstance(
             record,
             (RevoluteJointRecord, RevoluteUnwrappedJointRecord, PrismaticJointRecord),
@@ -228,6 +233,7 @@ class LinkBuilder(ActorBuilder):
             "spring_stiffness",
             "spring_rest",
             "drive",
+            "engine_params",
         ):
             if getattr(record, field) != getattr(default, field):
                 raise ValueError(

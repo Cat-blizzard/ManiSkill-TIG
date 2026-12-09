@@ -21,6 +21,7 @@ from mani_skill.sim.core.builders.records import (
     BoxVisualRecord,
     CapsuleCollisionRecord,
     CapsuleVisualRecord,
+    CollisionRecord,
     ConvexMeshCollisionRecord,
     CylinderCollisionRecord,
     CylinderVisualRecord,
@@ -262,6 +263,94 @@ def _load_mesh_pieces(filename: str) -> list[trimesh.Trimesh]:
     return pieces
 
 
+SOLREF_MODE_RAW = 1
+"""SolverMuJoCo's ``mujoco:solref_mode`` that forwards a solref verbatim. Newton keeps
+it in a private module; a test checks the value."""
+
+SHAPE_CONFIG_PARAMS = {
+    "mujoco:margin": "margin",
+    "mujoco:gap": "gap",
+    "mujoco:friction_torsional": "mu_torsional",
+    "mujoco:friction_rolling": "mu_rolling",
+}
+"""MuJoCo geom settings that are Newton shape settings, by engine parameter key."""
+
+SHAPE_ATTRIBUTE_PARAMS = {
+    "mujoco:condim": "mujoco:condim",
+    "mujoco:solref": "mujoco:solref",
+    "mujoco:solimp": "mujoco:geom_solimp",
+}
+"""MuJoCo geom settings that are SolverMuJoCo custom attributes, by engine parameter
+key."""
+
+
+def _shape_engine_params(
+    model_builder: newton.ModelBuilder,
+    cfg: newton.ModelBuilder.ShapeConfig,
+    record: CollisionRecord,
+) -> dict[str, Any] | None:
+    """Apply the ``mujoco:`` engine parameters of a collision record.
+
+    Settings Newton keeps per shape go into ``cfg``; the others are returned as
+    SolverMuJoCo custom attributes, registered on ``model_builder`` when first needed.
+    A raw ``solref`` is forwarded verbatim, as Newton's MJCF importer does.
+
+    Raises:
+        ValueError: On an unknown ``mujoco:`` key or a malformed value.
+    """
+    params = {
+        key: value
+        for key, value in record.engine_params.items()
+        if key.startswith("mujoco:")
+    }
+    if not params:
+        return None
+    unknown = set(params) - set(SHAPE_CONFIG_PARAMS) - set(SHAPE_ATTRIBUTE_PARAMS)
+    if unknown:
+        raise ValueError(
+            f"collision {record.name!r} has unknown MuJoCo parameters {sorted(unknown)}; "
+            f"supported: {sorted(SHAPE_CONFIG_PARAMS) + sorted(SHAPE_ATTRIBUTE_PARAMS)}"
+        )
+    for key, name in SHAPE_CONFIG_PARAMS.items():
+        if key in params:
+            setattr(cfg, name, _nonnegative(key, params[key]))
+    attributes: dict[str, Any] = {}
+    if "mujoco:condim" in params:
+        condim = params["mujoco:condim"]
+        if isinstance(condim, bool) or condim not in (1, 3, 4, 6):
+            raise ValueError(f"mujoco:condim must be 1, 3, 4 or 6, not {condim!r}")
+        attributes["mujoco:condim"] = condim
+    if "mujoco:solref" in params:
+        attributes["mujoco:solref"] = engine_param_vector(
+            "mujoco:solref", params["mujoco:solref"], 2
+        )
+        attributes["mujoco:solref_mode"] = SOLREF_MODE_RAW
+    if "mujoco:solimp" in params:
+        attributes["mujoco:geom_solimp"] = engine_param_vector(
+            "mujoco:solimp", params["mujoco:solimp"], 5
+        )
+    if attributes and "mujoco:condim" not in model_builder.custom_attributes:
+        newton.solvers.SolverMuJoCo.register_custom_attributes(model_builder)
+    return attributes or None
+
+
+def _nonnegative(key: str, value: object) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0.0:
+        raise ValueError(f"{key} must be a non-negative number, not {value!r}")
+    return float(value)
+
+
+def engine_param_vector(key: str, value: object, size: int) -> tuple[float, ...]:
+    """Return a MuJoCo parameter vector of ``size`` floats."""
+    try:
+        array = np.asarray(value, dtype=np.float64)
+    except (TypeError, ValueError):
+        raise ValueError(f"{key} must be {size} numbers, not {value!r}") from None
+    if array.shape != (size,) or not np.isfinite(array).all():
+        raise ValueError(f"{key} must be {size} finite numbers, not {value!r}")
+    return tuple(float(item) for item in array)
+
+
 def add_collision_records(
     model_builder: newton.ModelBuilder,
     body_index: int,
@@ -283,6 +372,7 @@ def add_collision_records(
     for record in builder.collision_records:
         density = getattr(record, "density", 0.0)
         cfg = _collision_config(record.material, density)
+        custom_attributes = _shape_engine_params(model_builder, cfg, record)
         bits = (record.collision_type, record.collision_affinity)
         if bits == (0, 0):
             cfg.has_shape_collision = False
@@ -297,6 +387,7 @@ def add_collision_records(
                 length=0.0,
                 cfg=cfg,
                 label=record.name or None,
+                custom_attributes=custom_attributes,
             )
         elif isinstance(record, BoxCollisionRecord):
             model_builder.add_shape_box(
@@ -307,6 +398,7 @@ def add_collision_records(
                 hz=record.half_size[2],
                 cfg=cfg,
                 label=record.name or None,
+                custom_attributes=custom_attributes,
             )
         elif isinstance(record, CapsuleCollisionRecord):
             model_builder.add_shape_capsule(
@@ -316,6 +408,7 @@ def add_collision_records(
                 half_height=record.half_length,
                 cfg=cfg,
                 label=record.name or None,
+                custom_attributes=custom_attributes,
             )
         elif isinstance(record, CylinderCollisionRecord):
             model_builder.add_shape_cylinder(
@@ -325,6 +418,7 @@ def add_collision_records(
                 half_height=record.half_length,
                 cfg=cfg,
                 label=record.name or None,
+                custom_attributes=custom_attributes,
             )
         elif isinstance(record, SphereCollisionRecord):
             model_builder.add_shape_sphere(
@@ -333,6 +427,7 @@ def add_collision_records(
                 radius=record.radius,
                 cfg=cfg,
                 label=record.name or None,
+                custom_attributes=custom_attributes,
             )
         elif isinstance(record, ConvexMeshCollisionRecord):
             model_builder.add_shape_convex_hull(
@@ -342,6 +437,7 @@ def add_collision_records(
                 scale=record.scale,
                 cfg=cfg,
                 label=record.name or None,
+                custom_attributes=custom_attributes,
             )
         elif isinstance(record, MultipleConvexMeshCollisionRecord):
             pieces = _load_mesh_pieces(record.filename)
@@ -363,6 +459,7 @@ def add_collision_records(
                     scale=record.scale,
                     cfg=copy.copy(cfg),
                     label=(f"{record.name}_{piece_index}" if record.name else None),
+                    custom_attributes=custom_attributes,
                 )
         elif isinstance(record, NonconvexMeshCollisionRecord):  # pyright: ignore[reportUnnecessaryIsInstance]
             model_builder.add_shape_mesh(
@@ -372,6 +469,7 @@ def add_collision_records(
                 scale=record.scale,
                 cfg=cfg,
                 label=record.name or None,
+                custom_attributes=custom_attributes,
             )
         if bits != DEFAULT_COLLISION_BITS:
             for shape in range(first_shape, model_builder.shape_count):

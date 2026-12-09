@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -31,8 +32,10 @@ from mani_skill.sim.core.builders.records import (
     RevoluteUnwrappedJointRecord,
 )
 from mani_skill.sim.newton.builders.actor import (
+    SOLREF_MODE_RAW,
     add_collision_records,
     add_visual_records,
+    engine_param_vector,
     pose_record_to_transform,
 )
 from mani_skill.utils.logging import logger
@@ -127,6 +130,41 @@ def _drive_kwargs(drive: DriveRecord | None) -> dict[str, Any]:
     if math.isfinite(drive.force_limit):
         kwargs["effort_limit"] = drive.force_limit
     return kwargs
+
+
+JOINT_ATTRIBUTE_PARAMS = {"mujoco:solreflimit": 2, "mujoco:solimplimit": 5}
+"""MuJoCo joint settings passed as SolverMuJoCo custom attributes, with their sizes."""
+
+
+def _joint_engine_params(
+    label: str, params_per_dof: list[Mapping[str, object]]
+) -> dict[str, Any] | None:
+    """Return the SolverMuJoCo custom attributes of a joint's ``mujoco:`` parameters.
+
+    Values are given per DOF, so axes of a multi-axis joint without a parameter keep
+    Newton's own value. A raw ``solreflimit`` is forwarded verbatim, as Newton's MJCF
+    importer does.
+
+    Raises:
+        ValueError: On an unknown ``mujoco:`` key or a malformed value.
+    """
+    attributes: dict[str, dict[int, Any]] = {}
+    for dof, params in enumerate(params_per_dof):
+        for key, value in params.items():
+            if not key.startswith("mujoco:"):
+                continue
+            size = JOINT_ATTRIBUTE_PARAMS.get(key)
+            if size is None:
+                raise ValueError(
+                    f"joint {label!r} has unknown MuJoCo parameter {key!r}; supported: "
+                    f"{sorted(JOINT_ATTRIBUTE_PARAMS)}"
+                )
+            attributes.setdefault(key, {})[dof] = engine_param_vector(key, value, size)
+            if key == "mujoco:solreflimit":
+                attributes.setdefault("mujoco:solreflimit_mode", {})[dof] = (
+                    SOLREF_MODE_RAW
+                )
+    return dict(attributes) or None
 
 
 def _spring_kwargs(record: JointRecord) -> dict[str, Any]:
@@ -309,6 +347,9 @@ def compile_articulation(
                 parent_xform=pose_record_to_transform(record.pose_in_parent),
                 child_xform=pose_record_to_transform(record.pose_in_child),
                 label=joint_label,
+                custom_attributes=_joint_engine_params(
+                    joint_label, [axis.engine_params for axis in record.axes]
+                ),
             )
             for offset, axis in enumerate(record.axes):
                 active_joints.append(len(joints))
@@ -342,6 +383,11 @@ def compile_articulation(
                 **_drive_kwargs(record.drive),
                 **_spring_kwargs(record),
             }
+            custom_attributes = _joint_engine_params(
+                joint_label, [record.engine_params]
+            )
+            if custom_attributes is not None:
+                common["custom_attributes"] = custom_attributes
             if math.isfinite(record.velocity_limit):
                 common["velocity_limit"] = record.velocity_limit
                 if not warned_velocity_limit:
