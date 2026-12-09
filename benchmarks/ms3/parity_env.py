@@ -15,7 +15,10 @@ normal is the z-axis of its pose (Newton's convention), a SAPIEN plane's the x-a
 
 from __future__ import annotations
 
+import hashlib
 import math
+import os
+import tempfile
 from typing import Any
 
 import numpy as np
@@ -48,6 +51,28 @@ def num(value: Any) -> Any:
     if isinstance(value, list):
         return [num(item) for item in value]
     return value
+
+
+def mesh_file(record: dict) -> str:
+    """Return the mesh file of an MS4 mesh record, writing inline mesh data to an OBJ.
+
+    SAPIEN builders load meshes only from files; inline meshes are written once per
+    content into the temporary directory.
+    """
+    if record["filename"]:
+        return record["filename"]
+    mesh = record["mesh"]
+    lines = [f"v {x!r} {y!r} {z!r}" for x, y, z in mesh["vertices"]]
+    lines += [f"f {a + 1} {b + 1} {c + 1}" for a, b, c in mesh["faces"]]
+    text = "\n".join(lines) + "\n"
+    digest = hashlib.sha256(text.encode()).hexdigest()[:16]
+    path = os.path.join(tempfile.gettempdir(), f"ms4_inline_mesh_{digest}.obj")
+    if not os.path.exists(path):
+        partial = f"{path}.{os.getpid()}"
+        with open(partial, "w") as file:
+            file.write(text)
+        os.replace(partial, path)
+    return path
 
 
 def to_pose(record: dict | None) -> sapien.Pose:
@@ -106,7 +131,7 @@ def add_collisions(builder: Any, collisions: list[dict]) -> None:
             )
         elif kind == "ConvexMeshCollisionRecord":
             builder.add_convex_collision_from_file(
-                c["filename"],
+                mesh_file(c),
                 pose=pose,
                 scale=tuple(c["scale"]),
                 material=material,
@@ -122,7 +147,7 @@ def add_collisions(builder: Any, collisions: list[dict]) -> None:
             )
         elif kind == "NonconvexMeshCollisionRecord":
             builder.add_nonconvex_collision_from_file(
-                c["filename"], pose=pose, scale=tuple(c["scale"]), material=material
+                mesh_file(c), pose=pose, scale=tuple(c["scale"]), material=material
             )
         else:
             raise ValueError(f"unknown collision record {kind}")

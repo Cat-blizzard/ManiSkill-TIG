@@ -14,6 +14,7 @@ from mani_skill.sim.core.builders.records import (
     CylinderCollisionRecord,
     CylinderVisualRecord,
     MassPropertiesRecord,
+    MeshData,
     MeshVisualRecord,
     MultipleConvexMeshCollisionRecord,
     NonconvexMeshCollisionRecord,
@@ -390,6 +391,42 @@ class ActorBuilder:
         return self
 
     @validate_pose
+    def add_convex_collision_from_mesh(
+        self,
+        mesh: MeshData,
+        *,
+        pose: Pose | None = None,
+        scale: Sequence[float] = (1.0, 1.0, 1.0),
+        material: object | None = None,
+        density: float = 1000.0,
+        name: str = "",
+    ) -> Self:
+        """Record a convex collision from inline mesh data; backends use its hull.
+
+        Args:
+            mesh: Vertices and faces of the mesh.
+            scale: Mesh scale along each local axis.
+            name: Optional shape name.
+            pose: Shape pose in the actor frame.
+            material: Backend-agnostic or backend-native material descriptor.
+            density: Shape density used for automatic mass calculation.
+
+        Returns:
+            This builder.
+        """
+        self.collision_records.append(
+            ConvexMeshCollisionRecord(
+                mesh=mesh,
+                scale=_vector3(scale, "scale"),
+                name=name,
+                pose=pose_to_record(pose),
+                material=material,
+                density=density,
+            )
+        )
+        return self
+
+    @validate_pose
     def add_multiple_convex_collisions_from_file(
         self,
         filename: str,
@@ -683,6 +720,39 @@ class ActorBuilder:
         self.visual_records.append(
             MeshVisualRecord(
                 filename=filename,
+                scale=_vector3(scale, "scale"),
+                material=material,
+                name=name,
+                pose=pose_to_record(pose),
+            )
+        )
+        return self
+
+    @validate_pose
+    def add_visual_from_mesh(
+        self,
+        mesh: MeshData,
+        *,
+        pose: Pose | None = None,
+        scale: Sequence[float] = (1.0, 1.0, 1.0),
+        material: object | None = None,
+        name: str = "",
+    ) -> Self:
+        """Record a visual mesh from inline mesh data.
+
+        Args:
+            mesh: Vertices and faces of the mesh.
+            scale: Mesh scale along each local axis.
+            material: Optional material override.
+            name: Optional shape name.
+            pose: Shape pose in the actor frame.
+
+        Returns:
+            This builder.
+        """
+        self.visual_records.append(
+            MeshVisualRecord(
+                mesh=mesh,
                 scale=_vector3(scale, "scale"),
                 material=material,
                 name=name,

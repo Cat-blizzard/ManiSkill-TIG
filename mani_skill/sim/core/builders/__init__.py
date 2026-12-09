@@ -52,6 +52,9 @@ from .records import (
     MassPropertiesRecord as MassPropertiesRecord,
 )
 from .records import (
+    MeshData as MeshData,
+)
+from .records import (
     MeshVisualRecord as MeshVisualRecord,
 )
 from .records import (

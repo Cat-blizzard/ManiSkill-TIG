@@ -195,6 +195,10 @@ class LinkBuilder(ActorBuilder):
                 raise ValueError(
                     f"joint {self.joint_name!r} has no degree of freedom but has a drive"
                 )
+            if record.spring_stiffness != 0.0 or record.spring_rest != 0.0:
+                raise ValueError(
+                    f"joint {self.joint_name!r} has no degree of freedom but has a spring"
+                )
         elif isinstance(
             record,
             (RevoluteJointRecord, RevoluteUnwrappedJointRecord, PrismaticJointRecord),
@@ -216,7 +220,15 @@ class LinkBuilder(ActorBuilder):
         if not record.axes:
             raise ValueError(f"multi-axis joint {self.joint_name!r} has no axes")
         default = MultiAxisJointRecord()
-        for field in ("friction", "damping", "armature", "velocity_limit", "drive"):
+        for field in (
+            "friction",
+            "damping",
+            "armature",
+            "velocity_limit",
+            "spring_stiffness",
+            "spring_rest",
+            "drive",
+        ):
             if getattr(record, field) != getattr(default, field):
                 raise ValueError(
                     f"multi-axis joint {self.joint_name!r} sets {field}; set it per axis"

@@ -227,6 +227,21 @@ def _load_mesh(filename: str, *, compute_inertia: bool = True) -> newton.Mesh:
     )
 
 
+def _record_mesh(
+    record: ConvexMeshCollisionRecord | NonconvexMeshCollisionRecord | MeshVisualRecord,
+    *,
+    compute_inertia: bool = True,
+) -> newton.Mesh:
+    """Return the Newton geometry of a mesh record, from its file or its inline data."""
+    if record.mesh is None:
+        return _load_mesh(record.filename, compute_inertia=compute_inertia)
+    return newton.Mesh(
+        np.asarray(record.mesh.vertices, dtype=np.float32),
+        np.asarray(record.mesh.faces, dtype=np.int32).reshape(-1),
+        compute_inertia=compute_inertia,
+    )
+
+
 def _load_mesh_pieces(filename: str) -> list[trimesh.Trimesh]:
     """Load each transformed geometry in a mesh file as a separate piece.
 
@@ -312,7 +327,7 @@ def add_collision_records(
             model_builder.add_shape_convex_hull(
                 body_index,
                 xform=xform,
-                mesh=_load_mesh(record.filename),
+                mesh=_record_mesh(record),
                 scale=record.scale,
                 cfg=cfg,
                 label=record.name or None,
@@ -342,7 +357,7 @@ def add_collision_records(
             model_builder.add_shape_mesh(
                 body_index,
                 xform=xform,
-                mesh=_load_mesh(record.filename),
+                mesh=_record_mesh(record),
                 scale=record.scale,
                 cfg=cfg,
                 label=record.name or None,
@@ -414,7 +429,7 @@ def add_visual_records(
             model_builder.add_shape_mesh(
                 body_index,
                 xform=xform,
-                mesh=_load_mesh(record.filename, compute_inertia=False),
+                mesh=_record_mesh(record, compute_inertia=False),
                 scale=record.scale,
                 cfg=cfg,
                 label=record.name or None,

@@ -1,7 +1,9 @@
 # Defines typed geometry and joint records shared by backend-agnostic builders.
 
 from dataclasses import dataclass
-from typing import Literal, Mapping, TypeAlias
+from typing import Any, Literal, Mapping, TypeAlias
+
+import numpy as np
 
 Vector3 = tuple[float, float, float]
 Quaternion = tuple[float, float, float, float]
@@ -28,6 +30,55 @@ class PhysicalMaterialRecord:
     static_friction: float = 0.3
     dynamic_friction: float = 0.3
     restitution: float = 0.0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class MeshData:
+    """A triangle mesh given by its vertices and faces instead of a file.
+
+    The arrays are copied into read-only float64 vertices of shape ``(N, 3)`` and int32
+    faces of shape ``(M, 3)``. Two meshes are equal when their arrays are.
+    """
+
+    vertices: np.ndarray[Any, np.dtype[np.float64]]
+    faces: np.ndarray[Any, np.dtype[np.int32]]
+
+    def __post_init__(self) -> None:
+        vertices = np.array(self.vertices, dtype=np.float64)
+        faces = np.array(self.faces, dtype=np.int32)
+        if vertices.ndim != 2 or vertices.shape[1] != 3 or len(vertices) == 0:
+            raise ValueError(
+                f"mesh vertices must have shape (N, 3), not {vertices.shape}"
+            )
+        if faces.ndim != 2 or faces.shape[1] != 3 or len(faces) == 0:
+            raise ValueError(f"mesh faces must have shape (M, 3), not {faces.shape}")
+        if not np.isfinite(vertices).all():
+            raise ValueError("mesh vertices must be finite")
+        if faces.min() < 0 or faces.max() >= len(vertices):
+            raise ValueError("mesh faces index missing vertices")
+        vertices.setflags(write=False)
+        faces.setflags(write=False)
+        object.__setattr__(self, "vertices", vertices)
+        object.__setattr__(self, "faces", faces)
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, MeshData):
+            return NotImplemented
+        return bool(
+            np.array_equal(self.vertices, other.vertices)
+            and np.array_equal(self.faces, other.faces)
+        )
+
+    def __hash__(self) -> int:
+        return hash((self.vertices.tobytes(), self.faces.tobytes()))
+
+
+def _check_mesh_source(record: Any) -> None:
+    """Require exactly one of a mesh file and inline mesh data."""
+    if bool(record.filename) == (record.mesh is not None):
+        raise ValueError(
+            f"{type(record).__name__} needs exactly one of filename and mesh"
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -80,11 +131,15 @@ class SphereCollisionRecord(_CollisionRecordBase):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ConvexMeshCollisionRecord(_CollisionRecordBase):
-    """Describe one convex collision mesh loaded from a file."""
+    """Describe one convex collision mesh, from a file or inline data."""
 
-    filename: str
+    filename: str = ""
+    mesh: MeshData | None = None
     scale: Vector3 = (1.0, 1.0, 1.0)
     density: float = 1000.0
+
+    def __post_init__(self) -> None:
+        _check_mesh_source(self)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -100,11 +155,15 @@ class MultipleConvexMeshCollisionRecord(_CollisionRecordBase):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class NonconvexMeshCollisionRecord(_CollisionRecordBase):
-    """Describe one non-convex collision mesh loaded from a file."""
+    """Describe one non-convex collision mesh, from a file or inline data."""
 
-    filename: str
+    filename: str = ""
+    mesh: MeshData | None = None
     scale: Vector3 = (1.0, 1.0, 1.0)
     density: float = 1000.0
+
+    def __post_init__(self) -> None:
+        _check_mesh_source(self)
 
 
 CollisionRecord: TypeAlias = (
@@ -168,10 +227,14 @@ class SphereVisualRecord(_VisualRecordBase):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MeshVisualRecord(_VisualRecordBase):
-    """Describe a visual mesh loaded from a file."""
+    """Describe a visual mesh, from a file or inline data."""
 
-    filename: str
+    filename: str = ""
+    mesh: MeshData | None = None
     scale: Vector3 = (1.0, 1.0, 1.0)
+
+    def __post_init__(self) -> None:
+        _check_mesh_source(self)
 
 
 VisualRecord: TypeAlias = (
@@ -243,6 +306,10 @@ class _JointRecordBase:
     damping: float = 0.0
     armature: float = 0.0
     velocity_limit: float = float("inf")
+    spring_stiffness: float = 0.0
+    """Stiffness of a passive spring pulling the joint toward ``spring_rest``."""
+    spring_rest: float = 0.0
+    """Joint position at which the passive spring exerts no force."""
     drive: DriveRecord | None = None
 
 
@@ -303,6 +370,10 @@ class JointAxisRecord:
     damping: float = 0.0
     armature: float = 0.0
     velocity_limit: float = float("inf")
+    spring_stiffness: float = 0.0
+    """Stiffness of a passive spring pulling the joint toward ``spring_rest``."""
+    spring_rest: float = 0.0
+    """Joint position at which the passive spring exerts no force."""
     drive: DriveRecord | None = None
 
 

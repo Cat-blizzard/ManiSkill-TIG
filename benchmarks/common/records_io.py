@@ -13,6 +13,8 @@ import math
 from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
+import numpy as np
+
 from mani_skill.sim.core.builders import records
 from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.articulation import ArticulationBuilder
@@ -46,6 +48,8 @@ def to_json(value: Any) -> Any:
         return {str(key): to_json(item) for key, item in mapping.items()}
     if isinstance(value, (list, tuple)):
         return [to_json(item) for item in cast(Sequence[Any], value)]
+    if isinstance(value, np.ndarray):
+        return to_json(cast(Any, value).tolist())
     if isinstance(value, float) and not math.isfinite(value):
         return {FLOAT_TAG: repr(value)}
     return value

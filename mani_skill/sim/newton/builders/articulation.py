@@ -23,6 +23,7 @@ from mani_skill.sim.core.builders.records import (
     DriveRecord,
     FixedJointRecord,
     JointAxisRecord,
+    JointRecord,
     MultiAxisJointRecord,
     PoseRecord,
     PrismaticJointRecord,
@@ -123,6 +124,19 @@ def _drive_kwargs(drive: DriveRecord | None) -> dict[str, Any]:
     return kwargs
 
 
+def _spring_kwargs(record: JointRecord) -> dict[str, Any]:
+    """Return the Newton joint arguments of a passive spring, none when it is absent.
+
+    Leaving them out keeps joints without a spring exactly as before springs existed.
+    """
+    kwargs: dict[str, Any] = {}
+    if record.spring_stiffness != 0.0:
+        kwargs["stiffness"] = record.spring_stiffness
+    if record.spring_rest != 0.0:
+        kwargs["rest_q"] = record.spring_rest
+    return kwargs
+
+
 def _axis_config(
     mb: newton.ModelBuilder, axis: JointAxisRecord
 ) -> newton.ModelBuilder.JointDofConfig:
@@ -140,6 +154,9 @@ def _axis_config(
     config.damping = axis.damping
     config.friction = axis.friction
     config.armature = axis.armature
+    config.stiffness = axis.spring_stiffness
+    if axis.spring_rest != 0.0:
+        config.rest_q = axis.spring_rest
     if math.isfinite(axis.velocity_limit):
         config.velocity_limit = axis.velocity_limit
     drive = _drive_kwargs(axis.drive)
@@ -317,6 +334,7 @@ def compile_articulation(
                 "armature": record.armature,
                 "label": joint_label,
                 **_drive_kwargs(record.drive),
+                **_spring_kwargs(record),
             }
             if math.isfinite(record.velocity_limit):
                 common["velocity_limit"] = record.velocity_limit

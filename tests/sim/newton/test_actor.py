@@ -9,6 +9,7 @@ import trimesh
 import warp as wp
 
 from mani_skill.envs.scene import ManiSkillScene
+from mani_skill.sim.core.builders.records import MeshData, NonconvexMeshCollisionRecord
 from mani_skill.sim.core.entities.actor import Actor
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.newton.builders.actor import _load_mesh
@@ -115,6 +116,40 @@ def test_newton_compiles_mesh_collision_and_visual_records(tmp_path: Path) -> No
 
     assert sim.model.body_count == 1
     assert sim.model.shape_count == 4
+
+
+def test_newton_inline_meshes_match_the_same_mesh_from_a_file(tmp_path: Path) -> None:
+    box = trimesh.creation.box(extents=(0.2, 0.4, 0.6))
+    mesh_path = tmp_path / "box.obj"
+    box.export(mesh_path)  # pyright: ignore[reportUnknownMemberType]
+    data = MeshData(vertices=box.vertices, faces=box.faces)
+    sim = NewtonSim()
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    builder = scene.create_actor_builder()
+    builder.add_convex_collision_from_file(str(mesh_path))
+    builder.add_visual_from_file(str(mesh_path))
+    builder.build("file_convex")
+    builder = scene.create_actor_builder()
+    builder.add_convex_collision_from_mesh(data)
+    builder.add_visual_from_mesh(data)
+    builder.build("inline_convex")
+    builder = scene.create_actor_builder()
+    builder.collision_records.append(NonconvexMeshCollisionRecord(mesh=data))
+    builder.build("inline_nonconvex")
+    sim.compile_physical_scene()
+
+    assert sim.model.shape_count == 5
+    labels = list(sim.model.body_label)
+    mass = _warp_to_numpy(sim.model.body_mass)
+    inertia = _warp_to_numpy(sim.model.body_inertia)
+    file_body = labels.index("file_convex")
+    assert mass[file_body] == pytest.approx(1000.0 * 0.2 * 0.4 * 0.6, rel=1e-6)
+    for name in ("inline_convex", "inline_nonconvex"):
+        body = labels.index(name)
+        assert mass[body] == pytest.approx(mass[file_body], rel=1e-6)
+        np.testing.assert_allclose(
+            inertia[body], inertia[file_body], rtol=1e-5, atol=1e-9
+        )
 
 
 def test_newton_aligns_capsules_and_cylinders_with_the_record_x_axis() -> None:

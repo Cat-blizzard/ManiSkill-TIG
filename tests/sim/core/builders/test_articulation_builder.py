@@ -243,3 +243,15 @@ def test_multi_axis_joint_rejects_joint_level_properties_and_mimic() -> None:
     )
     with pytest.raises(ValueError, match="root link joint"):
         builder.validate()
+
+
+def test_joint_without_degree_of_freedom_rejects_a_spring() -> None:
+    builder = ArticulationBuilder()
+    root = builder.create_link_builder()
+    root.set_name("root")
+    child = builder.create_link_builder(root)
+    child.set_name("child").set_joint_properties(
+        FixedJointRecord(name="weld", spring_stiffness=1.0)
+    )
+    with pytest.raises(ValueError, match="no degree of freedom but has a spring"):
+        builder.validate()
