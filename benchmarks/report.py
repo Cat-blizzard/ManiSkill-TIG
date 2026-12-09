@@ -2,7 +2,7 @@
 
 Usage::
 
-    python -m benchmarks.report --suite quick|full [--gpu 2] [--out PATH]
+    python -m benchmarks.report --suite quick|full|menagerie [--gpu 2] [--out PATH]
         [--ms3-python PATH] [--ms3-plan-python PATH] [--record-ms3] [--only SECTION ...]
 
 Without ``--ms3-python`` the ManiSkill 3 side is read from the stored reference data in
@@ -10,6 +10,9 @@ Without ``--ms3-python`` the ManiSkill 3 side is read from the stored reference 
 environment; ``--record-ms3`` then rewrites the stored reference data. Motion plans
 (the grasp's joint targets) are made in their own environment, ``--ms3-plan-python``
 (see ``benchmarks/ms3-plan-env``); without it the stored plan is replayed.
+
+The menagerie suite runs only the MJCF import checks, on models of MuJoCo Menagerie that
+it downloads at a pinned commit (``benchmarks/common/menagerie.py``).
 
 The report states results; the exit code is 0 unless a section failed to run. The tests
 in ``tests/parity`` are what fails CI.
@@ -31,7 +34,7 @@ from typing import Any, Literal
 
 from benchmarks.common.run_info import REPO, git_info, gpu_info, package_versions
 
-Suite = Literal["quick", "full"]
+Suite = Literal["quick", "full", "menagerie"]
 Status = Literal["pass", "exceeds", "recorded", "error"]
 
 REFERENCE_DIR = REPO / "benchmarks" / "reference" / "ms3-3.0.1"
@@ -39,7 +42,7 @@ REFERENCE_DIR = REPO / "benchmarks" / "reference" / "ms3-3.0.1"
 # (module under benchmarks.layers, suites it runs in). Order is report order.
 SECTIONS: list[tuple[str, tuple[Suite, ...]]] = [
     ("compile_parity", ("quick", "full")),
-    ("mjcf_import", ("quick", "full")),
+    ("mjcf_import", ("quick", "full", "menagerie")),
     ("m1_tracking", ("quick", "full")),
     ("m1_drawer", ("quick", "full")),
     ("m1_force_limit", ("quick", "full")),
@@ -184,7 +187,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Run the MS4 consistency and speed benchmarks."
     )
-    parser.add_argument("--suite", choices=("quick", "full"), default="quick")
+    parser.add_argument(
+        "--suite", choices=("quick", "full", "menagerie"), default="quick"
+    )
     parser.add_argument("--gpu", type=int, default=None, help="physical GPU index")
     parser.add_argument(
         "--second-gpu",

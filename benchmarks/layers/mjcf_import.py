@@ -38,6 +38,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
+from benchmarks.common.menagerie import menagerie_dir
 from benchmarks.common.run_info import REPO
 from benchmarks.tolerances import (
     IMPORT_MODEL,
@@ -53,11 +54,11 @@ if TYPE_CHECKING:
 
 Array = np.ndarray[Any, Any]
 
-FK_SAMPLES = {"quick": 200, "full": 2000}
+FK_SAMPLES = {"quick": 200, "full": 2000, "menagerie": 200}
 """Random joint positions of the forward kinematics checks, per model."""
-FREE_SECONDS = {"quick": 1.0, "full": 5.0}
+FREE_SECONDS = {"quick": 1.0, "full": 5.0, "menagerie": 1.0}
 """Length of the trajectories without contact."""
-CONTACT_SECONDS = {"quick": 0.5, "full": 5.0}
+CONTACT_SECONDS = {"quick": 0.5, "full": 5.0, "menagerie": 0.5}
 """Length of the trajectories with contact."""
 FORCE_SEED = 0
 FORCE_TERMS = 3
@@ -131,6 +132,21 @@ MODELS: list[ImportModel] = [
         trajectories=False,
     ),
 ]
+"""The models of the quick and full suites."""
+
+MENAGERIE_MODELS: list[ImportModel] = [
+    ImportModel(
+        "menagerie panda",
+        lambda: menagerie_dir("franka_emika_panda") / "panda.xml",
+        "home",
+    ),
+    ImportModel(
+        "menagerie ur5e",
+        lambda: menagerie_dir("universal_robots_ur5e") / "ur5e.xml",
+        "home",
+    ),
+]
+"""The models of the menagerie suite, downloaded at ``menagerie.COMMIT``."""
 
 
 @dataclass(frozen=True)
@@ -226,6 +242,17 @@ KNOWN: list[Known] = [
         "friction loss (the MS4 loader warns)",
     ),
     Known(
+        "mimic-solver",
+        "MS4",
+        "*",
+        "equality *",
+        "sol*",
+        "MS4 builds a linear joint equality as a Newton mimic joint, and SolverMuJoCo "
+        "gives every mimic joint MuJoCo's default solref and solimp; Newton reads its "
+        "eq_solref and eq_solimp attributes only for its own equality constraints (the "
+        "loader warns)",
+    ),
+    Known(
         "skipped-structural",
         "MS4",
         "newton constraints",
@@ -293,6 +320,12 @@ ADJUSTMENTS = [
         "free-joint settings",
         "Neither importer keeps a free joint's stiffness, damping, armature or "
         "friction loss (the MS4 loader warns). Adjusted: the original's are zero.",
+    ),
+    (
+        "mimic solver settings",
+        "SolverMuJoCo gives the mimic joints MS4 builds MuJoCo's default solref and "
+        "solimp. Adjusted, for MS4 only: the original's joint equalities get the "
+        "defaults.",
     ),
 ]
 
@@ -600,8 +633,10 @@ def _match_geoms(converted: Converted, m0: Any, solver: Any, model: Any) -> None
         if geom in converted.geoms or not collides:
             continue
         body = int(m0.geom_bodyid[geom])
-        static = int(m0.body_weldid[body]) == 0 and int(m0.body_jntnum[body]) == 0
-        originals.setdefault(0 if static else body, []).append(geom)
+        # A body the converted model does not have, such as a static body, is part of
+        # its world; a body welded to the world that is a link, such as the base of
+        # a fixed arm, keeps its own geoms.
+        originals.setdefault(body if body in converted.bodies else 0, []).append(geom)
     for body, geoms in originals.items():
         candidates = unmatched.get(body, [])
         if len(candidates) == len(geoms):
@@ -1301,14 +1336,17 @@ def _copy_qpos0_constants(m0: Any, m: Any, converted: Converted) -> None:
     m.stat.meaninertia = m0.stat.meaninertia
 
 
-def parent_filtered(path: Path, m0: Any) -> Any:
+def parent_filtered(path: Path, m0: Any, default_couplings: bool = False) -> Any:
     """The original with Newton's parent filtering and without free-joint settings.
 
     MuJoCo lets a body touch a parent welded to the world (or any parent when
     ``filterparent`` is disabled); Newton filters every link against its parent link.
     Neither importer keeps a free joint's stiffness, damping, armature or friction
-    loss.
+    loss. With ``default_couplings`` the joint equalities get MuJoCo's default solver
+    settings, which SolverMuJoCo gives Newton's mimic joints.
     """
+    from mani_skill.sim.core.loaders.mjcf import EQUALITY_SOLIMP, EQUALITY_SOLREF
+
     mujoco = _mujoco()
     spec = mujoco.MjSpec.from_file(str(path))
     for sensor in list(spec.sensors):
@@ -1339,6 +1377,11 @@ def parent_filtered(path: Path, m0: Any) -> Any:
             m.dof_damping[dofs] = 0.0
             m.dof_armature[dofs] = 0.0
             m.dof_frictionloss[dofs] = 0.0
+    if default_couplings:
+        for equality in range(m.neq):
+            if int(m.eq_type[equality]) == MJ_EQ_JOINT:
+                m.eq_solref[equality] = EQUALITY_SOLREF
+                m.eq_solimp[equality] = EQUALITY_SOLIMP
     mujoco.mj_setConst(m, mujoco.MjData(m))
     return m
 
@@ -1497,7 +1540,18 @@ def trajectories(
     qpos0 = _initial_qpos(m0, model.keyframe)
     results: list[TrajectoryResult] = []
     rounded = _own_run(_rounded(m0))
-    filtered = _own_run(parent_filtered(model.path(), m0))
+    # MS4's joint equalities are Newton mimic joints, which get MuJoCo's default solver
+    # settings; add_mjcf builds Newton equality constraints, which keep them.
+    couplings = any(int(m0.eq_type[e]) == MJ_EQ_JOINT for e in range(m0.neq))
+    default_couplings = {
+        c.importer: couplings and c.importer == "MS4" for c in converted
+    }
+    filtered = {
+        defaults: _own_run(
+            parent_filtered(model.path(), m0, default_couplings=defaults)
+        )
+        for defaults in set(default_couplings.values())
+    }
     original = _own_run(m0)
     for contact, seconds in (
         (False, FREE_SECONDS[suite]),
@@ -1511,14 +1565,17 @@ def trajectories(
         tolerance = max(
             IMPORT_TRAJECTORY_FACTOR * control, IMPORT_TRAJECTORY_FLOOR.value
         )
-        adjusted_reference = _trajectory(filtered, m0, qpos0, forces, contact)
+        adjusted_references = {
+            defaults: _trajectory(run, m0, qpos0, forces, contact)
+            for defaults, run in filtered.items()
+        }
         for c in converted:
             run = _converted_run(m0, c)
             deviation = _deviation(
                 reference, _trajectory(run, m0, qpos0, forces, contact, c)
             )
             adjusted = _deviation(
-                adjusted_reference,
+                adjusted_references[default_couplings[c.importer]],
                 _trajectory(run, m0, qpos0, forces, contact, c, adjusted=True),
             )
             results.append(
@@ -1611,7 +1668,8 @@ def _worst(values: list[tuple[str, float]]) -> tuple[str, float]:
 def run(context: Context) -> Section:
     from benchmarks.report import Check, Section
 
-    results = [check_model(model, context.suite) for model in MODELS]
+    models = MENAGERIE_MODELS if context.suite == "menagerie" else MODELS
+    results = [check_model(model, context.suite) for model in models]
     record_tolerance = IMPORT_RECORDS["pose"].value
     pose_tolerance = IMPORT_MODEL["pose"].value
     checks: list[Check] = []
