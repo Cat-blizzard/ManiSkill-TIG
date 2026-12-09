@@ -7,6 +7,8 @@ and numpy. The scene comes as the JSON that ``benchmarks/common/records_io.py`` 
   its ``rest`` keyframe;
 - ``ground``: whether to add ManiSkill 3's ground plane;
 - ``urdfs``: URDF files loaded with ManiSkill 3's own URDF loader;
+- ``mjcfs``: MJCF files loaded with ManiSkill 3's own MJCF loader, one articulation
+  each;
 - ``actors`` and ``articulations``: MS4 builder records, rebuilt with SAPIEN builders.
 
 Conventions converted here: MS4 quaternions are xyzw, SAPIEN's wxyz; an MS4 plane's
@@ -266,6 +268,14 @@ class ParityEnv(BaseEnv):
             builder = loader.parse(urdf["path"])["articulation_builders"][0]
             builder.initial_pose = to_pose(urdf["pose"])
             self.urdfs[urdf["name"]] = builder.build(name=urdf["name"])
+        self.mjcfs = {}
+        for mjcf in self.scene_spec.get("mjcfs", []):
+            # As ManiSkill 3's control tasks load their robots.
+            loader = self.scene.create_mjcf_loader()
+            loader.name = mjcf["name"]
+            builder = loader.parse(mjcf["path"])["articulation_builders"][0]
+            builder.initial_pose = sapien.Pose()
+            self.mjcfs[mjcf["name"]] = builder.build()
         self.actors_by_name = {
             data["name"]: build_actor(self.scene, data)
             for data in self.scene_spec.get("actors", [])
@@ -283,6 +293,7 @@ class ParityEnv(BaseEnv):
         if variant in ("zeroed", "zero_link_damping"):
             for articulation in (
                 *self.urdfs.values(),
+                *self.mjcfs.values(),
                 *self.articulations_by_name.values(),
             ):
                 zero_physx_defaults(articulation, joint_friction=variant == "zeroed")

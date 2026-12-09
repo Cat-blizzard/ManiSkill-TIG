@@ -39,6 +39,20 @@ EXPECTED: dict[str, dict[str, dict[str, int]]] = {
         "MS4": {"cross-entity-exclude": 4},
         "add_mjcf": {"default-gap": 5},
     },
+    "ms3 ant": {"MS4": {"effort-drive": 8}, "add_mjcf": {"default-gap": 14}},
+    "ms3 cartpole": {"MS4": {"effort-drive": 1}, "add_mjcf": {"default-gap": 5}},
+    "ms3 hopper": {
+        "MS4": {"effort-drive": 4},
+        "add_mjcf": {"default-gap": 8, "welded-parent-filter": 1},
+    },
+    "ms3 humanoid": {
+        "MS4": {"effort-drive": 21},
+        "add_mjcf": {
+            "default-gap": 20,
+            "merged-joints": 2,
+            "welded-parent-filter": 5,
+        },
+    },
     "newton constraints": {
         "MS4": {"effort-drive": 2, "skipped-structural": 1},
         "add_mjcf": {

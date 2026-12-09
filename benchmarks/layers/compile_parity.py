@@ -1,6 +1,7 @@
 """Layer 1: the model MS4 compiles, against the one ManiSkill 3 builds in PhysX.
 
-Each scene of ``benchmarks/scenes/shapes.py`` is built on both sides. Every body, shape
+Each scene of ``benchmarks/scenes/shapes.py`` is built on both sides, and so is a scene
+of ManiSkill 3's four MJCF models, each read by its own side's MJCF loader. Every body, shape
 and joint is brought to the world frame at the initial configuration and compared with
 the tolerances of ``benchmarks/tolerances.py``. Values that differ by design are pinned
 in ``KNOWN_DIFFERENCES``: they are reported with their reason, and
@@ -12,6 +13,7 @@ from __future__ import annotations
 import itertools
 import json
 import math
+import re
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -21,8 +23,9 @@ from typing import TYPE_CHECKING, Any, cast
 import numpy as np
 
 from benchmarks.common.ms3 import ms3_result
+from benchmarks.common.run_info import REPO
 from benchmarks.scenes import shapes
-from benchmarks.scenes.env import ParityEnv, SceneSpec
+from benchmarks.scenes.env import MjcfSpec, ParityEnv, SceneSpec
 from benchmarks.tolerances import COMPILE
 
 if TYPE_CHECKING:
@@ -33,7 +36,7 @@ Array = np.ndarray[Any, Any]
 INFINITE = 1e30
 """Limits and force limits at or above this are treated as unbounded on both sides."""
 
-NEWTON_JOINT_TYPES = {0: "prismatic", 1: "revolute", 3: "fixed", 4: "free"}
+NEWTON_JOINT_TYPES = {0: "prismatic", 1: "revolute", 3: "fixed", 4: "free", 6: "d6"}
 NEWTON_SHAPE_TYPES = {
     1: "plane",
     3: "sphere",
@@ -208,6 +211,7 @@ class _NewtonReader:
             np.float64
         )
         self.colliding = int(newton.ShapeFlags.COLLIDE_SHAPES)
+        self.maxval = float(newton.MAXVAL)
         self.joint_child: Array = model.joint_child.numpy()
         self.joint_parent: Array = model.joint_parent.numpy()
         self.joint_type: Array = model.joint_type.numpy()
@@ -217,6 +221,7 @@ class _NewtonReader:
         self.joint_x_c: Array = model.joint_X_c.numpy().astype(np.float64)
         self.joint_q_start: Array = model.joint_q_start.numpy()
         self.joint_q: Array = state.joint_q.numpy().astype(np.float64)
+        self.joint_dof_dim: Array = model.joint_dof_dim.numpy()
         self.dof: dict[str, Array] = {
             name: getattr(model, name).numpy().astype(np.float64)
             for name in (
@@ -327,21 +332,53 @@ class _NewtonReader:
                         else (_unit(axis) * q, np.eye(3))
                     )
                     frame = _compose(frame, motion)
+                elif kind == "d6":
+                    frame = _compose(frame, self._d6_motion(j, len(self.dofs(j))))
             cp, cr = _transform(self.joint_x_c[j])
             out[body] = _compose(frame, (-(cr.T @ cp), cr.T))
         return out
 
-    def joint(self, child_body: int, exact: dict[int, tuple[Array, Array]]) -> Joint:
+    def dofs(self, joint: int) -> list[str]:
+        """The kind of each DOF of a Newton joint, in DOF order."""
+        kind = NEWTON_JOINT_TYPES.get(int(self.joint_type[joint]), "other")
+        if kind != "d6":
+            return [kind] if kind in ("revolute", "prismatic") else []
+        linear, angular = (int(n) for n in self.joint_dof_dim[joint])
+        return ["prismatic"] * linear + ["revolute"] * angular
+
+    def _d6_motion(self, joint: int, count: int) -> tuple[Array, Array]:
+        """The motion of a D6 joint's first ``count`` DOFs at the current coordinates:
+        the prismatic DOFs translate, then the revolute DOFs rotate in order, each about
+        its axis in the frame the rotations before it leave (as MultiAxisJointRecord)."""
+        q0, d0 = int(self.joint_q_start[joint]), int(self.joint_qd_start[joint])
+        position, rotation = np.zeros(3), np.eye(3)
+        for offset, kind in enumerate(self.dofs(joint)[:count]):
+            axis = self.joint_axis[d0 + offset]
+            q = float(self.joint_q[q0 + offset])
+            if kind == "prismatic":
+                position = position + _unit(axis) * q
+            else:
+                rotation = rotation @ _axis_angle(axis, q)
+        return position, rotation
+
+    def joint(
+        self, child_body: int, exact: dict[int, tuple[Array, Array]], offset: int = 0
+    ) -> Joint:
+        """The joint moving ``child_body``; for a D6 joint, its DOF ``offset`` as a
+        joint of its own, anchored at the D6 frame and turned by the DOFs before it."""
         index = int(np.flatnonzero(self.joint_child == child_body)[0])
         parent = int(self.joint_parent[index])
         identity = (np.zeros(3), np.eye(3))
         local = _transform(self.joint_x_p[index])
+        kind = NEWTON_JOINT_TYPES.get(int(self.joint_type[index]), "other")
+        if kind == "d6":
+            kind = self.dofs(index)[offset]
+            local = _compose(local, (np.zeros(3), self._d6_motion(index, offset)[1]))
         parent_frame = _transform(self.body_q[parent]) if parent >= 0 else identity
         anchor, r = _compose(parent_frame, local)
         exact_anchor, exact_r = _compose(
             exact[parent] if parent >= 0 else identity, local
         )
-        kind = NEWTON_JOINT_TYPES.get(int(self.joint_type[index]), "other")
         if kind not in ("revolute", "prismatic"):
             return Joint(
                 kind=kind,
@@ -350,14 +387,24 @@ class _NewtonReader:
                 limits=None,
                 exact=(exact_anchor, None),
             )
-        dof = int(self.joint_qd_start[index])
+        dof = int(self.joint_qd_start[index]) + offset
         d = {name: float(values[dof]) for name, values in self.dof.items()}
         passive = float(self.passive_damping[dof])
         return Joint(
             kind=kind,
             anchor=anchor,
             axis=r @ self.joint_axis[dof],
-            limits=np.array([d["joint_limit_lower"], d["joint_limit_upper"]]),
+            # Newton stores an unbounded limit as -/+MAXVAL (MuJoCo's mjMAXVAL).
+            limits=np.array(
+                [
+                    -math.inf
+                    if d["joint_limit_lower"] <= -self.maxval
+                    else d["joint_limit_lower"],
+                    math.inf
+                    if d["joint_limit_upper"] >= self.maxval
+                    else d["joint_limit_upper"],
+                ]
+            ),
             friction=d["joint_friction"],
             damping=passive + d["joint_target_kd"],
             passive_damping=passive,
@@ -377,16 +424,40 @@ def ms4_model(env: ParityEnv) -> Model:
         articulations["robot"] = env.agent.robot
     articulations.update(env.urdf_articulations)
     articulations.update(env.parity_articulations)
+    articulations.update(env.mjcf_articulations)
     for name, articulation in articulations.items():
         physical: Any = articulation.physics_articulation
         bodies = [int(b) for b in physical.link_body_indices.numpy()[0]]
         compiled: Any = physical.compiled
         exact = reader.exact_poses(bodies)
-        for link_name, body, joint in zip(compiled.link_names, bodies, compiled.joints):
-            out.bodies[f"{name}/{link_name}"] = reader.body(body)
-            out.bodies[f"{name}/{link_name}"].exact = exact[body]
+        links: dict[str, Body] = {}
+        for link_name, body in zip(compiled.link_names, bodies):
+            links[link_name] = reader.body(body)
+            links[link_name].exact = exact[body]
+        # A multi-axis joint is one Newton D6 joint and one compiled joint per axis.
+        first_dof: dict[int, int] = {}
+        for joint in compiled.joints:
+            first_dof.setdefault(joint.joint, joint.dof)
+        joints: list[tuple[str, str | None, str, Joint]] = []
+        for joint in compiled.joints:
             if joint.parent_link >= 0:
-                out.joints[f"{name}/{joint.name}"] = reader.joint(body, exact)
+                joints.append(
+                    (
+                        joint.name,
+                        compiled.link_names[joint.parent_link],
+                        compiled.link_names[joint.link],
+                        reader.joint(
+                            bodies[int(joint.link)],
+                            exact,
+                            joint.dof - first_dof[joint.joint],
+                        ),
+                    )
+                )
+        if name in env.mjcf_articulations:
+            _add_mjcf_view(out, name, links, joints, _ms4_mjcf_body)
+        else:
+            out.bodies.update({f"{name}/{link}": body for link, body in links.items()})
+            out.joints.update({f"{name}/{joint}": j for joint, _, _, j in joints})
     for name, actor in env.parity_actors.items():
         physical = cast(Any, actor.physics_actor)
         if physical.is_static:
@@ -460,36 +531,176 @@ def _physx_body(d: dict[str, Any], body_type: str = "dynamic") -> Body:
     return body
 
 
-def ms3_model(data: dict[str, Any]) -> Model:
-    """World-frame bodies and joints from a ManiSkill 3 compile dump."""
+def ms3_model(data: dict[str, Any], mjcfs: Iterable[str] = ()) -> Model:
+    """World-frame bodies and joints from a ManiSkill 3 compile dump. The articulations
+    named in ``mjcfs`` came from ManiSkill 3's MJCF loader."""
     out = Model()
+    mjcf = set(mjcfs)
     for name, articulation in data["articulations"].items():
-        for link_name, link in articulation["links"].items():
-            out.bodies[f"{name}/{link_name}"] = _physx_body(link)
+        links = {
+            link_name: _physx_body(link)
+            for link_name, link in articulation["links"].items()
+        }
+        joints: list[tuple[str, str | None, str, Joint]] = []
+        physx_prefix = f"scene-0-{name}_"
         for joint_name, j in articulation["joints"].items():
             if j["parent"] is None:
                 continue
-            anchor, r = _sapien_pose(j["parent_frame"])
-            kind = PHYSX_JOINT_TYPES.get(j["type"].split(".")[-1].lower(), "other")
-            if kind not in ("revolute", "prismatic"):
-                out.joints[f"{name}/{joint_name}"] = Joint(
-                    kind=kind, anchor=anchor, axis=None, limits=None
+            joints.append(
+                (
+                    joint_name,
+                    j["parent"].removeprefix(physx_prefix),
+                    j["child"].removeprefix(physx_prefix),
+                    _physx_joint(j),
                 )
-                continue
-            out.joints[f"{name}/{joint_name}"] = Joint(
-                kind=kind,
-                anchor=anchor,
-                axis=r[:, 0],
-                limits=np.array(j["limits"], dtype=np.float64),
-                friction=float(j["friction"]),
-                damping=float(j["damping"]),
-                armature=float(j["armature"]),
-                stiffness=float(j["stiffness"]),
-                force_limit=float(j["force_limit"]),
             )
+        if name in mjcf:
+            body_of = _ms3_mjcf_body(articulation, physx_prefix)
+            helpers = {link for link in links if body_of(link) not in (link, "world")}
+            _add_mjcf_view(
+                out, name, links, joints, body_of, helper=helpers.__contains__
+            )
+        else:
+            out.bodies.update({f"{name}/{link}": body for link, body in links.items()})
+            out.joints.update({f"{name}/{joint}": j for joint, _, _, j in joints})
     for name, actor in data["actors"].items():
         out.bodies[name] = _physx_body(actor, actor["body_type"])
     return out
+
+
+def _physx_joint(j: dict[str, Any]) -> Joint:
+    anchor, r = _sapien_pose(j["parent_frame"])
+    kind = PHYSX_JOINT_TYPES.get(j["type"].split(".")[-1].lower(), "other")
+    if kind not in ("revolute", "prismatic"):
+        return Joint(kind=kind, anchor=anchor, axis=None, limits=None)
+    return Joint(
+        kind=kind,
+        anchor=anchor,
+        axis=r[:, 0],
+        limits=np.array(j["limits"], dtype=np.float64),
+        friction=float(j["friction"]),
+        damping=float(j["damping"]),
+        armature=float(j["armature"]),
+        stiffness=float(j["stiffness"]),
+        force_limit=float(j["force_limit"]),
+    )
+
+
+# ---------------------------------------------------------------------------------- #
+# MJCF articulations: one body per MJCF body, one joint per MJCF joint
+# ---------------------------------------------------------------------------------- #
+MS3_HELPER = re.compile(r"^(?P<body>.+)_dummy_\d+$")
+MS3_ROOT = re.compile(r"^dummy_root_\d+$")
+
+
+def _ms4_mjcf_body(link: str) -> str:
+    """The MJCF body of an MS4 link: an intermediate link ``<body>__<joint>`` belongs to
+    its body. The fixed root link of a jointed top-level body is ``world``."""
+    return link.split("__", 1)[0]
+
+
+HELPER_LINKS = "(helper links)"
+"""The pseudo-body of an MJCF articulation holding ManiSkill 3's helper links."""
+
+
+def _ms3_mjcf_body(articulation: dict[str, Any], prefix: str) -> Callable[[str], str]:
+    """The MJCF body of a ManiSkill 3 link. Its MJCF loader gives a body with several
+    joints a helper link ``<body>_dummy_<i>`` per joint but the last, and every
+    articulation a root link ``dummy_root_<i>``: fixed to the world (as MS4's ``world``)
+    unless the top-level body has a free joint, and then welded to that body.
+
+    Helper links belong to their body for the joints; their masses go to the
+    pseudo-body ``HELPER_LINKS`` (see ``_add_mjcf_view``)."""
+
+    def kind(j: dict[str, Any]) -> str:
+        return j["type"].split(".")[-1].lower()
+
+    floating = any(
+        j["parent"] is None and kind(j) != "fixed"
+        for j in articulation["joints"].values()
+    )
+    welded = {
+        j["parent"].removeprefix(prefix): j["child"].removeprefix(prefix)
+        for j in articulation["joints"].values()
+        if j["parent"] is not None and kind(j) == "fixed"
+    }
+
+    def body(link: str) -> str:
+        if MS3_ROOT.match(link):
+            return body(welded[link]) if floating and link in welded else "world"
+        match = MS3_HELPER.match(link)
+        return match["body"] if match else link
+
+    return body
+
+
+def _merge_bodies(bodies: list[Body]) -> Body:
+    """Links that move as one body at the initial configuration, as that body: the
+    frame, shapes and damping of the first, the mass of all."""
+    main = bodies[0]
+    if len(bodies) == 1:
+        return main
+    mass = sum(b.mass for b in bodies)
+    if mass <= 0.0:
+        return main
+    com = sum((b.mass * b.com for b in bodies), np.zeros(3)) / mass
+    inertia = np.zeros((3, 3))
+    for b in bodies:
+        d = b.com - com
+        inertia += b.inertia + b.mass * (float(d @ d) * np.eye(3) - np.outer(d, d))
+    return Body(
+        position=main.position,
+        rotation=main.rotation,
+        dynamic=main.dynamic,
+        mass=mass,
+        com=com,
+        inertia=inertia,
+        linear_damping=main.linear_damping,
+        angular_damping=main.angular_damping,
+        gravity=main.gravity,
+        shapes=[shape for b in bodies for shape in b.shapes],
+        exact=main.exact,
+    )
+
+
+def _add_mjcf_view(
+    out: Model,
+    name: str,
+    links: dict[str, Body],
+    joints: list[tuple[str, str | None, str, Joint]],
+    body_of: Callable[[str], str],
+    helper: Callable[[str], bool] = lambda _: False,
+) -> None:
+    """Add an MJCF articulation as MJCF bodies and joints.
+
+    The links of one body are merged; the link named as the body comes first. MS4's
+    intermediate links hold a share of their body's mass and merge back into it
+    exactly. ``helper`` links (ManiSkill 3's) add mass of their own: they are merged
+    into the pseudo-body ``HELPER_LINKS`` instead, which every MJCF articulation has on
+    both sides. Joints are keyed by their MJCF names; a weld between two bodies is
+    ``fixed <child body>`` (ManiSkill 3 leaves it unnamed, MS4 names it after the
+    body), and a weld inside one body (ManiSkill 3's floating root) is left out.
+    """
+    groups: dict[str, list[str]] = {}
+    helpers: list[Body] = []
+    for link in links:
+        if helper(link):
+            helpers.append(links[link])
+        else:
+            groups.setdefault(body_of(link), []).append(link)
+    for body, members in groups.items():
+        members.sort(key=lambda link: link != body)
+        out.bodies[f"{name}/{body}"] = _merge_bodies([links[m] for m in members])
+    out.bodies[f"{name}/{HELPER_LINKS}"] = _merge_bodies(
+        [Body(position=np.zeros(3), rotation=np.eye(3), dynamic=True), *helpers]
+    )
+    for joint_name, parent, child, joint in joints:
+        parent_body = None if parent is None else body_of(parent)
+        child_body = body_of(child)
+        if joint.kind == "fixed" and parent_body == child_body:
+            continue
+        key = f"fixed {child_body}" if joint.kind == "fixed" else joint_name
+        out.joints[f"{name}/{key}"] = joint
 
 
 # ---------------------------------------------------------------------------------- #
@@ -892,6 +1103,22 @@ class KnownDifference:
     reason: str
     defect: bool = False
     """True for a defect of MS4 found here, left for a decision instead of fixed."""
+    mjcf: bool | None = False
+    """Which rows it may explain: those of the other scenes (False), of ManiSkill 3's
+    MJCF models (True), or both (None)."""
+
+
+MJCF_MODELS = ("ant", "cartpole", "hopper", "humanoid")
+"""ManiSkill 3's MJCF models, by articulation name in the MJCF scene."""
+
+
+def _mjcf_row(row: Row) -> bool:
+    """Whether a row belongs to an articulation of ManiSkill 3's MJCF models."""
+    return any(
+        word.startswith(f"{model}/")
+        for word in row.item.split()
+        for model in MJCF_MODELS
+    )
 
 
 def _exactly(ms4: str, ms3: str) -> Callable[[Row], bool]:
@@ -960,6 +1187,16 @@ def _urdf_damping(row: Row) -> bool:
     return passive > 0 and abs(total - passive - row.b[0]) <= 1e-6 * max(1.0, row.b[0])
 
 
+def _ms3_helper_links(row: Row) -> bool:
+    # MS4 has none; on ManiSkill 3's side every helper link has SAPIEN's 1e-6.
+    if not row.item.endswith(HELPER_LINKS):
+        return False
+    if row.quantity != "mass":
+        return row.ms4 == "0 0 0"
+    count = row.b[0] / 1e-6
+    return row.a[0] == 0.0 and round(count) >= 1 and abs(count - round(count)) < 1e-6
+
+
 def _undriven_effort(row: Row) -> bool:
     return row.item.endswith("force limit") and row.a[0] < INFINITE <= row.b[0]
 
@@ -1007,6 +1244,7 @@ KNOWN_DIFFERENCES: list[KnownDifference] = [
         "PhysX gives articulation links linear and angular damping 0.05 and rigid "
         "dynamic actors angular damping 0.05 by default; MuJoCo has no body damping "
         "and MS4 sets none (M1 report 3.4 measured its effect on the drawer).",
+        mjcf=None,
     ),
     KnownDifference(
         "physx-joint-friction",
@@ -1089,12 +1327,112 @@ KNOWN_DIFFERENCES: list[KnownDifference] = [
         "it (both sides checked against the closed forms to 1e-6); MS4 those of the "
         "cylinder.",
     ),
+    # ManiSkill 3's MJCF models: MS4's loader follows MuJoCo's compiler; ManiSkill 3's
+    # parses the XML itself.
+    KnownDifference(
+        "mjcf-helper-links",
+        ("mass", "com", "inertia"),
+        _ms3_helper_links,
+        "ManiSkill 3's MJCF loader gives a body with several joints a helper link for "
+        "every joint but the last, and welds a floating top-level body to a helper "
+        "root link; SAPIEN gives each mass and moments 1e-6. MS4 has no such links: a "
+        "multi-axis joint, or intermediate links that take a share of their body's "
+        "mass, which is merged back here.",
+        mjcf=True,
+    ),
+    KnownDifference(
+        "mjcf-world-link",
+        ("mass", "inertia"),
+        lambda row: (
+            row.item.endswith("/world")
+            and (row.ms4, row.ms3)
+            in {
+                ("0", "9.99999997e-07"),
+                ("0 0 0", "9.99999997e-07 9.99999997e-07 9.99999997e-07"),
+            }
+        ),
+        "A top-level body with hinge or slide joints hangs from a root link fixed to "
+        "the world: MS4's `world` is massless, ManiSkill 3's `dummy_root_0` gets "
+        "SAPIEN's 1e-6. Fixed to the world, its mass moves nothing.",
+        mjcf=True,
+    ),
+    KnownDifference(
+        "mjcf-geom-mass",
+        ("mass", "inertia"),
+        lambda row: (
+            (row.item, row.ms4, row.ms3)
+            in {
+                ("cartpole/cart", "1", "24.0000019"),
+                (
+                    "cartpole/cart",
+                    "0.0108333332 0.0166666675 0.020833334",
+                    "0.26000002 0.400000036 0.5",
+                ),
+                ("cartpole/pole_1", "0.100000001", "6.74342966"),
+                (
+                    "cartpole/pole_1",
+                    "0.000100103774 0.00942459237 0.00942459237",
+                    "0.00675042951 0.635540724 0.635540843",
+                ),
+            }
+        ),
+        "cartpole.xml gives the cart's geom mass 1 and the pole's mass 0.1. MS4 takes "
+        "MuJoCo's masses; ManiSkill 3's MJCF loader ignores a geom's mass attribute and "
+        "uses density 1000 (24 kg and 6.74 kg).",
+        mjcf=True,
+    ),
+    KnownDifference(
+        "mjcf-default-friction",
+        ("friction",),
+        _exactly("1", "0.300000012"),
+        "A geom without a friction attribute has MuJoCo's default sliding friction 1, "
+        "which MS4 keeps; ManiSkill 3's MJCF loader gives it 0.3.",
+        mjcf=True,
+    ),
+    KnownDifference(
+        "mjcf-condim-1",
+        ("friction",),
+        _exactly("0.699999988", "0"),
+        "The humanoid's geoms have friction 0.7 and condim 1, frictionless contacts in "
+        "MuJoCo. MS4 keeps the friction and passes condim 1 to MuJoCo (mujoco:condim), "
+        "which then ignores it; ManiSkill 3 gives the shapes friction 0.",
+        mjcf=True,
+    ),
+    KnownDifference(
+        "mjcf-armature",
+        ("joint_armature",),
+        lambda row: row.b[0] == 0.0 < row.a[0],
+        "ManiSkill 3's MJCF loader does not read armature; MS4 does.",
+        mjcf=True,
+    ),
+    KnownDifference(
+        "mjcf-joint-friction",
+        ("joint_friction",),
+        _exactly("0", "0.0500000007"),
+        "These joints have no frictionloss and MS4 gives them none; the PhysX joints "
+        "ManiSkill 3 builds from these files have SAPIEN's default friction 0.05.",
+        mjcf=True,
+    ),
+    KnownDifference(
+        "mjcf-motor-effort",
+        ("drive",),
+        _undriven_effort,
+        "MS4 stores a motor's force range (gear times control range) as its joint's "
+        "effort limit, and a joint without a motor keeps Newton's default 1e6; "
+        "ManiSkill 3's MJCF loader does not read actuators and leaves the drive force "
+        "limit unbounded (its control tasks set gains and limits in their "
+        "controllers). Both drive gains are 0, so no limit acts here.",
+        mjcf=True,
+    ),
 ]
 
 
 def known(row: Row) -> KnownDifference | None:
     """The known difference explaining a row over its tolerance, if any."""
+    mjcf = _mjcf_row(row)
     for difference in KNOWN_DIFFERENCES:
+        if difference.mjcf is not None and difference.mjcf != mjcf:
+            continue
         if row.quantity in difference.quantities and difference.holds(row):
             return difference
     return None
@@ -1108,12 +1446,39 @@ def tolerance(quantity: str) -> float:
 # ---------------------------------------------------------------------------------- #
 # Scenes and the report section
 # ---------------------------------------------------------------------------------- #
+MS3_MJCF = REPO / "tests" / "assets" / "mjcf" / "ms3"
+
+
+def _mjcf_path(model: str) -> str:
+    return str(MS3_MJCF / f"{model}.xml")
+
+
+def mjcf_scene() -> SceneSpec:
+    """ManiSkill 3's four MJCF models, each read by its own side's MJCF loader. MS4
+    reads the hopper without ManiSkill 3's ``type="fixed"`` joint, which MuJoCo does not
+    compile."""
+    return SceneSpec(
+        name="compile_mjcf",
+        ground=False,
+        mjcfs=tuple(
+            MjcfSpec(
+                model,
+                _mjcf_path(model),
+                ms4_path=_mjcf_path("hopper_mujoco") if model == "hopper" else None,
+            )
+            for model in MJCF_MODELS
+        ),
+    )
+
+
 def scenes(work_dir: Path) -> list[SceneSpec]:
-    """The layer 1 scenes: three robots, the generated drawer, the shape actors."""
+    """The layer 1 scenes: three robots, the generated drawer, the shape actors and
+    ManiSkill 3's MJCF models."""
     return [
         *(shapes.robot_scene(uid) for uid in shapes.ROBOTS),
         shapes.drawer_scene(work_dir),
         shapes.shapes_scene(),
+        mjcf_scene(),
     ]
 
 
@@ -1137,7 +1502,9 @@ def ms3_scene_model(context: Context, spec: SceneSpec) -> Model:
         f"compile/{spec.name}.json",
         f"PhysX model of the {spec.name} scene (benchmarks/ms3/dump.py)",
     )
-    return ms3_model(json.loads(path.read_text()))
+    return ms3_model(
+        json.loads(path.read_text()), mjcfs=(mjcf.name for mjcf in spec.mjcfs)
+    )
 
 
 @dataclass

@@ -1,6 +1,7 @@
-# Layer 1 of the parity benchmark: the model MS4 compiles for each layer 1 scene against
-# the stored ManiSkill 3 (PhysX) reference. Every value over its tolerance must belong to
-# a known difference, and which known differences occur, and how often, is pinned here.
+# Layer 1 of the parity benchmark: the model MS4 compiles for each layer 1 scene, ManiSkill
+# 3's MJCF models included, against the stored ManiSkill 3 (PhysX) reference. Every value
+# over its tolerance must belong to a known difference, and which known differences
+# occur, and how often, is pinned here.
 
 from collections import Counter
 from pathlib import Path
@@ -42,6 +43,17 @@ EXPECTED = {
         "default-friction": 1,
         "physx-body-damping": 7,
         "sapien-cylinder-prism": 2,
+    },
+    "compile_mjcf": {
+        "mjcf-armature": 33,
+        "mjcf-condim-1": 19,
+        "mjcf-default-friction": 9,
+        "mjcf-geom-mass": 4,
+        "mjcf-helper-links": 8,
+        "mjcf-joint-friction": 38,
+        "mjcf-motor-effort": 38,
+        "mjcf-world-link": 4,
+        "physx-body-damping": 70,
     },
 }
 """Known difference -> number of values over tolerance it explains, per scene."""

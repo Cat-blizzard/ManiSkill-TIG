@@ -46,6 +46,17 @@ class UrdfSpec:
     disable_self_collisions: bool = False
 
 
+@dataclass(frozen=True)
+class MjcfSpec:
+    """An MJCF file holding one articulation, loaded by each side's own loader."""
+
+    name: str
+    path: str
+    """The file ManiSkill 3 reads."""
+    ms4_path: str | None = None
+    """The file MS4 reads when it is not ``path`` (a copy MuJoCo can compile)."""
+
+
 def _no_actors(_: Callable[[], ActorBuilder]) -> list[ActorBuilder]:
     return []
 
@@ -65,6 +76,7 @@ class SceneSpec:
     robot_position: Vector3 = (0.0, 0.0, ROBOT_ROOT_HEIGHT)
     ground: bool = True
     urdfs: tuple[UrdfSpec, ...] = ()
+    mjcfs: tuple[MjcfSpec, ...] = ()
     actors: ActorFactory = _no_actors
     articulations: ArticulationFactory = _no_articulations
     sim_freq: int = 240
@@ -97,6 +109,7 @@ class SceneSpec:
                 }
                 for urdf in self.urdfs
             ],
+            "mjcfs": [{"name": mjcf.name, "path": mjcf.path} for mjcf in self.mjcfs],
             "actors": [actor_to_json(b) for b in self.actors(ActorBuilder)],
             "articulations": [
                 {**articulation_to_json(b), "fix_root_link": True}
@@ -139,6 +152,7 @@ class ParityEnv(BaseEnv):
         self.on_episode_start: Callable[[ParityEnv], None] | None = None
         """Called at the end of every episode reset, to set a start other than rest."""
         self.urdf_articulations: dict[str, Articulation] = {}
+        self.mjcf_articulations: dict[str, Articulation] = {}
         self.parity_actors: dict[str, Actor] = {}
         self.parity_articulations: dict[str, Articulation] = {}
         super().__init__(
@@ -180,6 +194,14 @@ class ParityEnv(BaseEnv):
             self.urdf_articulations[urdf.name] = builder.build(
                 fix_root_link=urdf.fix_root_link
             )
+        self.mjcf_articulations = {}
+        for mjcf in self.spec.mjcfs:
+            loader = self.scene.create_mjcf_loader()
+            loader.name = mjcf.name
+            builder = loader.load_file_as_articulation_builder(
+                mjcf.ms4_path or mjcf.path
+            )
+            self.mjcf_articulations[mjcf.name] = builder.build(mjcf.name)
         self.parity_actors = {
             builder.name: _build_actor(builder)
             for builder in self.spec.actors(self.scene.create_actor_builder)

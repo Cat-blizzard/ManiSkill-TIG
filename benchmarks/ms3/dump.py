@@ -101,8 +101,13 @@ def articulation_dict(articulation: Any) -> dict:
     joints = {}
     for joint in articulation.joints:
         # The PhysX object's name carries a scene prefix ("scene-0-panda_..."); the
-        # ManiSkill 3 joint's name is the URDF's.
-        joints[joint.name] = joint_dict(joint._objs[0])
+        # ManiSkill 3 joint's name is the URDF's. ManiSkill 3's MJCF loader leaves the
+        # joints of jointless bodies unnamed: they are kept apart by their child link.
+        data = joint_dict(joint._objs[0])
+        name = joint.name
+        if not name and data["parent"] is not None:
+            name = f"<{data['child']}>"
+        joints[name] = data
     return {"links": links, "joints": joints}
 
 
@@ -116,11 +121,16 @@ def actor_dict(actor: Any) -> dict:
 
 
 def scene_dict(env: Any) -> dict:
-    """The robot, URDF articulations, rebuilt articulations and actors of a ParityEnv."""
+    """The robot, URDF and MJCF articulations, rebuilt articulations and actors of a
+    ParityEnv."""
     articulations = {}
     if env.scene_spec.get("robot"):
         articulations["robot"] = articulation_dict(env.agent.robot)
-    for name, articulation in {**env.urdfs, **env.articulations_by_name}.items():
+    for name, articulation in {
+        **env.urdfs,
+        **env.mjcfs,
+        **env.articulations_by_name,
+    }.items():
         articulations[name] = articulation_dict(articulation)
     actors = {name: actor_dict(actor) for name, actor in env.scene.actors.items()}
     return {"articulations": articulations, "actors": actors}

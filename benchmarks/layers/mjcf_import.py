@@ -114,6 +114,15 @@ MODELS: list[ImportModel] = [
         "newton exclude hyphen",
         lambda: newton_asset("tests/assets/mjcf_exclude_hyphen_test.xml"),
     ),
+    *(
+        ImportModel(
+            f"ms3 {model.removesuffix('_mujoco')}",
+            lambda model=model: (
+                REPO / "tests" / "assets" / "mjcf" / "ms3" / f"{model}.xml"
+            ),
+        )
+        for model in ("ant", "cartpole", "hopper_mujoco", "humanoid")
+    ),
     # Its connect and weld equalities are skipped, so the mechanism differs.
     ImportModel(
         "newton constraints",
@@ -186,6 +195,17 @@ KNOWN: list[Known] = [
         "fixed joint, and Newton checks it against static shapes; MuJoCo never "
         "checks two bodies welded together. Neither body moves, so the contacts move "
         "nothing",
+    ),
+    Known(
+        "welded-parent-filter",
+        "add_mjcf",
+        "*",
+        "pair *",
+        "collides (parent through a weld)",
+        "MuJoCo filters a body against the parent of its weld group, so a jointless "
+        "body (a head, a hand, the hopper's toe) never touches the children of the body "
+        "it is welded to, nor that body's parent. add_mjcf builds a jointless body as a "
+        "body on a fixed joint and filters only direct parents and children",
     ),
     Known(
         "cross-entity-exclude",
@@ -1140,6 +1160,11 @@ def _pair_case(m0: Any, a: int, b: int, mujoco_collides: bool) -> str:
     low, high = sorted((body_a, body_b))
     if (low << 16) + high in {int(s) for s in m0.exclude_signature}:
         return "excluded"
+    parent_a = weld[int(m0.body_parentid[weld_a])]
+    parent_b = weld[int(m0.body_parentid[weld_b])]
+    if weld_a == parent_b or weld_b == parent_a:
+        # Filtered as parent and child only through a body welded to one of them.
+        return "parent through a weld"
     return "other"
 
 
