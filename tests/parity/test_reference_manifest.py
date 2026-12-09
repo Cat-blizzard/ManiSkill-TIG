@@ -1,13 +1,14 @@
 # The stored ManiSkill 3 reference data: every file is listed in MANIFEST.json with its
 # sha256, nothing else is stored, the total stays small, and the data was recorded with
 # the locked ManiSkill 3 environment in benchmarks/ms3-env (motion plans: the locked
-# planning environment in benchmarks/ms3-plan-env).
+# planning environment in benchmarks/ms3-plan-env, as are the task solutions).
 
 import hashlib
 import json
 
 from benchmarks.common.ms3 import LOCK, MANIFEST, PLAN_LOCK
 from benchmarks.report import REFERENCE_DIR
+from benchmarks.scenes import tasks
 
 MAX_BYTES = 5 * 1024 * 1024
 
@@ -46,5 +47,6 @@ def test_plans_are_from_the_locked_planning_environment() -> None:
         for name, entry in manifest["files"].items()
         if entry.get("environment") == "ms3-plan-env"
     }
-    assert plans == {"grasp/plan.npz"}
+    solutions = {f"tasks/{r.slug}.npz" for r in tasks.recordings()}
+    assert plans == {"grasp/plan.npz", *solutions}
     assert manifest["ms3_plan_env_lock_sha256"] == _sha256(PLAN_LOCK.read_bytes())

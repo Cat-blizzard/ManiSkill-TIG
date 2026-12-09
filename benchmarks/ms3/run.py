@@ -454,6 +454,126 @@ def task_grasp(spec: dict, out: Path) -> None:
     _save_grasp(out, frames, {})
 
 
+SOLVED_OBJECTS = {
+    "PickCube-v1": (("cube",), "goal_site"),
+    "PushCube-v1": (("obj",), "goal_region"),
+    "PullCube-v1": (("obj",), "goal_region"),
+    "StackCube-v1": (("cubeA", "cubeB"), None),
+}
+"""Each task's movable objects (attribute names) and goal, for the solutions task."""
+
+
+class _SeedRecorder:
+    """Wraps ``env.step`` and ``env.reset`` while one seed's solution runs."""
+
+    def __init__(self, env: Any, names: tuple[str, ...], goal: str | None, every: int):
+        self.env, self.base = env, env.unwrapped
+        self.names, self.goal_name, self.every = names, goal, every
+        self._step, self._reset = env.step, env.reset
+        self.actions: list[np.ndarray] = []
+        self.success: list[bool] = []
+        self.frames: list[np.ndarray] = []
+        self.frame_steps: list[int] = []
+        self.qpos0 = self.objects0 = self.goal = None
+
+    def poses(self) -> np.ndarray:
+        return np.stack(
+            [to_numpy(getattr(self.base, n).pose.raw_pose)[0] for n in self.names]
+        ).astype(np.float32)
+
+    def step(self, action: Any) -> Any:
+        self.actions.append(np.asarray(action, np.float32).copy())
+        result = self._step(action)
+        self.success.append(bool(to_numpy(result[-1]["success"]).reshape(-1)[0]))
+        if len(self.actions) % self.every == 0:
+            self.frames.append(self.poses())
+            self.frame_steps.append(len(self.actions))
+        return result
+
+    def reset(self, *args: Any, **kwargs: Any) -> Any:
+        result = self._reset(*args, **kwargs)
+        self.qpos0 = to_numpy(self.base.agent.robot.get_qpos())[0].astype(np.float32)
+        self.objects0 = self.poses()
+        goal = getattr(self.base, self.goal_name).pose.p if self.goal_name else None
+        self.goal = np.zeros(3, np.float32) if goal is None else to_numpy(goal)[0]
+        self.frames.append(self.poses())
+        self.frame_steps.append(0)
+        return result
+
+    def __enter__(self) -> _SeedRecorder:
+        self.env.step, self.env.reset = self.step, self.reset
+        return self
+
+    def __exit__(self, *_: Any) -> None:
+        self.env.step, self.env.reset = self._step, self._reset
+        if self.frame_steps[-1] != len(self.actions):
+            self.frames.append(self.poses())
+            self.frame_steps.append(len(self.actions))
+
+
+def task_solutions(spec: dict, out: Path) -> None:
+    """Run ManiSkill 3's motion planning solution of a task for every seed on PhysX CPU
+    and record what a replay needs (Goal 5 design 6.1): per seed the robot's qpos and
+    the objects' poses after reset, the goal, every action, ``success`` after every
+    step, and the objects' poses every ``every`` steps (and after the last). Seeds are
+    concatenated; ``steps`` gives each one's number of actions. A seed whose plan
+    failed (the solution returned -1) is kept, with ``planned`` False."""
+    from mani_skill.examples.motionplanning.panda import solutions
+
+    task = spec["task"]
+    env_id = task["env_id"]
+    solve = {
+        "PickCube-v1": solutions.solvePickCube,
+        "PushCube-v1": solutions.solvePushCube,
+        "PullCube-v1": solutions.solvePullCube,
+        "StackCube-v1": solutions.solveStackCube,
+    }[env_id]
+    names, goal_name = SOLVED_OBJECTS[env_id]
+    env = gym.make(
+        env_id,
+        obs_mode="none",
+        reward_mode="none",
+        control_mode="pd_joint_pos",
+        render_mode=None,
+        render_backend="none",
+        sim_backend="physx_cpu",
+        robot_uids="panda",
+        sim_config={"sim_freq": task["sim_freq"], "control_freq": task["control_freq"]},
+    )
+    keys = (
+        "seeds", "steps", "planned", "qpos0", "objects0", "goal", "actions", "success",
+        "poses", "pose_steps", "final_success",
+    )  # fmt: skip
+    record: dict[str, list] = {k: [] for k in keys}
+    for seed in task["seeds"]:
+        with _SeedRecorder(env, names, goal_name, task["every"]) as r:
+            result = solve(env, seed=seed, debug=False, vis=False)
+        planned = not (isinstance(result, int) and result == -1)
+        record["seeds"].append(seed)
+        record["steps"].append(len(r.actions))
+        record["planned"].append(planned)
+        record["qpos0"].append(r.qpos0)
+        record["objects0"].append(r.objects0)
+        record["goal"].append(r.goal)
+        record["actions"] += r.actions
+        record["success"] += r.success
+        record["poses"] += r.frames
+        record["pose_steps"] += r.frame_steps
+        record["final_success"].append(
+            bool(to_numpy(result[-1]["success"]).reshape(-1)[0]) if planned else False
+        )
+    env.close()
+    dtypes = {
+        "seeds": np.int32, "steps": np.int32, "planned": bool, "qpos0": np.float32,
+        "objects0": np.float32, "goal": np.float32, "actions": np.float32,
+        "success": bool, "poses": np.float32, "pose_steps": np.int32,
+        "final_success": bool,
+    }  # fmt: skip
+    arrays = {k: np.asarray(record[k], dtypes[k]) for k in keys}
+    arrays["actions"] = arrays["actions"].reshape(-1, 8)
+    np.savez_compressed(out, **arrays)
+
+
 def _rotation_angle(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Angle (rad) between xyzw quaternions (as benchmarks/layers/determinism.py)."""
     a = a.astype(np.float64)
@@ -666,6 +786,7 @@ TASKS = {
     "limit_impact": task_limit_impact,
     "grasp_plan": task_grasp_plan,
     "grasp": task_grasp,
+    "solutions": task_solutions,
 }
 
 

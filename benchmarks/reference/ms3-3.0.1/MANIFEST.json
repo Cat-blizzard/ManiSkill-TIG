@@ -717,6 +717,118 @@
    },
    "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
   },
+  "tasks/pickcube_100hz.npz": {
+   "sha256": "3f8978ac728ed4c1330c2b489aa9396bdede570432d78fc139abf9e824a5eb39",
+   "bytes": 116579,
+   "what": "ManiSkill 3 motion planning solution of PickCube-v1 on PhysX CPU at 100/20 Hz, seeds 0-49: start states, actions, success per step, object poses every 5 steps",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "35d4d8e853ba with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 3 --only tasks --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>",
+   "environment": "ms3-plan-env"
+  },
+  "tasks/pickcube_240hz.npz": {
+   "sha256": "46bfecb385741b4f0d6d746f3bd2e2d5abc325110dcbb481b2a9d87fc472c045",
+   "bytes": 324322,
+   "what": "ManiSkill 3 motion planning solution of PickCube-v1 on PhysX CPU at 240/60 Hz, seeds 0-49: start states, actions, success per step, object poses every 5 steps",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "35d4d8e853ba with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 3 --only tasks --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>",
+   "environment": "ms3-plan-env"
+  },
+  "tasks/pullcube_100hz.npz": {
+   "sha256": "bb2e7871201afae4f080b5002f4d2cda549df9d3ea732a2f8806c0a833ed5dd4",
+   "bytes": 111427,
+   "what": "ManiSkill 3 motion planning solution of PullCube-v1 on PhysX CPU at 100/20 Hz, seeds 0-49: start states, actions, success per step, object poses every 5 steps",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "35d4d8e853ba with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 3 --only tasks --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>",
+   "environment": "ms3-plan-env"
+  },
+  "tasks/pullcube_240hz.npz": {
+   "sha256": "7550f671a4b504eb1053b7516379b28ded7ad5c1a32c24ce174eceddfe194492",
+   "bytes": 315002,
+   "what": "ManiSkill 3 motion planning solution of PullCube-v1 on PhysX CPU at 240/60 Hz, seeds 0-49: start states, actions, success per step, object poses every 5 steps",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "35d4d8e853ba with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 3 --only tasks --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>",
+   "environment": "ms3-plan-env"
+  },
+  "tasks/pushcube_100hz.npz": {
+   "sha256": "ddaafbab25aead9905e4cf09ebb3d9cc519ed3e7f3550ea19b759cecebad10d8",
+   "bytes": 101560,
+   "what": "ManiSkill 3 motion planning solution of PushCube-v1 on PhysX CPU at 100/20 Hz, seeds 0-49: start states, actions, success per step, object poses every 5 steps",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "35d4d8e853ba with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 3 --only tasks --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>",
+   "environment": "ms3-plan-env"
+  },
+  "tasks/pushcube_240hz.npz": {
+   "sha256": "f41af72704ace7b3bbd61bd7a233db9612a48fb05bf279cb4712b4c7b133b261",
+   "bytes": 286452,
+   "what": "ManiSkill 3 motion planning solution of PushCube-v1 on PhysX CPU at 240/60 Hz, seeds 0-49: start states, actions, success per step, object poses every 5 steps",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "35d4d8e853ba with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 3 --only tasks --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>",
+   "environment": "ms3-plan-env"
+  },
+  "tasks/stackcube_100hz.npz": {
+   "sha256": "783a74494b9334177ad5d91579303d5b58a2aa1d96eb3827f26f8783163af91b",
+   "bytes": 172022,
+   "what": "ManiSkill 3 motion planning solution of StackCube-v1 on PhysX CPU at 100/20 Hz, seeds 0-49: start states, actions, success per step, object poses every 5 steps",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "35d4d8e853ba with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 3 --only tasks --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>",
+   "environment": "ms3-plan-env"
+  },
+  "tasks/stackcube_240hz.npz": {
+   "sha256": "9f7d41edc5cf951e4884dae9687ceea1b5f029af7eb5c1996dcf529c290a563d",
+   "bytes": 473512,
+   "what": "ManiSkill 3 motion planning solution of StackCube-v1 on PhysX CPU at 240/60 Hz, seeds 0-49: start states, actions, success per step, object poses every 5 steps",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "35d4d8e853ba with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 3 --only tasks --ms3-python <ms3-python> --ms3-plan-python <ms3-plan-python> --record-ms3 --out <out>",
+   "environment": "ms3-plan-env"
+  },
   "throughput.json": {
    "sha256": "cfe45bff0d6fa0da15612c803799b0232231ea23ec4fbcee41feb02d0af603ce",
    "bytes": 10157,

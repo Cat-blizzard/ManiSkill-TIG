@@ -32,6 +32,7 @@ run. What fails CI are the tests in `tests/parity`.
 | Layer 2: joint limit impact | `layers/limit.py` | quick (part), full | A link of 0.1, 1 or 10 kg on a prismatic joint hitting its limit at 0.1 to 1 m/s: overshoot, settling time, rebound. MS4 with Newton's default limit gains and with ke 1e5 and critical damping, PhysX CPU and GPU |
 | Layer 2: grasp | `layers/grasp.py` | quick (0.2 kg, finger sets A and B, CPU), full | The Panda picks up a 4 cm cube of 0.05 to 1 kg, lifts, shakes, lowers and releases it, replaying joint targets planned by ManiSkill 3's motion planner: push while closing, finger gap, penetration, slip, whether the cube drops, where it ends. MS4 with four finger settings (as now; armature 0.1; also limit solimp dmax 0.99; pad friction 1.15) on the CPU and the GPU (1 and 1024 worlds), PhysX CPU and GPU |
 | Layer 2: contact detection per physics step | `layers/contact_frequency.py` | full | Contacts detected once per control step (MS4's default) or before every physics step (`NewtonSimConfig.collide_every_substep`): the cube at rest, the stack of 5, the 35 and 45 deg slopes and the grasp (0.2 and 1 kg, finger sets A and B) on the MS4 CPU next to PhysX CPU, and the GPU time of a control step for T1-T3. Recorded only |
+| Layer 3: task replays | `layers/tasks.py` | quick, full | ManiSkill 3's motion planning solutions of PickCube, PushCube, PullCube and StackCube (Panda, `pd_joint_pos`, seeds 0-49, 100/20 and 240/60 Hz), recorded on PhysX CPU: how many seeds were planned and solved, and how many control steps they take. Recorded only |
 | Layer 4: determinism | `layers/determinism.py` | quick (D3, part), full | Whether MS4 and PhysX reproduce their own runs bit for bit: same process, another process, reference world 0/5/15, N = 1/16/256/1024, identical worlds, CUDA graph on and off, a second GPU, warp CPU; PhysX CPU with and without enhanced determinism. Else the largest difference at control steps 1, 10, 60, 180 |
 | Speed | `layers/throughput.py` | quick (T2, MS4 with its graph only, N = 1/1024/4096), full | `env.step` of MS4 (Newton, CUDA graph) and ManiSkill 3 PhysX GPU on the same GPU, scenes T1-T3 with 1 to 4096 worlds at 240/60 Hz; the ratio MS4/PhysX against the 70 % target, and MS4's time split into collision detection, physics steps and the rest, synchronized with the graph off, and as the GPU's time of each part run as a graph of its own |
 
@@ -61,6 +62,13 @@ over its tolerance on an MS4 column is explained only by an entry of `basic.KNOW
 for the limits, the reasons in `limit.py`); `tests/parity/test_basic_scenes.py` and
 `tests/parity/test_limit_impact.py` check the metrics and that the explained differences
 still occur as stated.
+
+Layer 3 (`scenes/tasks.py`) records ManiSkill 3's own motion planning solutions
+(`mani_skill.examples.motionplanning.panda.solutions`) of four tasks once per seed on
+PhysX CPU, in the planning environment, at ManiSkill 3's default 100/20 Hz and at
+MS4's 240/60 Hz: the start state, every action, success after every step and the
+objects' poses every 5 steps, in `reference/ms3-3.0.1/tasks/`.
+`tests/parity/test_tasks.py` checks that the recordings are complete and consistent.
 
 Layer 4 (`scenes/determinism.py`) has three scenes: D3, the Panda tracking M1's S3
 targets with a cube held at its fingers, which close at 0.2 s (S3 itself keeps the
@@ -92,6 +100,7 @@ only if it was recorded on the same GPU model.
 | `ms3/` | The ManiSkill 3 side; runs inside a ManiSkill 3 environment |
 | `reference/ms3-3.0.1/` | Stored ManiSkill 3 results and `MANIFEST.json` |
 | `ms3-env/` | `pyproject.toml` and `uv.lock` of the ManiSkill 3 environment |
+| `ms3-plan-env/` | The same for ManiSkill 3's motion planning (numpy < 2) |
 
 ## The ManiSkill 3 side
 
@@ -113,7 +122,7 @@ python -m benchmarks.report --suite full \
     --ms3-python benchmarks/ms3-env/.venv/bin/python --record-ms3
 ```
 
-To plan the grasp anew as well, add `--ms3-plan-python
+To plan the grasp and record the task solutions anew as well, add `--ms3-plan-python
 benchmarks/ms3-plan-env/.venv/bin/python` (set up the same way); without it the stored
 plan is replayed.
 
