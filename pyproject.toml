@@ -53,10 +53,15 @@ newton = [
 gymnasium = [
     "gymnasium>=1.3.0",
 ]
+# Reading USD files (mani_skill.sim.core.loaders.usd). The range is the one Newton 1.8's
+# importers extra pins.
+usd = [
+    "usd-core>=25.5,<26.9",
+]
 
 [dependency-groups]
 dev = [
-    "mani-skill[newton]",
+    "mani-skill[newton,usd]",
     "nvidia-ml-py>=13.610.43",
     "pre-commit>=4.6.0",
     "pyright>=1.1.411",
