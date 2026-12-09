@@ -521,6 +521,84 @@
    },
    "command": "python -m benchmarks.report --suite quick --gpu 2 --only m1_tracking m1_drawer m1_force_limit --ms3-python <ms3-python> --record-ms3 --out <out>"
   },
+  "limit/0p1kg_cpu.npz": {
+   "sha256": "d621e03e31fa12705117ad234f8f041830dbfaed170f4eb66f2a1c064ed9d39a",
+   "bytes": 2239,
+   "what": "ManiSkill 3 PhysX CPU joint limit impact, 0.1 kg: world 0 joint position and speed per physics step, one row per speed",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "limit/0p1kg_gpu.npz": {
+   "sha256": "58e6549e997daaa2e52bbc25042220fc92b67d78f90d31e108bfa34e8bf33660",
+   "bytes": 2236,
+   "what": "ManiSkill 3 PhysX GPU joint limit impact, 0.1 kg: world 0 joint position and speed per physics step, one row per speed",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "limit/10kg_cpu.npz": {
+   "sha256": "ca372f54c2ac76f96d4adea773be1a7899fd634df5b0544e41c48f2feafa769d",
+   "bytes": 2260,
+   "what": "ManiSkill 3 PhysX CPU joint limit impact, 10 kg: world 0 joint position and speed per physics step, one row per speed",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "limit/10kg_gpu.npz": {
+   "sha256": "7b1ceb7a858544b8c3c95c81059410e9b07b5a82999eb10d1465a033e2f3f479",
+   "bytes": 2236,
+   "what": "ManiSkill 3 PhysX GPU joint limit impact, 10 kg: world 0 joint position and speed per physics step, one row per speed",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "limit/1kg_cpu.npz": {
+   "sha256": "5af8da11b32192618fcad6a7fe50bc1735b6e11cc0f415294dd7df68deee464f",
+   "bytes": 2223,
+   "what": "ManiSkill 3 PhysX CPU joint limit impact, 1 kg: world 0 joint position and speed per physics step, one row per speed",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
+  "limit/1kg_gpu.npz": {
+   "sha256": "2ec99900bc4fe964e196831dd3858adf398fa97549b3c8e53cde97dcad650e93",
+   "bytes": 2236,
+   "what": "ManiSkill 3 PhysX GPU joint limit impact, 1 kg: world 0 joint position and speed per physics step, one row per speed",
+   "recorded_at": "2026-12-09",
+   "ms4_commit": "6912a7b7f3a2 with uncommitted changes",
+   "gpu": {
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_mib": 32607
+   },
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only basic limit --ms3-python <ms3-python> --record-ms3 --out <out>"
+  },
   "throughput.json": {
    "sha256": "cfe45bff0d6fa0da15612c803799b0232231ea23ec4fbcee41feb02d0af603ce",
    "bytes": 10157,

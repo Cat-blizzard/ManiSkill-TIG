@@ -130,3 +130,21 @@ BASIC: dict[str, Tolerance] = {
         1e-3, "m per layer", _FIFTH + "5 mm in z; top cube's fall in z"
     ),
 }
+
+# Joint limit impact, Goal 5 design 2.6 (M1 report 5.1).
+LIMIT: dict[str, Tolerance] = {
+    "overshoot": Tolerance(
+        2e-3,
+        "m",
+        "a tenth of a common 2 cm task threshold; PhysX's limit is a hard constraint "
+        "(M1: the drawer stops at 0.300 m)",
+    ),
+    "settle": Tolerance(
+        0.2,
+        "s",
+        "from the first touch of the limit until it stays within 1 mm and 1 cm/s",
+    ),
+    "rebound": Tolerance(
+        0.1, "of the impact speed", "largest speed away from the limit after touching"
+    ),
+}

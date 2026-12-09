@@ -285,6 +285,43 @@ def task_trajectory(spec: dict, out: Path) -> None:
     )
 
 
+def task_limit_impact(spec: dict, out: Path) -> None:
+    """Joint limit impact (benchmarks/scenes/limit.py): for each speed, the rig starts
+    at q = 0 moving at that speed; world 0's joint position and speed per physics
+    step."""
+    task = spec["task"]
+    name = spec["articulations"][0]["name"]
+    qs, vs = [], []
+    for speed in task["speeds"]:
+        case_spec = {k: v for k, v in spec.items() if k != "task"}
+        case_spec["task"] = {
+            "init": {"tracked": name, "qpos": [[0.0]], "qvel": [[speed]]}
+        }
+        env = make_env(case_spec)
+        rig = env.unwrapped.articulations_by_name[name]
+        q = [float(to_numpy(rig.get_qpos())[0, 0])]
+        v = [float(to_numpy(rig.get_qvel())[0, 0])]
+        for _ in range(task["steps"]):
+            env.step(None)
+            q.append(float(to_numpy(rig.get_qpos())[0, 0]))
+            v.append(float(to_numpy(rig.get_qvel())[0, 0]))
+        joint = rig.active_joints[0]._objs[0]
+        link = rig.links[1]._objs[0]
+        env.close()
+        qs.append(q)
+        vs.append(v)
+    np.savez_compressed(
+        out,
+        q=np.asarray(qs, np.float32),
+        v=np.asarray(vs, np.float32),
+        speeds=np.asarray(task["speeds"], np.float32),
+        joint_friction=np.float32(joint.friction),
+        link_damping=np.asarray(
+            [link.linear_damping, link.angular_damping], np.float32
+        ),
+    )
+
+
 def _rotation_angle(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Angle (rad) between xyzw quaternions (as benchmarks/layers/determinism.py)."""
     a = a.astype(np.float64)
@@ -494,6 +531,7 @@ TASKS = {
     "determinism": task_determinism,
     "throughput": task_throughput,
     "trajectory": task_trajectory,
+    "limit_impact": task_limit_impact,
 }
 
 
