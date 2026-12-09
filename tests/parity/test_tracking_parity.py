@@ -10,6 +10,7 @@ import pytest
 
 from benchmarks.layers import m1_drawer, m1_force_limit, m1_tracking
 from benchmarks.report import REFERENCE_DIR, Context
+from benchmarks.tolerances import TRACKING_FLAG
 
 
 def _context(tmp_path: Path) -> Context:
@@ -54,3 +55,16 @@ def test_force_limit_reproduces_the_m1_report(tmp_path: Path) -> None:
     section = m1_force_limit.run(_context(tmp_path))
     statuses = {check.name: check.status for check in section.checks}
     assert set(statuses.values()) == {"pass"}, statuses
+
+
+@pytest.mark.gpu_sim
+def test_one_gpu_world_tracks_as_the_cpu(tmp_path: Path) -> None:
+    # The full suite's world counts (Goal 5 design 2.5), on the shortest sequence:
+    # one MS4 GPU world against the MS4 CPU within M1's flag.
+    context = _context(tmp_path)
+    cpu = m1_tracking.run_ms4(context, "panda", "S1", "cpu")
+    gpu = m1_tracking.run_ms4(context, "panda", "S1", "cuda", worlds=1)
+    diff = abs(gpu.qpos - cpu.qpos)
+    assert diff[:, :7].max() <= TRACKING_FLAG["revolute"].value
+    assert diff[:, 7:].max() <= TRACKING_FLAG["prismatic"].value
+    assert gpu.spread == 0.0

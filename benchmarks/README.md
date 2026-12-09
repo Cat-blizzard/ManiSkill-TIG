@@ -25,7 +25,7 @@ run. What fails CI are the tests in `tests/parity`.
 | Section | Module | Suites | What it compares |
 |---|---|---|---|
 | Layer 1: compiled model | `layers/compile_parity.py` | quick, full | Bodies, shapes, joints and drives of the Panda, xArm6, SO100, the generated drawer cabinet and one actor per shape kind, in the world frame, against PhysX |
-| M1 three-way tracking | `layers/m1_tracking.py` | quick, full | M1's joint target sequences replayed by MS4 (CPU, GPU) and PhysX (CPU, GPU); every number of M1 report 3.3 recomputed. Full adds the no-force-limit and zero-damping variants |
+| M1 three-way tracking | `layers/m1_tracking.py` | quick, full | M1's joint target sequences replayed by MS4 (CPU, GPU) and PhysX (CPU, GPU); every number of M1 report 3.3 recomputed. Full adds the no-force-limit and zero-damping variants, and the MS4 GPU with 1 and 1024 worlds against the MS4 CPU (M1's flag: 0.01 rad, 1 mm) |
 | M1 drawer | `layers/m1_drawer.py` | quick, full | The generated drawer pulled and pushed by a joint force, MS4 at 1 and 1024 worlds; M1 report 3.4 |
 | M1 force limit | `layers/m1_force_limit.py` | quick, full | Effective drive force of a slider under a force limit; M1 report 3.5 |
 | Layer 2: basic scenes | `layers/basic.py` | quick (part), full | A cube in free fall against the exact semi-implicit Euler solution; a cube at rest; a cube on slopes of 15 to 45 deg against Coulomb friction; stacks of 3 and 5 cubes; and how each engine combines two friction coefficients. MS4 on the CPU and the GPU (1 and 1024 worlds), PhysX CPU and GPU |

@@ -22,6 +22,7 @@ import numpy as np
 from benchmarks.common.digits import printed_like, same_as_printed
 from benchmarks.common.ms3 import ms3_result
 from benchmarks.scenes.env import ParityEnv, SceneSpec
+from benchmarks.tolerances import TRACKING_FLAG
 
 if TYPE_CHECKING:
     from benchmarks.report import Context, Section
@@ -37,6 +38,9 @@ FINGERS = {"panda": (7, 8)}
 """Prismatic joints, reported in mm and kept out of the arm columns."""
 TCP_LINK = {"panda": "panda_hand_tcp", "xarm6_nogripper": "link6"}
 GPU_WORLDS = 16
+EXTRA_WORLDS = (1, 1024)
+"""Full suite (Goal 5 design 2.5): the MS4 GPU also tracks with 1 and 1024 worlds;
+world 0 is compared with the MS4 CPU within TRACKING_FLAG. M1's numbers stay at 16."""
 STEP_INDEX = 30
 """S1 steps all targets at 0.5 s."""
 NO_LIMIT = 1e6
@@ -246,11 +250,16 @@ def variant_patches(variant: str) -> Generator[None]:
 
 
 def run_ms4(
-    context: Context, uid: str, seq: str, device: str, variant: str = "default"
+    context: Context,
+    uid: str,
+    seq: str,
+    device: str,
+    variant: str = "default",
+    worlds: int = GPU_WORLDS,
 ) -> Run:
-    """Replay a sequence in MS4: 16 worlds on the GPU, 1 on the CPU."""
+    """Replay a sequence in MS4: ``worlds`` worlds on the GPU, 1 on the CPU."""
     actions = np.load(sequence_path(context, uid, seq))["actions"]
-    num_envs = GPU_WORLDS if device == "cuda" else 1
+    num_envs = worlds if device == "cuda" else 1
     with variant_patches(variant):
         env = ParityEnv(
             tracking_scene(uid),
@@ -587,6 +596,41 @@ def compare_with_m1(context: Context, full: bool) -> tuple[list[Comparison], str
     return comparisons, "\n".join(lines)
 
 
+def compare_world_counts(context: Context) -> tuple[list[str], list[str]]:
+    """Design 2.5: the MS4 GPU with EXTRA_WORLDS worlds against the MS4 CPU, every
+    sequence; world 0's largest arm (rad) and finger (m) difference over the run.
+    Returns the table and what exceeds TRACKING_FLAG."""
+    flag = TRACKING_FLAG
+    lines = [
+        f"MS4 GPU with {' and '.join(map(str, EXTRA_WORLDS))} worlds against the MS4 "
+        f"CPU (world 0; tolerance: arm {flag['revolute'].value:g} rad, fingers "
+        f"{1000 * flag['prismatic'].value:g} mm, {flag['revolute'].basis}):",
+        "",
+        "| Robot, sequence | Worlds | Arm (rad) | Fingers (mm) | Spread over the "
+        "worlds (rad or m) |",
+        "|---|---|---|---|---|",
+    ]
+    over: list[str] = []
+    for uid, seqs in SEQUENCES.items():
+        for seq in seqs:
+            cpu = run_ms4(context, uid, seq, "cpu")
+            dof = cpu.qpos.shape[1]
+            fingers = list(FINGERS.get(uid, ()))
+            for worlds in EXTRA_WORLDS:
+                gpu = run_ms4(context, uid, seq, "cuda", worlds=worlds)
+                diff = np.abs(gpu.qpos - cpu.qpos)
+                arm = float(diff[:, _arm(uid, dof)].max())
+                finger = float(diff[:, fingers].max()) if fingers else 0.0
+                key = f"{LABEL[uid]} {seq}"
+                lines.append(
+                    f"| {key} | {worlds} | {arm:.2e} | "
+                    f"{f'{1000 * finger:.3f}' if fingers else '-'} | {gpu.spread:.2e} |"
+                )
+                if arm > flag["revolute"].value or finger > flag["prismatic"].value:
+                    over.append(f"{key} {worlds} worlds")
+    return lines, over
+
+
 def run(context: Context) -> Section:
     from benchmarks.report import Check, Section
 
@@ -640,6 +684,17 @@ def run(context: Context) -> Section:
             *(f"- {c.name}: M1 {c.printed}, now {c.value:.6g}" for c in unexplained),
             "",
         ]
+    checks = [check]
+    if context.suite == "full":
+        world_lines, over = compare_world_counts(context)
+        lines += ["", *world_lines, ""]
+        checks.append(
+            Check(
+                name="MS4 GPU 1 and 1024 worlds against MS4 CPU",
+                status="exceeds" if over else "pass",
+                detail="; ".join(over) if over else "every sequence within tolerance",
+            )
+        )
     return Section(
-        title="M1 three-way tracking", checks=[check], markdown="\n".join(lines)
+        title="M1 three-way tracking", checks=checks, markdown="\n".join(lines)
     )
