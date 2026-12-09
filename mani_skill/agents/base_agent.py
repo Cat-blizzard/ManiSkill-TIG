@@ -71,6 +71,9 @@ class BaseAgent:
     """Unique identifier of the robot."""
     urdf_path: str | None = None
     """URDF file of the robot."""
+    mjcf_path: str | None = None
+    """MJCF file of the robot, used when there is no ``urdf_path``. The file must hold
+    exactly one articulation; its actuators give the joints' drives."""
     urdf_config: dict[str, Any] | None = None
     """Materials of the robot's links, in ManiSkill 3's format. ``patch_radius`` and
     ``min_patch_radius`` have no counterpart yet and are ignored."""
@@ -150,15 +153,23 @@ class BaseAgent:
     def _load_articulation_builder(
         self, initial_pose: Pose | None
     ) -> ArticulationBuilder:
-        """Load the URDF into an articulation builder and apply ``urdf_config``."""
-        if self.urdf_path is None:
-            raise ValueError(f"agent {type(self).__name__} has no urdf_path")
-        loader = self.scene.create_urdf_loader()
-        loader.name = self.name
-        loader.fix_root_link = self.fix_root_link
-        loader.load_multiple_collisions_from_file = self.load_multiple_collisions
-        loader.disable_self_collisions = self.disable_self_collisions
-        builder = loader.load_file_as_articulation_builder(self.urdf_path)
+        """Load the URDF or MJCF into an articulation builder and apply ``urdf_config``."""
+        if self.urdf_path is not None:
+            loader = self.scene.create_urdf_loader()
+            loader.name = self.name
+            loader.fix_root_link = self.fix_root_link
+            loader.load_multiple_collisions_from_file = self.load_multiple_collisions
+            loader.disable_self_collisions = self.disable_self_collisions
+            builder = loader.load_file_as_articulation_builder(self.urdf_path)
+        elif self.mjcf_path is not None:
+            mjcf_loader = self.scene.create_mjcf_loader()
+            mjcf_loader.name = self.name
+            builder = mjcf_loader.load_file_as_articulation_builder(self.mjcf_path)
+            builder.disable_self_collisions = self.disable_self_collisions
+        else:
+            raise ValueError(
+                f"agent {type(self).__name__} has no urdf_path or mjcf_path"
+            )
         if self.urdf_config is not None:
             self._apply_urdf_config(builder, self.urdf_config)
         if initial_pose is not None:
