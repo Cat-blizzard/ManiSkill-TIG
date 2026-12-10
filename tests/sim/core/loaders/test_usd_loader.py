@@ -12,7 +12,16 @@ import numpy as np
 import pytest
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 from scipy.spatial.transform import Rotation
-from usd_stages import DOUBLE, DOUBLES, FLOAT, INT, TOKEN, StageWriter, axis_angle
+from usd_stages import (
+    BOOL,
+    DOUBLE,
+    DOUBLES,
+    FLOAT,
+    INT,
+    TOKEN,
+    StageWriter,
+    axis_angle,
+)
 
 from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.articulation import ArticulationBuilder, LinkBuilder
@@ -433,7 +442,7 @@ def test_shapes_and_mesh_approximations(
     assert isinstance(records["none"], NonconvexMeshCollisionRecord)
     assert isinstance(records["convexHull"], ConvexMeshCollisionRecord)
     assert isinstance(records["convexDecomposition"], ConvexMeshCollisionRecord)
-    assert isinstance(records["meshSimplification"], ConvexMeshCollisionRecord)
+    assert isinstance(records["meshSimplification"], NonconvexMeshCollisionRecord)
     bound_box = records["boundingCube"]
     assert isinstance(bound_box, BoxCollisionRecord)
     center = (np.asarray(low) + np.asarray(high)) / 2
@@ -450,7 +459,7 @@ def test_shapes_and_mesh_approximations(
     assert (
         caplog.text.count("convexDecomposition colliders become one convex hull") == 1
     )
-    assert caplog.text.count("meshSimplification colliders become convex hulls") == 1
+    assert caplog.text.count("meshSimplification colliders keep their full") == 1
     assert caplog.text.count("different end radii") == 1
     (plane,) = _actor(parsed, "ground").collision_records
     assert isinstance(plane, PlaneCollisionRecord)
@@ -505,6 +514,9 @@ def test_mass_rules(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     w.cube("/World/default/box", 0.2)
     w.body("/World/scaled", scale=(2.0, 2.0, 2.0), mass=4.0, inertia=(1.0, 1.0, 1.0))
     w.cube("/World/scaled/box", 0.2)
+    w.body("/World/no_axes", mass=2.0, inertia=(0.1, 0.2, 0.3))
+    w.cube("/World/no_axes/a", 0.2)
+    w.cube("/World/no_axes/b", 0.1, translate=(0.3, 0.1, 0.0))
     w.body("/World/com_only", com=(0.1, 0.0, 0.0))
     w.cube("/World/com_only/box", 0.2)
     w.body("/World/capsule")
@@ -546,10 +558,14 @@ def test_mass_rules(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     np.testing.assert_allclose(
         default.inertia, _box_inertia(1000.0 * volume, half), rtol=RTOL
     )
+    # An authored inertia is used as written, also on a scaled body.
     scaled = props("scaled")
     assert scaled.mass == pytest.approx(4.0, rel=RTOL)
-    np.testing.assert_allclose(scaled.inertia, _box_inertia(4.0, 2 * half), rtol=RTOL)
-    assert "is scaled and sets its inertia" in caplog.text
+    np.testing.assert_allclose(scaled.inertia, [1.0, 1.0, 1.0], rtol=RTOL)
+    # An inertia without principal axes is about the body's axes, as add_usd reads it,
+    # not the colliders' principal axes (which here are turned about z).
+    no_axes = props("no_axes")
+    np.testing.assert_allclose(_tensor(no_axes), np.diag(f32(0.1, 0.2, 0.3)), rtol=RTOL)
     com_only = props("com_only")
     m = 1000.0 * volume
     np.testing.assert_allclose(
@@ -596,9 +612,24 @@ def test_mass_precedence_matches_usd_physics(tmp_path: Path) -> None:
             body={"mass": 5.0, "com": (0.1, 0.05, 0.0)}, material=True, collider={}
         ),
         "e": dict(body={}, material=True, collider={"mass": 0.5}),
+        # The principal axes are written: without them ComputeMassProperties pairs
+        # the moments with the colliders' principal axes in its eigensolver's order
+        # (and with no colliders returns uninitialized axes), where MS4, as add_usd,
+        # takes the body's axes; see test_mass_rules.
+        "f": dict(
+            body={
+                "mass": 5.0,
+                "com": (0.1, 0.05, 0.0),
+                "inertia": (0.1, 0.2, 0.3),
+                "axes": Gf.Quatf(0.9238795, 0.0, 0.3826834, 0.0),
+            },
+            material=False,
+            collider={},
+            scale=(2.0, 3.0, 4.0),
+        ),
     }
     for name, case in cases.items():
-        w.body(f"/World/{name}", **case["body"])
+        w.body(f"/World/{name}", scale=case.get("scale"), **case["body"])
         first = w.cube(f"/World/{name}/first", 0.2)
         second = w.cube(f"/World/{name}/second", 0.1, translate=(0.3, 0.1, 0.0))
         if case["collider"]:
@@ -653,7 +684,23 @@ def test_physics_materials(tmp_path: Path) -> None:
     w.bind_physics(w.cube("/World/direct/box", 0.1), ice)
     w.body("/World/none")
     w.cube("/World/none/box", 0.1)
+    # MuJoCo's converter writes only the dynamic friction and MuJoCo's own frictions.
+    mujoco = w.physics_material("/World/Looks/mujoco", static_friction=None,
+                                dynamic_friction=0.7)  # fmt: skip
+    w.attr(mujoco.GetPrim(), "mjc:torsionalfriction", 0.02, DOUBLE)
+    w.attr(mujoco.GetPrim(), "mjc:rollingfriction", 0.003, DOUBLE)
+    w.body("/World/converted")
+    w.bind_physics(w.cube("/World/converted/box", 0.1), mujoco)
     parsed = _parse(w.save())
+    converted = _actor(parsed, "converted").collision_records[0]
+    assert converted.material == PhysicalMaterialRecord(
+        static_friction=pytest.approx(0.7), dynamic_friction=pytest.approx(0.7),
+        restitution=0.0,
+    )  # fmt: skip
+    assert converted.engine_params == {
+        "mujoco:friction_torsional": pytest.approx(0.02),
+        "mujoco:friction_rolling": pytest.approx(0.003),
+    }
     material = _actor(parsed, "inherits").collision_records[0].material
     assert material == PhysicalMaterialRecord(
         static_friction=pytest.approx(0.9), dynamic_friction=pytest.approx(0.8),
@@ -717,6 +764,55 @@ def test_collision_filters(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> 
     assert caplog.text.count("between different articulations or actors") == 1
 
 
+def test_d6_limits_need_their_limit_api(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Limit attributes of an axis whose LimitAPI is not applied leave it free, as
+    UsdPhysics reads them (one of the Newton package's files does this); MS4 warns."""
+    w = StageWriter(tmp_path / "unapplied.usda")
+    w.body("/World/base", articulation_root=True)
+    w.cube("/World/base/box", 0.2)
+    w.joint("Fixed", "/World/anchor", None, "/World/base")
+    w.body("/World/arm", translate=(0.0, 1.0, 0.0))
+    w.cube("/World/arm/box", 0.1)
+    joint = w.joint("", "/World/j_arm", "/World/base", "/World/arm", pos0=(0, 1, 0))
+    for dof in ("transX", "transY", "transZ", "rotY"):
+        w.limit(joint, dof, 1.0, -1.0)
+    w.limit(joint, "rotX", -45.0, 45.0)
+    for end in ("low", "high"):
+        w.attr(joint, f"limit:rotZ:physics:{end}", 0.0, FLOAT)
+    with caplog.at_level(logging.WARNING):
+        builder = _parse(w.save())["articulation_builders"][0]
+    record = _link(builder, "arm").joint_record
+    assert isinstance(record, MultiAxisJointRecord)
+    assert [a.name for a in record.axes] == ["j_arm_rotX", "j_arm_rotZ"]
+    assert math.isinf(record.axes[1].limits[0]) and math.isinf(record.axes[1].limits[1])
+    assert (
+        "without applying their PhysicsLimitAPI, which leaves those axes free (e.g. "
+        "/World/j_arm: rotZ)" in caplog.text
+    )
+
+
+def test_articulation_self_collisions(tmp_path: Path) -> None:
+    """Newton's attribute first, then PhysX's; self collisions stay on by default."""
+    cases: dict[str, list[tuple[str, bool]]] = {
+        "default": [],
+        "physx_off": [("physxArticulation:enabledSelfCollisions", False)],
+        "newton_on": [
+            ("newton:selfCollisionEnabled", True),
+            ("physxArticulation:enabledSelfCollisions", False),
+        ],
+        "newton_off": [("newton:selfCollisionEnabled", False)],
+    }
+    for name, attributes in cases.items():
+        w = StageWriter(tmp_path / f"{name}.usda")
+        _chain(w, ["arm"])
+        for attribute, value in attributes:
+            w.attr(w.stage.GetPrimAtPath("/World/base"), attribute, value, BOOL)
+        builder = _parse(w.save())["articulation_builders"][0]
+        assert builder.disable_self_collisions == name.endswith("off"), name
+
+
 # ---------------------------------------------------------------------------- #
 # Joints and articulation roots
 # ---------------------------------------------------------------------------- #
@@ -759,7 +855,11 @@ def test_joint_types_and_combined_joints(
         )
         for dof in ("transX", "transY", "transZ", "rotX", "rotY", "rotZ"):
             if dof not in free:
-                w.limit(joint, dof, 1.0, -1.0)
+                # Equal limits lock an axis too, as PhysX and Newton read them.
+                if name == "d6_two":
+                    w.limit(joint, dof, 0.0, 0.0)
+                else:
+                    w.limit(joint, dof, 1.0, -1.0)
         if name == "d6_one":
             w.limit(joint, "rotX", -45.0, 45.0)
     for suffix, axis in (("a", "X"), ("b", "Y")):

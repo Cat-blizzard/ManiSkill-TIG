@@ -352,14 +352,16 @@ class StageWriter:
         self,
         path: str,
         *,
-        static_friction: float = 0.0,
+        static_friction: float | None = 0.0,
         dynamic_friction: float = 0.0,
         restitution: float = 0.0,
         density: float | None = None,
     ) -> UsdShade.Material:
+        """A physics material; ``static_friction=None`` leaves it unauthored."""
         material = UsdShade.Material.Define(self.stage, path)
         api = UsdPhysics.MaterialAPI.Apply(material.GetPrim())
-        api.CreateStaticFrictionAttr(static_friction)
+        if static_friction is not None:
+            api.CreateStaticFrictionAttr(static_friction)
         api.CreateDynamicFrictionAttr(dynamic_friction)
         api.CreateRestitutionAttr(restitution)
         if density is not None:

@@ -168,7 +168,7 @@ class USDLoader:
 
     Elements that change degrees of freedom or couple joints (spherical, distance and
     custom joints, joints excluded from articulations or closing loops, tendons,
-    connect and weld constraints, missing or remote files) raise ``ValueError`` when
+    connect and weld constraints, missing or remote layers) raise ``ValueError`` when
     ``strict`` is True and are skipped with a warning otherwise. Elements that do not
     affect the mechanism (cameras, lights, textures, soft bodies, engine settings MS4
     has no counterpart for) are skipped with one warning each.
@@ -1106,6 +1106,15 @@ class _Parser:
         assert shape.mesh is not None
         if approximation == "none":
             return shape, "nonconvex"
+        if approximation == "meshSimplification":
+            # The specification asks for a simplified triangle mesh; MS4 does not
+            # simplify, as Newton's add_usd does not without fast_simplification.
+            self.warn_once(
+                "meshSimplification",
+                "meshSimplification colliders keep their full triangle mesh (e.g. "
+                f"{path}); MS4 does not simplify meshes",
+            )
+            return shape, "nonconvex"
         if approximation in ("boundingCube", "boundingSphere"):
             # The mesh was baked into the entity frame; bound it in the prim's frame.
             relative = np.linalg.inv(_matrix(frame)) @ self._world(prim)
@@ -1151,9 +1160,21 @@ class _Parser:
         for material_path in paths:
             material = self.materials.get(material_path)
             if material is not None:
+                api = self.px.UsdPhysics.MaterialAPI(
+                    self.stage.GetPrimAtPath(material_path)
+                )
+                static = float(material.staticFriction)
+                if (
+                    not api.GetStaticFrictionAttr().HasAuthoredValue()
+                    and api.GetDynamicFrictionAttr().HasAuthoredValue()
+                ):
+                    # MS4's single friction coefficient is the static one; a material
+                    # that only sets dynamic friction (as MuJoCo's converter writes)
+                    # means that one, not UsdPhysics' default static friction of 0.
+                    static = float(material.dynamicFriction)
                 return (
                     PhysicalMaterialRecord(
-                        static_friction=float(material.staticFriction),
+                        static_friction=static,
                         dynamic_friction=float(material.dynamicFriction),
                         restitution=float(material.restitution),
                     ),
@@ -1182,13 +1203,19 @@ class _Parser:
                 params[key] = float(found[1]) * self.mpu
         if material is not None:
             material_prim = self.stage.GetPrimAtPath(material.primPath)
-            for key, name in (
-                ("mujoco:friction_torsional", "newton:torsionalFriction"),
-                ("mujoco:friction_rolling", "newton:rollingFriction"),
+            for key, frictions in (
+                (
+                    "mujoco:friction_torsional",
+                    ("newton:torsionalFriction", "mjc:torsionalfriction"),
+                ),
+                (
+                    "mujoco:friction_rolling",
+                    ("newton:rollingFriction", "mjc:rollingfriction"),
+                ),
             ):
-                value = self._attr(material_prim, name)
-                if value is not None:
-                    params[key] = float(value) * self.mpu
+                found = self._first(material_prim, frictions)
+                if found is not None:
+                    params[key] = float(found[1]) * self.mpu
         return params
 
     def _collision_record(
@@ -1362,16 +1389,9 @@ class _Parser:
             if total > 0.0:
                 scale_mass = mass / total
                 inertia *= scale_mass
-        scaled_body = not np.allclose(
-            np.abs(body.scale), 1.0, rtol=0.0, atol=SCALE_TOLERANCE
-        )
-        if "inertia" in own and scaled_body and items:
-            self.warn_once(
-                f"scaled inertia {body.path}",
-                f"rigid body {body.path} is scaled and sets its inertia; the inertia of "
-                "its colliders, scaled to its mass, is used",
-            )
-        if "inertia" in own and not (scaled_body and items):
+        # An authored inertia is used as written, also on a scaled body, as
+        # UsdPhysics' ComputeMassProperties does.
+        if "inertia" in own:
             moments = _vector(np.asarray(own["inertia"]) * self.kpu * self.mpu**2)
             axes = own.get("axes", (0.0, 0.0, 0.0, 1.0))
         else:
@@ -1864,6 +1884,12 @@ class _Parser:
 
     def _articulation(self, bodies: list[str], joints: list[_Joint], api: str) -> None:
         builder = ArticulationBuilder(scene=self.loader.scene)
+        self_collisions = self._first(
+            self.stage.GetPrimAtPath(api),
+            ("newton:selfCollisionEnabled", "physxArticulation:enabledSelfCollisions"),
+        )
+        if self_collisions is not None and not bool(self_collisions[1]):
+            builder.disable_self_collisions = True
         info = _ArticulationInfo(builder=builder, root_prim=api, bodies=bodies)
         self.articulations.append(info)
         self.link_names = _unique_names(bodies)
@@ -2402,10 +2428,36 @@ class _Parser:
             limit = pair.second
             if limit.enabled:
                 limits[dof] = (float(limit.lower), float(limit.upper))
+        prim = self.stage.GetPrimAtPath(joint.path)
+        applied = {
+            schema.split(":", 1)[1]
+            for schema in self._schemas(prim)
+            if schema.startswith("PhysicsLimitAPI:")
+        }
+        unapplied = [
+            dof
+            for dof in _D6_DOFS
+            if dof not in applied
+            and any(
+                prim.GetAttribute(f"limit:{dof}:physics:{end}").HasAuthoredValue()
+                for end in ("low", "high")
+            )
+        ]
+        if unapplied:
+            # UsdPhysics reads only the limits of applied LimitAPI instances; the
+            # others are free axes, whatever their attributes say.
+            self.warn_once(
+                "unapplied limits",
+                "D6 joints write limits for axes without applying their "
+                "PhysicsLimitAPI, which leaves those axes free (e.g. "
+                f"{joint.path}: {', '.join(unapplied)})",
+            )
         free = [
             dof
             for dof in _D6_DOFS
-            if not (dof in limits and limits[dof][0] > limits[dof][1])
+            # A lower limit at or above the upper one locks the axis, as PhysX and
+            # Newton read it.
+            if not (dof in limits and limits[dof][0] >= limits[dof][1])
         ]
         if not free:
             self._register(info, joint, None)
