@@ -122,6 +122,11 @@ the GPU solver's `deterministic` argument to
 compilation because `update_dof_force_properties_kernel` combines direct writes
 and atomic updates on `dof_damping`.
 
+Setting MuJoCo Warp's own determinism flags and sorting Newton contacts were also
+tested together for D3 on the same GPU. The first unequal control steps were 16
+for same-process repeat, 16 and 2 for reference worlds 5 and 15, and 1 for the
+batch of 16 identical worlds. All four comparisons covered 180 control steps.
+
 The speed scenes (`scenes/throughput.py`) are laid out as ManiSkill 3's PickCube: T1,
 the Panda alone following sines; T2, the hand circling above a cube on a table; T3, the
 closed gripper pressing on a stack of three cubes and sweeping across it. Each
