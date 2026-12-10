@@ -121,12 +121,25 @@ def test_reconfigure_can_retry_after_scene_setup_fails() -> None:
 def test_contact_reset_matches_a_fresh_world(device: str) -> None:
     import mujoco_warp  # pyright: ignore[reportMissingTypeStubs]
 
-    from benchmarks.scenes.basic import rest_case
+    from benchmarks.scenes.basic import HALF, rest_case
     from benchmarks.scenes.env import ParityEnv
+
+    class RestingCube(ParityEnv):
+        def _initialize_episode(
+            self,
+            env_idx: Sequence[int] | None = None,
+            options: dict[str, Any] | None = None,
+        ) -> None:
+            super()._initialize_episode(env_idx, options)
+            cube = self.parity_actors["cube"]
+            cube.set_pose(Pose((0, 0, HALF), device=device), env_idx)
+            zero = wp.zeros(1, dtype=wp.vec3f, device=device)
+            cube.set_linear_velocity(zero, env_idx)
+            cube.set_angular_velocity(zero, env_idx)
 
     def build() -> Any:
         # Isolate the solver's cube/ground history from the robot's contacts.
-        return ParityEnv(rest_case(0.064).spec, num_envs=2, device=device)
+        return RestingCube(rest_case(0.064).spec, num_envs=2, device=device)
 
     def state(env: Any) -> Any:
         cube = env.parity_actors["cube"]
