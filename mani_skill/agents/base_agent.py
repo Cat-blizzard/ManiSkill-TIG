@@ -74,6 +74,10 @@ class BaseAgent:
     mjcf_path: str | None = None
     """MJCF file of the robot, used when there is no ``urdf_path``. The file must hold
     exactly one articulation; its actuators give the joints' drives."""
+    usd_path: str | None = None
+    """USD file of the robot, used when there is no ``urdf_path`` or ``mjcf_path``.
+    The file must hold exactly one articulation; whether its root is fixed is read from
+    the file. Needs usd-core (``pip install 'mani-skill[usd]'``)."""
     urdf_config: dict[str, Any] | None = None
     """Materials of the robot's links, in ManiSkill 3's format. ``patch_radius`` and
     ``min_patch_radius`` have no counterpart yet and are ignored."""
@@ -153,7 +157,8 @@ class BaseAgent:
     def _load_articulation_builder(
         self, initial_pose: Pose | None
     ) -> ArticulationBuilder:
-        """Load the URDF or MJCF into an articulation builder and apply ``urdf_config``."""
+        """Load the URDF, MJCF or USD file into an articulation builder and apply
+        ``urdf_config``."""
         if self.urdf_path is not None:
             loader = self.scene.create_urdf_loader()
             loader.name = self.name
@@ -166,9 +171,16 @@ class BaseAgent:
             mjcf_loader.name = self.name
             builder = mjcf_loader.load_file_as_articulation_builder(self.mjcf_path)
             builder.disable_self_collisions = self.disable_self_collisions
+        elif self.usd_path is not None:
+            usd_loader = self.scene.create_usd_loader()
+            usd_loader.name = self.name
+            builder = usd_loader.load_file_as_articulation_builder(self.usd_path)
+            # The file can turn self collisions off; the agent can only add to that.
+            if self.disable_self_collisions:
+                builder.disable_self_collisions = True
         else:
             raise ValueError(
-                f"agent {type(self).__name__} has no urdf_path or mjcf_path"
+                f"agent {type(self).__name__} has no urdf_path, mjcf_path or usd_path"
             )
         if self.urdf_config is not None:
             self._apply_urdf_config(builder, self.urdf_config)
