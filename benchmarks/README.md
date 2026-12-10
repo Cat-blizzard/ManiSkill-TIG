@@ -153,6 +153,20 @@ if both sides are stable. The MS4 replays run in worker processes
 recordings, the stored replays, the success rewrite against ManiSkill 3's own outcome,
 and the comparisons.
 
+The StackCube limit diagnostic replays identical recorded inputs and changes only
+the two Panda finger limit responses. It records joint limit rows, loaded
+contacts, and motion of cube A relative to the tool center point at every physics
+step. In the stock 240/60 Hz profile, seed 0 lost bilateral load at step 650 and
+reached 2 mm of relative motion at step 661 under both limit settings. Neither
+finger had an active limit row between the loaded lift and the loss of load.
+Seed 4 succeeded in both runs. The diagnostic uses eager stepping for readback.
+
+```sh
+CUDA_VISIBLE_DEVICES=3 python -m benchmarks.scenes.stackcube_limits \
+    --profile stock-240 --device cuda:0 --seeds 0 4 \
+    --out benchmark_results/m2-stack/reproduce
+```
+
 Layer 4 (`scenes/determinism.py`) has three scenes: D3, the Panda tracking M1's S3
 targets with a cube held at its fingers, which close at 0.2 s (S3 itself keeps the
 gripper open); D1, an undriven Panda swinging from a fixed root with no contact; D2,
