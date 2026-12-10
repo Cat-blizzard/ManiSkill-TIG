@@ -9,6 +9,7 @@ import warp as wp
 from mani_skill.envs.make import make
 from mani_skill.envs.tasks.pick_cube import PickCube
 from mani_skill.sim.core import Pose
+from mani_skill.sim.core.base_sim import BaseSimConfig
 from mani_skill.sim.newton.sim import NewtonSimConfig
 
 pytestmark = pytest.mark.gpu_sim
@@ -35,6 +36,22 @@ def test_make_accepts_a_complete_simulation_config() -> None:
         assert (opt.iterations, opt.ls_iterations) == (60, 20)
         env.step(None)
         assert env.scene.physics_sim.sim_time == pytest.approx(1 / 60)
+    finally:
+        env.close()
+
+
+def test_base_sim_config_inherits_newton_backend_defaults() -> None:
+    base = BaseSimConfig(sim_freq=120, control_freq=40, spacing=3.5)
+    env = make("PickCube-v1", sim_config=base)
+    try:
+        resolved = env.scene.physics_sim.cfg
+        assert isinstance(resolved, NewtonSimConfig)
+        assert (resolved.sim_freq, resolved.control_freq, resolved.spacing) == (
+            120,
+            40,
+            3.5,
+        )
+        assert resolved.viewer_backend == NewtonSimConfig.viewer_backend
     finally:
         env.close()
 

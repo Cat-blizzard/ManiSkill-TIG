@@ -160,7 +160,8 @@ def test_fixed_surface_slip_correction_skips_kinematic_shapes() -> None:
     np.testing.assert_array_equal(corrected.v, stock.v)
 
 
-def test_slip_correction_preserves_peak_penetration_in_an_oblique_impact() -> None:
+@pytest.mark.parametrize("speed", [1.0, 4.0])
+def test_slip_correction_preserves_oblique_impact(speed: float) -> None:
     case = basic.rest_case(0.064)
     build = case.spec.actors
 
@@ -173,11 +174,12 @@ def test_slip_correction_preserves_peak_penetration_in_an_oblique_impact() -> No
         case,
         spec=replace(case.spec, actors=actors),
         steps=80,
-        start_velocity={"cube": (1.0, 0.0, -1.0, 0.0, 0.0, 0.0)},
+        start_velocity={"cube": (speed, 0.0, -1.0, 0.0, 0.0, 0.0)},
     )
     # Record every physics step, including the bottom of the first impact.
     cfg = NewtonSimConfig(sim_freq=240, control_freq=240, collide_every_substep=True)
     depths: list[float] = []
+    rebound_speeds: list[float] = []
     for enabled in (False, True):
         t = basic.run_ms4(
             case, 1, "cpu", replace(cfg, correct_static_surface_slip=enabled)
@@ -190,8 +192,21 @@ def test_slip_correction_preserves_peak_penetration_in_an_oblique_impact() -> No
             + np.abs(1 - 2 * (x * x + y * y))
         )
         depths.append(float(np.max(extent - t.p[:, 0, 2])))
+        rebound_speeds.append(float(np.max(t.v[:, 0, 2])))
     assert depths[0] > 0.001
+    assert rebound_speeds[0] > 0.1
     assert depths[1] == pytest.approx(depths[0], rel=0.05)
+    assert rebound_speeds[1] == pytest.approx(rebound_speeds[0], rel=0.05)
+
+
+def test_fast_horizontal_slide_stays_level() -> None:
+    case = replace(basic.rest_case(0.064), start_velocity={"cube": (4, 0, 0, 0, 0, 0)})
+    cfg = NewtonSimConfig(collide_every_substep=True, correct_static_surface_slip=True)
+    trace = basic.run_ms4(case, 1, "cpu", cfg)
+    x, y = trace.q[:, 0, 0], trace.q[:, 0, 1]
+    tilt = np.rad2deg(np.arccos(np.clip(1 - 2 * (x * x + y * y), -1, 1)))
+    assert np.max(tilt) < 2.0
+    assert np.min(trace.p[:, 0, 2]) > basic.HALF - 0.002
 
 
 def test_incline_tilt_ignores_yaw_and_flight_beyond_slope() -> None:

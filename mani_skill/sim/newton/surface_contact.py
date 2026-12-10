@@ -9,8 +9,9 @@ import mujoco
 import warp as wp
 
 Vec5 = wp.types.vector(5, float)
-BOX = int(mujoco.mjtGeom.mjGEOM_BOX)
-PLANE = int(mujoco.mjtGeom.mjGEOM_PLANE)
+mj: Any = mujoco  # Pybind11 supplies the MuJoCo enum classes at runtime.
+BOX = int(mj.mjtGeom.mjGEOM_BOX)
+PLANE = int(mj.mjtGeom.mjGEOM_PLANE)
 
 
 @wp.kernel
@@ -21,15 +22,17 @@ def _correct_surface_slip(
     geoms: wp.array[wp.vec2i],
     geom_body: wp.array[int],
     geom_type: wp.array[int],
+    geom_size: wp.array2d[wp.vec3],
     rows: wp.array2d[int],
     friction: wp.array[Vec5],  # pyright: ignore[reportInvalidTypeForm]
+    impedance: wp.array[Vec5],  # pyright: ignore[reportInvalidTypeForm]
+    distance: wp.array[float],
     velocity: wp.array2d[float],
     reference: wp.array2d[float],
     row_capacity: int,
     gravity: wp.array[wp.vec3],
-    timestep: wp.array[float],
     gravity_batches: int,
-    timestep_batches: int,
+    size_batches: int,
 ):
     i = wp.tid()
     if i >= count[0] or dimension[i] != 3:
@@ -42,7 +45,7 @@ def _correct_surface_slip(
     support, slider = pair[0], pair[1]
     if geom_body[support] != 0:
         support, slider = pair[1], pair[0]
-    if geom_body[support] != 0 or geom_type[slider] != BOX:
+    if geom_body[support] != 0 or geom_body[slider] == 0 or geom_type[slider] != BOX:
         return
     if geom_type[support] != BOX and geom_type[support] != PLANE:
         return
@@ -50,15 +53,20 @@ def _correct_surface_slip(
     if wp.min(n, wp.min(u, v)) < 0 or wp.max(n, wp.max(u, v)) >= row_capacity:
         return
     w = world[i]
-    # Retain the ordinary impact response when the contact's normal speed
-    # exceeds the speed gravity can impart in one physics step.
+    # Compare normal speed with a free fall over the box's shortest half-extent.
+    # Fast impacts keep the native solver response at first contact.
     g = gravity[w % gravity_batches]
-    gravity_step = (
-        wp.sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2])
-        * timestep[w % timestep_batches]
-    )
-    if gravity_step <= 0.0 or wp.abs(velocity[w, n]) > gravity_step:
+    size = geom_size[w % size_batches, slider]
+    half_extent = wp.min(float(size[0]), wp.min(float(size[1]), float(size[2])))
+    speed_squared = 2.0 * wp.length(g) * half_extent  # pyright: ignore[reportArgumentType, reportCallIssue]
+    vn = velocity[w, n]
+    width = float(impedance[i][2])  # pyright: ignore[reportArgumentType]
+    if speed_squared <= 0.0 or vn * vn > speed_squared or width <= 0.0:
         return
+    # A deep impact can be momentarily slow at maximum compression. Fade the
+    # correction out between one and two authored normal impedance widths.
+    x = wp.clamp(2.0 + distance[i] / width, 0.0, 1.0)  # pyright: ignore[reportArgumentType]
+    depth_gain = x * x * (3.0 - 2.0 * x)
     vu = velocity[w, u]
     vv = velocity[w, v]
     slip_speed = wp.sqrt(vu * vu + vv * vv)
@@ -68,12 +76,16 @@ def _correct_surface_slip(
     # of slip so contacts at rest retain the ordinary sticking response.
     au = mu[0] * reference[w, u]
     av = mu[1] * reference[w, v]
-    reference[w, n] -= wp.min(1.0, slip_speed / 0.001) * wp.sqrt(au * au + av * av)
+    reference[w, n] -= (
+        depth_gain * wp.min(1.0, slip_speed / 0.001) * wp.sqrt(au * au + av * av)
+    )
 
 
 def install_surface_slip_correction(model: Any) -> None:
     """Install the callback on one MuJoCo Warp model before graph capture."""
-    if model.opt.disableflags & int(mujoco.mjtDisableBit.mjDSBL_GRAVITY):
+    if model.opt.cone != int(mj.mjtCone.mjCONE_ELLIPTIC) or (
+        model.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_GRAVITY)
+    ):
         return
     previous = model.callback.control
 
@@ -91,15 +103,17 @@ def install_surface_slip_correction(model: Any) -> None:
                 c.geom,
                 m.geom_bodyid,
                 m.geom_type,
+                m.geom_size,
                 c.efc_address,
                 c.friction,
+                c.solimp,
+                c.dist,
                 d.efc.vel,
                 d.efc.aref,
                 d.njmax,
                 m.opt.gravity,
-                m.opt.timestep,
                 m.opt.gravity.shape[0],
-                m.opt.timestep.shape[0],
+                m.geom_size.shape[0],
             ],
             device=d.nacon.device,
         )

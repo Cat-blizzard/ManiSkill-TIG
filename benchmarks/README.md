@@ -141,9 +141,11 @@ The correction acts on three-row elliptic contacts between a movable box and a
 world-attached box or plane.
 It changes the normal acceleration reference as tangential slip develops. A kinematic
 table has its own moving body and uses the ordinary solver response.
-The correction applies while the normal speed is within one gravity step. In a
-240 Hz oblique box-drop test with initial velocities of 1 m/s down and 1 m/s
-across, peak penetration matched the stock run while peak rebound speed fell by 13%.
+The correction fades to zero as penetration increases from one to two contact
+impedance widths. It also switches off when normal speed exceeds the speed of a
+free fall over the box's shortest half-extent. The oblique impact regressions at
+240 Hz compare both maximum penetration and peak upward speed with the stock
+solver for a box dropped at 1 m/s down and 1 or 4 m/s across.
 
 The full `tasks` section also replays the four Panda tasks on the GPU with a separate
 table configuration. The table box has priority 1, solref (0.018, 1) and solimp

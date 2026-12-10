@@ -152,11 +152,17 @@ class NewtonSim(BaseSim):
     def __init__(
         self,
         num_envs: int = 1,
-        cfg: NewtonSimConfig | None = None,
+        cfg: BaseSimConfig | None = None,
         render_mode: RENDER_MODES | None = None,
         physics_device: str | None = None,
         render_device: str | None = None,
     ) -> None:
+        if cfg is not None and not isinstance(cfg, NewtonSimConfig):
+            cfg = NewtonSimConfig(
+                spacing=cfg.spacing,
+                sim_freq=cfg.sim_freq,
+                control_freq=cfg.control_freq,
+            )
         super().__init__(
             num_envs,
             cfg or NewtonSimConfig(),
