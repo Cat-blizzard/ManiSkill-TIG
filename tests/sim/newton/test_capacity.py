@@ -97,3 +97,11 @@ def test_capacity_accumulates_a_transient_overflow(
 def test_constraint_rows_per_world_requires_a_positive_integer(value: Any) -> None:
     with pytest.raises(ValueError, match="constraint_rows_per_world"):
         NewtonSimConfig(constraint_rows_per_world=value)
+
+
+def test_capacity_options_keep_the_previous_positional_config() -> None:
+    config = NewtonSimConfig(0.0, 240, 60, "rtx", 32, False)
+    assert config.contacts_per_world == 32
+    assert config.use_cuda_graph is False
+    assert config.constraint_rows_per_world is None
+    assert config.check_capacity is None

@@ -51,12 +51,6 @@ class NewtonSimConfig(BaseSimConfig):
     contacts_per_world: int = 1024
     """Rigid contact budget of one parallel world. The collision pipeline allocates this
     many contacts for every world, and MuJoCo Warp uses it as its per-world ``nconmax``."""
-    constraint_rows_per_world: int | None = None
-    """MuJoCo Warp's per-world constraint row capacity (``njmax``). None lets Newton size
-    it from the compiled model."""
-    check_capacity: bool | None = None
-    """Raise if collision or solver workspace capacity is exceeded. None enables
-    checking only when ``MANISKILL_NEWTON_CHECK_CAPACITY=1`` (used by the benchmarks)."""
     use_cuda_graph: bool = True
     """On a CUDA device, capture one control step (collision detection and the physics
     steps) as a CUDA graph and replay it. Turn off to launch the kernels one by one, for
@@ -72,6 +66,12 @@ class NewtonSimConfig(BaseSimConfig):
     """Maximum Newton iterations per physics step."""
     line_search_iterations: int = 10
     """Maximum iterations in each Newton line search."""
+    constraint_rows_per_world: int | None = None
+    """MuJoCo Warp's per-world constraint row capacity (``njmax``). None lets Newton size
+    it from the compiled model."""
+    check_capacity: bool | None = None
+    """Raise if collision or solver workspace capacity is exceeded. None enables
+    checking only when ``MANISKILL_NEWTON_CHECK_CAPACITY=1`` (used by the benchmarks)."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
