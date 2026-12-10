@@ -49,7 +49,8 @@ Use the separate MS3 environment in `benchmarks/ms3-env` for PhysX. Its
 interpreter must resolve ManiSkill 3.0.1, while the interpreter launching
 `compare.py` must resolve this checkout with the Newton dependencies. If the
 runtimes need different `PYTHONPATH` values, use a launcher for the MS3
-interpreter that sets its own import path.
+interpreter that sets its own import path. Use the same PyTorch build in both
+runtimes.
 
 ```sh
 CUDA_VISIBLE_DEVICES=2 python -m examples.baselines.ppo.compare \

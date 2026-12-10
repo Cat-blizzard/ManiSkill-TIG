@@ -44,7 +44,9 @@ class PickCubePhysX:
         self.single_action_space = self._base.single_action_space
         self._last_observation: np.ndarray | None = None
         # The CUDA scenes share a grid. FK round-off grows with the world offset.
-        grid_scale = 1.0 + float(self._base.scene.scene_offsets.abs().max().item())
+        grid_scale = 1.0
+        if args.device == "cuda":
+            grid_scale += float(self._base.scene.scene_offsets.abs().max().item())
         eps = np.finfo(np.float32).eps
         self._tcp_position_tolerance = 2 * eps * grid_scale
         self._tcp_rotation_tolerance = 8 * eps

@@ -116,11 +116,18 @@ def main() -> None:
         default="pd_joint_delta_pos",
     )
     parser.add_argument("--seed", type=int, default=7)
-    parser.add_argument("--num-envs", type=int, default=128)
+    parser.add_argument("--num-envs", type=int)
     parser.add_argument("--updates", type=int, default=64)
     parser.add_argument("--eval-every", type=int, default=8)
-    parser.add_argument("--eval-num-envs", type=int, default=32)
+    parser.add_argument("--eval-num-envs", type=int)
     args = parser.parse_args()
+    gpu = args.device == "cuda"
+    num_envs = args.num_envs if args.num_envs is not None else (128 if gpu else 1)
+    eval_num_envs = (
+        args.eval_num_envs if args.eval_num_envs is not None else (32 if gpu else 1)
+    )
+    if not gpu and (num_envs != 1 or eval_num_envs != 1):
+        parser.error("CPU PhysX supports one training world and one evaluation world")
     pair_dir = args.output_dir.resolve()
     ms3_python = args.ms3_python.absolute()
     if args.device == "cuda" and "," in os.environ.get("CUDA_VISIBLE_DEVICES", "0"):
@@ -130,9 +137,11 @@ def main() -> None:
         "--device",
         args.device,
         "--num-envs",
-        str(args.num_envs),
+        str(num_envs),
         "--rollout-steps",
         "50",
+        "--num-minibatches",
+        "4" if gpu else "2",
         "--updates",
         str(args.updates),
         "--control-mode",
@@ -144,7 +153,7 @@ def main() -> None:
         "--seed",
         str(args.seed),
         "--eval-num-envs",
-        str(args.eval_num_envs),
+        str(eval_num_envs),
         "--eval-seed",
         "10000",
         "--eval-every",
