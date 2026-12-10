@@ -28,7 +28,6 @@ shapes are matched by prim name within their body.
 
 from __future__ import annotations
 
-import copy
 import fnmatch
 import importlib
 import math
@@ -1235,15 +1234,6 @@ CROSS_FORMAT = [
     ),
 ]
 
-_FLOAT_ORIENT = (
-    "mujoco-usd-converter writes orientations as float quaternions (quatf), and USD "
-    "turns a quaternion into a rotation by the arccosine of its real part: rounding "
-    "the real part 0.999998 of the humanoid's 0.004 rad lower waist and pelvis tilts to "
-    "float makes them 0.0040265 rad, 2.6e-5 rad more (the converter's joint frames "
-    "follow the rounded bodies, so the file is consistent). MS4 reads the transforms "
-    "as USD evaluates them, as add_usd does. The difference goes away when B gets A's "
-    "body and joint frames"
-)
 _EMPTY_LINKS = (
     "The URDF's links without mass, inertia or geometry (frames for the hand's tool "
     "center point, flange and finger pads) are plain Xforms in the converted file, "
@@ -1253,27 +1243,8 @@ _SRDF = (
     "MS4's URDF loader also reads the robot's SRDF, whose disable_collisions pairs "
     "urdf-usd-converter does not convert; every such pair is in the SRDF"
 )
-_WELDS = (
-    "MuJoCo never collides a body with its parent, counting welded bodies as one: the "
-    "hand, welded to the lower arm, never touches the upper arm, nor the head, welded "
-    "to the torso, the torso's children; MS4's MJCF loader does the same. The "
-    "converter writes the welds as fixed joints, and UsdPhysics filters only the two "
-    "bodies of a joint"
-)
 _NAMES = "Names only: the converter names the joint differently"
 CROSS_KNOWN: list[Known] = [
-    *(
-        Known(
-            "converter-float-orient",
-            "A",
-            "humanoid",
-            "*",
-            quantity,
-            _FLOAT_ORIENT,
-            condition="frames",
-        )
-        for quantity in ("* (world)", "centre of mass")
-    ),
     *(
         Known(
             "converter-empty-links",
@@ -1316,15 +1287,6 @@ CROSS_KNOWN: list[Known] = [
         "loader gives it a velocity drive with zero gains limited to the effort, which "
         "applies no force until a controller sets gains",
         ("yes", "none"),
-    ),
-    Known(
-        "converter-weld-filter",
-        "A",
-        "humanoid",
-        "pair *",
-        "collides",
-        _WELDS,
-        ("no", "yes"),
     ),
     Known(
         "converter-names",
@@ -1676,8 +1638,6 @@ class CrossTrajectory:
     deviation: float
     control: float
     tolerance: float
-    adjusted: float
-    """Deviation of B with A's kinematic frames (``cross_adjusted``)."""
 
 
 @dataclass
@@ -1704,9 +1664,6 @@ def cross_trajectories(
     original = mj._own_run(m0)
     rounded = mj._own_run(mj._rounded(m0))
     run = mj._converted_run(m0, converted)
-    adjusted_converted = copy.copy(converted)
-    adjusted_converted.model = cross_adjusted(a.mj, converted)
-    adjusted_run = mj._converted_run(m0, adjusted_converted)
     results: list[CrossTrajectory] = []
     for contact, seconds in (
         (False, mj.FREE_SECONDS[suite]),
@@ -1725,36 +1682,8 @@ def cross_trajectories(
         deviation = mj._deviation(
             reference, mj._trajectory(run, m0, qpos0, forces, contact, converted), run
         )
-        adjusted = mj._deviation(
-            reference,
-            mj._trajectory(
-                adjusted_run, m0, qpos0, forces, contact, adjusted_converted
-            ),
-            adjusted_run,
-        )
-        results.append(
-            CrossTrajectory(contact, seconds, deviation, control, tolerance, adjusted)
-        )
+        results.append(CrossTrajectory(contact, seconds, deviation, control, tolerance))
     return results
-
-
-def cross_adjusted(m0: Any, converted: Any) -> Any:
-    """B's MjModel with A's kinematic frames: the pose of every body in its parent
-    (where both have the same parent) and every joint's anchor and axis. This undoes
-    ``converter-float-orient``, so what is left of a trajectory's deviation comes from
-    everything else."""
-    m = copy.deepcopy(converted.model)
-    for body, parts in converted.bodies.items():
-        parent = int(m0.body_parentid[body])
-        mapped = converted.bodies.get(parent, [0])[-1] if parent else 0
-        if int(m.body_parentid[parts[-1]]) != mapped:
-            continue
-        m.body_pos[parts[-1]] = m0.body_pos[body]
-        m.body_quat[parts[-1]] = m0.body_quat[body]
-    for joint, other in converted.joints.items():
-        m.jnt_pos[other] = m0.jnt_pos[joint]
-        m.jnt_axis[other] = m0.jnt_axis[joint]
-    return m
 
 
 def _cross_known(
@@ -1776,7 +1705,6 @@ def _cross_known(
 
 CONDITIONS = {
     "": "-",
-    "frames": "goes away when B gets A's body and joint frames",
     "srdf": "the pair's links are a disable_collisions pair of the SRDF",
 }
 """What each ``Known.condition`` checks."""
@@ -1810,14 +1738,8 @@ def check_cross_format(model: CrossFormatModel, suite: Suite = "quick") -> Cross
     converted = cross_match(a, b)
     structure = cross_structure(model.name, a, b)
     differences = structure + cross_compare(model.name, a, b, converted)
-    adjusted = copy.copy(converted)
-    adjusted.model = cross_adjusted(a.mj, converted)
-    remaining = {
-        (d.element, d.quantity) for d in cross_compare(model.name, a, b, adjusted)
-    }
     excluded = srdf_pairs(REPO / model.source)
     conditions: dict[str, Callable[[Any], bool]] = {
-        "frames": lambda d: (d.element, d.quantity) not in remaining,
         "srdf": lambda d: _pair_links(d.element) in excluded,
     }
     for difference in differences:
@@ -1898,13 +1820,6 @@ EXPLAINED = "USD import, known differences"
 CROSS_EXPLAINED = "USD import, converted robots' known differences"
 
 
-def _float_orient(result: CrossResult) -> bool:
-    return any(
-        d.known is not None and d.known.key == "converter-float-orient"
-        for d in result.differences
-    )
-
-
 def _cross_checks(cross: list[CrossResult]) -> list[Check]:
     from benchmarks.report import Check
 
@@ -1927,9 +1842,6 @@ def _cross_checks(cross: list[CrossResult]) -> list[Check]:
     ]
     runs = [(r, t) for r in cross for t in r.trajectories]
     over = [(r, t) for r, t in runs if t.deviation > t.tolerance]
-    # Over its tolerance, a trajectory is explained when the converter's rounded
-    # orientations are in the model and, with A's frames, it is within the tolerance.
-    explained = all(_float_orient(r) and t.adjusted <= t.tolerance for r, t in over)
     worst = max(runs, key=lambda rt: rt[1].deviation / rt[1].tolerance)
     detail = (
         f"{len(runs)} trajectories; worst {worst[1].deviation:.3g} "
@@ -1939,7 +1851,7 @@ def _cross_checks(cross: list[CrossResult]) -> list[Check]:
     if over:
         detail += f"; {len(over)} over, " + ", ".join(
             f"{r.model.name} {'contact' if t.contact else 'free'} "
-            f"{t.adjusted:.3g} with A's frames"
+            f"{t.deviation:.3g} / {t.tolerance:.3g}"
             for r, t in over
         )
     checks.append(
@@ -1947,7 +1859,6 @@ def _cross_checks(cross: list[CrossResult]) -> list[Check]:
             name="USD oracle 3: converted robots' trajectories",
             status="exceeds" if over else "pass",
             detail=detail,
-            explained_by=CROSS_EXPLAINED if over and explained else "",
         )
     )
     return checks
@@ -1957,10 +1868,7 @@ def _cross_markdown(cross: list[CrossResult]) -> str:
     def trajectory(result: CrossResult, contact: bool) -> str:
         for t in result.trajectories:
             if t.contact == contact:
-                return (
-                    f"{t.deviation:.3g} / {t.tolerance:.3g} ({t.adjusted:.3g} with A's "
-                    "frames)"
-                )
+                return f"{t.deviation:.3g} / {t.tolerance:.3g}"
         return "-"
 
     lines = [
@@ -1970,8 +1878,7 @@ def _cross_markdown(cross: list[CrossResult]) -> str:
         "A is the robot loaded from its URDF or MJCF, B its USD conversion "
         "(``benchmarks/usd-convert-env``) loaded by the USD loader; both on Newton, "
         "compared as SolverMuJoCo's MjModels. Trajectories: deviation of B from A / "
-        "tolerance (ten times the float32 control group's deviation); in brackets B "
-        "with A's body and joint frames.",
+        "tolerance (ten times the float32 control group's deviation).",
         "",
         "| Robot | Source | Differences | Free trajectory | Contact trajectory | "
         "Seconds |",

@@ -27,7 +27,7 @@ def Xform "ant"
             )
             int[] primvars:displayOpacity:indices = None
             double width = 20
-            quatf xformOp:orient = (1, 0, 0, 0)
+            quatd xformOp:orient = (1, 0, 0, 0)
             float3 xformOp:scale = (1, 1, 1)
             double3 xformOp:translate = (0, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -35,7 +35,7 @@ def Xform "ant"
 
         def Xform "torso"
         {
-            quatf xformOp:orient = (1, 0, 0, 0)
+            quatd xformOp:orient = (1, 0, 0, 0)
             float3 xformOp:scale = (1, 1, 1)
             double3 xformOp:translate = (0, 0, 0.75)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -52,7 +52,7 @@ def Xform "ant"
                 )
                 int[] primvars:displayOpacity:indices = None
                 double radius = 0.25
-                quatf xformOp:orient = (1, 0, 0, 0)
+                quatd xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (0, 0, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -72,7 +72,7 @@ def Xform "ant"
                 )
                 int[] primvars:displayOpacity:indices = None
                 double radius = 0.08
-                quatf xformOp:orient = (0.70710677, -0.5, 0.5, 0)
+                quatd xformOp:orient = (0.7071067811865476, -0.4999999999999999, 0.5, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (0.1, 0.1, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -92,7 +92,7 @@ def Xform "ant"
                 )
                 int[] primvars:displayOpacity:indices = None
                 double radius = 0.08
-                quatf xformOp:orient = (0.70710677, -0.5, -0.5, 0)
+                quatd xformOp:orient = (0.7071067811865476, -0.5, -0.49999999999999983, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (-0.1, 0.1, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -112,7 +112,7 @@ def Xform "ant"
                 )
                 int[] primvars:displayOpacity:indices = None
                 double radius = 0.08
-                quatf xformOp:orient = (0.70710677, 0.5, -0.5, 3.925231e-17)
+                quatd xformOp:orient = (0.7071067811865476, 0.4999999999999999, -0.5, 3.925231146709438e-17)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (-0.1, -0.1, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -132,7 +132,7 @@ def Xform "ant"
                 )
                 int[] primvars:displayOpacity:indices = None
                 double radius = 0.08
-                quatf xformOp:orient = (0.70710677, 0.5, 0.5, -3.925231e-17)
+                quatd xformOp:orient = (0.7071067811865476, 0.5, 0.49999999999999983, -3.925231146709438e-17)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (0.1, -0.1, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -140,7 +140,7 @@ def Xform "ant"
 
             def Xform "front_left_leg"
             {
-                quatf xformOp:orient = (1, 0, 0, 0)
+                quatd xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (0.2, 0.2, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -159,7 +159,7 @@ def Xform "ant"
                     )
                     int[] primvars:displayOpacity:indices = None
                     double radius = 0.08
-                    quatf xformOp:orient = (0.70710677, -0.5, 0.5, 0)
+                    quatd xformOp:orient = (0.7071067811865476, -0.4999999999999999, 0.5, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0.1, 0.1, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -167,7 +167,7 @@ def Xform "ant"
 
                 def Xform "front_left_foot"
                 {
-                    quatf xformOp:orient = (1, 0, 0, 0)
+                    quatd xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0.2, 0.2, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -186,7 +186,7 @@ def Xform "ant"
                         )
                         int[] primvars:displayOpacity:indices = None
                         double radius = 0.08
-                        quatf xformOp:orient = (0.70710677, -0.5, 0.5, 0)
+                        quatd xformOp:orient = (0.7071067811865476, -0.4999999999999999, 0.5, 0)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (0.2, 0.2, 0)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -196,7 +196,7 @@ def Xform "ant"
 
             def Xform "front_right_leg"
             {
-                quatf xformOp:orient = (1, 0, 0, 0)
+                quatd xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (-0.2, 0.2, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -215,7 +215,7 @@ def Xform "ant"
                     )
                     int[] primvars:displayOpacity:indices = None
                     double radius = 0.08
-                    quatf xformOp:orient = (0.70710677, -0.5, -0.5, 0)
+                    quatd xformOp:orient = (0.7071067811865476, -0.5, -0.49999999999999983, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (-0.1, 0.1, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -223,7 +223,7 @@ def Xform "ant"
 
                 def Xform "front_right_foot"
                 {
-                    quatf xformOp:orient = (1, 0, 0, 0)
+                    quatd xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (-0.2, 0.2, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -242,7 +242,7 @@ def Xform "ant"
                         )
                         int[] primvars:displayOpacity:indices = None
                         double radius = 0.08
-                        quatf xformOp:orient = (0.70710677, -0.5, -0.5, 0)
+                        quatd xformOp:orient = (0.7071067811865476, -0.5, -0.49999999999999983, 0)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (-0.2, 0.2, 0)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -252,7 +252,7 @@ def Xform "ant"
 
             def Xform "left_back_leg"
             {
-                quatf xformOp:orient = (1, 0, 0, 0)
+                quatd xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (-0.2, -0.2, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -271,7 +271,7 @@ def Xform "ant"
                     )
                     int[] primvars:displayOpacity:indices = None
                     double radius = 0.08
-                    quatf xformOp:orient = (0.70710677, 0.5, -0.5, 3.925231e-17)
+                    quatd xformOp:orient = (0.7071067811865476, 0.4999999999999999, -0.5, 3.925231146709438e-17)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (-0.1, -0.1, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -279,7 +279,7 @@ def Xform "ant"
 
                 def Xform "left_back_foot"
                 {
-                    quatf xformOp:orient = (1, 0, 0, 0)
+                    quatd xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (-0.2, -0.2, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -298,7 +298,7 @@ def Xform "ant"
                         )
                         int[] primvars:displayOpacity:indices = None
                         double radius = 0.08
-                        quatf xformOp:orient = (0.70710677, 0.5, -0.5, 3.925231e-17)
+                        quatd xformOp:orient = (0.7071067811865476, 0.4999999999999999, -0.5, 3.925231146709438e-17)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (-0.2, -0.2, 0)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -308,7 +308,7 @@ def Xform "ant"
 
             def Xform "right_back_leg"
             {
-                quatf xformOp:orient = (1, 0, 0, 0)
+                quatd xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (0.2, -0.2, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -327,7 +327,7 @@ def Xform "ant"
                     )
                     int[] primvars:displayOpacity:indices = None
                     double radius = 0.08
-                    quatf xformOp:orient = (0.70710677, 0.5, 0.5, -3.925231e-17)
+                    quatd xformOp:orient = (0.7071067811865476, 0.5, 0.49999999999999983, -3.925231146709438e-17)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0.1, -0.1, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -335,7 +335,7 @@ def Xform "ant"
 
                 def Xform "right_back_foot"
                 {
-                    quatf xformOp:orient = (1, 0, 0, 0)
+                    quatd xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0.2, -0.2, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -354,7 +354,7 @@ def Xform "ant"
                         )
                         int[] primvars:displayOpacity:indices = None
                         double radius = 0.08
-                        quatf xformOp:orient = (0.70710677, 0.5, 0.5, -3.925231e-17)
+                        quatd xformOp:orient = (0.7071067811865476, 0.5, 0.49999999999999983, -3.925231146709438e-17)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (0.2, -0.2, 0)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]

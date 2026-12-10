@@ -27,7 +27,7 @@ def Xform "humanoid"
             )
             int[] primvars:displayOpacity:indices = None
             double width = 200
-            quatf xformOp:orient = (1, 0, 0, 0)
+            quatd xformOp:orient = (1, 0, 0, 0)
             float3 xformOp:scale = (1, 1, 1)
             double3 xformOp:translate = (0, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -35,7 +35,7 @@ def Xform "humanoid"
 
         def Xform "torso"
         {
-            quatf xformOp:orient = (1, 0, 0, 0)
+            quatd xformOp:orient = (1, 0, 0, 0)
             float3 xformOp:scale = (1, 1, 1)
             double3 xformOp:translate = (0, 0, 0)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -54,7 +54,7 @@ def Xform "humanoid"
                 )
                 int[] primvars:displayOpacity:indices = None
                 double radius = 0.07
-                quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0)
+                quatd xformOp:orient = (0.7071067811865476, -0.7071067811865475, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (0, 0, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -74,7 +74,7 @@ def Xform "humanoid"
                 )
                 int[] primvars:displayOpacity:indices = None
                 double radius = 0.06
-                quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0)
+                quatd xformOp:orient = (0.7071067811865476, -0.7071067811865475, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (-0.01, 0, -0.12)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -93,7 +93,7 @@ def Xform "humanoid"
                 int[] primvars:displayOpacity:indices = None
                 uniform token purpose = "guide"
                 double size = 2
-                quatf xformOp:orient = (1, 0, 0, 0)
+                quatd xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (0.01, 0.01, 0.02)
                 double3 xformOp:translate = (0, 0, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -117,7 +117,7 @@ def Xform "humanoid"
                 int[] primvars:displayOpacity:indices = None
                 uniform token purpose = "guide"
                 double size = 2
-                quatf xformOp:orient = (1, 0, 0, 0)
+                quatd xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (0.075, 0.14, 0.13)
                 double3 xformOp:translate = (0, 0, -0.05)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -125,7 +125,7 @@ def Xform "humanoid"
 
             def Xform "head"
             {
-                quatf xformOp:orient = (1, 0, 0, 0)
+                quatd xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (0, 0, 0.19)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -142,7 +142,7 @@ def Xform "humanoid"
                     )
                     int[] primvars:displayOpacity:indices = None
                     double radius = 0.09
-                    quatf xformOp:orient = (1, 0, 0, 0)
+                    quatd xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -166,7 +166,7 @@ def Xform "humanoid"
                     int[] primvars:displayOpacity:indices = None
                     uniform token purpose = "guide"
                     double radius = 0.091
-                    quatf xformOp:orient = (1, 0, 0, 0)
+                    quatd xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -175,7 +175,7 @@ def Xform "humanoid"
 
             def Xform "lower_waist"
             {
-                quatf xformOp:orient = (0.999998, 0, -0.001999996, 0)
+                quatd xformOp:orient = (0.9999980000060001, 0, -0.001999995999930587, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (-0.01, 0, -0.26)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -194,7 +194,7 @@ def Xform "humanoid"
                     )
                     int[] primvars:displayOpacity:indices = None
                     double radius = 0.06
-                    quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0)
+                    quatd xformOp:orient = (0.7071067811865476, -0.7071067811865475, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -220,7 +220,7 @@ def Xform "humanoid"
                     int[] primvars:displayOpacity:indices = None
                     uniform token purpose = "guide"
                     double radius = 0.061
-                    quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0)
+                    quatd xformOp:orient = (0.7071067811865476, -0.7071067811865475, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -228,7 +228,7 @@ def Xform "humanoid"
 
                 def Xform "pelvis"
                 {
-                    quatf xformOp:orient = (0.999998, 0, -0.001999996, 0)
+                    quatd xformOp:orient = (0.9999980000060001, 0, -0.001999995999930587, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, -0.165)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -247,7 +247,7 @@ def Xform "humanoid"
                         )
                         int[] primvars:displayOpacity:indices = None
                         double radius = 0.09
-                        quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0)
+                        quatd xformOp:orient = (0.7071067811865476, -0.7071067811865475, 0, 0)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (-0.02, 0, 0)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -273,7 +273,7 @@ def Xform "humanoid"
                         int[] primvars:displayOpacity:indices = None
                         uniform token purpose = "guide"
                         double radius = 0.091
-                        quatf xformOp:orient = (0.70710677, -0.70710677, 0, 0)
+                        quatd xformOp:orient = (0.7071067811865476, -0.7071067811865475, 0, 0)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (-0.02, 0, 0)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -281,7 +281,7 @@ def Xform "humanoid"
 
                     def Xform "right_thigh"
                     {
-                        quatf xformOp:orient = (1, 0, 0, 0)
+                        quatd xformOp:orient = (1, 0, 0, 0)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (0, -0.1, -0.04)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -300,7 +300,7 @@ def Xform "humanoid"
                             )
                             int[] primvars:displayOpacity:indices = None
                             double radius = 0.06
-                            quatf xformOp:orient = (-0.014701115, 0.99989194, 0, 0)
+                            quatd xformOp:orient = (-0.01470111450956906, 0.9998919327768259, 0, 0)
                             float3 xformOp:scale = (1, 1, 1)
                             double3 xformOp:translate = (0, 0.005, -0.17)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -319,7 +319,7 @@ def Xform "humanoid"
                             int[] primvars:displayOpacity:indices = None
                             uniform token purpose = "guide"
                             double size = 2
-                            quatf xformOp:orient = (1, 0, 0, 0)
+                            quatd xformOp:orient = (1, 0, 0, 0)
                             float3 xformOp:scale = (0.01, 0.01, 0.02)
                             double3 xformOp:translate = (0, 0, 0)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -345,7 +345,7 @@ def Xform "humanoid"
                             int[] primvars:displayOpacity:indices = None
                             uniform token purpose = "guide"
                             double radius = 0.061
-                            quatf xformOp:orient = (0.99989194, 0.014701115, 0, 0)
+                            quatd xformOp:orient = (0.999891932776826, 0.014701114509564371, 0, 0)
                             float3 xformOp:scale = (1, 1, 1)
                             double3 xformOp:translate = (0, 0.005, -0.17)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -353,7 +353,7 @@ def Xform "humanoid"
 
                         def Xform "right_shin"
                         {
-                            quatf xformOp:orient = (1, 0, 0, 0)
+                            quatd xformOp:orient = (1, 0, 0, 0)
                             float3 xformOp:scale = (1, 1, 1)
                             double3 xformOp:translate = (0, 0.01, -0.403)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -372,7 +372,7 @@ def Xform "humanoid"
                                 )
                                 int[] primvars:displayOpacity:indices = None
                                 double radius = 0.049
-                                quatf xformOp:orient = (6.123234e-17, 1, 0, 0)
+                                quatd xformOp:orient = (6.123233995736766e-17, 1, 0, 0)
                                 float3 xformOp:scale = (1, 1, 1)
                                 double3 xformOp:translate = (0, 0, -0.15)
                                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -391,7 +391,7 @@ def Xform "humanoid"
                                 int[] primvars:displayOpacity:indices = None
                                 uniform token purpose = "guide"
                                 double size = 2
-                                quatf xformOp:orient = (1, 0, 0, 0)
+                                quatd xformOp:orient = (1, 0, 0, 0)
                                 float3 xformOp:scale = (0.01, 0.01, 0.02)
                                 double3 xformOp:translate = (0, 0, 0.02)
                                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -417,7 +417,7 @@ def Xform "humanoid"
                                 int[] primvars:displayOpacity:indices = None
                                 uniform token purpose = "guide"
                                 double radius = 0.05
-                                quatf xformOp:orient = (1, 0, 0, 0)
+                                quatd xformOp:orient = (1, 0, 0, 0)
                                 float3 xformOp:scale = (1, 1, 1)
                                 double3 xformOp:translate = (0, 0, -0.15)
                                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -425,7 +425,7 @@ def Xform "humanoid"
 
                             def Xform "right_foot"
                             {
-                                quatf xformOp:orient = (1, 0, 0, 0)
+                                quatd xformOp:orient = (1, 0, 0, 0)
                                 float3 xformOp:scale = (1, 1, 1)
                                 double3 xformOp:translate = (0, 0, -0.39)
                                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -444,7 +444,7 @@ def Xform "humanoid"
                                     )
                                     int[] primvars:displayOpacity:indices = None
                                     double radius = 0.027
-                                    quatf xformOp:orient = (0.70710677, 0.06704015, 0.7039216, 0)
+                                    quatd xformOp:orient = (0.7071067811865476, 0.067040152315399, 0.7039215993116904, 0)
                                     float3 xformOp:scale = (1, 1, 1)
                                     double3 xformOp:translate = (0.035, -0.03, 0)
                                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -464,7 +464,7 @@ def Xform "humanoid"
                                     )
                                     int[] primvars:displayOpacity:indices = None
                                     double radius = 0.027
-                                    quatf xformOp:orient = (0.70710677, -0.06704015, 0.7039216, -3.925231e-17)
+                                    quatd xformOp:orient = (0.7071067811865475, -0.06704015231539917, 0.7039215993116905, -3.9252311467094385e-17)
                                     float3 xformOp:scale = (1, 1, 1)
                                     double3 xformOp:translate = (0.035, 0.01, 0)
                                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -483,7 +483,7 @@ def Xform "humanoid"
                                     int[] primvars:displayOpacity:indices = None
                                     uniform token purpose = "guide"
                                     double size = 2
-                                    quatf xformOp:orient = (1, 0, 0, 0)
+                                    quatd xformOp:orient = (1, 0, 0, 0)
                                     float3 xformOp:scale = (0.01, 0.01, 0.02)
                                     double3 xformOp:translate = (0, 0, 0)
                                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -509,7 +509,7 @@ def Xform "humanoid"
                                     int[] primvars:displayOpacity:indices = None
                                     uniform token purpose = "guide"
                                     double radius = 0.03
-                                    quatf xformOp:orient = (0.70710677, 0.06704015, 0.7039216, -4.906539e-18)
+                                    quatd xformOp:orient = (0.7071067811865477, 0.06704015231539903, 0.7039215993116903, -4.906538933386796e-18)
                                     float3 xformOp:scale = (1, 1, 1)
                                     double3 xformOp:translate = (0.035, -0.03, 0)
                                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -535,7 +535,7 @@ def Xform "humanoid"
                                     int[] primvars:displayOpacity:indices = None
                                     uniform token purpose = "guide"
                                     double radius = 0.03
-                                    quatf xformOp:orient = (0.70710677, -0.06704015, 0.7039216, -3.925231e-17)
+                                    quatd xformOp:orient = (0.7071067811865475, -0.06704015231539917, 0.7039215993116905, -3.9252311467094385e-17)
                                     float3 xformOp:scale = (1, 1, 1)
                                     double3 xformOp:translate = (0.035, 0.01, 0)
                                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -546,7 +546,7 @@ def Xform "humanoid"
 
                     def Xform "left_thigh"
                     {
-                        quatf xformOp:orient = (1, 0, 0, 0)
+                        quatd xformOp:orient = (1, 0, 0, 0)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (0, 0.1, -0.04)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -565,7 +565,7 @@ def Xform "humanoid"
                             )
                             int[] primvars:displayOpacity:indices = None
                             double radius = 0.06
-                            quatf xformOp:orient = (0.014701115, 0.99989194, 0, 0)
+                            quatd xformOp:orient = (0.01470111450956896, 0.9998919327768259, 0, 0)
                             float3 xformOp:scale = (1, 1, 1)
                             double3 xformOp:translate = (0, -0.005, -0.17)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -584,7 +584,7 @@ def Xform "humanoid"
                             int[] primvars:displayOpacity:indices = None
                             uniform token purpose = "guide"
                             double size = 2
-                            quatf xformOp:orient = (1, 0, 0, 0)
+                            quatd xformOp:orient = (1, 0, 0, 0)
                             float3 xformOp:scale = (0.01, 0.01, 0.02)
                             double3 xformOp:translate = (0, 0, 0)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -610,7 +610,7 @@ def Xform "humanoid"
                             int[] primvars:displayOpacity:indices = None
                             uniform token purpose = "guide"
                             double radius = 0.061
-                            quatf xformOp:orient = (0.99989194, -0.014701115, 0, 0)
+                            quatd xformOp:orient = (0.999891932776826, -0.014701114509564371, 0, 0)
                             float3 xformOp:scale = (1, 1, 1)
                             double3 xformOp:translate = (0, -0.005, -0.17)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -618,7 +618,7 @@ def Xform "humanoid"
 
                         def Xform "left_shin"
                         {
-                            quatf xformOp:orient = (1, 0, 0, 0)
+                            quatd xformOp:orient = (1, 0, 0, 0)
                             float3 xformOp:scale = (1, 1, 1)
                             double3 xformOp:translate = (0, -0.01, -0.403)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -637,7 +637,7 @@ def Xform "humanoid"
                                 )
                                 int[] primvars:displayOpacity:indices = None
                                 double radius = 0.049
-                                quatf xformOp:orient = (6.123234e-17, 1, 0, 0)
+                                quatd xformOp:orient = (6.123233995736766e-17, 1, 0, 0)
                                 float3 xformOp:scale = (1, 1, 1)
                                 double3 xformOp:translate = (0, 0, -0.15)
                                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -656,7 +656,7 @@ def Xform "humanoid"
                                 int[] primvars:displayOpacity:indices = None
                                 uniform token purpose = "guide"
                                 double size = 2
-                                quatf xformOp:orient = (1, 0, 0, 0)
+                                quatd xformOp:orient = (1, 0, 0, 0)
                                 float3 xformOp:scale = (0.01, 0.01, 0.02)
                                 double3 xformOp:translate = (0, 0, 0.02)
                                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -682,7 +682,7 @@ def Xform "humanoid"
                                 int[] primvars:displayOpacity:indices = None
                                 uniform token purpose = "guide"
                                 double radius = 0.05
-                                quatf xformOp:orient = (1, 0, 0, 0)
+                                quatd xformOp:orient = (1, 0, 0, 0)
                                 float3 xformOp:scale = (1, 1, 1)
                                 double3 xformOp:translate = (0, 0, -0.15)
                                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -690,7 +690,7 @@ def Xform "humanoid"
 
                             def Xform "left_foot"
                             {
-                                quatf xformOp:orient = (1, 0, 0, 0)
+                                quatd xformOp:orient = (1, 0, 0, 0)
                                 float3 xformOp:scale = (1, 1, 1)
                                 double3 xformOp:translate = (0, 0, -0.39)
                                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -709,7 +709,7 @@ def Xform "humanoid"
                                     )
                                     int[] primvars:displayOpacity:indices = None
                                     double radius = 0.027
-                                    quatf xformOp:orient = (0.70710677, -0.06704015, 0.7039216, -3.925231e-17)
+                                    quatd xformOp:orient = (0.7071067811865475, -0.06704015231539917, 0.7039215993116905, -3.9252311467094385e-17)
                                     float3 xformOp:scale = (1, 1, 1)
                                     double3 xformOp:translate = (0.035, 0.03, 0)
                                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -729,7 +729,7 @@ def Xform "humanoid"
                                     )
                                     int[] primvars:displayOpacity:indices = None
                                     double radius = 0.027
-                                    quatf xformOp:orient = (0.70710677, 0.06704015, 0.7039216, 0)
+                                    quatd xformOp:orient = (0.7071067811865476, 0.067040152315399, 0.7039215993116904, 0)
                                     float3 xformOp:scale = (1, 1, 1)
                                     double3 xformOp:translate = (0.035, -0.01, 0)
                                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -748,7 +748,7 @@ def Xform "humanoid"
                                     int[] primvars:displayOpacity:indices = None
                                     uniform token purpose = "guide"
                                     double size = 2
-                                    quatf xformOp:orient = (1, 0, 0, 0)
+                                    quatd xformOp:orient = (1, 0, 0, 0)
                                     float3 xformOp:scale = (0.01, 0.01, 0.02)
                                     double3 xformOp:translate = (0, 0, 0)
                                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -774,7 +774,7 @@ def Xform "humanoid"
                                     int[] primvars:displayOpacity:indices = None
                                     uniform token purpose = "guide"
                                     double radius = 0.03
-                                    quatf xformOp:orient = (0.70710677, 0.06704015, 0.7039216, -4.906539e-18)
+                                    quatd xformOp:orient = (0.7071067811865477, 0.06704015231539903, 0.7039215993116903, -4.906538933386796e-18)
                                     float3 xformOp:scale = (1, 1, 1)
                                     double3 xformOp:translate = (0.035, -0.01, 0)
                                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -800,7 +800,7 @@ def Xform "humanoid"
                                     int[] primvars:displayOpacity:indices = None
                                     uniform token purpose = "guide"
                                     double radius = 0.03
-                                    quatf xformOp:orient = (0.70710677, -0.06704015, 0.7039216, -3.925231e-17)
+                                    quatd xformOp:orient = (0.7071067811865475, -0.06704015231539917, 0.7039215993116905, -3.9252311467094385e-17)
                                     float3 xformOp:scale = (1, 1, 1)
                                     double3 xformOp:translate = (0.035, 0.03, 0)
                                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -813,7 +813,7 @@ def Xform "humanoid"
 
             def Xform "right_upper_arm"
             {
-                quatf xformOp:orient = (1, 0, 0, 0)
+                quatd xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (0, -0.17, 0.06)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -832,7 +832,7 @@ def Xform "humanoid"
                     )
                     int[] primvars:displayOpacity:indices = None
                     double radius = 0.04
-                    quatf xformOp:orient = (0.45970085, 0.627963, 0.627963, 0)
+                    quatd xformOp:orient = (0.45970084338098305, 0.6279630301995544, 0.6279630301995545, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0.08, -0.08, -0.08)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -858,7 +858,7 @@ def Xform "humanoid"
                     int[] primvars:displayOpacity:indices = None
                     uniform token purpose = "guide"
                     double radius = 0.041
-                    quatf xformOp:orient = (0.45970085, 0.627963, 0.627963, 0)
+                    quatd xformOp:orient = (0.45970084338098305, 0.6279630301995544, 0.6279630301995545, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0.08, -0.08, -0.08)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -866,7 +866,7 @@ def Xform "humanoid"
 
                 def Xform "right_lower_arm"
                 {
-                    quatf xformOp:orient = (1, 0, 0, 0)
+                    quatd xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0.18, -0.18, -0.18)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -885,7 +885,7 @@ def Xform "humanoid"
                         )
                         int[] primvars:displayOpacity:indices = None
                         double radius = 0.031
-                        quatf xformOp:orient = (0.88807386, -0.3250576, 0.3250576, -1.562684e-17)
+                        quatd xformOp:orient = (0.8880738339771154, -0.32505758367186793, 0.3250575836718681, -1.562684010817514e-17)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (0.09000000000000001, 0.09000000000000001, 0.09000000000000001)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -911,7 +911,7 @@ def Xform "humanoid"
                         int[] primvars:displayOpacity:indices = None
                         uniform token purpose = "guide"
                         double radius = 0.032
-                        quatf xformOp:orient = (0.88807386, -0.3250576, 0.3250576, 1.562684e-17)
+                        quatd xformOp:orient = (0.8880738339771153, -0.3250575836718683, 0.3250575836718683, 1.5626840108175152e-17)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (0.09, 0.09, 0.09)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -919,7 +919,7 @@ def Xform "humanoid"
 
                     def Xform "right_hand"
                     {
-                        quatf xformOp:orient = (1, 0, 0, 0)
+                        quatd xformOp:orient = (1, 0, 0, 0)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (0.18, 0.18, 0.18)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -936,7 +936,7 @@ def Xform "humanoid"
                             )
                             int[] primvars:displayOpacity:indices = None
                             double radius = 0.04
-                            quatf xformOp:orient = (1, 0, 0, 0)
+                            quatd xformOp:orient = (1, 0, 0, 0)
                             float3 xformOp:scale = (1, 1, 1)
                             double3 xformOp:translate = (0, 0, 0)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -960,7 +960,7 @@ def Xform "humanoid"
                             int[] primvars:displayOpacity:indices = None
                             uniform token purpose = "guide"
                             double radius = 0.041
-                            quatf xformOp:orient = (1, 0, 0, 0)
+                            quatd xformOp:orient = (1, 0, 0, 0)
                             float3 xformOp:scale = (1, 1, 1)
                             double3 xformOp:translate = (0, 0, 0)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -971,7 +971,7 @@ def Xform "humanoid"
 
             def Xform "left_upper_arm"
             {
-                quatf xformOp:orient = (1, 0, 0, 0)
+                quatd xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
                 double3 xformOp:translate = (0, 0.17, 0.06)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -990,7 +990,7 @@ def Xform "humanoid"
                     )
                     int[] primvars:displayOpacity:indices = None
                     double radius = 0.04
-                    quatf xformOp:orient = (0.45970085, -0.627963, 0.627963, 4.4199377e-17)
+                    quatd xformOp:orient = (0.45970084338098305, -0.6279630301995544, 0.6279630301995545, 4.4199378436034256e-17)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0.08, 0.08, -0.08)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -1016,7 +1016,7 @@ def Xform "humanoid"
                     int[] primvars:displayOpacity:indices = None
                     uniform token purpose = "guide"
                     double radius = 0.041
-                    quatf xformOp:orient = (0.45970085, -0.627963, 0.627963, 4.4199377e-17)
+                    quatd xformOp:orient = (0.45970084338098305, -0.6279630301995544, 0.6279630301995545, 4.4199378436034256e-17)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0.08, 0.08, -0.08)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -1024,7 +1024,7 @@ def Xform "humanoid"
 
                 def Xform "left_lower_arm"
                 {
-                    quatf xformOp:orient = (1, 0, 0, 0)
+                    quatd xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0.18, 0.18, -0.18)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -1043,7 +1043,7 @@ def Xform "humanoid"
                         )
                         int[] primvars:displayOpacity:indices = None
                         double radius = 0.031
-                        quatf xformOp:orient = (0.88807386, 0.3250576, 0.3250576, -1.562684e-17)
+                        quatd xformOp:orient = (0.8880738339771154, 0.3250575836718681, 0.32505758367186793, -1.562684010817514e-17)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (0.09000000000000001, -0.09000000000000001, 0.09000000000000001)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -1069,7 +1069,7 @@ def Xform "humanoid"
                         int[] primvars:displayOpacity:indices = None
                         uniform token purpose = "guide"
                         double radius = 0.032
-                        quatf xformOp:orient = (0.88807386, 0.3250576, 0.3250576, 1.562684e-17)
+                        quatd xformOp:orient = (0.8880738339771153, 0.3250575836718683, 0.3250575836718683, 1.5626840108175152e-17)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (0.09, -0.09, 0.09)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -1077,7 +1077,7 @@ def Xform "humanoid"
 
                     def Xform "left_hand"
                     {
-                        quatf xformOp:orient = (1, 0, 0, 0)
+                        quatd xformOp:orient = (1, 0, 0, 0)
                         float3 xformOp:scale = (1, 1, 1)
                         double3 xformOp:translate = (0.18, -0.18, 0.18)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -1094,7 +1094,7 @@ def Xform "humanoid"
                             )
                             int[] primvars:displayOpacity:indices = None
                             double radius = 0.04
-                            quatf xformOp:orient = (1, 0, 0, 0)
+                            quatd xformOp:orient = (1, 0, 0, 0)
                             float3 xformOp:scale = (1, 1, 1)
                             double3 xformOp:translate = (0, 0, 0)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
@@ -1118,7 +1118,7 @@ def Xform "humanoid"
                             int[] primvars:displayOpacity:indices = None
                             uniform token purpose = "guide"
                             double radius = 0.041
-                            quatf xformOp:orient = (1, 0, 0, 0)
+                            quatd xformOp:orient = (1, 0, 0, 0)
                             float3 xformOp:scale = (1, 1, 1)
                             double3 xformOp:translate = (0, 0, 0)
                             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]

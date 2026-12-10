@@ -148,11 +148,7 @@ CROSS_EXPECTED: dict[str, dict[str, int]] = {
         "converter-urdf-effort": 9,
     },
     "ant": {"converter-names": 1},
-    "humanoid": {
-        "converter-float-orient": 56,
-        "converter-names": 6,
-        "converter-weld-filter": 5,
-    },
+    "humanoid": {"converter-names": 6},
 }
 
 
@@ -183,14 +179,7 @@ def test_converted_robots_move_as_their_source(name: str) -> None:
     result = _cross(name)
     assert len(result.trajectories) == (2 if CROSS[name].contact else 1)
     for trajectory in result.trajectories:
-        if name == "humanoid":
-            # The converter's rounded orientations (converter-float-orient) move the
-            # humanoid's bodies by up to 5e-5, which its trajectories amplify; with
-            # A's frames B follows A.
-            assert trajectory.deviation > trajectory.tolerance
-            assert trajectory.adjusted <= trajectory.tolerance
-        else:
-            assert trajectory.deviation <= trajectory.tolerance
+        assert trajectory.deviation <= trajectory.tolerance
 
 
 def test_srdf_pairs_are_the_panda_srdf() -> None:

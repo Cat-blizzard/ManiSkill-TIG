@@ -11,11 +11,18 @@ MuJoCo 3.17), so they live in this environment:
 | mujoco-usd-converter | 0.11.0 | ManiSkill 3's Ant and Humanoid (`tests/assets/mjcf/ms3/`) |
 | tinyobjloader | 2.0.0rc13 | pinned: 2.0.0 (2026-12-05) dropped `ObjReader`, which urdf-usd-converter 0.4.0 imports |
 
+The MJCF converter is run from a temporary copy of the locked package with
+`mujoco-usd-converter-0.11.0.patch` applied. The source change keeps the final
+orientation in double precision and writes the additional `PhysicsFilteredPairsAPI`
+relationships required by MuJoCo's weld-group filtering. Explicit MJCF geom
+`<pair>` definitions remain outside the upstream converter's supported inputs.
+
 ```
 cd benchmarks/usd-convert-env
 uv sync --frozen
 cd ../..
 benchmarks/usd-convert-env/.venv/bin/python benchmarks/usd-convert-env/convert.py
+benchmarks/usd-convert-env/.venv/bin/python benchmarks/usd-convert-env/check_mjcf_conversion.py
 ```
 
 `convert.py` rewrites `tests/assets/usd/converted/{panda,ant,humanoid}` and checks that
