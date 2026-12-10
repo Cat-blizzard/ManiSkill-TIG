@@ -42,6 +42,7 @@ from mani_skill.sim.core.builders.records import (
     EllipsoidCollisionRecord,
     FixedJointRecord,
     JointAxisRecord,
+    JointLimitResponse,
     JointRecord,
     MassPropertiesRecord,
     MeshData,
@@ -902,7 +903,6 @@ class _Parser:
             )
 
     _IGNORED_ATTRIBUTES = (
-        ("physxLimit:", ("stiffness", "damping"), "PhysX soft joint limits"),
         ("physxRigidBody:linearDamping", (), "PhysX rigid body damping values"),
         ("physxRigidBody:angularDamping", (), "PhysX rigid body damping values"),
         ("physxCollision:contactOffset", (), "PhysX contact offsets"),
@@ -2353,10 +2353,23 @@ class _Parser:
         ``angular`` or ``linear``."""
         prim = joint.prim
         kpu, mpu = self.kpu, self.mpu
+        dof = dof or ("angular" if angular else "linear")
         # Units of a torque and of a force, and of what one radian or meter is worth.
         effort = kpu * mpu * mpu if angular else kpu * mpu
         coordinate = 1.0 if angular else mpu
         params: dict[str, Any] = {}
+        # PhysxLimitAPI uses torque per degree or force per stage distance unit.
+        # Read the instance named for this axis, including D6's transX/rotX etc.
+        limit_ke = self._attr(prim, f"physxLimit:{dof}:stiffness")
+        limit_kd = self._attr(prim, f"physxLimit:{dof}:damping")
+        limit_response = None
+        if limit_ke is not None or limit_kd is not None:
+            scale = effort / (_DEG if angular else mpu)
+            limit_response = JointLimitResponse(
+                stiffness=float(limit_ke or 0.0) * scale,
+                damping=float(limit_kd or 0.0) * scale,
+            )
+            params["limit_response"] = limit_response
         found = self._first(
             prim, ("newton:armature", "physxJoint:armature", "mjc:armature")
         )
@@ -2397,7 +2410,16 @@ class _Parser:
             ("mujoco:solreflimit", "mjc:solreflimit", 2),
             ("mujoco:solimplimit", "mjc:solimplimit", 5),
         ):
-            value = self._mjc(prim, name)
+            if (
+                name == "mjc:solreflimit"
+                and limit_response is not None
+                and (limit_response.stiffness > 0 or limit_response.damping > 0)
+            ):
+                # The MjcJointAPI fallback must not hide authored force gains.
+                attr = prim.GetAttribute(name)
+                value = attr.Get() if attr and attr.HasAuthoredValueOpinion() else None
+            else:
+                value = self._mjc(prim, name)
             if value is not None:
                 engine[key] = tuple(float(x) for x in list(value)[:length])
         margin = self._mjc(prim, "mjc:margin")
@@ -2405,7 +2427,7 @@ class _Parser:
             engine["mujoco:limit_margin"] = float(margin) * coordinate
         if engine:
             params["engine_params"] = engine
-        drive = self._drive(joint, angular, dof or ("angular" if angular else "linear"))
+        drive = self._drive(joint, angular, dof)
         if drive is not None:
             params["drive"] = drive
         return params

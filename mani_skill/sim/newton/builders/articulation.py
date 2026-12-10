@@ -128,6 +128,9 @@ def _drive_kwargs(drive: DriveRecord | None) -> dict[str, Any]:
 SOLREF_MODE_MJCF_DEFAULT = 2
 """Newton retains MuJoCo's implicit limit response until the user edits the gains."""
 
+SOLREF_MODE_FORCE_SPACE = 0
+"""Newton converts force-space limit stiffness and damping into MuJoCo coefficients."""
+
 
 JOINT_ATTRIBUTE_PARAMS = {
     "mujoco:solreflimit": 2,
@@ -153,8 +156,14 @@ def _joint_engine_params(
     attributes: dict[str, dict[int, Any]] = {}
     for dof, axis in enumerate(axes):
         drive = axis.drive
-        if (
-            drive is None
+        response = axis.limit_response
+        if response is not None and (response.stiffness > 0 or response.damping > 0):
+            attributes.setdefault("mujoco:solreflimit_mode", {})[dof] = (
+                SOLREF_MODE_FORCE_SPACE
+            )
+        elif (
+            response is not None
+            or drive is None
             or drive.mode in ("none", "effort")
             or (drive.stiffness == 0 and drive.damping == 0)
         ):
@@ -179,7 +188,7 @@ def _joint_engine_params(
                 attributes.setdefault("mujoco:solreflimit_mode", {})[dof] = (
                     SOLREF_MODE_RAW
                 )
-    return dict(attributes) or None
+    return attributes or None
 
 
 def _spring_kwargs(record: JointRecord) -> dict[str, Any]:
@@ -209,6 +218,9 @@ def _axis_config(
         config.limit_lower = lower
     if math.isfinite(upper):
         config.limit_upper = upper
+    if axis.limit_response is not None:
+        config.limit_ke = axis.limit_response.stiffness
+        config.limit_kd = axis.limit_response.damping
     config.damping = axis.damping
     config.friction = axis.friction
     config.armature = axis.armature
@@ -390,6 +402,9 @@ def compile_articulation(
             custom_attributes = _joint_engine_params(joint_label, [record])
             if custom_attributes is not None:
                 common["custom_attributes"] = custom_attributes
+            if record.limit_response is not None:
+                common["limit_ke"] = record.limit_response.stiffness
+                common["limit_kd"] = record.limit_response.damping
             if math.isfinite(record.velocity_limit):
                 common["velocity_limit"] = record.velocity_limit
                 if not warned_velocity_limit:

@@ -1,5 +1,6 @@
 # Defines typed geometry and joint records shared by backend-agnostic builders.
 
+import math
 from dataclasses import dataclass, field
 from typing import Any, Literal, Mapping, TypeAlias
 
@@ -348,6 +349,24 @@ class DriveRecord:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class JointLimitResponse:
+    """Force-space gains for a bound, in newtons/metre or torque/radian.
+
+    Damping is expressed per metre/s or radian/s. Two zeros select the
+    backend's native limit response.
+    """
+
+    stiffness: float = 0.0
+    damping: float = 0.0
+
+    def __post_init__(self) -> None:
+        for name in ("stiffness", "damping"):
+            value = getattr(self, name)
+            if not math.isfinite(value) or value < 0:
+                raise ValueError(f"joint limit {name} must be finite and non-negative")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class _JointRecordBase:
     """Provide fields shared by every typed articulation joint record.
 
@@ -367,6 +386,7 @@ class _JointRecordBase:
     """Stiffness of a passive spring pulling the joint toward ``spring_rest``."""
     spring_rest: float = 0.0
     """Joint position at which the passive spring exerts no force."""
+    limit_response: JointLimitResponse | None = None
     drive: DriveRecord | None = None
     engine_params: Mapping[str, object] = field(
         default_factory=lambda: dict[str, object]()
@@ -436,6 +456,7 @@ class JointAxisRecord:
     """Stiffness of a passive spring pulling the joint toward ``spring_rest``."""
     spring_rest: float = 0.0
     """Joint position at which the passive spring exerts no force."""
+    limit_response: JointLimitResponse | None = None
     drive: DriveRecord | None = None
     engine_params: Mapping[str, object] = field(
         default_factory=lambda: dict[str, object]()
@@ -454,7 +475,7 @@ class MultiAxisJointRecord(_JointRecordBase):
     a body with several joints at one anchor. Revolute axes must be mutually orthogonal
     so that every backend represents the joint exactly.
 
-    The joint-level friction, damping, armature, velocity limit and drive are unused;
+    The joint-level friction, damping, armature, limits and drive are unused;
     they are set per axis.
     """
 

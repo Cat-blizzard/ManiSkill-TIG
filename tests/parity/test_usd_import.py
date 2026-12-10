@@ -17,9 +17,12 @@ FILES = {file.name: file for file in usd_import.NEWTON_FILES}
 
 EXPECTED: dict[str, dict[str, int]] = {
     "cartpole": {"unbound-friction": 4},
-    "ant": {"physx-soft-limit": 8, "unbound-friction": 13, "unlimited-effort": 8},
+    "ant": {
+        "physx-limit-damping-only": 8,
+        "unbound-friction": 13,
+        "unlimited-effort": 8,
+    },
     "humanoid": {
-        "physx-soft-limit": 32,
         "unbound-friction": 19,
         "unlimited-effort": 16,
     },

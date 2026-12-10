@@ -23,6 +23,7 @@ from usd_stages import (
     axis_angle,
 )
 
+from benchmarks.common.records_io import from_json, to_json
 from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.articulation import ArticulationBuilder, LinkBuilder
@@ -35,6 +36,7 @@ from mani_skill.sim.core.builders.records import (
     CylinderCollisionRecord,
     EllipsoidCollisionRecord,
     FixedJointRecord,
+    JointLimitResponse,
     MeshVisualRecord,
     MultiAxisJointRecord,
     NonconvexMeshCollisionRecord,
@@ -1159,6 +1161,145 @@ def test_drives(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     assert rot.drive.damping == pytest.approx(4.0 * per_degree)
 
 
+def test_physx_soft_limits_reach_each_axis_with_si_units(tmp_path: Path) -> None:
+    mpu, kpu = 0.01, 0.002
+    writer = StageWriter(
+        tmp_path / "soft_limits.usda", meters_per_unit=mpu, kilograms_per_unit=kpu
+    )
+    writer.body("/World/base", articulation_root=True)
+    writer.cube("/World/base/box", 2.0)
+    writer.joint("Fixed", "/World/anchor", None, "/World/base")
+    for index, name in enumerate(
+        ("slide", "hinge", "mixed", "native", "hard"), start=1
+    ):
+        writer.body(
+            f"/World/{name}",
+            translate=(0, index * 100, 0),
+            mass=3000,
+            inertia=(500, 500, 500),
+        )
+
+    def joint(name: str, index: int, kind: str) -> Usd.Prim:
+        options = dict(axis="X", lower=-8.0, upper=10.0) if kind else {}
+        return writer.joint(
+            kind, f"/World/j_{name}", "/World/base", f"/World/{name}",
+            pos0=(0, index * 100, 0), **options,
+        )  # fmt: skip
+
+    slide = joint("slide", 1, "Prismatic")
+    hinge = joint("hinge", 2, "Revolute")
+    mixed = joint("mixed", 3, "")
+    native = joint("native", 4, "Revolute")
+    hard = joint("hard", 5, "Prismatic")
+    for axis in ("transY", "transZ", "rotY", "rotZ"):
+        writer.limit(mixed, axis, 1.0, -1.0)
+    writer.limit(mixed, "transX", -8.0, 10.0)
+    writer.limit(mixed, "rotX", -8.0, 10.0)
+    writer.api(hinge, "MjcJointAPI")
+    writer.api(native, "MjcJointAPI")
+    writer.attr(
+        native, "mjc:solreflimit", Gf.Vec2f(0.03, 1.5), Sdf.ValueTypeNames.Float2
+    )
+    authored = (
+        (slide, "linear", 50_000, 700),
+        (hinge, "angular", 30_000, 300),
+        (mixed, "transX", 40_000, 0),
+        (mixed, "rotX", 0, 400),
+        (native, "angular", 20_000, 200),
+        (hard, "linear", 0, 0),
+    )
+    for prim, axis, ke, kd in authored:
+        writer.api(prim, f"PhysxLimitAPI:{axis}")
+        writer.attr(prim, f"physxLimit:{axis}:stiffness", ke, FLOAT)
+        writer.attr(prim, f"physxLimit:{axis}:damping", kd, FLOAT)
+
+    src = writer.save()
+    parsed = _parse(src)["articulation_builders"][0]
+    sim = NewtonSim(
+        num_envs=2,
+        cfg=NewtonSimConfig(sim_freq=240, control_freq=240),
+        physics_device="cpu",
+    )
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    ordered = []
+    for link in parsed.link_builders[1:]:
+        record = link.joint_record
+        assert from_json(to_json(record)) == record
+        ordered += (
+            list(record.axes) if isinstance(record, MultiAxisJointRecord) else [record]
+        )
+    physical = {}
+    angular_scale = kpu * mpu**2 * 180.0 / math.pi
+    for prim, axis, ke, kd in authored:
+        name = prim.GetName()
+        scale = kpu if axis in ("linear", "transX") else angular_scale
+        physical[name + "_" + axis if prim == mixed else name] = (
+            ke * scale,
+            kd * scale,
+        )
+    expected = [physical[record.name] for record in ordered]
+    for record, (ke, kd) in zip(ordered, expected, strict=True):
+        assert isinstance(record.limit_response, JointLimitResponse)
+        assert record.limit_response.stiffness == pytest.approx(ke)
+        assert record.limit_response.damping == pytest.approx(kd)
+
+    try:
+        robot = scene.create_usd_loader().load(src)
+        sim.compile_physical_scene()
+        model: Any = sim.model
+        solver: Any = sim._solver  # pyright: ignore[reportPrivateUsage]
+        ke, kd = zip(*expected, strict=True)
+        np.testing.assert_allclose(model.joint_limit_ke.numpy(), np.tile(ke, 2))
+        np.testing.assert_allclose(model.joint_limit_kd.numpy(), np.tile(kd, 2))
+        compiled = solver.mjw_model
+        addresses = compiled.jnt_dofadr.numpy()
+        for world, dofs in enumerate(solver.mjc_jnt_to_newton_dof.numpy()):
+            for joint_index, dof in enumerate(dofs):
+                record = ordered[dof % len(ordered)]
+                stiffness, damping = physical[record.name]
+                if record.name == "j_native":
+                    ref = (0.03, 1.5)
+                elif stiffness == 0 or damping == 0:
+                    # Newton's conversion requires both positive gains. Retain
+                    # the authored values in the model, which was checked above.
+                    ref = (0.02, 1.0)
+                else:
+                    weight = compiled.dof_invweight0.numpy()[
+                        world, addresses[joint_index]
+                    ]
+                    dmax = compiled.jnt_solimp.numpy()[world, joint_index, 1]
+                    k, b = weight * (1 - dmax) * np.array([stiffness, damping])
+                    ref = (2 / b, b / (2 * math.sqrt(k)))
+                np.testing.assert_allclose(
+                    compiled.jnt_solref.numpy()[world, joint_index], ref, rtol=3e-6
+                )
+        # The scalar slide uses both authored gains. At this penetration the
+        # impedance is dmax; pinned Newton scales the limit force by (1-dmax).
+        slide_dof = next(
+            i for i, record in enumerate(ordered) if record.name == "j_slide"
+        )
+        slide_joint = int(
+            np.flatnonzero(solver.mjc_jnt_to_newton_dof.numpy()[0] == slide_dof)[0]
+        )
+        pos = np.zeros((2, len(ordered)), dtype=np.float32)
+        vel = np.zeros_like(pos)
+        pos[:, slide_dof] = 10.0 * mpu + 0.003
+        vel[:, slide_dof] = 0.05
+        robot.set_qpos(pos)
+        robot.set_qvel(vel)
+        sim.control_step()
+        stiffness, damping = physical["j_slide"]
+        dmax = float(compiled.jnt_solimp.numpy()[0, slide_joint, 1])
+        force = -(1 - dmax) * (stiffness * 0.003 + damping * 0.05)
+        np.testing.assert_allclose(
+            solver.mjw_data.qfrc_constraint.numpy()[:, addresses[slide_joint]],
+            force,
+            rtol=5e-5,
+        )
+    finally:
+        sim.close()
+
+
 def test_engine_attributes_follow_the_namespace_order(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -1214,7 +1355,6 @@ def test_engine_attributes_follow_the_namespace_order(
         Sdf.ValueTypeNames.Bool,
     )
     ignored = {
-        "physxLimit:angular:stiffness": joints["newton"],
         "physxRigidBody:linearDamping": w.stage.GetPrimAtPath("/World/newton"),
         "physxCollision:contactOffset": box,
         "newton:contactStiffness": rubber.GetPrim(),
@@ -1265,7 +1405,7 @@ def test_engine_attributes_follow_the_namespace_order(
     assert _link(builder, "mjc").disable_gravity
     assert not _link(builder, "newton").disable_gravity
     for what in (
-        "PhysX soft joint limits", "PhysX rigid body damping values", "PhysX contact offsets",
+        "PhysX rigid body damping values", "PhysX contact offsets",
         "newton:contactStiffness and contactDamping values", "urdf: attributes",
         "PhysX joint friction coefficients",
     ):  # fmt: skip

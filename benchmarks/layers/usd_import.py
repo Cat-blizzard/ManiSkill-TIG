@@ -133,15 +133,15 @@ KNOWN: list[Known] = [
         values=("0.3", "1"),
     ),
     Known(
-        "physx-soft-limit",
-        "add_usd",
-        "*",
+        "physx-limit-damping-only",
+        "MS4",
+        "ant",
         "joint *",
-        "limit *",
-        "add_usd reads PhysX soft joint limits (physxLimit:<axis>:stiffness, damping) "
-        "into joint_limit_ke and joint_limit_kd, which SolverMuJoCo uses for the "
-        "limits; MS4 does not import them (it warns; design 3.5) and keeps Newton's "
-        "default limit gains. MS4's joint records have no limit stiffness yet",
+        "limit stiffness",
+        "Ant authors positive PhysX limit damping only, so the unauthored limit "
+        "stiffness takes the PhysxLimitAPI default of zero. add_usd inserts Newton's "
+        "default joint_limit_ke of 10000. Both import the angular damping in SI units.",
+        values=("0", "10000"),
     ),
     Known(
         "unlimited-effort",

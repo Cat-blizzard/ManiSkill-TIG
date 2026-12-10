@@ -199,6 +199,10 @@ class LinkBuilder(ActorBuilder):
                 raise ValueError(
                     f"joint {self.joint_name!r} has no degree of freedom but has a spring"
                 )
+            if record.limit_response is not None:
+                raise ValueError(
+                    f"joint {self.joint_name!r} has no degree of freedom but has a limit response"
+                )
             if record.engine_params:
                 raise ValueError(
                     f"joint {self.joint_name!r} has no degree of freedom but has engine "
@@ -232,6 +236,7 @@ class LinkBuilder(ActorBuilder):
             "velocity_limit",
             "spring_stiffness",
             "spring_rest",
+            "limit_response",
             "drive",
             "engine_params",
         ):
