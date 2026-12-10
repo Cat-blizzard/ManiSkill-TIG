@@ -41,20 +41,21 @@ def _broadcast(values: FloatsLike, count: int, name: str) -> np.ndarray[Any, Any
 class PDJointPosControllerConfig(ControllerConfig):
     """Configure a PD joint position controller. The fields are ManiSkill 3's.
 
-    Only absolute targets with the ``force`` drive mode are implemented; delta targets,
-    target accumulation, interpolation and the ``acceleration`` mode come with
-    milestone M3.
+    The ``force`` drive mode supports absolute targets and deltas from the current joint
+    positions. Target accumulation, interpolation and the ``acceleration`` mode come
+    with milestone M3.
     """
 
     lower: float | Sequence[float] | np.ndarray[Any, Any] | None
-    """Lower bound of the targets. None uses the lower joint limits."""
+    """Lower bound of the targets or deltas. None uses the lower joint limits."""
     upper: float | Sequence[float] | np.ndarray[Any, Any] | None
-    """Upper bound of the targets. None uses the upper joint limits."""
+    """Upper bound of the targets or deltas. None uses the upper joint limits."""
     stiffness: FloatsLike
     damping: FloatsLike
     force_limit: FloatsLike = 1e10
     friction: FloatsLike = 0.0
     use_delta: bool = False
+    """Add the action to the current joint position at each control step."""
     use_target: bool = False
     interpolate: bool = False
     normalize_action: bool = True
@@ -79,10 +80,10 @@ class PDJointPosControllerConfig(ControllerConfig):
         """Reject the options that are not implemented yet.
 
         Raises:
-            NotImplementedError: For delta targets, target accumulation, interpolation
-                or the acceleration drive mode.
+            NotImplementedError: For target accumulation, interpolation or the
+                acceleration drive mode.
         """
-        for option in ("use_delta", "use_target", "interpolate"):
+        for option in ("use_target", "interpolate"):
             if getattr(self, option):
                 raise NotImplementedError(
                     f"{option}=True is not implemented yet; planned for milestone M3"
@@ -97,7 +98,7 @@ class PDJointPosControllerConfig(ControllerConfig):
 
 
 class PDJointPosController(BaseController):
-    """Drive joints to absolute position targets with a PD law.
+    """Drive joints to absolute or relative position targets with a PD law.
 
     MuJoCo's position actuator applies ``stiffness * (target - q) - damping * qd``
     clamped to the force limit, like ManiSkill 3's ``force`` drive mode.
@@ -126,7 +127,7 @@ class PDJointPosController(BaseController):
     # Action space
     # ------------------------------------------------------------------------ #
     def _joint_limits(self) -> np.ndarray[Any, Any]:
-        """Return the target bounds of every joint, shape ``(joints, 2)``.
+        """Return the target or delta bounds of every joint, shape ``(joints, 2)``.
 
         The joint limits of the first environment are used unless the config overrides
         them.
@@ -171,6 +172,12 @@ class PDJointPosController(BaseController):
     def joint_target_table(self) -> JointTargetTable:
         source, multiplier, offset = self._sources()
         original = self._original_single_action_space
+        reference_joints: list[str | None] = [None] * len(source)
+        if self.pd_config.use_delta:
+            control_columns = self._control_columns()
+            reference_joints = [
+                self.joint_names[control_columns[column]] for column in source
+            ]
         return JointTargetTable(
             joint_names=list(self.joint_names),
             source=source,
@@ -179,6 +186,7 @@ class PDJointPosController(BaseController):
             high=[float(original.high[column]) for column in source],
             multiplier=multiplier,
             offset=offset,
+            reference_joint=reference_joints,
         )
 
     def _set_action_rows(self, rows: wp.array2d[wp.float32], stride: int) -> None:

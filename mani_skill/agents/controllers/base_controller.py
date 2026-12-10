@@ -140,6 +140,8 @@ def _joint_targets_kernel(
     high: wp.array[wp.float32],
     multiplier: wp.array[wp.float32],
     offset: wp.array[wp.float32],
+    reference_columns: wp.array[wp.int32],
+    qpos: wp.array2d[wp.float32],
     targets: wp.array2d[wp.float32],
 ):
     env, joint = wp.tid()  # pyright: ignore[reportAssignmentType, reportGeneralTypeIssues]
@@ -150,6 +152,9 @@ def _joint_targets_kernel(
         value = (
             0.5 * (high[joint] + low[joint]) + 0.5 * (high[joint] - low[joint]) * value
         )
+    reference = reference_columns[joint]
+    if reference >= 0:
+        value += qpos[env, reference]
     targets[env, joint] = value * multiplier[joint] + offset[joint]
 
 
@@ -158,9 +163,11 @@ class JointTargetTable:
     """How each driven joint's position target is read from an action.
 
     Row ``i`` drives joint ``joint_names[i]`` to
-    ``scale(action[source[i]]) * multiplier[i] + offset[i]``, where ``scale`` clips to
-    [-1, 1] and maps onto ``[low[i], high[i]]`` when ``normalized[i]``, and is the
-    identity otherwise. A mimic joint reads its controlling joint's column.
+    ``(position + scale(action[source[i]])) * multiplier[i] + offset[i]``.
+    ``scale`` clips to [-1, 1] and maps onto ``[low[i], high[i]]`` when ``normalized[i]``,
+    and is the identity otherwise. ``position`` is the current position of the
+    reference joint for a delta target, or zero for an absolute target. A mimic
+    joint reads its controlling joint's action column and, for a delta, its position.
     """
 
     joint_names: list[str] = field(default_factory=lambda: [])
@@ -170,6 +177,7 @@ class JointTargetTable:
     high: list[float] = field(default_factory=lambda: [])
     multiplier: list[float] = field(default_factory=lambda: [])
     offset: list[float] = field(default_factory=lambda: [])
+    reference_joint: list[str | None] = field(default_factory=lambda: [])
 
     def extend(self, other: JointTargetTable, column_offset: int) -> None:
         """Append another table whose action columns start at ``column_offset``."""
@@ -180,6 +188,7 @@ class JointTargetTable:
         self.high.extend(other.high)
         self.multiplier.extend(other.multiplier)
         self.offset.extend(other.offset)
+        self.reference_joint.extend(other.reference_joint)
 
 
 class JointTargetWriter:
@@ -214,6 +223,14 @@ class JointTargetWriter:
         self._high = floats(table.high)
         self._multiplier = floats(table.multiplier)
         self._offset = floats(table.offset)
+        joints = articulation.active_joints_map
+        reference_columns = [
+            -1 if name is None else joints[name].active_index
+            for name in table.reference_joint
+        ]
+        self._reference_columns = ints(reference_columns)
+        self._uses_qpos = any(column >= 0 for column in reference_columns)
+        self._empty_qpos = wp.empty((0, 0), dtype=wp.float32, device=device)
         self.targets = wp.zeros(
             (num_envs, len(self.joint_names)), dtype=wp.float32, device=device
         )
@@ -223,6 +240,7 @@ class JointTargetWriter:
         """Compute the targets of every environment and write them to the drives."""
         if not self.joint_names:
             return
+        qpos = self.articulation.get_qpos() if self._uses_qpos else self._empty_qpos
         wp.launch(
             _joint_targets_kernel,
             dim=self.targets.shape,
@@ -235,6 +253,8 @@ class JointTargetWriter:
                 self._high,
                 self._multiplier,
                 self._offset,
+                self._reference_columns,
+                qpos,
             ],
             outputs=[self.targets],
             device=self.device,

@@ -17,6 +17,7 @@ def _make(
     *,
     obs_mode: str = "state",
     reward_mode: str = "normalized_dense",
+    control_mode: str | None = None,
     num_envs: int = 1,
     device: str = "cpu",
 ) -> PickCube:
@@ -28,6 +29,7 @@ def _make(
             render_backend=f"newton.warp:{device}",
             obs_mode=obs_mode,
             reward_mode=reward_mode,
+            control_mode=control_mode,
             num_envs=num_envs,
         ),
     )
@@ -43,6 +45,7 @@ def test_public_pick_cube_fixed_action_and_success() -> None:
     env = _make()
     try:
         assert isinstance(env.agent, Panda)
+        assert env.agent.control_mode == "pd_joint_pos"
         np.testing.assert_allclose(env.agent.robot.pose.numpy()[0, :3], [-0.615, 0, 0])
         obs, info = env.reset(seed=17)
         assert obs.shape == env.observation_space.shape == (1, 42)
@@ -76,6 +79,54 @@ def test_public_pick_cube_fixed_action_and_success() -> None:
         np.testing.assert_array_equal(terminated, [True])
         np.testing.assert_array_equal(truncated, [False])
         np.testing.assert_array_equal(info["is_robot_static"], [True])
+    finally:
+        env.close()
+
+
+def test_panda_delta_actions_use_live_positions_per_world() -> None:
+    env = _make(control_mode="pd_joint_delta_pos", num_envs=2)
+    try:
+        env.reset(seed=7)
+        agent = env.agent
+        assert isinstance(agent, Panda)
+        assert agent.control_mode == "pd_joint_delta_pos"
+        np.testing.assert_array_equal(env.single_action_space.low, np.full(8, -1.0))
+        np.testing.assert_array_equal(env.single_action_space.high, np.ones(8))
+        robot = agent.robot
+        joint_names = agent.arm_joint_names + agent.gripper_joint_names
+
+        qpos = robot.get_qpos().numpy().copy()
+        qpos[:, 0] = (0.25, -0.15)
+        qpos[:, 7:] = (0.01, 0.02)
+        robot.set_qpos(qpos)
+        action = np.zeros((2, 8), dtype=np.float32)
+        action[:, 0] = (2.0, -0.5)
+        action[:, 7] = (-1.0, 0.5)
+        expected = qpos.copy()
+        expected[:, 0] += (0.1, -0.05)
+        expected[0, 7:] = -0.01
+        expected[1, 7:] = 0.0275
+        agent.set_action(action)
+        agent.set_action(action)
+        np.testing.assert_allclose(
+            robot.get_drive_targets(joint_names).numpy(), expected, atol=1e-7
+        )
+
+        env.reset(seed=13, options={"env_idx": [1]})
+        current = robot.get_qpos().numpy()
+        expected[1] = current[1]
+        np.testing.assert_allclose(
+            robot.get_drive_targets(joint_names).numpy(), expected, atol=1e-7
+        )
+
+        # The public step broadcasts one action while using each world's live qpos.
+        obs, reward, _, _, _ = env.step(np.zeros(8, dtype=np.float32))
+        expected[:, :7] = current[:, :7]
+        expected[:, 7:] = 0.015
+        np.testing.assert_allclose(
+            robot.get_drive_targets(joint_names).numpy(), expected, atol=1e-7
+        )
+        assert np.isfinite(obs).all() and np.isfinite(reward).all()
     finally:
         env.close()
 

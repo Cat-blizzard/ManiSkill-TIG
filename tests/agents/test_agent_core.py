@@ -15,6 +15,7 @@ from mani_skill.agents.base_agent import ControllerConfigs, Keyframe
 from mani_skill.agents.controllers import (
     PDJointPosController,
     PDJointPosControllerConfig,
+    PDJointPosMimicController,
     PDJointPosMimicControllerConfig,
 )
 from mani_skill.agents.controllers.base_controller import as_action_rows
@@ -340,10 +341,42 @@ def test_agent_reset_holds_the_joint_positions(toy_urdf: str) -> None:
     sim.close()
 
 
+def test_mimic_delta_uses_controlling_joint_position(toy_urdf: str) -> None:
+    sim, agent = _make_agent(1)
+    try:
+        robot = agent.robot
+        # Order the joints differently from the articulation and give them different
+        # positions so mistakenly reading the follower's position changes the target.
+        joint_names = ["finger_joint2", "finger_joint1"]
+        config = PDJointPosMimicControllerConfig(
+            joint_names,
+            lower=-0.02,
+            upper=0.02,
+            stiffness=1e3,
+            damping=1e2,
+            use_delta=True,
+            normalize_action=False,
+            mimic={
+                "finger_joint2": {
+                    "joint": "finger_joint1",
+                    "multiplier": -0.5,
+                    "offset": 0.035,
+                }
+            },
+        )
+        controller = PDJointPosMimicController(config, robot, 1, 60, 240)
+        robot.set_qpos([0.1, -0.2, 0.01, 0.02, 0.0])
+        controller.set_action([0.015])
+        np.testing.assert_allclose(
+            _numpy(robot.get_drive_targets(joint_names)), [[0.0225, 0.025]], atol=1e-7
+        )
+    finally:
+        sim.close()
+
+
 def test_unsupported_pd_joint_pos_options_raise(toy_urdf: str) -> None:
     sim, agent = _make_agent(1)
     unsupported: list[dict[str, Any]] = [
-        dict(use_delta=True),
         dict(use_target=True),
         dict(interpolate=True),
         dict(drive_mode="acceleration"),

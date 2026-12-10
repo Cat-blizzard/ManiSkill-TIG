@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -22,8 +24,8 @@ from mani_skill.sim.core.pose import Pose
 class Panda(BaseAgent):
     """Franka Emika Panda. Assets, gains and keyframes are ManiSkill 3's.
 
-    Only the ``pd_joint_pos`` control mode is available; the others come with milestone
-    M3.
+    The arm supports ``pd_joint_pos`` and the normalized, relative
+    ``pd_joint_delta_pos``.
     """
 
     uid = "panda"
@@ -98,6 +100,13 @@ class Panda(BaseAgent):
             force_limit=self.arm_force_limit,
             normalize_action=False,
         )
+        arm_pd_joint_delta_pos = replace(
+            arm_pd_joint_pos,
+            lower=-0.1,
+            upper=0.1,
+            use_delta=True,
+            normalize_action=True,
+        )
         gripper_pd_joint_pos = PDJointPosMimicControllerConfig(
             self.gripper_joint_names,
             lower=-0.01,  # a trick to have force when the object is thin
@@ -108,7 +117,10 @@ class Panda(BaseAgent):
             mimic={"panda_finger_joint2": {"joint": "panda_finger_joint1"}},
         )
         return dict(
-            pd_joint_pos=dict(arm=arm_pd_joint_pos, gripper=gripper_pd_joint_pos)
+            pd_joint_pos=dict(arm=arm_pd_joint_pos, gripper=gripper_pd_joint_pos),
+            pd_joint_delta_pos=dict(
+                arm=arm_pd_joint_delta_pos, gripper=gripper_pd_joint_pos
+            ),
         )
 
     def _after_init(self) -> None:
