@@ -10,8 +10,10 @@ Free fall is compared, on every side, with the semi-implicit Euler solution at c
 steps 1, 10 and 60. The other numbers are checked against the tolerances of
 ``benchmarks/tolerances.py`` (a fifth of StackCube's thresholds) on the MS4 columns;
 the PhysX columns are shown against the same tolerances for reference. Incline tilt
-is the angle between the cube and slope normals while the cube is over the slope. The
-incline with different frictions checks how the engine combines them and is recorded."""
+is the angle between the cube and slope normals while the cube is fully over the slope.
+An exit past a side, the uphill edge, or the underside before a downhill departure
+fails the incline check. The incline with different frictions checks how the engine
+combines them and is recorded."""
 
 from __future__ import annotations
 
@@ -45,7 +47,12 @@ CHECKED: dict[str, tuple[str, ...]] = {
         "rest_angular_speed",
         "against_physx_cpu",
     ),
-    "incline": ("incline_hold", "incline_acceleration", "incline_tilt_deg"),
+    "incline": (
+        "incline_hold",
+        "incline_acceleration",
+        "incline_tilt_deg",
+        "incline_bad_exit",
+    ),
     "stack": ("stack_toppled", "stack_drift", "stack_sink", "against_physx_cpu"),
 }
 """Numbers with a tolerance, per kind; the others are recorded."""
@@ -103,7 +110,7 @@ def run_ms3(context: Context, case: basic.BasicCase, backend: str) -> basic.Traj
 
 
 def limit(case: basic.BasicCase, number: str) -> float:
-    if number == "stack_toppled":
+    if number in ("stack_toppled", "incline_bad_exit"):
         return 0.0
     value = BASIC[TOLERANCE_OF.get(number, number)].value
     if number == "stack_sink":

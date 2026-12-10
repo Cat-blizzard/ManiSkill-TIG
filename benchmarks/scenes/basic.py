@@ -393,12 +393,43 @@ def _incline_end(case: BasicCase, t: Trajectory) -> int:
     return end
 
 
-def _incline_tilt(case: BasicCase, t: Trajectory, end: int) -> float:
-    q = t.q[:end, 0].astype(np.float64)
+def _unit_incline_quaternions(q: Array) -> Array:
+    q = q.astype(np.float64)
     norm = np.linalg.norm(q, axis=1, keepdims=True)
     if (norm == 0).any():
         raise ValueError("zero quaternion in incline trajectory")
-    x, y, z, w = (q / norm).T
+    return q / norm
+
+
+def _incline_bad_exit(case: BasicCase, t: Trajectory) -> bool:
+    """Detect loss of support other than passing the downhill edge."""
+    tangent = downhill(case.angle_deg)
+    normal = np.array([-tangent[2], 0, tangent[0]])
+    axes = np.stack((tangent, np.array([0, 1, 0]), normal))
+    centers = t.p[:, 0] @ axes.T
+    q = _unit_incline_quaternions(t.q[:, 0])
+    # Inverse rotate the slope axes into the cube frame. The sum of the
+    # absolute components gives the projected half extent along each axis.
+    inverse_xyz = -q[:, None, :3]
+    cross = 2 * np.cross(inverse_xyz, axes)
+    cube_axes = axes + q[:, None, 3:] * cross + np.cross(inverse_xyz, cross)
+    extent = HALF * np.abs(cube_axes).sum(axis=2)
+    length, width, thickness = INCLINE_HALF
+    downhill_exit = centers[:, 0] - extent[:, 0] >= length
+    # Include the departure frame so a simultaneous side exit still fails.
+    until_downhill_exit = (
+        int(downhill_exit.argmax()) + 1 if downhill_exit.any() else len(q)
+    )
+    bad_exit = (
+        (centers[:, 0] + extent[:, 0] <= -length)
+        | (np.abs(centers[:, 1]) - extent[:, 1] >= width)
+        | (centers[:, 2] + extent[:, 2] < -thickness)
+    )
+    return bool(bad_exit[:until_downhill_exit].any())
+
+
+def _incline_tilt(case: BasicCase, t: Trajectory, end: int) -> float:
+    x, y, z, w = _unit_incline_quaternions(t.q[:end, 0]).T
     # The last column of the rotation matrix is the cube's local +z in world space.
     top = np.stack(
         (2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)), axis=1
@@ -455,12 +486,13 @@ def metrics(case: BasicCase, t: Trajectory) -> dict[str, float]:
     if case.kind == "incline":
         along = (p[:, 0] - p[0, 0]) @ downhill(case.angle_deg)
         end = _incline_end(case, t)
-        tilt = _incline_tilt(case, t, end)
+        result = {
+            "incline_bad_exit": float(_incline_bad_exit(case, t)),
+            "incline_tilt_deg": _incline_tilt(case, t, end),
+        }
         if case.expected == "hold":
-            return {
-                "incline_hold": float(np.abs(along).max()),
-                "incline_tilt_deg": tilt,
-            }
+            result["incline_hold"] = float(np.abs(along).max())
+            return result
         along = along[:end]
         times = np.arange(end) / CONTROL_FREQ
         window = (times >= FIT_WINDOW_S[0] - 1e-9) & (times <= FIT_WINDOW_S[1] + 1e-9)
@@ -470,11 +502,8 @@ def metrics(case: BasicCase, t: Trajectory) -> dict[str, float]:
             )
         coefficients = cast(Array, np.polyfit(times[window], along[window], 2))
         fitted = 2 * float(coefficients[0])
-        result = {
-            "incline_slide_m": float(along[-1]),
-            "incline_fitted": fitted,
-            "incline_tilt_deg": tilt,
-        }
+        result["incline_slide_m"] = float(along[-1])
+        result["incline_fitted"] = fitted
         if case.expected == "slide":
             reference = slide_acceleration(case)
             if reference <= 0:

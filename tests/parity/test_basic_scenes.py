@@ -129,17 +129,42 @@ def test_tumbling_cube_is_still_a_known_difference() -> None:
 @pytest.mark.parametrize(
     "device", ["cpu", pytest.param("cuda", marks=pytest.mark.gpu_sim)]
 )
-@pytest.mark.parametrize("angle", [25, 30, 35, 45])
-def test_opt_in_sliding_on_a_fixed_surface(angle: int, device: str) -> None:
+@pytest.mark.parametrize(
+    ("angle", "initial_speed"),
+    [(25, 0), (30, 0), (35, 0), (45, 0), pytest.param(45, 2, id="downhill-exit")],
+)
+def test_opt_in_sliding_on_a_fixed_surface(
+    angle: int, initial_speed: int, device: str
+) -> None:
     if device == "cuda" and not wp.is_cuda_available():
         pytest.skip("CUDA is not available")
     case = basic.incline_case(angle)
+    if initial_speed:
+        velocity = tuple(initial_speed * float(axis) for axis in basic.downhill(angle))
+        case = replace(case, start_velocity={"cube": (*velocity, 0, 0, 0)})
     cfg = NewtonSimConfig(collide_every_substep=True, correct_static_surface_slip=True)
     trace = basic.run_ms4(case, 2, device, cfg)
     values = basic.metrics(case, trace)
-    motion = "incline_hold" if case.expected == "hold" else "incline_acceleration"
-    for key in ("incline_tilt_deg", motion):
+    column = "ms4_cpu" if device == "cpu" else "ms4_gpu_1"
+    check = _check(CaseResult(case, {column: values}, None))
+    assert check.status == "pass", check.detail
+    if initial_speed:
+        furthest = float((trace.p[:, 0] @ basic.downhill(angle)).max())
+        assert furthest > basic.INCLINE_HALF[0] + math.sqrt(3) * basic.HALF
+
+
+def test_lateral_throw_off_incline_fails() -> None:
+    # Match the analytical downhill acceleration while throwing the cube to the left.
+    case = replace(
+        basic.incline_case(35, (0.01, 0.01)),
+        start_velocity={"cube": (0, -1, 0, 0, 0, 0)},
+    )
+    trace = basic.run_ms4(case, 1, "cpu")
+    values = basic.metrics(case, trace)
+    for key in ("incline_acceleration", "incline_tilt_deg"):
         assert values[key] <= limit(case, key)
+    check = _check(CaseResult(case, {"ms4_cpu": values}, None))
+    assert check.status == "exceeds" and "incline_bad_exit" in check.detail
 
 
 def test_fixed_surface_slip_correction_skips_kinematic_shapes() -> None:
@@ -241,24 +266,74 @@ def test_nonfinite_basic_trajectory_cannot_pass() -> None:
         basic.metrics(case, t)
 
 
-def test_incline_acceleration_excludes_flight_after_leaving_side_edge() -> None:
-    case = basic.incline_case(35)
+def _analytic_incline_slide(case: basic.BasicCase) -> basic.Trajectory:
     t = _still(case, np.zeros((1, 3)))
     s = (
         0.5
         * basic.slide_acceleration(case)
         * (np.arange(case.steps + 1) / basic.CONTROL_FREQ) ** 2
     )
-    t.p[:, 0] = basic._incline_start(35) + s[:, None] * basic.downhill(35)
-    t.q[:, 0] = basic.slope_rotation(35)
+    t.p[:, 0] = basic._incline_start(case.angle_deg) + s[:, None] * basic.downhill(
+        case.angle_deg
+    )
+    t.q[:, 0] = basic.slope_rotation(case.angle_deg)
+    return t
+
+
+def test_incline_acceleration_excludes_flight_after_leaving_side_edge() -> None:
+    case = basic.incline_case(35)
+    t = _analytic_incline_slide(case)
     t.p[40:, 0, 1] = 1.0
     t.p[40:, 0, 2] -= 15.0
     numbers = basic.metrics(case, t)
+    check = _check(CaseResult(case, {"ms4_cpu": numbers}, None))
     assert numbers["incline_acceleration"] < 1e-4
-    assert numbers["incline_slide_m"] == pytest.approx(s[39], abs=1e-6)
+    assert numbers["incline_slide_m"] == pytest.approx(
+        0.5 * basic.slide_acceleration(case) * (39 / basic.CONTROL_FREQ) ** 2,
+        abs=1e-6,
+    )
+    assert check.status == "exceeds" and "incline_bad_exit" in check.detail
     t.p[2:, 0, 1] = 1.0
     with pytest.raises(ValueError, match="on-slope frames"):
         basic.metrics(case, t)
+
+
+def test_incline_allows_downhill_departure_and_later_flight() -> None:
+    case = basic.incline_case(60, (0.0, 0.0))
+    t = _analytic_incline_slide(case)
+    # The analytical slide clears the downhill edge around 1.5 s. Its subsequent
+    # flight can move sideways and below the slope without counting as a side exit.
+    t.p[100:, 0, 1] = 1.0
+    t.p[100:, 0, 2] -= 15.0
+    t.q[100:, 0] = [1, 0, 0, 0]
+    numbers = basic.metrics(case, t)
+    check = _check(CaseResult(case, {"ms4_cpu": numbers}, None))
+    assert numbers["incline_acceleration"] < 1e-4
+    assert check.status == "pass", check.detail
+
+
+def test_incline_allows_partial_side_overhang() -> None:
+    case = basic.incline_case(35)
+    t = _analytic_incline_slide(case)
+    # The center is beyond the side, but half of the half-width is still over it.
+    t.p[40:, 0, 1] = basic.INCLINE_HALF[1] + basic.HALF / 2
+    numbers = basic.metrics(case, t)
+    assert numbers["incline_acceleration"] < 1e-4
+    check = _check(CaseResult(case, {"ms4_cpu": numbers}, None))
+    assert check.status == "pass", check.detail
+
+
+@pytest.mark.parametrize("direction", ["uphill", "underside"])
+def test_incline_counts_other_ways_of_losing_support(direction: str) -> None:
+    case = basic.incline_case(35)
+    t = _analytic_incline_slide(case)
+    downhill = basic.downhill(case.angle_deg)
+    normal = np.array([-downhill[2], 0, downhill[0]])
+    t.p[40:, 0] -= 2 * downhill if direction == "uphill" else 0.2 * normal
+    numbers = basic.metrics(case, t)
+    assert numbers["incline_acceleration"] < 1e-4
+    check = _check(CaseResult(case, {"ms4_cpu": numbers}, None))
+    assert check.status == "exceeds" and "incline_bad_exit" in check.detail
 
 
 def test_truncated_stack_trajectory_cannot_report_a_stable_stack() -> None:
