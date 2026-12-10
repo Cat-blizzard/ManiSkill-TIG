@@ -30,7 +30,9 @@ def test_partial_reset_isolates_cube_state_and_rng() -> None:
         )
         other_rng = env._batched_episode_rng[1]  # pyright: ignore[reportPrivateUsage]
         env.reset(seed=7, options={"env_idx": [0]})
-        np.testing.assert_allclose(env.cube.pose.numpy()[:, 2], [0.05, 0.68])
+        np.testing.assert_allclose(
+            env.cube.pose.numpy()[:, 2], [env.cube_half_size, 0.68]
+        )
         np.testing.assert_allclose(
             env.cube.linear_velocity.numpy(), [[0, 0, 0], [0.52, 0, 0.42]]
         )
@@ -59,13 +61,17 @@ def test_episode_hook_receives_selected_worlds_options_and_seeds() -> None:
             env_idx: Sequence[int] | None = None,
             options: dict[str, Any] | None = None,
         ) -> None:
-            super()._initialize_episode(env_idx, options)
+            x = None
             if env_idx and options and "offset" in options:
                 x = [
                     self._batched_episode_rng[i].random() + options["offset"]
                     for i in env_idx
                 ]
-                self.cube.set_pose(Pose([[v, 0, 0.05] for v in x]), env_idx)
+            super()._initialize_episode(env_idx, options)
+            if x is not None:
+                self.cube.set_pose(
+                    Pose([[v, 0, self.cube_half_size] for v in x]), env_idx
+                )
 
     env = RandomizedCube(
         num_envs=2,
@@ -97,13 +103,14 @@ def test_reconfigure_can_retry_after_scene_setup_fails() -> None:
         physics_backend="newton.mj_warp:cpu", render_backend="newton.warp:cpu"
     )
     try:
+        expected = env.cube.pose.numpy().copy()
         env.fail_setup = True
         with pytest.raises(RuntimeError, match="scene setup"):
             env.reset(reconfigure=True)
         assert not env.scene.physics_sim.actors
         env.fail_setup = False
-        env.reset()
-        np.testing.assert_allclose(env.cube.pose.numpy()[0, :3], [0, 0, 0.05])
+        env.reset(seed=2026)
+        np.testing.assert_array_equal(env.cube.pose.numpy(), expected)
     finally:
         env.close()
 
@@ -159,7 +166,7 @@ def test_contact_reset_matches_a_fresh_world(device: str) -> None:
             assert np.any(warm[world]) and times[world] > 0
             assert np.linalg.norm(contact_forces[worlds == world]) > 0
 
-        env.reset(env_idx=[0])
+        env.reset(seed=2026, env_idx=[0])
         np.testing.assert_array_equal(data.qacc_warmstart.numpy()[0], 0)
         np.testing.assert_array_equal(data.qacc_warmstart.numpy()[1], warm[1])
         np.testing.assert_array_equal(data.time.numpy(), [0, times[1]])
@@ -176,13 +183,13 @@ def test_contact_reset_matches_a_fresh_world(device: str) -> None:
                 state(env)[1], state(uninterrupted)[1], atol=1e-7
             )
 
-        env.reset()
+        env.reset(seed=2026)
         np.testing.assert_array_equal(data.qacc_warmstart.numpy(), 0)
         np.testing.assert_array_equal(data.time.numpy(), 0)
         assert (
             data.nacon.numpy()[0] == sim._contacts.rigid_contact_count.numpy()[0] == 0
         )
-        fresh.reset(reconfigure=True)
+        fresh.reset(seed=2026, reconfigure=True)
         for _ in range(10):
             env.step(None)
             fresh.step(None)

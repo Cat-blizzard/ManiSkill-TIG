@@ -9,11 +9,14 @@ import newton
 import numpy as np
 import warp as wp
 from newton.viewer import ViewerBase
+from numpy.typing import NDArray
 
 from mani_skill.sim.core.base_sim import RENDER_MODES, BaseSim, BaseSimConfig
 from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.articulation import ArticulationBuilder
 from mani_skill.sim.core.builders.records import DEFAULT_COLLISION_BITS
+from mani_skill.sim.core.entities.actor import Actor
+from mani_skill.sim.core.entities.link import Link
 from mani_skill.sim.newton.builders.actor import (
     add_collision_records,
     add_visual_records,
@@ -21,8 +24,9 @@ from mani_skill.sim.newton.builders.actor import (
     pose_record_to_transform,
 )
 from mani_skill.sim.newton.builders.articulation import compile_articulation
+from mani_skill.sim.newton.contact_query import pairwise_contact_forces
 from mani_skill.sim.newton.entities.actor import NewtonActor
-from mani_skill.sim.newton.entities.articulation import NewtonArticulation
+from mani_skill.sim.newton.entities.articulation import NewtonArticulation, NewtonLink
 from mani_skill.sim.newton.reset_kernels import (
     invalidate_world_contact_forces,
     restore_world_rows,
@@ -786,6 +790,32 @@ class NewtonSim(BaseSim):
     def compile_physical_scene(self) -> None:
         """Finalize the Newton scene on the physics device."""
         self._compile_scene(self.physics_device)
+
+    def _contact_bodies(self, entity: Actor | Link) -> tuple[wp.array2d[wp.int32], int]:
+        backend: object = entity.physics_actor if isinstance(entity, Actor) else entity
+        if isinstance(backend, NewtonLink) and backend.articulation.sim is self:
+            return backend.articulation.link_body_indices, backend.index
+        if isinstance(backend, NewtonActor) and backend.sim is self:
+            if backend.is_static:
+                raise NotImplementedError("Contact queries require actors with a body")
+            bodies: Any = backend.body_indices
+            return cast(wp.array2d[wp.int32], bodies.reshape((self.num_envs, 1))), 0
+        raise ValueError("Contact query entities must belong to this Newton simulation")
+
+    def get_pairwise_contact_forces(
+        self, first: Actor | Link, second: Actor | Link
+    ) -> NDArray[np.float32]:
+        """Return the last-step force per world for two links or actors with bodies."""
+        first_bodies = self._contact_bodies(first)
+        second_bodies = self._contact_bodies(second)
+        assert self.model.shape_body is not None
+        return pairwise_contact_forces(
+            self._solver,
+            self.model.shape_body,
+            first_bodies,
+            second_bodies,
+            self.num_envs,
+        )
 
     def reset_episode(self, env_idx: Sequence[int]) -> None:
         """Discard the previous episode's solver history, inputs and contact forces."""

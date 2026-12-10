@@ -181,6 +181,11 @@ class NewtonActor:
         """
         self._body_indices = body_indices
 
+    @property
+    def body_indices(self) -> wp.array[wp.int32]:
+        """Global Newton body indices of the replicated actor."""
+        return self._body_indices
+
     def set_articulation_indices(
         self, articulation_indices: wp.array[wp.int32]
     ) -> None:

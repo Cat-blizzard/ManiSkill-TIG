@@ -66,10 +66,10 @@ def _require_cuda() -> None:
 def test_pick_cube_rests_on_table_in_every_env() -> None:
     env = make("PickCube-v1", obs_mode="none", num_envs=4)
     assert isinstance(env, PickCube)
-    np.testing.assert_allclose(_cube_heights(env), 0.05, atol=1e-6)
+    np.testing.assert_allclose(_cube_heights(env), env.cube_half_size, atol=1e-6)
     for _ in range(60):
         env.step(None)
-    np.testing.assert_allclose(_cube_heights(env), 0.05, atol=2e-3)
+    np.testing.assert_allclose(_cube_heights(env), env.cube_half_size, atol=2e-3)
     env.scene.close()
 
 
@@ -83,19 +83,21 @@ def test_pick_cube_dropped_cube_falls_and_settles_in_every_env() -> None:
     assert np.all((after_one_step > 0.25) & (after_one_step < 0.30))
     for _ in range(90):
         env.step(None)
-    np.testing.assert_allclose(_cube_heights(env), 0.05, atol=2e-3)
+    np.testing.assert_allclose(_cube_heights(env), env.cube_half_size, atol=2e-3)
     env.scene.close()
 
 
 def test_pick_cube_env_poses_are_local_to_each_env() -> None:
     env = make("PickCube-v1", obs_mode="none", num_envs=3)
     assert isinstance(env, PickCube)
-    env.cube.pose = Pose([[0.1, 0.0, 0.05], [0.0, 0.1, 0.05], [-0.1, 0.0, 0.05]])
+    z = env.cube_half_size
+    positions = [[0.1, 0.0, z], [0.0, 0.1, z], [-0.1, 0.0, z]]
+    env.cube.pose = Pose(positions)
     for _ in range(30):
         env.step(None)
     np.testing.assert_allclose(
         env.cube.pose.numpy()[:, :3],
-        [[0.1, 0.0, 0.05], [0.0, 0.1, 0.05], [-0.1, 0.0, 0.05]],
+        positions,
         atol=2e-3,
     )
     env.scene.close()

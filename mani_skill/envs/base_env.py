@@ -5,14 +5,19 @@ import inspect
 from typing import TYPE_CHECKING, Any, Literal, Sequence, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
+from mani_skill.agents.spaces import BoxSpec
 from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.base_sim import RENDER_MODES, BaseSim, BaseSimConfig
 from mani_skill.sim.core.utils.backend import BackendInfo, parse_sim_and_render_backend
 
 if TYPE_CHECKING:
     from mani_skill.agents.base_agent import BaseAgent
-    from mani_skill.agents.spaces import BoxSpec
+
+StateDict = dict[str, dict[str, NDArray[Any]]]
+StateObservation = NDArray[np.float32] | StateDict | None
+EpisodeInfo = dict[str, NDArray[Any]]
 
 
 class BaseEnv:
@@ -29,6 +34,8 @@ class BaseEnv:
     """The robot of the task, or None for a task without robot."""
     default_robot_uids: str | None = None
     """The robot the task loads when ``robot_uids`` is None."""
+    max_episode_steps: int | None = None
+    """Control-step horizon for episodic tasks."""
 
     def __init__(
         self,
@@ -67,7 +74,13 @@ class BaseEnv:
             raise ValueError("num_envs must be positive")
         self.num_envs = num_envs
         self._closed = False
+        self._elapsed_steps = np.zeros(num_envs, dtype=np.int64)
         self._batched_episode_rng: list[np.random.Generator] = []
+        if self.max_episode_steps is not None:
+            if obs_mode not in ("state", "state_dict", "none"):
+                raise ValueError(f"unsupported observation mode {obs_mode!r}")
+            if reward_mode not in ("dense", "normalized_dense", "sparse", "none"):
+                raise ValueError(f"unsupported reward mode {reward_mode!r}")
         self.backend = parse_sim_and_render_backend(physics_backend, render_backend)
         if robot_uids is not None and not isinstance(robot_uids, str):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise NotImplementedError(
@@ -101,7 +114,95 @@ class BaseEnv:
         if action is not None and self.agent is not None:
             self.agent.set_action(action)
         self.step_action()
-        return None, None, None, None, None
+        if self.max_episode_steps is None:
+            return None, None, None, None, None
+        self._elapsed_steps += 1
+        info = self.get_info()
+        state = self._get_state_dict(info)
+        reward = self.get_reward(state, info)
+        terminated = np.logical_or(info.get("success", False), info.get("fail", False))
+        terminated = np.broadcast_to(terminated, (self.num_envs,)).copy()
+        truncated = self._elapsed_steps >= self.max_episode_steps
+        return self._format_observation(state), reward, terminated, truncated, info
+
+    @property
+    def elapsed_steps(self) -> NDArray[np.int64]:
+        """The number of control steps in each world's current episode."""
+        return self._elapsed_steps.copy()
+
+    def evaluate(self) -> EpisodeInfo:
+        """Compute task conditions for the current state."""
+        return {}
+
+    def get_info(self) -> EpisodeInfo:
+        return {**self.evaluate(), "elapsed_steps": self.elapsed_steps}
+
+    def _get_obs_extra(self, info: EpisodeInfo) -> dict[str, NDArray[Any]]:
+        return {}
+
+    def _get_state_dict(self, info: EpisodeInfo) -> StateDict:
+        proprioception: dict[str, NDArray[Any]] = {}
+        if self.agent is not None:
+            proprioception = {
+                name: np.asarray(value.numpy())
+                for name, value in self.agent.get_proprioception().items()
+            }
+        return {"agent": proprioception, "extra": self._get_obs_extra(info)}
+
+    def _format_observation(self, state: StateDict) -> StateObservation:
+        if self.obs_mode == "state":
+            fields = [
+                value.reshape(self.num_envs, -1)
+                for group in state.values()
+                for value in group.values()
+            ]
+            if not fields:
+                return np.empty((self.num_envs, 0), dtype=np.float32)
+            return np.concatenate(fields, axis=1, dtype=np.float32)
+        if self.obs_mode == "state_dict":
+            return state
+        return None
+
+    def get_obs(self, info: EpisodeInfo | None = None) -> StateObservation:
+        """Return the current observations for all worlds."""
+        if self.obs_mode == "none":
+            return None
+        state = self._get_state_dict(self.get_info() if info is None else info)
+        return self._format_observation(state)
+
+    @property
+    def single_observation_space(self) -> BoxSpec:
+        """The flat state space for one world."""
+        if self.obs_mode != "state":
+            raise ValueError("a flat observation space requires obs_mode='state'")
+        obs = self.get_obs()
+        assert isinstance(obs, np.ndarray)
+        return BoxSpec.create(-np.inf, np.inf, obs.shape[1:])
+
+    @property
+    def observation_space(self) -> BoxSpec:
+        """The flat state space including the leading world axis."""
+        return self.single_observation_space.batched(self.num_envs)
+
+    def get_reward(self, state: StateDict, info: EpisodeInfo) -> NDArray[np.float32]:
+        """Compute the configured reward for each world."""
+        if self.reward_mode == "sparse":
+            return info["success"].astype(np.float32)
+        if self.reward_mode == "dense":
+            return self.compute_dense_reward(state, info)
+        if self.reward_mode == "normalized_dense":
+            return self.compute_normalized_dense_reward(state, info)
+        return np.zeros(self.num_envs, dtype=np.float32)
+
+    def compute_dense_reward(
+        self, state: StateDict, info: EpisodeInfo
+    ) -> NDArray[np.float32]:
+        raise NotImplementedError
+
+    def compute_normalized_dense_reward(
+        self, state: StateDict, info: EpisodeInfo
+    ) -> NDArray[np.float32]:
+        raise NotImplementedError
 
     @property
     def single_action_space(self) -> "BoxSpec":
@@ -203,7 +304,11 @@ class BaseEnv:
                 self._initialize_episode()
             else:
                 self._initialize_episode(selected, settings)
-        return None, None
+            self._elapsed_steps[selected] = 0
+        if self.max_episode_steps is None:
+            return None, None
+        info = self.get_info()
+        return self.get_obs(info), info
 
     def render(self) -> None:
         pass

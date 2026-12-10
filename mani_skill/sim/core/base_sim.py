@@ -7,12 +7,16 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal, Sequence
 
+import numpy as np
+from numpy.typing import NDArray
+
 from mani_skill.sim.core.entities.actor import Actor
 from mani_skill.sim.core.entities.articulation import Articulation
 
 if TYPE_CHECKING:
     from mani_skill.sim.core.builders.actor import ActorBuilder
     from mani_skill.sim.core.builders.articulation import ArticulationBuilder
+    from mani_skill.sim.core.entities.link import Link
 
 RENDER_MODES = Literal["human", "rgb_array"]
 """The modes of rendering to use that are available."""
@@ -146,6 +150,16 @@ class BaseSim(ABC):
 
     def reset_episode(self, env_idx: Sequence[int]) -> None:
         """Discard the selected worlds' solver history and restore initial controls."""
+        raise NotImplementedError()
+
+    def get_pairwise_contact_forces(
+        self, first: Actor | Link, second: Actor | Link
+    ) -> NDArray[np.float32]:
+        """Return the latest world-frame force on the first entity from the second.
+
+        Each row corresponds to a simulation world. Worlds with no active contact
+        between the pair have zero force.
+        """
         raise NotImplementedError()
 
     def add_actor_builder(

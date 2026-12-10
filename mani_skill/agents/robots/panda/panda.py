@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+from numpy.typing import NDArray
 
 from mani_skill import PACKAGE_ASSET_DIR
 from mani_skill.agents.base_agent import BaseAgent, ControllerConfigs, Keyframe
@@ -12,6 +13,7 @@ from mani_skill.agents.controllers.pd_joint_pos import (
 )
 from mani_skill.agents.registration import register_agent
 from mani_skill.sim.core.builders.records import PoseRecord
+from mani_skill.sim.core.entities.actor import Actor
 from mani_skill.sim.core.entities.link import Link
 from mani_skill.sim.core.pose import Pose
 
@@ -111,6 +113,32 @@ class Panda(BaseAgent):
 
     def _after_init(self) -> None:
         self.tcp = self.robot.find_link_by_name(self.ee_link_name)
+        self._fingers = (
+            self.robot.find_link_by_name("panda_leftfinger"),
+            self.robot.find_link_by_name("panda_rightfinger"),
+        )
+
+    def is_grasping(
+        self, actor: Actor, min_force: float = 0.5, max_angle: float = 85.0
+    ) -> NDArray[np.bool_]:
+        """Check each finger's force from the actor against its opening direction."""
+        pushing: list[NDArray[np.bool_]] = []
+        for finger, sign in zip(self._fingers, (1, -1), strict=True):
+            force = self.scene.get_pairwise_contact_forces(finger, actor)
+            magnitude = np.linalg.norm(force, axis=-1)
+            x, y, z, w = finger.pose.numpy()[:, 3:].T
+            # The rotated local +Y axis points outwards on the left finger.
+            direction = sign * np.stack(
+                (2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)),
+                axis=-1,
+            )
+            projected = (force * direction).sum(axis=-1)
+            direction_length = np.linalg.norm(direction, axis=-1)
+            denominator = np.maximum(magnitude * direction_length, 1e-12)
+            cosine = np.clip(projected / denominator, -1.0, 1.0)
+            angle = np.rad2deg(np.arccos(cosine))
+            pushing.append((magnitude >= min_force) & (angle <= max_angle))
+        return pushing[0] & pushing[1]
 
     @property
     def tcp_pose(self) -> Pose:
