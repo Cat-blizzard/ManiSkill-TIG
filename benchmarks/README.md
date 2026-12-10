@@ -25,7 +25,21 @@ matched runs with and without `--no-capacity-check`. The simulation exposes
 Leave the constraint budget unset to use Newton's estimate. An overflow error reports
 the effective budgets and the first affected physics step. The contact budget is
 shared across worlds. Constraint rows are tracked by world and can also be used
-by joints, limits, and other constraints.
+by joints, limits, and other constraints. Newton 1.8.0 reports internal mesh contact
+reduction buffer overflow through its own warning. Its overflow observable covers
+the rigid contact pool and solver workspaces.
+
+```sh
+python -m benchmarks.capacity_overhead --gpu 3 --num-envs 256 --seed 2026 \
+    --out benchmark_results/m2-capacity-overhead.json
+```
+
+In the T2 test with 256 worlds on an RTX 5090 at 240/60 Hz, eager stepping took
+21.207 ms per control step with checks disabled and 21.806 ms with a read at
+each timing group. CUDA Graph replay took 1.842 ms with group-boundary reads
+and 1.935 ms with reads at each control step. Timing groups were repeated when
+the shared GPU showed other compute. The graph runs with checks off and on had
+overlapping measurements.
 
 ## Default behavior to review before merging
 
