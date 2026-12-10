@@ -132,7 +132,7 @@ class PickCube(BaseEnv):
         agent = cast(Panda, self.agent)
         cube = self.cube.pose.numpy()[:, :3]
         is_obj_placed = np.linalg.norm(self.goal_pos - cube, axis=1) <= self.goal_thresh
-        qvel = np.asarray(agent.robot.get_qvel().numpy())[
+        qvel = cast(NDArray[np.float32], agent.robot.get_qvel().numpy())[
             :, : len(agent.arm_joint_names)
         ]
         is_robot_static = np.max(np.abs(qvel), axis=1) <= 0.2

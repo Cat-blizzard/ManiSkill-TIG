@@ -144,7 +144,7 @@ class BaseEnv:
         proprioception: dict[str, NDArray[Any]] = {}
         if self.agent is not None:
             proprioception = {
-                name: np.asarray(value.numpy())
+                name: cast(NDArray[Any], value.numpy())
                 for name, value in self.agent.get_proprioception().items()
             }
         return {"agent": proprioception, "extra": self._get_obs_extra(info)}
