@@ -1,10 +1,11 @@
-# Oracle 2 of the USD import and its consistency check: MS4's import of the Newton
-# package's USD files against Newton's own add_usd, and against the poses the files
-# give their bodies. Which known differences occur on each file, and how often, is
-# pinned here.
+# Oracles 2 and 3 of the USD import and its consistency check: MS4's import of the
+# Newton package's USD files against Newton's own add_usd, and against the poses the
+# files give their bodies; and robots converted to USD against their URDF or MJCF.
+# Which known differences occur on each file, and how often, is pinned here.
 
 from collections import Counter
 from functools import cache
+from typing import Any
 
 import numpy as np
 import pytest
@@ -121,3 +122,83 @@ def test_the_parameter_comparison_finds_a_changed_parameter() -> None:
     }
     assert f"body {other.body_label[body]}" in {d.element for d in differences}
     assert all(d.known is None and np.isfinite(d.error) for d in differences)
+
+
+CROSS = {model.name: model for model in usd_import.CROSS_FORMAT}
+
+CROSS_EXPECTED: dict[str, dict[str, int]] = {
+    "panda": {
+        "converter-empty-links": 9,
+        "converter-names": 1,
+        "converter-srdf": 65,
+        "converter-urdf-effort": 9,
+    },
+    "ant": {"converter-names": 1},
+    "humanoid": {
+        "converter-float-orient": 56,
+        "converter-names": 6,
+        "converter-weld-filter": 5,
+    },
+}
+
+
+@cache
+def _cross(name: str) -> usd_import.CrossResult:
+    return usd_import.check_cross_format(CROSS[name])
+
+
+def test_every_converted_robot_is_pinned() -> None:
+    assert set(CROSS_EXPECTED) == set(CROSS)
+
+
+@pytest.mark.parametrize("name", sorted(CROSS))
+def test_every_converted_robot_difference_is_a_pinned_known_difference(
+    name: str,
+) -> None:
+    result = _cross(name)
+    unexplained = [
+        f"{d.element} {d.quantity}" for d in result.differences if not d.known
+    ]
+    assert not unexplained
+    keys = Counter(d.known.key for d in result.differences if d.known)
+    assert keys == CROSS_EXPECTED[name]
+
+
+@pytest.mark.parametrize("name", sorted(CROSS))
+def test_converted_robots_move_as_their_source(name: str) -> None:
+    result = _cross(name)
+    assert len(result.trajectories) == (2 if CROSS[name].contact else 1)
+    for trajectory in result.trajectories:
+        if name == "humanoid":
+            # The converter's rounded orientations (converter-float-orient) move the
+            # humanoid's bodies by up to 5e-5, which its trajectories amplify; with
+            # A's frames B follows A.
+            assert trajectory.deviation > trajectory.tolerance
+            assert trajectory.adjusted <= trajectory.tolerance
+        else:
+            assert trajectory.deviation <= trajectory.tolerance
+
+
+def test_srdf_pairs_are_the_panda_srdf() -> None:
+    pairs = usd_import.srdf_pairs(usd_import.REPO / CROSS["panda"].source)
+    # 38 disable_collisions entries, two of them repeated.
+    assert len(pairs) == 36
+    assert frozenset(("panda_link0", "panda_link1")) in pairs
+
+
+def test_geom_orientations_compare_up_to_the_shapes_symmetry() -> None:
+    rotation = usd_import._rotation()  # pyright: ignore[reportPrivateUsage]
+    a = rotation.from_euler("xyz", [0.3, -0.2, 0.5]).as_matrix()
+
+    def turned(axis: str, angle: float) -> Any:
+        return a @ rotation.from_euler(axis, angle).as_matrix()
+
+    symmetric = usd_import._symmetric_orientation  # pyright: ignore[reportPrivateUsage]
+    capsule, box, plane = usd_import.MJ_CAPSULE, usd_import.MJ_BOX, usd_import.MJ_PLANE
+    assert symmetric(capsule, a, turned("x", np.pi)) < 1e-12
+    assert symmetric(capsule, a, turned("z", 1.0)) < 1e-12
+    assert symmetric(capsule, a, turned("x", 0.1)) > 0.05
+    assert symmetric(box, a, turned("y", np.pi)) < 1e-12
+    assert symmetric(box, a, turned("z", np.pi / 2)) > 0.5
+    assert symmetric(plane, a, turned("z", 0.7)) < 1e-12
+    assert symmetric(plane, a, turned("x", 0.1)) > 0.05

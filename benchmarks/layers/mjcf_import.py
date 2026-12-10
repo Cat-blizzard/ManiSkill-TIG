@@ -833,6 +833,9 @@ def _fmt(values: Any) -> str:
 
 
 class _Comparer:
+    parameter_tolerance = IMPORT_MODEL["parameter"].value
+    pose_tolerance = IMPORT_MODEL["pose"].value
+
     def __init__(self, model_name: str, m0: Any, converted: Converted) -> None:
         mujoco = _mujoco()
         self.model_name = model_name
@@ -874,13 +877,11 @@ class _Comparer:
         self.differences.append(difference)
 
     def number(self, element: str, quantity: str, a: Any, b: Any) -> None:
-        self.add(
-            element, quantity, a, b, _relative(a, b), IMPORT_MODEL["parameter"].value
-        )
+        self.add(element, quantity, a, b, _relative(a, b), self.parameter_tolerance)
 
     def position(self, element: str, quantity: str, a: Any, b: Any) -> None:
         error = float(np.abs(np.asarray(a) - np.asarray(b)).max(initial=0.0))
-        self.add(element, quantity, a, b, error, IMPORT_MODEL["pose"].value)
+        self.add(element, quantity, a, b, error, self.pose_tolerance)
 
     def run(self) -> list[Difference]:
         self.pairs()
@@ -921,7 +922,7 @@ class _Comparer:
                     np.diag(inertia0),
                     np.diag(inertia),
                     error,
-                    IMPORT_MODEL["parameter"].value,
+                    self.parameter_tolerance,
                 )
             self.number(
                 name,

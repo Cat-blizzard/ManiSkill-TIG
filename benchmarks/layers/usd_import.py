@@ -1,4 +1,5 @@
-"""USD import: the consistency check and oracle 2 of the USD import design (section 5).
+"""USD import: the consistency check and oracles 2 and 3 of the USD import design
+(section 5).
 
 - Consistency: on every file, MS4's Newton model at the file's initial joint positions
   places each body where the file does (``USD_IMPORT["consistency"]``).
@@ -16,10 +17,18 @@ pair of bodies joined by joints with different anchors) is compared as the whole
 Degrees of freedom are matched by kind and world axis at the reference configuration
 (every joint at zero), so differing joint frame conventions do not count. Collision
 shapes are matched by prim name within their body.
+
+- Oracle 3: robots MS4 loads from URDF or MJCF (A), converted to USD by Newton's
+  converters and loaded by MS4's USD loader (B). Both are built on Newton and compared
+  as the MjModels SolverMuJoCo steps, with the MJCF import's comparison: structure,
+  masses, joints, geoms, which shapes may touch; and MuJoCo trajectories under the same
+  joint forces, held to the MJCF import's float32 control group. Every difference is in
+  ``CROSS_KNOWN``, with whether A or B is the faithful model, or a loader bug.
 """
 
 from __future__ import annotations
 
+import copy
 import fnmatch
 import importlib
 import math
@@ -27,7 +36,7 @@ import time
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 import numpy as np
 
@@ -101,6 +110,9 @@ class Known:
     reason: str
     values: tuple[str, str] = ("*", "*")
     """Patterns of the values (MS4, add_usd) as the differences print them."""
+    condition: str = ""
+    """Oracle 3 only: a check of ``CONDITIONS`` the difference must also pass, the
+    evidence for the reason."""
 
 
 _MJC_ACTUATOR = (
@@ -1192,6 +1204,643 @@ def check_file(file: UsdFile, suite: Suite = "quick") -> FileResult:
     )
 
 
+# --------------------------------------------------------------------------------- #
+# Oracle 3: the same robot read from URDF or MJCF and from USD
+# --------------------------------------------------------------------------------- #
+REPO = Path(__file__).resolve().parents[2]
+
+
+@dataclass(frozen=True)
+class CrossFormatModel:
+    """A robot in its own format and converted to USD by Newton's converters
+    (``benchmarks/usd-convert-env``)."""
+
+    name: str
+    source: str
+    usd: str
+    contact: bool
+    """Whether the robot also runs a trajectory on the ground."""
+
+
+CROSS_FORMAT = [
+    CrossFormatModel(
+        "panda",
+        "mani_skill/assets/robots/panda/panda_v2.urdf",
+        "tests/assets/usd/converted/panda/panda.usda",
+        contact=False,
+    ),
+    CrossFormatModel(
+        "ant",
+        "tests/assets/mjcf/ms3/ant.xml",
+        "tests/assets/usd/converted/ant/ant.usda",
+        contact=True,
+    ),
+    CrossFormatModel(
+        "humanoid",
+        "tests/assets/mjcf/ms3/humanoid.xml",
+        "tests/assets/usd/converted/humanoid/humanoid.usda",
+        contact=True,
+    ),
+]
+
+_FLOAT_ORIENT = (
+    "mujoco-usd-converter writes orientations as float quaternions (quatf), and USD "
+    "turns a quaternion into a rotation by the arccosine of its real part: rounding "
+    "the real part 0.999998 of the humanoid's 0.004 rad lower waist and pelvis tilts to "
+    "float makes them 0.0040265 rad, 2.6e-5 rad more (the converter's joint frames "
+    "follow the rounded bodies, so the file is consistent). MS4 reads the transforms "
+    "as USD evaluates them, as add_usd does. The difference goes away when B gets A's "
+    "body and joint frames"
+)
+_EMPTY_LINKS = (
+    "The URDF's links without mass, inertia or geometry (frames for the hand's tool "
+    "center point, flange and finger pads) are plain Xforms in the converted file, "
+    "not rigid bodies, so the USD has no such bodies, and the hand hangs from link 7"
+)
+_SRDF = (
+    "MS4's URDF loader also reads the robot's SRDF, whose disable_collisions pairs "
+    "urdf-usd-converter does not convert; every such pair is in the SRDF"
+)
+_WELDS = (
+    "MuJoCo never collides a body with its parent, counting welded bodies as one: the "
+    "hand, welded to the lower arm, never touches the upper arm, nor the head, welded "
+    "to the torso, the torso's children; MS4's MJCF loader does the same. The "
+    "converter writes the welds as fixed joints, and UsdPhysics filters only the two "
+    "bodies of a joint"
+)
+_NAMES = "Names only: the converter names the joint differently"
+CROSS_KNOWN: list[Known] = [
+    *(
+        Known(
+            "converter-float-orient",
+            "A",
+            "humanoid",
+            "*",
+            quantity,
+            _FLOAT_ORIENT,
+            condition="frames",
+        )
+        for quantity in ("* (world)", "centre of mass")
+    ),
+    *(
+        Known(
+            "converter-empty-links",
+            "A",
+            "panda",
+            f"* *{link}",
+            "present",
+            _EMPTY_LINKS,
+            ("yes", "no"),
+        )
+        for link in ("panda_link8", "panda_hand_tcp", "panda_*finger_pad")
+    ),
+    Known(
+        "converter-empty-links",
+        "A",
+        "panda",
+        "link panda_hand",
+        "parent",
+        _EMPTY_LINKS,
+        ("panda_link8", "panda_link7"),
+    ),
+    Known(
+        "converter-srdf",
+        "A",
+        "panda",
+        "pair *",
+        "collides",
+        _SRDF,
+        ("no", "yes"),
+        condition="srdf",
+    ),
+    Known(
+        "converter-urdf-effort",
+        "A",
+        "panda",
+        "joint *",
+        "actuator (velocity)",
+        "urdf-usd-converter writes a joint's URDF effort limit as urdf:limit:effort, "
+        "without a PhysicsDriveAPI, so the converted joint has no drive; MS4's URDF "
+        "loader gives it a velocity drive with zero gains limited to the effort, which "
+        "applies no force until a controller sets gains",
+        ("yes", "none"),
+    ),
+    Known(
+        "converter-weld-filter",
+        "A",
+        "humanoid",
+        "pair *",
+        "collides",
+        _WELDS,
+        ("no", "yes"),
+    ),
+    Known(
+        "converter-names",
+        "both",
+        "panda",
+        "link panda_link0",
+        "joint name",
+        "urdf-usd-converter names the fixed joint to the world root_joint; MS4's URDF "
+        "loader names it after the root link",
+        ("panda_link0_root_joint", "root_joint"),
+    ),
+    Known(
+        "converter-names",
+        "both",
+        "*",
+        "link torso",
+        "joint name",
+        "mujoco-usd-converter writes no joint for a free body, and MS4 names the free "
+        "joint it adds <body>_root; MS4's MJCF loader keeps the MJCF's name",
+        ("root", "torso_root"),
+    ),
+    Known(
+        "converter-names",
+        "both",
+        "humanoid",
+        "link *",
+        "joint name",
+        _NAMES,
+        ("*_knee", "*_knee_1"),
+    ),
+    Known(
+        "converter-names",
+        "both",
+        "humanoid",
+        "link *",
+        "joint name",
+        _NAMES,
+        ("*_fixed", "*__PhysicsFixedJoint"),
+    ),
+]
+
+
+@dataclass
+class Built:
+    """A file built by MS4 on Newton, with the MjModel SolverMuJoCo steps."""
+
+    sim: Any
+    solver: Any
+    model: Any
+    mj: Any
+    links: list[str]
+    """Link (or actor) name of every Newton body."""
+
+
+def build_file(path: Path) -> Built:
+    """Build a URDF, MJCF or USD file with MS4's loader on Newton, on the CPU."""
+    from mani_skill.envs.scene import ManiSkillScene
+    from mani_skill.sim.newton.sim import NewtonSim
+
+    sim = NewtonSim(physics_device="cpu")
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    if path.suffix == ".urdf":
+        loader: Any = scene.create_urdf_loader()
+    elif path.suffix == ".xml":
+        loader = scene.create_mjcf_loader()
+    else:
+        loader = scene.create_usd_loader()
+    parsed: Any = loader.parse(str(path))
+    for builder in parsed["articulation_builders"]:
+        builder.build()
+    for builder in parsed.get("actor_builders", []):
+        builder.build(builder.name)
+    for builder in parsed.get("kinematic_actor_builders", []):
+        builder.build_kinematic(builder.name)
+    for builder in parsed.get("static_actor_builders", []):
+        builder.build_static(builder.name)
+    sim.compile_physical_scene()
+    solver: Any = sim._solver  # pyright: ignore[reportPrivateUsage]
+    m = solver.mj_model
+    # SolverMuJoCo zeroes margins in its CPU MjModel for MuJoCo's native CCD and
+    # restores them in the MuJoCo Warp model it steps; compare what it steps (as the
+    # MJCF import checks do).
+    for name in ("geom_margin", "geom_gap", "jnt_margin"):
+        runtime = np.asarray(getattr(solver.mjw_model, name).numpy(), dtype=np.float64)
+        getattr(m, name)[:] = runtime.reshape(-1, len(getattr(m, name)))[0]
+    links = [_tail(str(label)) for label in sim.model.body_label]
+    return Built(sim=sim, solver=solver, model=sim.model, mj=m, links=links)
+
+
+def _mj_keys(built: Built) -> tuple[dict[str, int], dict[tuple[str, int], int]]:
+    """MjModel bodies by link name and joints by (child link, axis)."""
+    m, model = built.mj, built.model
+    body_to_newton = _numpy(built.solver.mjc_body_to_newton)[0]
+    bodies: dict[str, int] = {}
+    for body in range(1, m.nbody):
+        newton_body = int(body_to_newton[body])
+        if newton_body >= 0:
+            bodies[built.links[newton_body]] = body
+    joint_to_dof = _numpy(built.solver.mjc_jnt_to_newton_dof)[0]
+    qd_start = _numpy(model.joint_qd_start)
+    child = _numpy(model.joint_child)
+    joints: dict[tuple[str, int], int] = {}
+    for joint in range(m.njnt):
+        dof = int(joint_to_dof[joint])
+        if dof < 0:
+            continue
+        newton_joint = int(np.searchsorted(qd_start, dof, side="right")) - 1
+        # The map gives a free joint's last degree of freedom.
+        axis = 0 if int(m.jnt_type[joint]) == 0 else dof - int(qd_start[newton_joint])
+        joints[(built.links[int(child[newton_joint])], axis)] = joint
+    return bodies, joints
+
+
+def _owned_geoms(built: Built) -> dict[str, list[int]]:
+    """MjModel geoms by the link (or "" for the world) whose shape they are."""
+    geom_to_shape = _numpy(built.solver.mjc_geom_to_newton_shape)[0]
+    shape_body = _numpy(built.model.shape_body)
+    owned: dict[str, list[int]] = {}
+    for geom in range(built.mj.ngeom):
+        shape = int(geom_to_shape[geom])
+        body = int(shape_body[shape]) if shape >= 0 else -1
+        owned.setdefault(built.links[body] if body >= 0 else "", []).append(geom)
+    return owned
+
+
+def cross_match(a: Built, b: Built) -> Any:
+    """``mjcf_import.Converted`` of B's MjModel matched to A's: bodies by link name,
+    joints by their child link and axis, geoms on each link by type and position."""
+    from benchmarks.layers import mjcf_import
+
+    mujoco = mjcf_import._mujoco()  # pyright: ignore[reportPrivateUsage]
+    converted = mjcf_import.Converted(importer="USD", model=b.mj, newton_model=b.model)
+    bodies_a, joints_a = _mj_keys(a)
+    bodies_b, joints_b = _mj_keys(b)
+    body_to_newton = _numpy(b.solver.mjc_body_to_newton)[0]
+    for name, body in bodies_a.items():
+        if name in bodies_b:
+            converted.bodies[body] = [bodies_b[name]]
+            converted.newton_bodies[body] = int(body_to_newton[bodies_b[name]])
+    for key, joint in joints_a.items():
+        if key in joints_b:
+            converted.joints[joint] = joints_b[key]
+    data: list[Any] = []
+    for built in (a, b):
+        d = mujoco.MjData(built.mj)
+        d.qpos[:] = built.mj.qpos0
+        mujoco.mj_kinematics(built.mj, d)
+        data.append(d)
+    geoms_b = _owned_geoms(b)
+    geom_to_shape = _numpy(b.solver.mjc_geom_to_newton_shape)[0]
+    for owner, geoms in _owned_geoms(a).items():
+        free = list(geoms_b.get(owner, []))
+        for geom in geoms:
+            if not free:
+                break
+
+            def distance(other: int, geom: int = geom) -> tuple[bool, float]:
+                same = int(a.mj.geom_type[geom]) == int(b.mj.geom_type[other])
+                gap = float(
+                    np.linalg.norm(
+                        np.asarray(data[0].geom_xpos[geom])
+                        - np.asarray(data[1].geom_xpos[other])
+                    )
+                )
+                return (not same, gap)
+
+            best = min(free, key=distance)
+            free.remove(best)
+            converted.geoms[geom] = best
+            converted.newton_shapes[geom] = int(geom_to_shape[best])
+    return converted
+
+
+def cross_structure(name: str, a: Built, b: Built) -> list[Any]:
+    """Links, their parents, joints and the order of the coordinates, which must be the
+    same in both models."""
+    from benchmarks.layers import mjcf_import
+
+    found: list[Any] = []
+
+    def add(element: str, quantity: str, ours: str, theirs: str) -> None:
+        found.append(
+            mjcf_import.Difference(
+                "USD", name, element, quantity, ours, theirs, math.inf, 0.0
+            )
+        )
+
+    def tree(built: Built) -> dict[str, tuple[str, str, int, int]]:
+        """Link: (parent link, joint name, joint type, coordinates)."""
+        model = built.model
+        parent, child = _numpy(model.joint_parent), _numpy(model.joint_child)
+        types, starts = _numpy(model.joint_type), _numpy(model.joint_q_start)
+        links: dict[str, tuple[str, str, int, int]] = {}
+        for joint in range(model.joint_count):
+            link = built.links[int(child[joint])]
+            if link == "__root__":
+                continue
+            up = built.links[int(parent[joint])] if int(parent[joint]) >= 0 else ""
+            width = int(starts[joint + 1]) - int(starts[joint])
+            label = _tail(str(model.joint_label[joint]))
+            links[link] = (up, label, int(types[joint]), width)
+        return links
+
+    tree_a, tree_b = tree(a), tree(b)
+    for link in tree_a.keys() | tree_b.keys():
+        if link not in tree_b or link not in tree_a:
+            add(
+                f"link {link}",
+                "present",
+                *(("yes", "no") if link in tree_a else ("no", "yes")),
+            )
+            continue
+        for index, quantity in enumerate(
+            ("parent", "joint name", "joint type", "coordinates")
+        ):
+            ours, theirs = tree_a[link][index], tree_b[link][index]
+            if ours != theirs:
+                add(f"link {link}", quantity, str(ours), str(theirs))
+    common = [link for link in tree_a if link in tree_b]
+    order_b = [link for link in tree_b if link in tree_a]
+    if common != order_b:
+        add("links", "order", " ".join(common), " ".join(order_b))
+    return found
+
+
+def cross_compare(name: str, a: Built, b: Built, converted: Any) -> list[Any]:
+    """mjcf_import's MjModel comparison of B against A, held to the cross-format
+    tolerance, with the contact pairs compared as Newton's of the two models and the
+    velocity limits, which only Newton's models have."""
+    from benchmarks.layers import mjcf_import
+
+    base: Any = mjcf_import._Comparer  # pyright: ignore[reportPrivateUsage]
+    tolerance = USD_IMPORT["cross-format"].value
+
+    class Comparer(base):
+        parameter_tolerance = tolerance
+        pose_tolerance = tolerance
+
+        def pairs(self) -> None:
+            _cross_pairs(self, a, b, converted)
+
+    comparer: Any = Comparer(name, a.mj, converted)
+    found: list[Any] = comparer.run()
+    _velocity_limits(comparer, a, b, converted)
+    # A capsule turned end over end, or a box by a half turn about one of its axes, is
+    # the same shape: compare orientations up to the shape's symmetry.
+    geoms = {f"geom {mjcf_import.geom_label(a.mj, g)}": g for g in range(a.mj.ngeom)}
+    kept: list[Any] = []
+    for difference in found:
+        geom = geoms.get(difference.element)
+        if difference.quantity == "orientation (world)" and geom is not None:
+            error = _symmetric_orientation(
+                int(a.mj.geom_type[geom]),
+                np.asarray(comparer.d0.geom_xmat[geom]).reshape(3, 3),
+                np.asarray(comparer.d.geom_xmat[converted.geoms[geom]]).reshape(3, 3),
+            )
+            if error <= tolerance:
+                continue
+            difference.error = error
+        kept.append(difference)
+    return kept
+
+
+MJ_PLANE, MJ_CAPSULE, MJ_ELLIPSOID, MJ_CYLINDER, MJ_BOX = 0, 3, 4, 5, 6
+_HALF_TURNS = [np.diag(d) for d in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))]
+
+
+def _symmetric_orientation(kind: int, a: Array, b: Array) -> float:
+    """The largest difference of two world orientations (rotation matrices) of a geom
+    up to its shape's symmetry: a plane's normal, a capsule's or cylinder's axis either
+    way round, a box's or ellipsoid's axes up to half turns about them."""
+    if kind == MJ_PLANE:
+        return float(np.abs(a[:, 2] - b[:, 2]).max())
+    if kind in (MJ_CAPSULE, MJ_CYLINDER):
+        return min(
+            float(np.abs(a[:, 2] - b[:, 2]).max()),
+            float(np.abs(a[:, 2] + b[:, 2]).max()),
+        )
+    if kind in (MJ_BOX, MJ_ELLIPSOID):
+        return min(float(np.abs(a @ turn - b).max()) for turn in _HALF_TURNS)
+    return float(np.abs(a - b).max())
+
+
+def _shape_names(built: Built) -> list[str]:
+    return [_tail(str(label)) for label in built.model.shape_label]
+
+
+def _cross_pairs(comparer: Any, a: Built, b: Built, converted: Any) -> None:
+    """Which collision shapes may touch, as Newton's contact pairs say."""
+    to_shape_a = _numpy(a.solver.mjc_geom_to_newton_shape)[0]
+    shapes = {
+        int(to_shape_a[geom]): shape for geom, shape in converted.newton_shapes.items()
+    }
+    shape_body = _numpy(a.model.shape_body)
+    names = [
+        f"{a.links[int(shape_body[shape])] if int(shape_body[shape]) >= 0 else ''}/{name}"
+        for shape, name in enumerate(_shape_names(a))
+    ]
+
+    def pairs(model: Any) -> set[frozenset[int]]:
+        raw = model.shape_contact_pairs
+        if raw is None:
+            return set()
+        return {frozenset(int(s) for s in pair) for pair in _numpy(raw)}
+
+    ours = {
+        frozenset(shapes[s] for s in pair)
+        for pair in pairs(a.model)
+        if all(s in shapes for s in pair)
+    }
+    theirs = {pair for pair in pairs(b.model) if pair <= set(shapes.values())}
+    back = {shape: original for original, shape in shapes.items()}
+    for pair in sorted(ours ^ theirs, key=lambda p: sorted(p)):
+        label = " / ".join(sorted(names[back[s]] for s in pair))
+        collides = pair in ours
+        comparer.add(
+            f"pair {label}",
+            "collides",
+            "yes" if collides else "no",
+            "no" if collides else "yes",
+            math.inf,
+            0.0,
+        )
+
+
+def _velocity_limits(comparer: Any, a: Built, b: Built, converted: Any) -> None:
+    """Joint velocity limits, which only Newton's model has."""
+    from benchmarks.layers import mjcf_import
+
+    dof_a = _numpy(a.solver.mjc_jnt_to_newton_dof)[0]
+    dof_b = _numpy(b.solver.mjc_jnt_to_newton_dof)[0]
+    limit_a = _numpy(a.model.joint_velocity_limit)
+    limit_b = _numpy(b.model.joint_velocity_limit)
+    for joint, other in converted.joints.items():
+        if int(a.mj.jnt_type[joint]) == 0:
+            continue
+        comparer.number(
+            f"joint {mjcf_import.joint_label(a.mj, joint)}",
+            "velocity limit",
+            float(limit_a[int(dof_a[joint])]),
+            float(limit_b[int(dof_b[other])]),
+        )
+
+
+@dataclass
+class CrossTrajectory:
+    contact: bool
+    seconds: float
+    deviation: float
+    control: float
+    tolerance: float
+    adjusted: float
+    """Deviation of B with A's kinematic frames (``cross_adjusted``)."""
+
+
+@dataclass
+class CrossResult:
+    model: CrossFormatModel
+    structure: list[Any]
+    differences: list[Any]
+    """Structure and parameter differences (``mjcf_import.Difference``)."""
+    trajectories: list[CrossTrajectory]
+    seconds: float
+
+
+def cross_trajectories(
+    model: CrossFormatModel, a: Built, converted: Any, suite: Suite
+) -> list[CrossTrajectory]:
+    """MuJoCo trajectories (float64, MuJoCo C) of the two MjModels under the same
+    joint forces, with mjcf_import's float32 control group as the tolerance."""
+    from benchmarks.layers import mjcf_import
+    from benchmarks.tolerances import IMPORT_TRAJECTORY_FACTOR, IMPORT_TRAJECTORY_FLOOR
+
+    mj: Any = mjcf_import
+    m0 = a.mj
+    qpos0 = np.array(m0.qpos0, dtype=np.float64)
+    original = mj._own_run(m0)
+    rounded = mj._own_run(mj._rounded(m0))
+    run = mj._converted_run(m0, converted)
+    adjusted_converted = copy.copy(converted)
+    adjusted_converted.model = cross_adjusted(a.mj, converted)
+    adjusted_run = mj._converted_run(m0, adjusted_converted)
+    results: list[CrossTrajectory] = []
+    for contact, seconds in (
+        (False, mj.FREE_SECONDS[suite]),
+        (True, mj.CONTACT_SECONDS[suite]),
+    ):
+        if contact and not model.contact:
+            continue
+        forces = mj.applied_forces(m0, round(seconds / float(m0.opt.timestep)))
+        reference = mj._trajectory(original, m0, qpos0, forces, contact)
+        control = mj._deviation(
+            reference, mj._trajectory(rounded, m0, qpos0, forces, contact)
+        )
+        tolerance = max(
+            IMPORT_TRAJECTORY_FACTOR * control, IMPORT_TRAJECTORY_FLOOR.value
+        )
+        deviation = mj._deviation(
+            reference, mj._trajectory(run, m0, qpos0, forces, contact, converted)
+        )
+        adjusted = mj._deviation(
+            reference,
+            mj._trajectory(
+                adjusted_run, m0, qpos0, forces, contact, adjusted_converted
+            ),
+        )
+        results.append(
+            CrossTrajectory(contact, seconds, deviation, control, tolerance, adjusted)
+        )
+    return results
+
+
+def cross_adjusted(m0: Any, converted: Any) -> Any:
+    """B's MjModel with A's kinematic frames: the pose of every body in its parent
+    (where both have the same parent) and every joint's anchor and axis. This undoes
+    ``converter-float-orient``, so what is left of a trajectory's deviation comes from
+    everything else."""
+    m = copy.deepcopy(converted.model)
+    for body, parts in converted.bodies.items():
+        parent = int(m0.body_parentid[body])
+        mapped = converted.bodies.get(parent, [0])[-1] if parent else 0
+        if int(m.body_parentid[parts[-1]]) != mapped:
+            continue
+        m.body_pos[parts[-1]] = m0.body_pos[body]
+        m.body_quat[parts[-1]] = m0.body_quat[body]
+    for joint, other in converted.joints.items():
+        m.jnt_pos[other] = m0.jnt_pos[joint]
+        m.jnt_axis[other] = m0.jnt_axis[joint]
+    return m
+
+
+def _cross_known(
+    difference: Any, conditions: dict[str, Callable[[Any], bool]]
+) -> Known | None:
+    for known in CROSS_KNOWN:
+        if known.condition and not conditions[known.condition](difference):
+            continue
+        if (
+            fnmatch.fnmatchcase(difference.model, known.model)
+            and fnmatch.fnmatchcase(difference.element, known.element)
+            and fnmatch.fnmatchcase(difference.quantity, known.quantity)
+            and fnmatch.fnmatchcase(difference.original, known.values[0])
+            and fnmatch.fnmatchcase(difference.converted, known.values[1])
+        ):
+            return known
+    return None
+
+
+CONDITIONS = {
+    "": "-",
+    "frames": "goes away when B gets A's body and joint frames",
+    "srdf": "the pair's links are a disable_collisions pair of the SRDF",
+}
+"""What each ``Known.condition`` checks."""
+
+
+def srdf_pairs(path: Path) -> set[frozenset[str]]:
+    """The link pairs a URDF's SRDF (beside it, same name) never collides."""
+    import xml.etree.ElementTree as ElementTree
+
+    srdf = path.with_suffix(".srdf")
+    if path.suffix != ".urdf" or not srdf.exists():
+        return set()
+    return {
+        frozenset((pair.get("link1", ""), pair.get("link2", "")))
+        for pair in ElementTree.parse(srdf).getroot().iter("disable_collisions")
+    }
+
+
+def _pair_links(element: str) -> frozenset[str]:
+    """The links of a ``pair <link>/<shape> / <link>/<shape>`` element."""
+    sides = element.removeprefix("pair ").split(" / ")
+    return frozenset(side.split("/")[0] for side in sides)
+
+
+def check_cross_format(model: CrossFormatModel, suite: Suite = "quick") -> CrossResult:
+    start = time.perf_counter()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        a = build_file(REPO / model.source)
+        b = build_file(REPO / model.usd)
+    converted = cross_match(a, b)
+    structure = cross_structure(model.name, a, b)
+    differences = structure + cross_compare(model.name, a, b, converted)
+    adjusted = copy.copy(converted)
+    adjusted.model = cross_adjusted(a.mj, converted)
+    remaining = {
+        (d.element, d.quantity) for d in cross_compare(model.name, a, b, adjusted)
+    }
+    excluded = srdf_pairs(REPO / model.source)
+    conditions: dict[str, Callable[[Any], bool]] = {
+        "frames": lambda d: (d.element, d.quantity) not in remaining,
+        "srdf": lambda d: _pair_links(d.element) in excluded,
+    }
+    for difference in differences:
+        difference.known = _cross_known(difference, conditions)
+    trajectories = cross_trajectories(model, a, converted, suite)
+    a.sim.close()
+    b.sim.close()
+    return CrossResult(
+        model=model,
+        structure=structure,
+        differences=differences,
+        trajectories=trajectories,
+        seconds=time.perf_counter() - start,
+    )
+
+
 def run(context: Context) -> Section:
     from benchmarks.report import Check, Section
 
@@ -1243,12 +1892,142 @@ def run(context: Context) -> Section:
             f"tolerance {pose:g})",
         )
     )
+    cross = [check_cross_format(model, context.suite) for model in CROSS_FORMAT]
+    checks += _cross_checks(cross)
     return Section(
-        title="USD import", checks=checks, markdown=_markdown(results, context.suite)
+        title="USD import",
+        checks=checks,
+        markdown=_markdown(results, context.suite) + _cross_markdown(cross),
     )
 
 
 EXPLAINED = "USD import, known differences"
+CROSS_EXPLAINED = "USD import, converted robots' known differences"
+
+
+def _float_orient(result: CrossResult) -> bool:
+    return any(
+        d.known is not None and d.known.key == "converter-float-orient"
+        for d in result.differences
+    )
+
+
+def _cross_checks(cross: list[CrossResult]) -> list[Check]:
+    from benchmarks.report import Check
+
+    found = [d for r in cross for d in r.differences]
+    unknown = [d for d in found if d.known is None]
+    detail = (
+        f"{len(cross)} robots, {len(found)} differences, {len(unknown)} unexplained"
+    )
+    if unknown:
+        detail += ": " + "; ".join(
+            f"{d.model} {d.element} {d.quantity}" for d in unknown[:5]
+        )
+    checks = [
+        Check(
+            name="USD oracle 3: converted robots against their URDF or MJCF",
+            status="exceeds" if found else "pass",
+            detail=detail,
+            explained_by=CROSS_EXPLAINED if found and not unknown else "",
+        )
+    ]
+    runs = [(r, t) for r in cross for t in r.trajectories]
+    over = [(r, t) for r, t in runs if t.deviation > t.tolerance]
+    # Over its tolerance, a trajectory is explained when the converter's rounded
+    # orientations are in the model and, with A's frames, it is within the tolerance.
+    explained = all(_float_orient(r) and t.adjusted <= t.tolerance for r, t in over)
+    worst = max(runs, key=lambda rt: rt[1].deviation / rt[1].tolerance)
+    detail = (
+        f"{len(runs)} trajectories; worst {worst[1].deviation:.3g} "
+        f"({worst[0].model.name}, {'contact' if worst[1].contact else 'free'}; "
+        f"tolerance {worst[1].tolerance:.3g})"
+    )
+    if over:
+        detail += f"; {len(over)} over, " + ", ".join(
+            f"{r.model.name} {'contact' if t.contact else 'free'} "
+            f"{t.adjusted:.3g} with A's frames"
+            for r, t in over
+        )
+    checks.append(
+        Check(
+            name="USD oracle 3: converted robots' trajectories",
+            status="exceeds" if over else "pass",
+            detail=detail,
+            explained_by=CROSS_EXPLAINED if over and explained else "",
+        )
+    )
+    return checks
+
+
+def _cross_markdown(cross: list[CrossResult]) -> str:
+    def trajectory(result: CrossResult, contact: bool) -> str:
+        for t in result.trajectories:
+            if t.contact == contact:
+                return (
+                    f"{t.deviation:.3g} / {t.tolerance:.3g} ({t.adjusted:.3g} with A's "
+                    "frames)"
+                )
+        return "-"
+
+    lines = [
+        "",
+        "### Oracle 3: converted robots",
+        "",
+        "A is the robot loaded from its URDF or MJCF, B its USD conversion "
+        "(``benchmarks/usd-convert-env``) loaded by the USD loader; both on Newton, "
+        "compared as SolverMuJoCo's MjModels. Trajectories: deviation of B from A / "
+        "tolerance (ten times the float32 control group's deviation); in brackets B "
+        "with A's body and joint frames.",
+        "",
+        "| Robot | Source | Differences | Free trajectory | Contact trajectory | "
+        "Seconds |",
+        "|---|---|---|---|---|---|",
+    ]
+    for result in cross:
+        keys: dict[str, int] = {}
+        for difference in result.differences:
+            key = difference.known.key if difference.known else "unexplained"
+            keys[key] = keys.get(key, 0) + 1
+        summary = ", ".join(f"{k} {n}" for k, n in sorted(keys.items())) or "none"
+        lines.append(
+            f"| {result.model.name} | {result.model.source} | {summary} | "
+            f"{trajectory(result, False)} | {trajectory(result, True)} | "
+            f"{result.seconds:.1f} |"
+        )
+    lines += [
+        "",
+        f"### {CROSS_EXPLAINED}",
+        "",
+        "Right: which model is faithful to the robot (A, B, or both when they are "
+        "equivalent).",
+        "",
+        "| Key | Right | Robot | Element | Quantity | Values (A, B) | Evidence | "
+        "Reason |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for known in CROSS_KNOWN:
+        values = ", ".join(known.values)
+        lines.append(
+            f"| {known.key} | {known.right} | {known.model} | {known.element} | "
+            f"{known.quantity} | {values} | {CONDITIONS[known.condition]} | "
+            f"{known.reason} |"
+        )
+    unknown = [d for r in cross for d in r.differences if d.known is None]
+    if unknown:
+        lines += [
+            "",
+            "### Unexplained differences of the converted robots",
+            "",
+            "| Robot | Element | Quantity | A | B | Error | Tolerance |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for d in unknown:
+            lines.append(
+                f"| {d.model} | {d.element} | {d.quantity} | {d.original} | "
+                f"{d.converted} | {d.error:.3g} | {d.tolerance:g} |"
+            )
+    return "\n".join(lines) + "\n"
 
 
 def _markdown(results: list[FileResult], suite: Suite) -> str:

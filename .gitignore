@@ -44,3 +44,6 @@ imgui.ini
 # testing
 .coverage*
 htmlcov/
+
+# MuJoCo writes its warnings here, in the working directory
+MUJOCO_LOG.TXT
