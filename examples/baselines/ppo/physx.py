@@ -42,6 +42,12 @@ class PickCubePhysX:
             -np.inf, np.inf, (42,), dtype=np.float32
         )
         self.single_action_space = self._base.single_action_space
+        self._last_observation: np.ndarray | None = None
+        # The CUDA scenes share a grid. FK round-off grows with the world offset.
+        grid_scale = 1.0 + float(self._base.scene.scene_offsets.abs().max().item())
+        eps = np.finfo(np.float32).eps
+        self._tcp_position_tolerance = 2 * eps * grid_scale
+        self._tcp_rotation_tolerance = 8 * eps
 
     def _observation(self, state: dict[str, Any]) -> np.ndarray:
         agent, extra = state["agent"], state["extra"]
@@ -74,15 +80,35 @@ class PickCubePhysX:
             settings["env_idx"] = torch.as_tensor(
                 settings["env_idx"], dtype=torch.long, device=self._base.device
             )
-        obs, info = self._env.reset(seed=seed, options=settings)
-        return self._observation(obs), info
+        state, info = self._env.reset(seed=seed, options=settings)
+        obs = self._observation(state)
+        previous = self._last_observation
+        indices = (options or {}).get("env_idx")
+        if indices is not None and previous is not None:
+            untouched = np.ones(self.num_envs, dtype=np.bool_)
+            untouched[indices] = False
+            # MS3 reruns GPU forward kinematics for every world on indexed reset.
+            # Retain the same-time TCP observation if only float32 readback changed.
+            for fields, tolerance in (
+                (slice(19, 22), self._tcp_position_tolerance),
+                (slice(22, 26), self._tcp_rotation_tolerance),
+                (slice(36, 39), self._tcp_position_tolerance),
+            ):
+                before, after = previous[untouched, fields], obs[untouched, fields]
+                obs[untouched, fields] = np.where(
+                    np.abs(after - before) <= tolerance, before, after
+                )
+        self._last_observation = obs.copy()
+        return obs, info
 
     def step(
         self, action: np.ndarray
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
-        obs, reward, terminated, truncated, info = self._env.step(action)
+        state, reward, terminated, truncated, info = self._env.step(action)
+        obs = self._observation(state)
+        self._last_observation = obs.copy()
         return (
-            self._observation(obs),
+            obs,
             reward.cpu().numpy(),
             terminated.cpu().numpy(),
             truncated.cpu().numpy(),
