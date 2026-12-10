@@ -57,6 +57,15 @@ the ±10 N replay overshoots by 3.82 mm on opening and 3.60 mm on closing (M1: 2
 and 24.7 mm). Both still exceed the independent 2 mm impact criterion. The physical
 impact rig samples every 240 Hz step and also measures rebound and settling time.
 
+At 240 Hz physics and 60 Hz control, sampling each physics step gives drawer peaks
+of 4.011 mm opening and 3.743 mm closing with the native limit. Testing a time
+constant of two physics steps and damping ratio 1.5 reduced these to 1.997 mm
+and 1.853 mm. At 120 Hz they reached 4.204 and 3.795 mm. On the frictionless
+0.1/1/10 kg impact rig, that candidate passed the 2 mm criterion on six of nine
+240 Hz cases, with peak rebound 11.1% of impact speed. None of the nine stayed
+within 1 mm and 1 cm/s by 0.2 s. The PhysX CPU reference met all three criteria
+on all nine cases.
+
 Layer 2 (`scenes/basic.py`, `scenes/limit.py`) builds its scenes with explicit materials
 and masses, so neither engine's defaults enter; PhysX's default body damping is set to
 0. The grasp (`scenes/grasp.py`) keeps the Panda as it is and PhysX's default damping:
