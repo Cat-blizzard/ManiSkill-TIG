@@ -172,11 +172,12 @@ KNOWN: list[Known] = [
         "humanoid_mjc",
         "body *",
         "pose (forward kinematics)",
-        "add_usd merges the joints between two bodies into one D6 joint with its axes "
-        "in x, y, z order; MS4 keeps the file's order (abdomen_z before abdomen_y; hips "
-        "x, z, y; ankles y, x), which is MuJoCo's order in the original model. With "
-        "one axis of each merged joint moving at a time the two agree (pinned in "
-        "tests/parity/test_usd_import.py)",
+        "add_usd merges the joints between two bodies into one D6 joint in the order "
+        "UsdPhysics' parser lists them, sorted by prim path (abdomen_y before "
+        "abdomen_z; hips x, y, z; ankles x, y); MS4 keeps the order of the prims on "
+        "the stage (abdomen_z before abdomen_y; hips x, z, y; ankles y, x), which is "
+        "MuJoCo's order in the original model. With one axis of each merged joint "
+        "moving at a time the two agree (pinned in tests/parity/test_usd_import.py)",
     ),
     Known(
         "d6-axes-without-limits",
