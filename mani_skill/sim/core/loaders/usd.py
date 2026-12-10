@@ -7,6 +7,8 @@ import re
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
+from functools import cached_property
+from importlib import metadata
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Literal, TypedDict, cast
 
@@ -697,6 +699,34 @@ class _Parser:
         if key not in self.warned:
             self.warned.add(key)
             logger.warning(message)
+
+    @cached_property
+    def _newton_version(self) -> str | None:
+        try:
+            return metadata.version("newton")
+        except metadata.PackageNotFoundError:
+            return None
+
+    def _warn_physx_limit_response(
+        self, joint: _Joint, dof: str, response: JointLimitResponse
+    ) -> None:
+        if self._newton_version != "1.8.0":
+            return
+        axis = f"joint {joint.path} ({dof}) in {self.file}"
+        if response.stiffness > 0 and response.damping > 0:
+            self.warn_once(
+                "physx limit response",
+                f"Imported PhysX limit stiffness and damping on {axis}. Newton 1.8.0 "
+                "converts these gains, but the transient limit response can differ "
+                "from the authored gains (Newton issue #5787).",
+            )
+        elif response.stiffness > 0 or response.damping > 0:
+            self.warn_once(
+                "physx limit fallback",
+                f"Imported a single positive PhysX limit gain on {axis}. Newton 1.8.0 "
+                "requires positive stiffness and damping for the conversion and uses "
+                "the native MuJoCo limit response for this axis.",
+            )
 
     # ------------------------------------------------------------------------ #
     # Stage
@@ -2140,14 +2170,15 @@ class _Parser:
             records: list[JointAxisRecord] = []
             for joint, direction in zip(group, directions):
                 name = self.joint_names[joint.path]
+                # A locked axis of a combined joint is held by zero limits.
+                limits = self._limits(joint) or (0.0, 0.0)
                 records.append(
                     JointAxisRecord(
                         name=name,
                         kind="revolute" if joint.kind == "revolute" else "prismatic",
                         axis=direction,
-                        # A locked axis of a combined joint is held by zero limits.
-                        limits=self._limits(joint) or (0.0, 0.0),
-                        **self._joint_params(joint, joint.kind == "revolute"),
+                        limits=limits,
+                        **self._joint_params(joint, joint.kind == "revolute", limits),
                     )
                 )
                 self._register(info, joint, name)
@@ -2297,7 +2328,6 @@ class _Parser:
         """A revolute or prismatic joint whose frames already have x along the axis."""
         name = self.joint_names[joint.path]
         angular = joint.kind == "revolute"
-        params = self._joint_params(joint, angular)
         limits = self._limits(joint)
         self._register(info, joint, None)
         poses: dict[str, Any] = {
@@ -2307,6 +2337,7 @@ class _Parser:
         }
         if limits is None:
             return FixedJointRecord(**poses)
+        params = self._joint_params(joint, angular, limits)
         self._initial(info, joint, name)
         if not angular:
             return PrismaticJointRecord(**poses, limits=limits, **params)
@@ -2346,7 +2377,11 @@ class _Parser:
             info.builder.initial_joint_velocities[name] = float(velocity) * scale
 
     def _joint_params(
-        self, joint: _Joint, angular: bool, dof: str | None = None
+        self,
+        joint: _Joint,
+        angular: bool,
+        limits: tuple[float, float],
+        dof: str | None = None,
     ) -> dict[str, Any]:
         """Passive settings, drive and engine parameters of one axis of a joint, in SI
         units and radians. ``dof`` names the drive instance; it defaults to
@@ -2422,6 +2457,13 @@ class _Parser:
                 value = self._mjc(prim, name)
             if value is not None:
                 engine[key] = tuple(float(x) for x in list(value)[:length])
+        if (
+            limit_response is not None
+            and limits != UNBOUNDED_LIMITS
+            and limits[0] < limits[1]
+            and "mujoco:solreflimit" not in engine
+        ):
+            self._warn_physx_limit_response(joint, dof, limit_response)
         margin = self._mjc(prim, "mjc:margin")
         if margin is not None:
             engine["mujoco:limit_margin"] = float(margin) * coordinate
@@ -2556,8 +2598,8 @@ class _Parser:
             angular = dof.startswith("rot")
             scale = _DEG if angular else self.mpu
             lower, upper = limits.get(dof, (-math.inf, math.inf))
-            bounded = math.isfinite(lower) or math.isfinite(upper)
-            params = self._joint_params(joint, angular, dof)
+            axis_limits = (lower * scale, upper * scale)
+            params = self._joint_params(joint, angular, axis_limits, dof)
             axis_name = f"{name}_{dof}" if len(free) > 1 else name
             axis = _AXIS_VECTORS[dof[-1]]
             if reversed_:
@@ -2567,9 +2609,7 @@ class _Parser:
                     name=axis_name,
                     kind="revolute" if angular else "prismatic",
                     axis=axis,
-                    limits=(lower * scale, upper * scale)
-                    if bounded
-                    else UNBOUNDED_LIMITS,
+                    limits=axis_limits,
                     **params,
                 )
             )
