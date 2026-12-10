@@ -76,7 +76,8 @@ def test_pick_cube_rests_on_table_in_every_env() -> None:
 def test_pick_cube_dropped_cube_falls_and_settles_in_every_env() -> None:
     env = make("PickCube-v1", obs_mode="none", num_envs=4)
     assert isinstance(env, PickCube)
-    env.cube.pose = Pose((0.0, 0.0, 0.30))
+    # This point is over the table and outside the default Panda's reach.
+    env.cube.pose = Pose((0.35, 0.30, 0.30))
     env.step(None)
     after_one_step = _cube_heights(env)
     # A real free fall: lower than the start, far above the table after 1/60 s.

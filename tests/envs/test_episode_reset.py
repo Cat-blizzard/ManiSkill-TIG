@@ -121,19 +121,20 @@ def test_reconfigure_can_retry_after_scene_setup_fails() -> None:
 def test_contact_reset_matches_a_fresh_world(device: str) -> None:
     import mujoco_warp  # pyright: ignore[reportMissingTypeStubs]
 
+    from benchmarks.scenes.basic import rest_case
+    from benchmarks.scenes.env import ParityEnv
+
     def build() -> Any:
-        return PickCube(
-            num_envs=2,
-            physics_backend=f"newton.mj_warp:{device}",
-            render_backend=f"newton.warp:{device}",
-        )
+        # Isolate the solver's cube/ground history from the robot's contacts.
+        return ParityEnv(rest_case(0.064).spec, num_envs=2, device=device)
 
     def state(env: Any) -> Any:
+        cube = env.parity_actors["cube"]
         return np.column_stack(
             (
-                env.cube.pose.numpy(),
-                env.cube.linear_velocity.numpy(),
-                env.cube.angular_velocity.numpy(),
+                cube.pose.numpy(),
+                cube.linear_velocity.numpy(),
+                cube.angular_velocity.numpy(),
             )
         )
 
@@ -153,8 +154,8 @@ def test_contact_reset_matches_a_fresh_world(device: str) -> None:
         sim: Any = env.scene.physics_sim
         data = sim._solver.mjw_data
         initial = Pose([[0.2, 0.1, 0.22], [0.1, 0.1, 0.21]])
-        env.cube.set_pose(initial)
-        uninterrupted.cube.set_pose(initial)
+        env.parity_actors["cube"].set_pose(initial)
+        uninterrupted.parity_actors["cube"].set_pose(initial)
         for _ in range(26):
             env.step(None)
             uninterrupted.step(None)
