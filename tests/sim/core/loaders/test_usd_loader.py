@@ -927,6 +927,8 @@ def test_joint_types_and_combined_joints(
     intermediate = _link(builder, "pair_apart__j_apart_a")
     apart = _link(builder, "pair_apart")
     assert apart.parent is intermediate
+    # The two bodies are not parent and child links any more, and still never collide.
+    assert ("base", "pair_apart") in builder.disabled_collision_pairs
     assert isinstance(intermediate.joint_record, ContinuousJointRecord)
     assert isinstance(apart.joint_record, ContinuousJointRecord)
     assert (
@@ -1231,6 +1233,35 @@ def _chain_slide(w: StageWriter) -> Usd.Prim:
     w.cube("/World/rail/box", 0.1)
     return w.joint("Prismatic", "/World/rail_joint", "/World/base", "/World/rail",
                    axis="X", pos0=(0.0, 8.0, 0.0))  # fmt: skip
+
+
+def test_mjc_apis_give_mujocos_defaults(tmp_path: Path) -> None:
+    """An applied MjcJointAPI or MjcCollisionAPI means MuJoCo's solver settings where
+    it writes none, as mujoco-usd-converter leaves MuJoCo's defaults out."""
+    w = StageWriter(tmp_path / "mjc.usda")
+    joints = _chain(w, ["mjc", "plain"])
+    w.api(joints["mjc"], "MjcJointAPI")
+    w.attr(joints["mjc"], "mjc:solimplimit", [0.0, 0.99, 0.01, 0.5, 2.0], DOUBLES)
+    box = w.stage.GetPrimAtPath("/World/mjc/box")
+    w.api(box, "MjcCollisionAPI")
+    w.attr(box, "mjc:solref", [0.015, 1.0], DOUBLES)
+    builder = _parse(w.save())["articulation_builders"][0]
+    mjc = _link(builder, "mjc")
+    assert mjc.joint_record.engine_params == {
+        "mujoco:solreflimit": (0.02, 1.0),
+        "mujoco:solimplimit": (0.0, 0.99, 0.01, 0.5, 2.0),
+        "mujoco:limit_margin": 0.0,
+    }
+    assert mjc.collision_records[0].engine_params == {
+        "mujoco:condim": 3,
+        "mujoco:solref": (0.015, 1.0),
+        "mujoco:solimp": (0.9, 0.95, 0.001, 0.5, 2.0),
+        "mujoco:margin": 0.0,
+        "mujoco:gap": 0.0,
+    }
+    plain = _link(builder, "plain")
+    assert plain.joint_record.engine_params == {}
+    assert plain.collision_records[0].engine_params == {}
 
 
 def test_spring_reference_in_radians(tmp_path: Path) -> None:

@@ -134,6 +134,17 @@ KNOWN: list[Known] = [
     Known("mjc-actuator", "both", "*_mjc", "joint *", "effort limit", _MJC_ACTUATOR),
     Known("mjc-actuator", "both", "*_mjc", "joint *", "drive mode", _MJC_ACTUATOR),
     Known(
+        "mjc-default-gap",
+        "MS4",
+        "*_mjc",
+        "shape *",
+        "gap",
+        "The collider applies MjcCollisionAPI without writing mjc:gap, so its gap is "
+        "the schema's fallback, MuJoCo's default 0, which MS4 uses (as its MJCF loader "
+        "does for an MJCF geom); add_usd keeps Newton's default gap of 0.1 m",
+        values=("0", "0.1"),
+    ),
+    Known(
         "world-link",
         "both",
         "*",

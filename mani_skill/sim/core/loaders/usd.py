@@ -111,6 +111,26 @@ _AXIS_VECTORS: dict[str, Vector3] = {
     "Z": (0.0, 0.0, 1.0),
 }
 _D6_DOFS = ("transX", "transY", "transZ", "rotX", "rotY", "rotZ")
+_MUJOCO_SOLIMP = (0.9, 0.95, 0.001, 0.5, 2.0)
+_MJC_FALLBACKS: dict[str, dict[str, object]] = {
+    "MjcJointAPI": {
+        "mjc:solreflimit": (0.02, 1.0),
+        "mjc:solimplimit": _MUJOCO_SOLIMP,
+        "mjc:margin": 0.0,
+    },
+    "MjcCollisionAPI": {
+        "mjc:condim": 3,
+        "mjc:solref": (0.02, 1.0),
+        "mjc:solimp": _MUJOCO_SOLIMP,
+        "mjc:margin": 0.0,
+        "mjc:gap": 0.0,
+    },
+}
+"""The MjcPhysics schema's fallbacks (MuJoCo's defaults) of the MuJoCo solver settings
+the loader reads. An applied API schema's unwritten attribute has its fallback value,
+but usd-core only knows it when the schema is registered; mujoco-usd-converter writes
+only the settings that differ from MuJoCo's defaults, and Newton's own defaults differ
+(it derives a joint limit's solref from its limit stiffness)."""
 _Y_UP_TO_Z_UP = np.array(
     [[1.0, 0.0, 0.0, 0.0], [0.0, 0.0, -1.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0, 0, 0, 1.0]]
 )
@@ -744,6 +764,15 @@ class _Parser:
             return attribute.Get()
         return None
 
+    def _mjc(self, prim: Any, name: str) -> Any:
+        """An attribute's value, or the MjcPhysics fallback when its API is applied."""
+        value = self._attr(prim, name)
+        if value is None:
+            for api, fallbacks in _MJC_FALLBACKS.items():
+                if name in fallbacks and api in self._schemas(prim):
+                    return fallbacks[name]
+        return value
+
     def _first(self, prim: Any, names: Sequence[str]) -> tuple[str, Any] | None:
         for name in names:
             value = self._attr(prim, name)
@@ -1184,14 +1213,14 @@ class _Parser:
 
     def _engine_params(self, prim: Any, material: Any) -> dict[str, object]:
         params: dict[str, object] = {}
-        condim = self._attr(prim, "mjc:condim")
+        condim = self._mjc(prim, "mjc:condim")
         if condim is not None:
             params["mujoco:condim"] = int(condim)
         for key, name, length in (
             ("mujoco:solref", "mjc:solref", 2),
             ("mujoco:solimp", "mjc:solimp", 5),
         ):
-            value = self._attr(prim, name)
+            value = self._mjc(prim, name)
             if value is not None:
                 params[key] = tuple(float(x) for x in list(value)[:length])
         for key, names in (
@@ -1199,7 +1228,7 @@ class _Parser:
             ("mujoco:gap", ("newton:contactGap", "mjc:gap")),
         ):
             for name in names:
-                value = self._attr(prim, name)
+                value = self._mjc(prim, name)
                 # Newton's schema writes -inf for "the engine's default".
                 if value is not None and math.isfinite(float(value)):
                     params[key] = float(value) * self.mpu
@@ -2152,6 +2181,9 @@ class _Parser:
             previous = link
         self._fill_link(info, previous, body)
         self._split_mass(previous, intermediates)
+        # The two bodies are no longer parent and child links; UsdPhysics never
+        # collides jointed bodies (and MuJoCo never a body and its parent).
+        builder.disable_collision_between(parent_link.link_name, previous.link_name)
         return previous
 
     def _split_mass(
@@ -2363,10 +2395,10 @@ class _Parser:
             ("mujoco:solreflimit", "mjc:solreflimit", 2),
             ("mujoco:solimplimit", "mjc:solimplimit", 5),
         ):
-            value = self._attr(prim, name)
+            value = self._mjc(prim, name)
             if value is not None:
                 engine[key] = tuple(float(x) for x in list(value)[:length])
-        margin = self._attr(prim, "mjc:margin")
+        margin = self._mjc(prim, "mjc:margin")
         if margin is not None:
             engine["mujoco:limit_margin"] = float(margin) * coordinate
         if engine:
