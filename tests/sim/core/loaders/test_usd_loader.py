@@ -49,7 +49,7 @@ from mani_skill.sim.core.builders.records import (
 )
 from mani_skill.sim.core.loaders.mjcf import INTERMEDIATE_MASS_FRACTION
 from mani_skill.sim.core.loaders.usd import CONE_SEGMENTS, ParsedUSDData, USDLoader
-from mani_skill.sim.newton.sim import NewtonSim
+from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
 
 
 def f32(*values: float) -> np.ndarray:
@@ -225,6 +225,46 @@ def test_units_convert_lengths_masses_limits_and_drives(tmp_path: Path) -> None:
     assert base_mass.mass == pytest.approx(
         1000.0 * (side**3 + tetra_volume), rel=MESH_RTOL
     )
+
+
+@pytest.mark.parametrize(
+    ("mpu", "kpu"), [(1.0, 1.0), (0.01, 0.001)], ids=["meters-kg", "centimeters-g"]
+)
+def test_prismatic_armature_acceleration_is_unit_invariant(
+    tmp_path: Path, mpu: float, kpu: float
+) -> None:
+    mass, armature, force = 1.5, 0.5, 6.0  # kg, kg, N
+    w = StageWriter(
+        tmp_path / "slider.usda", meters_per_unit=mpu, kilograms_per_unit=kpu
+    )
+    w.body("/World/base", articulation_root=True)
+    w.cube("/World/base/box", 0.1 / mpu, translate=(-0.2 / mpu, 0.0, 0.0))
+    w.joint("Fixed", "/World/anchor", None, "/World/base")
+    w.body("/World/slider", mass=mass / kpu)
+    w.cube("/World/slider/box", 0.1 / mpu)
+    slide = w.joint(
+        "Prismatic", "/World/slide", "/World/base", "/World/slider", axis="X"
+    )
+    w.attr(slide, "newton:armature", armature / kpu, FLOAT)
+
+    frequency = 240
+    sim = NewtonSim(
+        cfg=NewtonSimConfig(sim_freq=frequency, control_freq=frequency),
+        physics_device="cpu",
+    )
+    try:
+        scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+        slider = scene.create_usd_loader().load(w.save())
+        sim.compile_physical_scene()
+        solver: Any = sim._solver  # pyright: ignore[reportPrivateUsage]
+        assert solver.mjw_model.dof_armature.numpy().item() == pytest.approx(armature)
+        initial_velocity = slider.get_qvel().numpy().item()
+        slider.set_qf(np.array([[force]], dtype=np.float32))
+        sim.control_step()
+        acceleration = (slider.get_qvel().numpy().item() - initial_velocity) * frequency
+        assert acceleration == pytest.approx(force / (mass + armature), rel=1e-5)
+    finally:
+        sim.close()
 
 
 def test_unauthored_meters_per_unit_reads_meters_and_warns_once(
