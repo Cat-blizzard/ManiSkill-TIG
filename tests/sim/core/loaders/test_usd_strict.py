@@ -251,9 +251,9 @@ def test_skipped_elements_leave_the_rest(tmp_path: Path) -> None:
     assert names == {
         "spherical_joint": ["elbow"],
         "distance_joint": ["elbow"],
-        # The joints are added breadth first from the root, in file order; the one
+        # The joints are added depth first from the root, in file order; the one
         # that would close the loop last is dropped.
-        "four_bar": ["elbow", "closing"],
+        "four_bar": ["elbow", "wrist"],
         "mixed_pair": ["elbow"],
         "locked_joint": ["elbow"],
     }

@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Literal, TypedDict, cast
@@ -1198,9 +1198,12 @@ class _Parser:
             ("mujoco:margin", ("newton:contactMargin", "mjc:margin")),
             ("mujoco:gap", ("newton:contactGap", "mjc:gap")),
         ):
-            found = self._first(prim, names)
-            if found is not None:
-                params[key] = float(found[1]) * self.mpu
+            for name in names:
+                value = self._attr(prim, name)
+                # Newton's schema writes -inf for "the engine's default".
+                if value is not None and math.isfinite(float(value)):
+                    params[key] = float(value) * self.mpu
+                    break
         if material is not None:
             material_prim = self.stage.GetPrimAtPath(material.primPath)
             for key, frictions in (
@@ -1971,10 +1974,7 @@ class _Parser:
                 builder.initial_pose = root_body.pose
             self._fill_link(info, link, root_body)
 
-        visited = {root}
-        queue = [root]
-        while queue:
-            parent = queue.pop(0)
+        def children(parent: str) -> Iterator[tuple[str, list[_Joint]]]:
             pairs: dict[str, list[_Joint]] = defaultdict(list)
             for joint in joints:
                 if (
@@ -1988,13 +1988,23 @@ class _Parser:
                 elif parent == joint.body1:
                     pairs[joint.body0].append(joint)
             for child in sorted(pairs, key=lambda p: pairs[p][0].order):
+                yield child, pairs[child]
+
+        # Depth first, siblings in the file's order, as the URDF and MJCF loaders
+        # order links: Newton's MuJoCo solver expects joints in depth-first order.
+        visited = {root}
+        stack = [(root, children(root))]
+        while stack:
+            parent, pending = stack[-1]
+            for child, pair in pending:
                 if child in visited:
                     continue
                 visited.add(child)
-                self._jointed(
-                    info, info.link_of_body[parent], parent, child, pairs[child]
-                )
-                queue.append(child)
+                self._jointed(info, info.link_of_body[parent], parent, child, pair)
+                stack.append((child, children(child)))
+                break
+            else:
+                stack.pop()
         for joint in joints:
             if joint.path not in self.placed:
                 self.placed.add(joint.path)

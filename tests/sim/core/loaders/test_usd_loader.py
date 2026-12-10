@@ -764,6 +764,24 @@ def test_collision_filters(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> 
     assert caplog.text.count("between different articulations or actors") == 1
 
 
+def test_links_are_in_depth_first_order(tmp_path: Path) -> None:
+    """Depth first with siblings in the file's order, as the URDF and MJCF loaders
+    order links, and as Newton's MuJoCo solver expects its joints."""
+    w = StageWriter(tmp_path / "tree.usda")
+    w.body("/World/base", articulation_root=True)
+    w.cube("/World/base/box", 0.2)
+    w.joint("Fixed", "/World/anchor", None, "/World/base")
+    for name, y in (("a", 1.0), ("b", -1.0), ("a2", 2.0)):
+        w.body(f"/World/{name}", translate=(0.0, y, 0.0))
+        w.cube(f"/World/{name}/box", 0.1)
+    for name, parent, y in (("a", "base", 1.0), ("b", "base", -1.0), ("a2", "a", 2.0)):
+        w.joint("Revolute", f"/World/j_{name}", f"/World/{parent}", f"/World/{name}",
+                axis="X", pos0=(0.0, y, 0.0) if parent == "base" else (0.0, 1.0, 0.0))  # fmt: skip
+    builder = _parse(w.save())["articulation_builders"][0]
+    assert [link.name for link in builder.link_builders] == ["base", "a", "a2", "b"]
+    assert builder.movable_joint_names == ["j_a", "j_a2", "j_b"]
+
+
 def test_d6_limits_need_their_limit_api(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -1127,6 +1145,10 @@ def test_engine_attributes_follow_the_namespace_order(
     w.attr(box, "newton:contactMargin", 0.003, FLOAT)
     w.attr(box, "mjc:margin", 0.004, DOUBLE)
     w.attr(box, "mjc:gap", 0.001, DOUBLE)
+    # -inf is Newton's "the engine's default": the next attribute counts, or none.
+    w.attr(box, "newton:contactGap", -math.inf, FLOAT)
+    w.attr(w.stage.GetPrimAtPath("/World/physx/box"), "newton:contactGap", -math.inf,
+           FLOAT)  # fmt: skip
     rubber = w.physics_material(
         "/World/Looks/rubber", static_friction=1.0, dynamic_friction=1.0
     )
@@ -1192,6 +1214,7 @@ def test_engine_attributes_follow_the_namespace_order(
         "mujoco:friction_torsional": pytest.approx(0.02),
         "mujoco:friction_rolling": pytest.approx(0.003),
     }
+    assert _link(builder, "physx").collision_records[0].engine_params == {}
     assert _link(builder, "physx").disable_gravity
     assert _link(builder, "mjc").disable_gravity
     assert not _link(builder, "newton").disable_gravity
