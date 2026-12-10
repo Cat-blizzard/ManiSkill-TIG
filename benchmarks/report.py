@@ -43,6 +43,7 @@ REFERENCE_DIR = REPO / "benchmarks" / "reference" / "ms3-3.0.1"
 SECTIONS: list[tuple[str, tuple[Suite, ...]]] = [
     ("compile_parity", ("quick", "full")),
     ("mjcf_import", ("quick", "full", "menagerie")),
+    ("usd_import", ("quick", "full")),
     ("m1_tracking", ("quick", "full")),
     ("m1_drawer", ("quick", "full")),
     ("m1_force_limit", ("quick", "full")),

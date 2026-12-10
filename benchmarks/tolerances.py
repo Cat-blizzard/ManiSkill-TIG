@@ -230,3 +230,30 @@ IMPORT_TRAJECTORY_FLOOR = Tolerance(
     "below this the float32 control group's deviation is rounding noise of float64 "
     "integration over the run",
 )
+
+# USD import (USD import design, section 5). Oracle 2: MS4's Newton model against the
+# one Newton's own importer (ModelBuilder.add_usd) builds from the same file, with the
+# parameters and forward kinematics held to IMPORT_MODEL. Oracle 3: the same robot read
+# from URDF or MJCF and from USD.
+USD_IMPORT: dict[str, Tolerance] = {
+    "shape": Tolerance(
+        1e-6,
+        "m or rad, sizes relative",
+        _NEWTON_F32 + "; collision shapes' sizes, poses in their bodies and mesh "
+        "vertices, which both importers copy from the file",
+    ),
+    "consistency": Tolerance(
+        1e-5,
+        "m or rad",
+        "a link's world pose from the joints at the file's initial positions against "
+        "the pose the file gives its body: USD stores joint frames in float32, and "
+        "chains of up to ten joints with bodies up to 2 m add about four float32 "
+        "roundings each",
+    ),
+    "cross-format": Tolerance(
+        1e-6,
+        "m or rad, or relative",
+        "the same robot read from URDF or MJCF and from USD: USD stores the converted "
+        "numbers in float32 (relative precision 6e-8)",
+    ),
+}

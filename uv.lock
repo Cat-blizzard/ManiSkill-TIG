@@ -671,6 +671,7 @@ usd = [
 [package.dev-dependencies]
 dev = [
     { name = "mani-skill", extra = ["newton", "usd"] },
+    { name = "newton-usd-schemas" },
     { name = "nvidia-ml-py" },
     { name = "pre-commit" },
     { name = "pyright" },
@@ -716,6 +717,7 @@ provides-extras = ["gymnasium", "newton", "sapien", "usd"]
 [package.metadata.requires-dev]
 dev = [
     { name = "mani-skill", extras = ["newton", "usd"], editable = "." },
+    { name = "newton-usd-schemas", specifier = ">=0.6.0" },
     { name = "nvidia-ml-py", specifier = ">=13.610.43" },
     { name = "pre-commit", specifier = ">=4.6.0" },
     { name = "pyright", specifier = ">=1.1.411" },
@@ -935,6 +937,15 @@ dependencies = [
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0f/c9/699c3df965c558e28a786906ba00bb24c182880fa2b5e21e78627ef0008e/newton-1.8.0-py3-none-any.whl", hash = "sha256:f17435c1a8bc6451acd5306ce00e296e7c6931eb8b9d9d61e44e876b2cd9caa2", size = 8609387, upload-time = "2026-11-11T15:50:49.648Z" },
+]
+
+[[package]]
+name = "newton-usd-schemas"
+version = "0.9.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e7/4b/a243f11524ac1bb267d92f2efa58a460447b2dce79063cc4918490489b12/newton_usd_schemas-0.9.0.tar.gz", hash = "sha256:69ff4a493db7fbe0a97514e730447b0f7dda1fa556856ca8a3fde724c93a79a6", size = 146880, upload-time = "2026-12-07T22:59:43.3Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/03/fc/d33e4141ea6c31c9a2d92bb87d4b5f7b2ab5bff0968772e23036a6b5aa98/newton_usd_schemas-0.9.0-py3-none-any.whl", hash = "sha256:a864f35dab78860ef92428937044fd3073f5bc14cd89b3d8be9befcceb4b1390", size = 51010, upload-time = "2026-12-07T22:59:42.126Z" },
 ]
 
 [[package]]

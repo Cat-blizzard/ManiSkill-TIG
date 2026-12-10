@@ -62,6 +62,8 @@ usd = [
 [dependency-groups]
 dev = [
     "mani-skill[newton,usd]",
+    # Newton's add_usd, which the USD import checks compare with, needs its schemas.
+    "newton-usd-schemas>=0.6.0",
     "nvidia-ml-py>=13.610.43",
     "pre-commit>=4.6.0",
     "pyright>=1.1.411",
