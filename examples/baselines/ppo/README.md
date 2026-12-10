@@ -42,3 +42,32 @@ preserves the episode state of the other worlds.
 CUDA_VISIBLE_DEVICES= python -m pytest -q tests/envs/test_pick_cube_training.py
 python -m pytest -q tests/examples/test_train_ppo.py
 ```
+
+## Paired PhysX and Newton runs
+
+Use the separate MS3 environment in `benchmarks/ms3-env` for PhysX. Its
+interpreter must resolve ManiSkill 3.0.1, while the interpreter launching
+`compare.py` must resolve this checkout with the Newton dependencies. If the
+runtimes need different `PYTHONPATH` values, use a launcher for the MS3
+interpreter that sets its own import path.
+
+```sh
+CUDA_VISIBLE_DEVICES=2 python -m examples.baselines.ppo.compare \
+    --ms3-python "$MS3_PYTHON" --output-dir runs/pickcube-delta-7 --seed 7
+```
+
+Both sides run the same trainer for 50 control steps per episode, with 100 Hz
+physics, 20 Hz control, matching action bounds, and normalized dense reward.
+The comparison defaults to `pd_joint_delta_pos`, the arm control mode in the
+MS3 PPO example. Use `--control-mode pd_joint_pos` for the absolute-target
+comparison. The training environments use their native reset samplers, which
+have the same task ranges and can draw different initial states from the same
+seed.
+
+Independent evaluation uses the deterministic policy mean and a fixed seed, with
+32 episodes by default. A run reaches the success target after two consecutive
+evaluations at or above 80%. The pair summary records the confirming sample
+count and elapsed time when reached. The run folders include the complete
+evaluation curves, configurations, and checkpoints. Compare samples to target
+across training seeds. Wall time also includes the environment and trainer
+interfaces used by this example.

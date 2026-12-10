@@ -8,10 +8,14 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import time
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, TextIO, cast
+from typing import Literal, Protocol, TextIO, cast
 
 import numpy as np
 import torch
@@ -19,12 +23,44 @@ import torch.nn as nn
 from numpy.typing import NDArray
 from torch import Tensor
 
-from mani_skill import __version__
-
-if TYPE_CHECKING:
-    from mani_skill.envs import BaseEnv
-
 FloatArray = NDArray[np.float32]
+
+
+class ObservationSpace(Protocol):
+    @property
+    def shape(self) -> tuple[int, ...]: ...
+
+
+class ActionSpace(ObservationSpace, Protocol):
+    @property
+    def low(self) -> FloatArray: ...
+
+    @property
+    def high(self) -> FloatArray: ...
+
+
+class TrainingEnv(Protocol):
+    @property
+    def single_observation_space(self) -> ObservationSpace: ...
+
+    @property
+    def single_action_space(self) -> ActionSpace: ...
+
+    @property
+    def max_episode_steps(self) -> int | None: ...
+
+    def reset(
+        self,
+        *,
+        seed: int | None = None,
+        options: dict[str, list[int]] | None = None,
+    ) -> tuple[object, object]: ...
+
+    def step(
+        self, action: FloatArray
+    ) -> tuple[object, object, object, object, Mapping[str, object]]: ...
+
+    def close(self) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -41,6 +77,17 @@ class Args:
     num_minibatches: int = 4
     gamma: float = 0.8
     gae_lambda: float = 0.9
+    control_mode: Literal["pd_joint_pos", "pd_joint_delta_pos"] = "pd_joint_pos"
+    sim_freq: int = 240
+    control_freq: int = 60
+    eval_num_envs: int = 0
+    """Number of held-out worlds. Zero disables evaluation."""
+    eval_every: int = 1
+    """Updates between evaluations, with additional initial and final evaluations."""
+    eval_seed: int = 10000
+    success_threshold: float = 0.8
+    checkpoint_every: int = 0
+    """Updates between additional policy snapshots. Zero writes only policy.pt."""
 
 
 def _linear(in_size: int, out_size: int, gain: float = 2**0.5) -> nn.Linear:
@@ -72,10 +119,13 @@ class ActorCritic(nn.Module):
     def value(self, obs: Tensor) -> Tensor:
         return cast(Tensor, self.critic(obs)).squeeze(-1)
 
+    def mean_action(self, obs: Tensor) -> Tensor:
+        return cast(Tensor, self.actor_mean(obs))
+
     def policy(
         self, obs: Tensor, latent: Tensor | None = None
     ) -> tuple[Tensor, Tensor]:
-        mean = cast(Tensor, self.actor_mean(obs))
+        mean = self.mean_action(obs)
         distribution = torch.distributions.Normal(mean, self.actor_logstd.exp())
         if latent is None:
             latent = distribution.sample()
@@ -87,6 +137,10 @@ def _observation(value: object, shape: tuple[int, ...]) -> FloatArray:
     if array.shape != shape or not np.isfinite(array).all():
         raise ValueError(f"expected a finite state observation with shape {shape}")
     return array
+
+
+def _squash_action(latent: Tensor, low: Tensor, high: Tensor) -> Tensor:
+    return torch.lerp(low, high, 0.5 * (latent.tanh() + 1))
 
 
 def _advantages(
@@ -111,9 +165,12 @@ def _advantages(
     return advantages
 
 
-def train(args: Args) -> None:
-    from mani_skill.envs import make
-
+def train(
+    args: Args,
+    *,
+    env_factory: Callable[[Args, int], TrainingEnv] | None = None,
+    metadata: Mapping[str, object] | None = None,
+) -> None:
     if min(args.num_envs, args.rollout_steps, args.updates, args.update_epochs) < 1:
         raise ValueError(
             "environment, rollout, update, and epoch counts must be positive"
@@ -125,10 +182,21 @@ def train(args: Args) -> None:
         0 <= args.gamma <= 1 and 0 <= args.gae_lambda <= 1
     ):
         raise ValueError("use a positive learning rate and gamma/GAE lambda in [0, 1]")
+    if min(args.sim_freq, args.control_freq) <= 0 or args.sim_freq % args.control_freq:
+        raise ValueError("sim_freq must be a positive multiple of control_freq")
+    if args.eval_num_envs < 0 or args.eval_every < 1 or args.checkpoint_every < 0:
+        raise ValueError(
+            "use nonnegative eval_num_envs and checkpoint_every, and positive eval_every"
+        )
+    if args.eval_num_envs and (
+        args.eval_seed == args.seed or not 0 < args.success_threshold <= 1
+    ):
+        raise ValueError(
+            "evaluation requires a disjoint seed and a threshold in (0, 1]"
+        )
     if args.device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("PyTorch cannot see a CUDA device")
     device = torch.device(args.device)
-    torch.manual_seed(args.seed)  # pyright: ignore[reportUnknownMemberType]
 
     args.output_dir.mkdir(parents=True)
     config = {
@@ -136,41 +204,156 @@ def train(args: Args) -> None:
         "env_id": "PickCube-v1",
         "obs_mode": "state",
         "reward_mode": "normalized_dense",
-        "physics_backend": f"newton.mj_warp:{args.device}",
-        "render_backend": f"newton.warp:{args.device}",
         "torch": str(torch.__version__),
-        "maniskill": __version__,
         "numpy": np.__version__,
         "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
         "torch_device": torch.cuda.get_device_name(device)
         if device.type == "cuda"
         else "cpu",
     }
-    env = make(
-        "PickCube-v1",
-        obs_mode="state",
-        reward_mode="normalized_dense",
-        num_envs=args.num_envs,
-        physics_backend=f"newton.mj_warp:{args.device}",
-        render_backend=f"newton.warp:{args.device}",
-    )
-    try:
+    torch.manual_seed(args.seed)  # pyright: ignore[reportUnknownMemberType]
+    with ExitStack() as resources:
+        factory = _make_newton_env if env_factory is None else env_factory
+        # Allow the two backends to initialize their own RNGs without changing the model seed.
+        with _preserve_rng(device):
+            env = factory(args, args.num_envs)
+        resources.callback(env.close)
+        eval_env = None
+        if args.eval_num_envs:
+            with _preserve_rng(device):
+                eval_env = factory(args, args.eval_num_envs)
+            resources.callback(eval_env.close)
+        if env_factory is None:
+            from mani_skill import __version__
+            from mani_skill.envs import BaseEnv
+
+            config.update(
+                physics_backend=f"newton.mj_warp:{args.device}",
+                render_backend=f"newton.warp:{args.device}",
+                render_mode=None,
+                maniskill=__version__,
+                newton=_package_version("newton"),
+                warp=_package_version("warp-lang"),
+                mujoco_warp=_package_version("mujoco-warp"),
+                effective_sim_config=asdict(cast(BaseEnv, env).sim_config),
+            )
+        if metadata is not None:
+            config.update(metadata)
         config.update(
-            observation_shape=env.observation_space.shape,
-            action_shape=env.action_space.shape,
+            observation_shape=(args.num_envs, *env.single_observation_space.shape),
+            action_shape=(args.num_envs, *env.single_action_space.shape),
+            action_low=env.single_action_space.low.tolist(),
+            action_high=env.single_action_space.high.tolist(),
             max_episode_steps=env.max_episode_steps,
         )
         (args.output_dir / "config.json").write_text(
             json.dumps(config, indent=2, default=str) + "\n", encoding="utf-8"
         )
         with (args.output_dir / "metrics.jsonl").open("w", encoding="utf-8") as metrics:
-            _train_loop(env, args, device, metrics)
+            _train_loop(env, args, device, metrics, eval_env=eval_env)
+
+
+def _package_version(name: str) -> str | None:
+    try:
+        return version(name)
+    except PackageNotFoundError:
+        return None
+
+
+def _make_newton_env(args: Args, num_envs: int) -> TrainingEnv:
+    from mani_skill.envs import make
+    from mani_skill.sim.newton.sim import NewtonSimConfig
+
+    sim_config = None
+    if (args.sim_freq, args.control_freq) != (240, 60):
+        sim_config = NewtonSimConfig(
+            viewer_backend="viser",
+            sim_freq=args.sim_freq,
+            control_freq=args.control_freq,
+        )
+    return make(
+        "PickCube-v1",
+        obs_mode="state",
+        reward_mode="normalized_dense",
+        render_mode=None,
+        num_envs=num_envs,
+        control_mode=args.control_mode,
+        physics_backend=f"newton.mj_warp:{args.device}",
+        render_backend=f"newton.warp:{args.device}",
+        sim_config=sim_config,
+    )
+
+
+@contextmanager
+def _preserve_rng(device: torch.device) -> Iterator[None]:
+    python_state = random.getstate()
+    numpy_state = np.random.get_state()
+    cuda_devices = [torch.cuda.current_device()] if device.type == "cuda" else []
+    try:
+        with torch.random.fork_rng(devices=cuda_devices):
+            yield
     finally:
-        env.close()
+        random.setstate(python_state)
+        np.random.set_state(numpy_state)
+
+
+def _evaluate_policy(
+    env: TrainingEnv, args: Args, agent: ActorCritic, low: Tensor, high: Tensor
+) -> tuple[int, float, int | None]:
+    """Count each held-out world once over a fixed first episode."""
+    horizon = env.max_episode_steps
+    if horizon is None or horizon < 1:
+        raise ValueError("evaluation requires a positive episode horizon")
+    n = args.eval_num_envs
+    obs_shape = (n, *env.single_observation_space.shape)
+    successful = np.zeros(n, dtype=np.bool_)
+    active = np.ones(n, dtype=np.bool_)
+    episode_returns = np.zeros(n)
+    grasped = None
+    with _preserve_rng(low.device), torch.no_grad():
+        obs_raw, _ = env.reset(seed=args.eval_seed)
+        for _ in range(horizon):
+            obs = _observation(obs_raw, obs_shape)
+            mean = agent.mean_action(torch.as_tensor(obs, device=low.device))
+            action = _squash_action(mean, low, high)
+            obs_raw, reward_raw, term_raw, trunc_raw, info = env.step(
+                action.cpu().numpy()
+            )
+            reward = np.asarray(reward_raw, dtype=np.float32)
+            term = np.asarray(term_raw, dtype=np.bool_)
+            trunc = np.asarray(trunc_raw, dtype=np.bool_)
+            success = np.asarray(info["success"], dtype=np.bool_)
+            if any(values.shape != (n,) for values in (reward, term, trunc, success)):
+                raise ValueError(
+                    "evaluation requires batched reward, done and success vectors"
+                )
+            if not np.isfinite(reward[active]).all():
+                raise ValueError("evaluation environment returned non-finite rewards")
+            episode_returns[active] += reward[active]
+            successful |= success & active
+            if "is_grasped" in info:
+                is_grasped = np.asarray(info["is_grasped"], dtype=np.bool_)
+                if is_grasped.shape != (n,):
+                    raise ValueError("evaluation requires a batched grasp vector")
+                if grasped is None:
+                    grasped = np.zeros(n, dtype=np.bool_)
+                grasped |= is_grasped & active
+            active &= ~(term | trunc)
+            if not active.any():
+                break
+    return (
+        int(successful.sum()),
+        float(episode_returns.mean()),
+        None if grasped is None else int(grasped.sum()),
+    )
 
 
 def _train_loop(
-    env: BaseEnv, args: Args, device: torch.device, metrics: TextIO
+    env: TrainingEnv,
+    args: Args,
+    device: torch.device,
+    metrics: TextIO,
+    eval_env: TrainingEnv | None = None,
 ) -> None:
     obs_space = env.single_observation_space
     action_space = env.single_action_space
@@ -180,6 +363,18 @@ def _train_loop(
     high = torch.as_tensor(action_space.high, device=device, dtype=torch.float32)
     if not bool((torch.isfinite(low) & torch.isfinite(high) & (low < high)).all()):
         raise ValueError("state PPO requires finite, nonempty action intervals")
+    if eval_env is not None and (
+        eval_env is env
+        or args.eval_num_envs < 1
+        or eval_env.single_observation_space.shape != obs_space.shape
+        or eval_env.single_action_space.shape != action_space.shape
+        or not np.array_equal(eval_env.single_action_space.low, action_space.low)
+        or not np.array_equal(eval_env.single_action_space.high, action_space.high)
+        or eval_env.max_episode_steps != env.max_episode_steps
+    ):
+        raise ValueError(
+            "evaluation requires a separate environment with matching spaces and horizon"
+        )
     n = args.num_envs
     obs_size, action_size = obs_space.shape[0], action_space.shape[0]
     obs_shape = (n, obs_size)
@@ -203,6 +398,58 @@ def _train_loop(
     start = time.perf_counter()
     initial_obs, _ = env.reset(seed=args.seed)
     obs = _observation(initial_obs, obs_shape)
+    first_threshold_steps = None
+    total_eval_seconds = 0.0
+
+    def evaluate(update: int, steps: int) -> None:
+        nonlocal first_threshold_steps, total_eval_seconds
+        assert eval_env is not None
+        eval_start = time.perf_counter()
+        successes, mean_episode_return, grasped_episodes = _evaluate_policy(
+            eval_env, args, agent, low, high
+        )
+        eval_seconds = time.perf_counter() - eval_start
+        total_eval_seconds += eval_seconds
+        rate = successes / args.eval_num_envs
+        if first_threshold_steps is None and rate >= args.success_threshold:
+            first_threshold_steps = steps
+        record = {
+            "update": update,
+            "environment_steps": steps,
+            "successes": successes,
+            "episodes": args.eval_num_envs,
+            "success_rate": rate,
+            "grasped_episodes": grasped_episodes,
+            "mean_episode_return": mean_episode_return,
+            "success_threshold": args.success_threshold,
+            "transitions_to_threshold": first_threshold_steps,
+            "evaluation_seconds": eval_seconds,
+        }
+        line = json.dumps(record, allow_nan=False)
+        path = args.output_dir / "eval_metrics.jsonl"
+        with path.open("a" if update else "w", encoding="utf-8") as log:
+            log.write(line + "\n")
+
+    def save_policy(path: Path, steps: int) -> None:
+        torch.save(
+            {
+                "model_state_dict": agent.state_dict(),
+                "observation_size": obs_size,
+                "action_size": action_size,
+                "action_low": low.cpu(),
+                "action_high": high.cpu(),
+                "environment_steps": steps,
+                "optimizer_steps": optimizer_steps,
+            },
+            path,
+        )
+
+    if eval_env is not None:
+        evaluate(update=0, steps=0)
+
+    checkpoint_dir = args.output_dir / "checkpoints"
+    if args.checkpoint_every:
+        checkpoint_dir.mkdir()
 
     for update in range(1, args.updates + 1):
         episode_returns: list[float] = []
@@ -215,7 +462,7 @@ def _train_loop(
                 states[step], latents[step], old_logprobs[step] = x, latent, logprob
                 values[step] = agent.value(x)
                 # PPO ratios in latent space also apply to the fixed tanh/affine transform.
-                action = torch.lerp(low, high, 0.5 * (latent.tanh() + 1))
+                action = _squash_action(latent, low, high)
                 obs_raw, reward_raw, term_raw, trunc_raw, info = env.step(
                     action.cpu().numpy()
                 )
@@ -299,6 +546,11 @@ def _train_loop(
         params = torch.nn.utils.parameters_to_vector(
             agent.actor_mean.parameters()
         ).detach()
+        if eval_env is not None and (
+            update % args.eval_every == 0 or update == args.updates
+        ):
+            evaluate(update, steps)
+        elapsed_seconds = time.perf_counter() - start
         record = {
             "update": update,
             "environment_steps": steps,
@@ -326,25 +578,22 @@ def _train_loop(
             .sum()
             .sqrt()
             .item(),
-            "elapsed_seconds": time.perf_counter() - start,
+            "elapsed_seconds": elapsed_seconds,
         }
+        if eval_env is not None:
+            record["training_seconds"] = elapsed_seconds - total_eval_seconds
         line = json.dumps(record, allow_nan=False)
         print(line, flush=True)
         metrics.write(line + "\n")
         metrics.flush()
+        if (
+            args.checkpoint_every
+            and update % args.checkpoint_every == 0
+            and update < args.updates
+        ):
+            save_policy(checkpoint_dir / f"update_{update:06d}.pt", steps)
 
-    torch.save(
-        {
-            "model_state_dict": agent.state_dict(),
-            "observation_size": obs_size,
-            "action_size": action_size,
-            "action_low": low.cpu(),
-            "action_high": high.cpu(),
-            "environment_steps": args.updates * n * args.rollout_steps,
-            "optimizer_steps": optimizer_steps,
-        },
-        args.output_dir / "policy.pt",
-    )
+    save_policy(args.output_dir / "policy.pt", args.updates * n * args.rollout_steps)
 
 
 if __name__ == "__main__":
