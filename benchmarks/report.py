@@ -4,6 +4,7 @@ Usage::
 
     python -m benchmarks.report --suite quick|full|menagerie [--gpu 2] [--out PATH]
         [--ms3-python PATH] [--ms3-plan-python PATH] [--record-ms3] [--only SECTION ...]
+        [--no-capacity-check]
 
 Without ``--ms3-python`` the ManiSkill 3 side is read from the stored reference data in
 ``benchmarks/reference``. With it, the ManiSkill 3 side runs live in that interpreter's
@@ -28,9 +29,10 @@ import sys
 import tempfile
 import time
 import traceback
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Generator, Literal
 
 from benchmarks.common.run_info import REPO, git_info, gpu_info, package_versions
 
@@ -141,6 +143,7 @@ def render(
         ),
         f"- ManiSkill 3 side: {header['ms3']}",
         f"- ManiSkill 3 motion plans: {header.get('ms3_plans', 'stored')}",
+        f"- Newton overflow checks: {header.get('newton_capacity_check', 'unknown')}",
         f"- Reference data: MANIFEST sha256 `{header['manifest_sha256']}`",
         f"- Run time: {seconds:.0f} s",
         "",
@@ -183,6 +186,21 @@ def manifest_sha256(reference_dir: Path) -> str:
     return hashlib.sha256(manifest.read_bytes()).hexdigest()[:16]
 
 
+@contextmanager
+def _capacity_check_env(enabled: bool) -> Generator[None, None, None]:
+    # The same setting reaches in-process scenes and isolated benchmark workers.
+    name = "MANISKILL_NEWTON_CHECK_CAPACITY"
+    previous = os.environ.get(name)
+    os.environ[name] = "1" if enabled else "0"
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop(name)
+        else:
+            os.environ[name] = previous
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse the command line, run the sections, write the report."""
     parser = argparse.ArgumentParser(
@@ -208,6 +226,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--record-ms3", action="store_true")
     parser.add_argument(
         "--only", nargs="+", default=None, help="section modules to run"
+    )
+    parser.add_argument(
+        "--no-capacity-check",
+        action="store_true",
+        help="disable Newton overflow checks for comparison measurements",
     )
     args = parser.parse_args(argv)
     available = [name for name, suites in SECTIONS if args.suite in suites]
@@ -238,10 +261,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.ms3_plan_python
         else "stored",
         "manifest_sha256": manifest_sha256(REFERENCE_DIR),
+        "newton_capacity_check": "off" if args.no_capacity_check else "on",
     }
     sections: list[Section] = []
-    failed = False
-    with tempfile.TemporaryDirectory(prefix="ms4-parity-") as tmp:
+    with (
+        _capacity_check_env(not args.no_capacity_check),
+        tempfile.TemporaryDirectory(prefix="ms4-parity-") as tmp,
+    ):
         context = Context(
             suite=args.suite,
             work_dir=Path(tmp),
@@ -260,7 +286,6 @@ def main(argv: list[str] | None = None) -> int:
                 module = importlib.import_module(f"benchmarks.layers.{module_name}")
                 section: Section = module.run(context)
             except Exception:  # one broken section must not hide the others
-                failed = True
                 section = Section(
                     title=module_name,
                     checks=[Check("run", "error", "see the section for the traceback")],
@@ -295,7 +320,9 @@ def main(argv: list[str] | None = None) -> int:
         encoding="utf-8",
     )
     print(f"[report] wrote {out} in {seconds:.0f} s")
-    return 1 if failed else 0
+    return int(
+        any(check.status == "error" for section in sections for check in section.checks)
+    )
 
 
 if __name__ == "__main__":

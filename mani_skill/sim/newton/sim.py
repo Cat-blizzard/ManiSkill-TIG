@@ -1,7 +1,9 @@
 # Defines the Newton simulation backend and its construction entry points.
 
+import os
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Literal, Sequence, cast
+from typing import TYPE_CHECKING, Any, Generator, Literal, Sequence, cast
 
 import newton
 import numpy as np
@@ -27,6 +29,9 @@ from mani_skill.sim.newton.reset_kernels import (
 )
 from mani_skill.utils.logging import logger
 
+if TYPE_CHECKING:
+    from mani_skill.sim.newton.capacity import CapacityMonitor
+
 VIEWER_BACKENDS = Literal["gl", "rtx", "viser"]
 
 IntArray = np.ndarray[Any, np.dtype[np.int64]]
@@ -46,6 +51,12 @@ class NewtonSimConfig(BaseSimConfig):
     contacts_per_world: int = 1024
     """Rigid contact budget of one parallel world. The collision pipeline allocates this
     many contacts for every world, and MuJoCo Warp uses it as its per-world ``nconmax``."""
+    constraint_rows_per_world: int | None = None
+    """MuJoCo Warp's per-world constraint row capacity (``njmax``). None lets Newton size
+    it from the compiled model."""
+    check_capacity: bool | None = None
+    """Raise if collision or solver workspace capacity is exceeded. None enables
+    checking only when ``MANISKILL_NEWTON_CHECK_CAPACITY=1`` (used by the benchmarks)."""
     use_cuda_graph: bool = True
     """On a CUDA device, capture one control step (collision detection and the physics
     steps) as a CUDA graph and replay it. Turn off to launch the kernels one by one, for
@@ -64,6 +75,11 @@ class NewtonSimConfig(BaseSimConfig):
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        rows = self.constraint_rows_per_world
+        if rows is not None and (type(rows) is not int or rows <= 0):
+            raise ValueError(
+                "constraint_rows_per_world must be a positive integer or None"
+            )
         for name in ("solver_iterations", "line_search_iterations"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
@@ -214,6 +230,8 @@ class NewtonSim(BaseSim):
         self.scene_mb.add_articulation([root_joint])
         self._compiled = False
         self._control_step_graph = None
+        self._capacity_monitor: CapacityMonitor | None = None
+        self._check_capacity_after_control_step = True
 
     def close(self) -> None:
         """
@@ -223,6 +241,7 @@ class NewtonSim(BaseSim):
             self._viewer.close()
         self._viewer = None
         self._control_step_graph = None
+        self._capacity_monitor = None
         for name in (
             "_solver",
             "_collision_pipeline",
@@ -676,7 +695,8 @@ class NewtonSim(BaseSim):
                 ls_iterations=params.line_search_iterations,
                 nconmax=contact_max,
                 # Let Newton size constraint rows from contact dimensions, joint
-                # constraints and the busiest world's collision topology.
+                # constraints and the busiest world's collision topology by default.
+                njmax=params.constraint_rows_per_world,
                 cone="elliptic",
                 impratio=50.0,
                 use_mujoco_cpu=False,
@@ -691,6 +711,17 @@ class NewtonSim(BaseSim):
             self._next_state = self.model.state()
             self.control = self.model.control()
             self._contacts = self._collision_pipeline.contacts()
+            check_capacity = params.check_capacity
+            if check_capacity is None:
+                check_capacity = (
+                    os.environ.get("MANISKILL_NEWTON_CHECK_CAPACITY") == "1"
+                )
+            if check_capacity:
+                from mani_skill.sim.newton.capacity import CapacityMonitor
+
+                self._capacity_monitor = CapacityMonitor(
+                    self._solver, self.num_envs, self._contacts.rigid_contact_max
+                )
         newton.eval_fk(
             self.model,
             self.model.joint_q,  # pyright: ignore[reportArgumentType]
@@ -821,6 +852,31 @@ class NewtonSim(BaseSim):
         else:
             self._control_step()
         self._physics_steps += self.cfg.sim_freq // self.cfg.control_freq
+        if (
+            self._capacity_monitor is not None
+            and self._check_capacity_after_control_step
+        ):
+            self._capacity_monitor.check()
+
+    def check_capacity(self) -> None:
+        """Raise on an overflow since compilation when checking is enabled.
+
+        Call outside CUDA graph capture, after stepping manually or in batches.
+        """
+        if self._capacity_monitor is not None:
+            self._capacity_monitor.check()
+
+    @contextmanager
+    def defer_capacity_checks(self) -> Generator[None, None, None]:
+        """Keep collecting on device and check at the end of a batch of control steps."""
+        check_after_step = self._check_capacity_after_control_step
+        self._check_capacity_after_control_step = False
+        try:
+            yield
+            if check_after_step:
+                self.check_capacity()
+        finally:
+            self._check_capacity_after_control_step = check_after_step
 
     def _control_step(self):
         physics_steps = self.cfg.sim_freq // self.cfg.control_freq
@@ -846,13 +902,17 @@ class NewtonSim(BaseSim):
         self.state.clear_forces()
         if self._viewer is not None:
             self._viewer.apply_forces(self.state)
+        monitor = self._capacity_monitor
         self._solver.step(  # pyright: ignore[reportUnknownMemberType]
             state_in=self.state,
             state_out=self._next_state,
             control=self.control,
             contacts=self._contacts,
             dt=self.timestep,
+            observables=monitor.observables if monitor is not None else None,
         )
+        if monitor is not None:
+            monitor.sample()
 
         self.state, self._next_state = self._next_state, self.state
 

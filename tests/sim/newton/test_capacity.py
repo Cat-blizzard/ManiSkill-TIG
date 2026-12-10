@@ -1,0 +1,99 @@
+"""Exercise real buffer exhaustion with and without a CUDA graph."""
+
+from typing import Any, cast
+
+import pytest
+import warp as wp
+
+from mani_skill.envs.scene import ManiSkillScene
+from mani_skill.sim.core.entities.actor import Actor
+from mani_skill.sim.core.pose import Pose
+from mani_skill.sim.newton.capacity import NewtonCapacityError
+from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
+
+DEVICES = [
+    ("cpu", False),
+    pytest.param("cuda:0", False, id="cuda-eager", marks=pytest.mark.gpu_sim),
+    pytest.param("cuda:0", True, id="cuda-graph", marks=pytest.mark.gpu_sim),
+]
+
+
+def _platform(
+    device: str, graph: bool, contacts_per_world: int, constraint_rows: int | None
+) -> tuple[NewtonSim, Actor]:
+    sim = NewtonSim(
+        num_envs=2,
+        cfg=NewtonSimConfig(
+            sim_freq=240,
+            control_freq=60,
+            spacing=1.0,
+            use_cuda_graph=graph,
+            collide_every_substep=True,
+            contacts_per_world=contacts_per_world,
+            constraint_rows_per_world=constraint_rows,
+            check_capacity=True,
+        ),
+        physics_device=device,
+    )
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    platform = scene.create_actor_builder()
+    platform.add_box_collision(half_size=(0.05, 0.05, 0.01))
+    platform.build_static("platform")
+    builder = scene.create_actor_builder()
+    builder.add_box_collision(half_size=(0.02, 0.02, 0.02))
+    builder.set_initial_pose(Pose((-1.0, 0.0, 0.029)))
+    cube = builder.build("cube")
+    sim.compile_physical_scene()
+    return sim, cube
+
+
+@pytest.mark.parametrize("device,graph", DEVICES)
+@pytest.mark.parametrize("budget", ["contacts", "rows", "normal"])
+def test_capacity_accumulates_a_transient_overflow(
+    device: str, graph: bool, budget: str
+) -> None:
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    sim, cube = _platform(
+        device,
+        graph,
+        contacts_per_world=1
+        if budget == "contacts"
+        else NewtonSimConfig.contacts_per_world,
+        constraint_rows=1 if budget == "rows" else None,
+    )
+    try:
+        assert (sim._control_step_graph is not None) == graph
+        sim.control_step()
+        # World 1 moves by 25 cm per substep and overlaps the 10 cm platform
+        # once, at the start of the second substep of its second control step.
+        cube.set_pose(Pose((-0.25, 0.0, 0.029)), env_idx=[1])
+        cube.set_linear_velocity(
+            wp.array([[60.0, 0.0, 0.0]], dtype=wp.vec3, device=device), env_idx=[1]
+        )
+        if budget == "normal":
+            sim.control_step()
+        else:
+            with pytest.raises(NewtonCapacityError) as exc:
+                sim.control_step()
+            if budget == "contacts":
+                assert "CONTACT_PIPELINE shared pool at physics step 6" in str(
+                    exc.value
+                )
+                assert "SOLVER_NCONMAX shared pool at physics step 6" in str(exc.value)
+                assert "rigid_contact_max=2" in str(exc.value)
+            else:
+                assert "NEFC: world 1 at physics step 6" in str(exc.value)
+                assert "njmax=1 per world" in str(exc.value)
+                assert "world 0" not in str(exc.value)
+        monitor = cast(Any, sim._capacity_monitor)
+        assert monitor.observables.overflow.numpy().tolist() == [0, 0]
+        assert sim.sim_time == pytest.approx(8 / 240)
+    finally:
+        sim.close()
+
+
+@pytest.mark.parametrize("value", [0, -1, 2.5, True])
+def test_constraint_rows_per_world_requires_a_positive_integer(value: Any) -> None:
+    with pytest.raises(ValueError, match="constraint_rows_per_world"):
+        NewtonSimConfig(constraint_rows_per_world=value)

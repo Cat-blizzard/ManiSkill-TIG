@@ -7,6 +7,8 @@ before and after each group; the median group gives milliseconds per control ste
 environment steps per second. Before each group the GPU's utilization is sampled with
 the process idle; a group that finds another program computing waits 5 s and is
 measured again (at most 15 times a measurement), and the waits are counted.
+When overflow checking is enabled, the GPU tracks each physical step and the host
+checks after each timing group, outside the measured interval.
 
 MS4 runs with its CUDA graph (the default) and, in the full suite, once more without
 it, where collision detection and the solver's physics steps are timed apart with a
@@ -111,7 +113,10 @@ def _spin(iterations: int, out: wp.array[wp.float32]):
 
 
 def timed_groups(
-    step: Callable[[int], None], synchronize: Callable[[], None], index: int | None
+    step: Callable[[int], None],
+    synchronize: Callable[[], None],
+    index: int | None,
+    check: Callable[[], None],
 ) -> dict[str, Any]:
     """Warm up, then time GROUPS groups of GROUP_STEPS steps; ``step(t)`` runs control
     step t. Returns the group times and how many groups were measured again."""
@@ -120,6 +125,7 @@ def timed_groups(
         step(t)
         t += 1
     synchronize()
+    check()
     seconds: list[float] = []
     retries = 0
     while len(seconds) < GROUPS:
@@ -134,6 +140,7 @@ def timed_groups(
             t += 1
         synchronize()
         seconds.append(time.perf_counter() - began)
+        check()
     return {"group_seconds": seconds, "busy_retries": retries}
 
 
@@ -194,8 +201,13 @@ def measure_ms4(
 
         return step
 
+    def timed_env(env: ParityEnv) -> dict[str, Any]:
+        sim = cast(NewtonSim, env.scene.physics_sim)
+        with sim.defer_capacity_checks():
+            return timed_groups(stepper(env), wp.synchronize, index, sim.check_capacity)
+
     env, init = build(True)
-    groups = timed_groups(stepper(env), wp.synchronize, index)
+    groups = timed_env(env)
     sim: Any = env.scene.physics_sim
     contacts = int(sim._contacts.rigid_contact_count.numpy()[0])  # pyright: ignore[reportPrivateUsage]
     result.update(
@@ -209,9 +221,7 @@ def measure_ms4(
         return result
 
     env, _ = build(False)
-    result["no_graph"] = summary(
-        timed_groups(stepper(env), wp.synchronize, index), num_envs
-    )
+    result["no_graph"] = summary(timed_env(env), num_envs)
     newton_sim: NewtonSim = env.scene.physics_sim  # pyright: ignore[reportAssignmentType]
     parts = {"collide": 0.0, "physics": 0.0}
     collide = newton_sim._collision_pipeline.collide  # pyright: ignore[reportPrivateUsage]
@@ -230,12 +240,13 @@ def measure_ms4(
     newton_sim._collision_pipeline.collide = timed("collide", collide)  # pyright: ignore[reportPrivateUsage,reportAttributeAccessIssue]
     newton_sim.physics_step = timed("physics", physics_step)  # pyright: ignore[reportAttributeAccessIssue]
     step = stepper(env)
-    wp.synchronize()
-    began = time.perf_counter()
-    for k in range(GROUP_STEPS):
-        step(k)
-    wp.synchronize()
-    total = time.perf_counter() - began
+    with newton_sim.defer_capacity_checks():
+        wp.synchronize()
+        began = time.perf_counter()
+        for k in range(GROUP_STEPS):
+            step(k)
+        wp.synchronize()
+        total = time.perf_counter() - began
     result["breakdown_ms_per_step"] = {
         "collide": 1000 * parts["collide"] / GROUP_STEPS,
         "physics_steps": 1000 * parts["physics"] / GROUP_STEPS,
@@ -291,6 +302,7 @@ def measure_ms4(
     newton_sim.control_step = control_step  # pyright: ignore[reportAttributeAccessIssue]
     for t in range(GROUP_STEPS, GROUP_STEPS + 10):
         step(t)
+    newton_sim.check_capacity()
     marks[0].clear()
     marks[1].clear()
     if index is not None:
@@ -301,6 +313,7 @@ def measure_ms4(
     for t in range(GROUP_STEPS + 10, GROUP_STEPS + 10 + 4 * scenes.PERIOD):
         step(t)
     wp.synchronize()
+    newton_sim.check_capacity()
 
     def mean_ms(plan: int, g: int) -> float:
         times = [wp.get_event_elapsed_time(m[g], m[g + 1]) for m in marks[plan]]
