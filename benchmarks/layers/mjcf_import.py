@@ -224,15 +224,6 @@ KNOWN: list[Known] = [
         "body on a fixed joint and filters only direct parents and children",
     ),
     Known(
-        "cross-entity-exclude",
-        "MS4",
-        "*",
-        "pair *",
-        "collides (excluded)",
-        "the loader imports an <exclude> only between links of one articulation; MS4 "
-        "has no record for a pair of entities (the loader warns)",
-    ),
-    Known(
         "free-joint-settings",
         "*",
         "*",

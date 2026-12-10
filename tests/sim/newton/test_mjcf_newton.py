@@ -3,10 +3,12 @@
 # scene steps without blowing up.
 
 from pathlib import Path
+from typing import Any
 
 import mujoco
 import numpy as np
 import pytest
+import warp as wp
 from scipy.spatial.transform import Rotation
 
 from mani_skill.envs.scene import ManiSkillScene
@@ -18,6 +20,103 @@ FEATURES = Path(__file__).parents[2] / "assets" / "mjcf" / "features.xml"
 FK_TOLERANCE = 1e-5
 """Position [m] and angle [rad] tolerance of Newton's float32 forward kinematics
 against MuJoCo's float64 (design 5, oracle 2)."""
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda", marks=pytest.mark.gpu_sim)]
+)
+@pytest.mark.parametrize("excluded", [False, True])
+def test_cross_entity_exclusions_match_detected_contacts(
+    tmp_path: Path, device: str, excluded: bool
+) -> None:
+    if device == "cuda" and not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    contact = (
+        '<contact><exclude body1="ball" body2="ball_stop"/>'
+        '<exclude body1="tip" body2="tip_stop"/></contact>'
+        if excluded
+        else ""
+    )
+    path = tmp_path / "exclude.xml"
+    path.write_text(
+        f"""<mujoco>
+  <worldbody>
+    <body name="ball" pos="0 0 1">
+      <freejoint/>
+      <geom name="ball_shape" type="sphere" size="0.1"/>
+    </body>
+    <body name="ball_stop" pos="0.15 0 1">
+      <geom name="ball_stop_shape" type="sphere" size="0.1"/>
+    </body>
+    <body name="base" pos="2 0 1">
+      <body name="tip">
+        <joint type="slide" axis="1 0 0"/>
+        <geom name="tip_shape" type="sphere" size="0.1"/>
+      </body>
+    </body>
+    <body name="tip_stop" pos="2.15 0 1">
+      <geom name="tip_stop_shape" type="sphere" size="0.1"/>
+    </body>
+  </worldbody>
+  {contact}
+</mujoco>
+"""
+    )
+    reference = mujoco.MjModel.from_xml_path(str(path))
+    data = mujoco.MjData(reference)
+    mujoco.mj_forward(reference, data)
+    assert data.ncon == (0 if excluded else 2)
+
+    sim = NewtonSim(num_envs=2, physics_device=device)
+    try:
+        scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+        parsed = scene.create_mjcf_loader().parse(str(path))
+        (arm,) = parsed["articulation_builders"]
+        (ball,) = parsed["actor_builders"]
+        ball_stop, tip_stop = parsed["static_actor_builders"]
+        # Runtime names are allowed to differ from the ones in the source.
+        arm.set_name("renamed_robot").build()
+        ball.build("renamed_ball")
+        ball_stop.build_shared_static()
+        tip_stop.set_scene_idxs([1]).build_static()
+        # An identical fixture from a different builder remains collidable in
+        # world 0, even though its label and pose match the excluded fixture.
+        sibling = scene.create_actor_builder()
+        sibling.collision_records = tip_stop.collision_records.copy()
+        sibling.initial_pose = tip_stop.initial_pose
+        sibling.set_scene_idxs([0]).build_static("unfiltered_stop")
+        sim.compile_physical_scene()
+        sim.control_step()
+
+        contacts: Any = sim._contacts  # pyright: ignore[reportPrivateUsage]
+        count = int(contacts.rigid_contact_count.numpy()[0])
+        shape_pairs = zip(
+            contacts.rigid_contact_shape0.numpy()[:count],
+            contacts.rigid_contact_shape1.numpy()[:count],
+            strict=True,
+        )
+        model: Any = sim.model
+        worlds = model.shape_world.numpy()
+        pairs = {
+            (
+                frozenset((model.shape_label[a], model.shape_label[b])),
+                max(worlds[a], worlds[b]),
+            )
+            for a, b in shape_pairs
+        }
+        expected = {(frozenset(("tip_shape", "tip_stop_shape")), 0)}
+        if not excluded:
+            expected.update(
+                {
+                    (frozenset(("ball_shape", "ball_stop_shape")), 0),
+                    (frozenset(("ball_shape", "ball_stop_shape")), 1),
+                    (frozenset(("tip_shape", "tip_stop_shape")), 1),
+                }
+            )
+        assert pairs == expected
+        assert count == len(expected)
+    finally:
+        sim.close()
 
 
 @pytest.mark.parametrize("device", ["cpu"])

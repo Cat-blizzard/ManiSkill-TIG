@@ -138,6 +138,40 @@ def _filter_shared_collision_bits(
                     mb.add_shape_collision_filter_pair(index, ground)
 
 
+def _filter_body_exclusions(
+    mb: newton.ModelBuilder,
+    shapes_by_builder: dict[ActorBuilder, list[tuple[int, bool]]],
+    shapes_per_world: int,
+    num_envs: int,
+) -> None:
+    """Resolve builder exclusions to shape pairs in each world.
+
+    Each shape index is either template-local or a global index for a shared
+    static shape. World-local shapes can be disabled in some replicas.
+    """
+    colliding = int(newton.ShapeFlags.COLLIDE_SHAPES)
+    done: set[ActorBuilder] = set()
+    pairs: set[tuple[int, int]] = set()
+    for body, shapes in shapes_by_builder.items():
+        done.add(body)
+        for other in body.collision_exclusions - done:
+            for second, second_shared in shapes_by_builder.get(other, ()):
+                for first, first_shared in shapes:
+                    worlds = 1 if first_shared and second_shared else num_envs
+                    for world in range(worlds):
+                        offset = world * shapes_per_world
+                        a = first if first_shared else first + offset
+                        b = second if second_shared else second + offset
+                        if (
+                            mb.shape_body[a] != mb.shape_body[b]
+                            and mb.shape_flags[a] & colliding
+                            and mb.shape_flags[b] & colliding
+                        ):
+                            pairs.add((min(a, b), max(a, b)))
+    for first, second in sorted(pairs):
+        mb.add_shape_collision_filter_pair(first, second)
+
+
 class NewtonSim(BaseSim):
     """The Newton simulation backend."""
 
@@ -331,7 +365,9 @@ class NewtonSim(BaseSim):
             solver.notify_model_changed(flags)
 
     def _add_articulations_to_template(
-        self, collision_bits: dict[int, tuple[int, int]]
+        self,
+        collision_bits: dict[int, tuple[int, int]],
+        excluded_shapes: dict[ActorBuilder, list[tuple[int, bool]]],
     ) -> dict[str, dict[str, list[int]]]:
         """Merge every articulation into the scene template.
 
@@ -341,6 +377,8 @@ class NewtonSim(BaseSim):
         Args:
             collision_bits: Receives the non-default collision masks of the merged
                 shapes, by template shape index.
+            excluded_shapes: Receives the template shape indices of links that have
+                collision exclusions connecting them to other builders.
 
         Returns:
             Template-world indices of every articulation's links, joints, active-joint
@@ -359,6 +397,14 @@ class NewtonSim(BaseSim):
             compiled = articulation.compiled
             for shape, bits in compiled.collision_bits.items():
                 collision_bits[shape0 + shape] = bits
+            for link, body in zip(
+                articulation.builder.link_builders, compiled.link_bodies, strict=True
+            ):
+                if link.collision_exclusions:
+                    excluded_shapes.setdefault(link, []).extend(
+                        (shape0 + shape, False)
+                        for shape in mb.body_shapes.get(body, ())
+                    )
             active = [compiled.joints[index] for index in compiled.active_joints]
             template[name] = {
                 "bodies": [body0 + body for body in compiled.link_bodies],
@@ -512,6 +558,7 @@ class NewtonSim(BaseSim):
         template_articulation_index: dict[str, int] = {}
         template_shape_index: dict[str, int] = {}
         template_bits: dict[int, tuple[int, int]] = {}
+        excluded_shapes: dict[ActorBuilder, list[tuple[int, bool]]] = {}
         for name, actor in self.actors.items():
             if not actor.is_shared:
                 body_offset = len(self.scene_mb.body_q)
@@ -520,12 +567,19 @@ class NewtonSim(BaseSim):
                 self.scene_mb.add_builder(actor.mb)
                 for shape, bits in actor.collision_bits.items():
                     template_bits[shape_offset + shape] = bits
+                if actor.builder.collision_exclusions:
+                    excluded_shapes.setdefault(actor.builder, []).extend(
+                        (shape_offset + shape, False)
+                        for shape in range(actor.mb.shape_count)
+                    )
                 if actor.body_index >= 0:
                     template_body_index[name] = body_offset + actor.body_index
                     template_articulation_index[name] = articulation_offset
                 elif actor.is_static:
                     template_shape_index[name] = shape_offset
-        articulation_template = self._add_articulations_to_template(template_bits)
+        articulation_template = self._add_articulations_to_template(
+            template_bits, excluded_shapes
+        )
         _filter_collision_bits(self.scene_mb, template_bits)
         template_shape_count = self.scene_mb.shape_count
         final_model_builder = newton.ModelBuilder()
@@ -549,6 +603,11 @@ class NewtonSim(BaseSim):
                     shared_bits[shape_offset + shape] = actor.collision_bits.get(
                         shape, DEFAULT_COLLISION_BITS
                     )
+                if actor.builder.collision_exclusions:
+                    excluded_shapes.setdefault(actor.builder, []).extend(
+                        (shape_offset + shape, True)
+                        for shape in range(actor.mb.shape_count)
+                    )
             elif actor.is_static and actor.worlds is not None:
                 # MJWarp requires identical geometry layouts. Keep a slot in each
                 # world, but only selected worlds have visible/collidable shapes.
@@ -562,6 +621,9 @@ class NewtonSim(BaseSim):
             template_shape_count,
             self.num_envs,
             shared_bits,
+        )
+        _filter_body_exclusions(
+            final_model_builder, excluded_shapes, template_shape_count, self.num_envs
         )
         self.model = final_model_builder.finalize(device=device)
         if self.render_mode == "human":

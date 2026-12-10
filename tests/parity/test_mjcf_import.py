@@ -32,14 +32,8 @@ EXPECTED: dict[str, dict[str, dict[str, int]]] = {
         "MS4": {"effort-drive": 21, "free-joint-settings": 1},
         "add_mjcf": {"default-gap": 20, "free-joint-settings": 1},
     },
-    "newton exclude": {
-        "MS4": {"cross-entity-exclude": 4},
-        "add_mjcf": {"default-gap": 5},
-    },
-    "newton exclude hyphen": {
-        "MS4": {"cross-entity-exclude": 4},
-        "add_mjcf": {"default-gap": 5},
-    },
+    "newton exclude": {"MS4": {}, "add_mjcf": {"default-gap": 5}},
+    "newton exclude hyphen": {"MS4": {}, "add_mjcf": {"default-gap": 5}},
     "ms3 ant": {"MS4": {"effort-drive": 8}, "add_mjcf": {"default-gap": 14}},
     "ms3 cartpole": {"MS4": {"effort-drive": 1}, "add_mjcf": {"default-gap": 5}},
     "ms3 hopper": {

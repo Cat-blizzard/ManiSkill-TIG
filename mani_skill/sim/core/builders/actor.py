@@ -71,6 +71,8 @@ class ActorBuilder:
         """The initial world pose of the actor."""
         self.collision_records: list[CollisionRecord] = []
         """The collision records of the actor."""
+        self.collision_exclusions: set[ActorBuilder] = set()
+        """Other actor or link builders whose shapes must not collide with this body."""
         self.visual_records: list[VisualRecord] = []
         """The visual records of the actor."""
         self.name = ""
@@ -127,6 +129,18 @@ class ActorBuilder:
             This builder.
         """
         self.name = name
+        return self
+
+    def disable_collision_with(self, other: ActorBuilder) -> Self:
+        """Exclude collisions with another actor or link built in the same scene.
+
+        References are by builder identity so that renaming either entity does not
+        change the exclusion. If only one side is built, there is no pair to exclude.
+        """
+        if other is self:
+            raise ValueError("a body cannot exclude collisions with itself")
+        self.collision_exclusions.add(other)
+        other.collision_exclusions.add(self)
         return self
 
     def set_mass_and_inertia(

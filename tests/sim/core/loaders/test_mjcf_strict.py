@@ -136,13 +136,6 @@ COSMETIC: dict[str, tuple[str, str, str]] = {
         "",
         "skins are not imported",
     ),
-    "exclusion_between_entities": (
-        '<contact><exclude body1="arm" body2="ball"/>'
-        '<exclude body1="hand" body2="ball"/></contact>',
-        '<body name="ball" pos="1 0 1"><freejoint/><geom type="sphere" size="0.05"/>'
-        "</body>",
-        "<exclude> pairs between different articulations or actors are not imported",
-    ),
     # Elements whose warning has one key per element appear once.
     "actuated_tendon": (
         '<tendon><fixed name="t"><joint joint="hinge" coef="1"/></fixed></tendon>'

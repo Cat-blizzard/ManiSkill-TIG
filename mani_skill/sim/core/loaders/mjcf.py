@@ -332,6 +332,7 @@ class _Parser:
         self.dynamic_actors: dict[str, tuple[ActorBuilder, int]] = {}
         self.static_actors: list[ActorBuilder] = []
         self.kinematic_actors: list[ActorBuilder] = []
+        self.body_builders: dict[int, ActorBuilder] = {}
         self.drives, self.actuators = self._actuators()
         self.used_names: set[str] = set()
 
@@ -854,6 +855,7 @@ class _Parser:
     # Geoms
     # ------------------------------------------------------------------------ #
     def _add_geoms(self, builder: ActorBuilder, body: int) -> None:
+        self.body_builders[body] = builder
         for geom in self.geoms[body]:
             collision, visual = self._geom(geom)
             if collision is not None:
@@ -1098,19 +1100,22 @@ class _Parser:
                         info.builder.disable_collision_between(
                             info.link_of_body[first], info.link_of_body[second]
                         )
-        inside = {
-            (a, b)
-            for info in self.articulations
-            for a in info.bodies
-            for b in info.bodies
+        articulation_of_body = {
+            body: info.builder for info in self.articulations for body in info.bodies
         }
-        for pair in excluded:
-            if pair not in inside:
-                self.warn_once(
-                    "exclude",
-                    "<exclude> pairs between different articulations or actors are not "
-                    "imported",
-                )
+        for first, second in sorted(excluded):
+            if first in articulation_of_body and (
+                articulation_of_body[first] is articulation_of_body.get(second)
+            ):
+                continue  # The articulation already owns this pair.
+            first_builder = self.body_builders.get(first)
+            second_builder = self.body_builders.get(second)
+            if (
+                first_builder is not None
+                and second_builder is not None
+                and first_builder is not second_builder
+            ):
+                first_builder.disable_collision_with(second_builder)
 
     def _collides(self, body: int) -> bool:
         m = self.m
