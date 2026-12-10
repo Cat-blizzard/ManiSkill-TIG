@@ -12,7 +12,7 @@ from typing import Any
 import newton
 import numpy as np
 import warp as wp
-from newton._src.solvers.mujoco.solver_mujoco import (  # pyright: ignore[reportMissingTypeStubs]
+from newton._src.solvers.mujoco.constants import (  # pyright: ignore[reportMissingTypeStubs]
     SOLREF_MODE_FORCE_SPACE,
 )
 from numpy.typing import NDArray
