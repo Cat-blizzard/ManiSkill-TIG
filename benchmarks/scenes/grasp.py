@@ -141,6 +141,22 @@ def plan_task() -> dict[str, Any]:
     }
 
 
+def _check_samples(name: str, samples: Array, shape: tuple[int, ...]) -> None:
+    """Validate frame-major samples before slicing segments or reducing a metric."""
+    if samples.shape != shape:
+        raise ValueError(f"grasp {name} has shape {samples.shape}, expected {shape}")
+    invalid = ~np.isfinite(samples)
+    if invalid.any():
+        index = np.unravel_index(int(invalid.argmax()), samples.shape)
+        raise ValueError(
+            f"grasp {name} is non-finite at frame {index[0]}, index {index}"
+        )
+
+
+def check_actions(actions: Array, steps: int) -> None:
+    _check_samples("actions", actions, (steps, 8))
+
+
 @dataclass
 class GraspRun:
     """World 0 of a replay, one row per frame (the start and after every action)."""
@@ -155,6 +171,21 @@ class GraspRun:
     """Largest distance of any world's cube from world 0's, over the run."""
     heights: Array | None = None
     """Every world's cube height per frame, (N, T+1); MS4 runs only."""
+
+    def validate(self, frames: int) -> None:
+        """Require a complete, finite trajectory from a live replay or an archive."""
+        for name, samples, width in (
+            ("cube", self.cube, 3),
+            ("in_tcp", self.in_tcp, 3),
+            ("fingers", self.fingers, 2),
+        ):
+            _check_samples(name, samples, (frames, width))
+        if self.heights is not None:
+            if self.heights.ndim != 2 or self.heights.shape[0] == 0:
+                raise ValueError("grasp heights must have shape (worlds, frames)")
+            _check_samples("heights", self.heights.T, (frames, self.heights.shape[0]))
+        if not np.isfinite(self.spread):
+            raise ValueError("grasp spread is non-finite")
 
     def to_npz(self) -> dict[str, Array]:
         return {
@@ -247,6 +278,7 @@ def run_ms4(
     """Replay ``actions`` (T, 8) in MS4, every world from the same start;
     ``sim_config`` replaces the scene's 240/60 Hz configuration, ``offsets`` (worlds,
     3) moves each world's cube start (the flip rate's perturbation)."""
+    check_actions(actions, len(actions))
     env = ParityEnv(
         grasp_scene(mass),
         num_envs=num_envs,
@@ -287,19 +319,23 @@ def run_ms4(
     finally:
         env.close()
     cube_all = np.stack(cubes)
+    _check_samples("cube by world", cube_all, (len(actions) + 1, num_envs, 3))
     spread = float(np.linalg.norm(cube_all - cube_all[:, :1], axis=-1).max())
-    return GraspRun(
+    run = GraspRun(
         cube=cube_all[:, 0],
         in_tcp=np.stack(in_tcp),
         fingers=np.stack(fingers_q).astype(np.float64),
         spread=spread,
         heights=cube_all[:, :, 2].T.copy(),
     )
+    run.validate(len(actions) + 1)
+    return run
 
 
 def dropped(z: Array, marks: dict[str, int]) -> bool:
     """Whether a cube with heights ``z`` per frame was lifted above LIFTED_Z and came
     back below it before lowering."""
+    _check_samples("height", z, (marks["end"] + 1,))
     carried = z[marks["lift"] : marks["lower"] + 1]
     lifted = np.flatnonzero(carried > LIFTED_Z)
     return bool(len(lifted) and (carried[lifted[0] :] < LIFTED_Z).any())
@@ -319,6 +355,7 @@ def metrics(run: GraspRun, marks: dict[str, int]) -> dict[str, Any]:
       lowering;
     - ``release``: the cube's position at the end of the hold after opening.
     """
+    run.validate(marks["end"] + 1)
     close, lift, lower = marks["close"], marks["lift"], marks["lower"]
     held = run.fingers[close + CLOSE_STEPS : lift + 1]
     gap = np.abs(run.fingers[close : lift + 1, 0] - run.fingers[close : lift + 1, 1])

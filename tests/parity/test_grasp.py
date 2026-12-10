@@ -2,13 +2,14 @@
 # replays, that the finger settings reach MuJoCo Warp, and the cause of the explained
 # differences (benchmarks/layers/grasp.py), so that a change in it is noticed.
 
+from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
 import pytest
 
 from benchmarks.layers import grasp as layer
-from benchmarks.report import REFERENCE_DIR
+from benchmarks.report import REFERENCE_DIR, Context
 from benchmarks.scenes import grasp
 from benchmarks.scenes.env import ParityEnv
 from benchmarks.tolerances import GRASP
@@ -55,6 +56,63 @@ def test_metrics_of_a_dropped_cube() -> None:
     values = grasp.metrics(run, MARKS)
     assert values["dropped"]
     assert values["slip"] == pytest.approx(0.08)
+
+
+@pytest.mark.parametrize(
+    ("field", "frame", "bad"),
+    [("fingers", 9, np.nan), ("in_tcp", LIFT, np.inf), ("cube", END, -np.inf)],
+)
+def test_grasp_metrics_reject_nonfinite_trajectory(
+    field: str, frame: int, bad: float
+) -> None:
+    run = _run([(0.02, 0.02)] * (END + 1), [0.02] * (END + 1))
+    getattr(run, field)[frame, 0] = bad
+    with pytest.raises(ValueError, match=rf"{field} is non-finite at frame {frame}"):
+        grasp.metrics(run, MARKS)
+
+
+def test_grasp_metrics_reject_truncated_replay() -> None:
+    run = _run([(0.02, 0.02)] * (END + 1), [0.02] * (END + 1))
+    run.fingers = run.fingers[:-1]
+    with pytest.raises(ValueError, match="fingers has shape"):
+        grasp.metrics(run, MARKS)
+
+
+def test_grasp_rejects_bad_height_in_another_world() -> None:
+    run = _run([(0.02, 0.02)] * (END + 1), [0.02] * (END + 1))
+    heights = np.full((2, END + 1), 0.02)
+    heights[1, LOWER] = np.nan
+    run.heights = heights
+    with pytest.raises(ValueError, match=rf"heights is non-finite at frame {LOWER}"):
+        grasp.metrics(run, MARKS)
+    with pytest.raises(ValueError, match=rf"height is non-finite at frame {LOWER}"):
+        layer._dropped(heights, MARKS)
+
+
+def test_grasp_plan_rejects_nonfinite_actions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "plan.npz"
+    run = _run([(0.02, 0.02)] * (END + 1), [0.02] * (END + 1))
+    actions = np.zeros((END, 8))
+    actions[3, 0] = np.nan
+    np.savez(
+        path,
+        **run.to_npz(),
+        marks=np.array([MARKS[name] for name in grasp.SEGMENTS]),
+        actions=actions,
+    )
+    monkeypatch.setattr(layer, "ms3_result", lambda *args, **kwargs: path)
+    context = Context(
+        suite="quick",
+        work_dir=tmp_path,
+        reference_dir=tmp_path,
+        ms3_python=None,
+        record_ms3=False,
+        gpu=None,
+    )
+    with pytest.raises(ValueError, match="actions is non-finite at frame 3"):
+        layer.plan(context)
 
 
 def test_dropped_reads_any_world() -> None:

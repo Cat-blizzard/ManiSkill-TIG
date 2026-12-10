@@ -75,8 +75,21 @@ def plan(context: Context) -> tuple[Path, dict[str, int]]:
         "segment marks, and the planning run's cube, cube-in-TCP and finger frames",
         plan=True,
     )
-    marks = np.load(path)["marks"].tolist()
-    return path, dict(zip(grasp.SEGMENTS, (int(m) for m in marks), strict=True))
+    with np.load(path) as data:
+        marks = data["marks"]
+        if marks.shape != (len(grasp.SEGMENTS),) or marks.dtype.kind not in "iu":
+            raise ValueError(
+                f"{path}: grasp plan must give an integer mark per segment"
+            )
+        order = [int(mark) for mark in marks]
+        if order[0] != 0 or any(a >= b for a, b in zip(order, order[1:])):
+            raise ValueError(f"{path}: grasp plan marks must start at 0 and increase")
+        segments: dict[str, int] = dict(zip(grasp.SEGMENTS, order, strict=True))
+        if segments["close"] + grasp.CLOSE_STEPS > segments["lift"]:
+            raise ValueError(f"{path}: grasp plan has no hold frames")
+        grasp.check_actions(data["actions"], segments["end"])
+        grasp.GraspRun.from_npz(data).validate(segments["end"] + 1)
+    return path, segments
 
 
 def stored_name(mass: float, side: str) -> str:
