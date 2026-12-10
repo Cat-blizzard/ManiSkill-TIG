@@ -5,13 +5,15 @@
 import math
 from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pytest
 import warp as wp
 
+from benchmarks.layers import contact_frequency
 from benchmarks.layers.basic import KNOWN, CaseResult, _check, limit, slug
-from benchmarks.report import REFERENCE_DIR
+from benchmarks.report import REFERENCE_DIR, Context
 from benchmarks.scenes import basic
 from benchmarks.tolerances import BASIC
 from mani_skill.sim.core.builders.actor import ActorBuilder
@@ -167,6 +169,18 @@ def test_lateral_throw_off_incline_fails() -> None:
     assert check.status == "exceeds" and "incline_bad_exit" in check.detail
 
 
+def test_early_lateral_throw_is_scored_without_a_fit() -> None:
+    case = replace(
+        basic.incline_case(35, (0.01, 0.01)),
+        start_velocity={"cube": (0, -4, 0, 0, 0, 0)},
+    )
+    trace = basic.run_ms4(case, 1, "cpu")
+    numbers = basic.metrics(case, trace)
+    assert numbers.keys() == {"incline_bad_exit", "incline_slide_m", "incline_tilt_deg"}
+    check = _check(CaseResult(case, {"ms4_cpu": numbers}, None))
+    assert check.status == "exceeds" and "incline_bad_exit" in check.detail
+
+
 def test_fixed_surface_slip_correction_skips_kinematic_shapes() -> None:
     case = basic.incline_case(35)
     original_actors = case.spec.actors
@@ -258,6 +272,22 @@ def test_tilt_fails_even_when_sliding_acceleration_matches() -> None:
     assert check.status == "exceeds" and "incline_tilt_deg" in check.detail
 
 
+def test_incline_check_scores_acceleration_when_first_column_has_no_fit() -> None:
+    case = basic.incline_case(35)
+    result = CaseResult(
+        case,
+        {
+            "ms4_cpu": {"incline_bad_exit": 1},
+            "ms4_gpu_1": {"incline_acceleration": 0.1},
+        },
+        None,
+    )
+    check = _check(result)
+    assert check.status == "exceeds"
+    assert "incline_bad_exit on MS4 CPU" in check.detail
+    assert "incline_acceleration on MS4 GPU 1" in check.detail
+
+
 def test_nonfinite_basic_trajectory_cannot_pass() -> None:
     case = basic.fall_case()
     t = _still(case, np.zeros((1, 3)))
@@ -293,9 +323,41 @@ def test_incline_acceleration_excludes_flight_after_leaving_side_edge() -> None:
         abs=1e-6,
     )
     assert check.status == "exceeds" and "incline_bad_exit" in check.detail
-    t.p[2:, 0, 1] = 1.0
+
+
+def test_incline_rejects_a_short_trajectory_without_a_bad_exit() -> None:
+    case = replace(basic.incline_case(35), steps=2)
+    t = _analytic_incline_slide(case)
     with pytest.raises(ValueError, match="on-slope frames"):
         basic.metrics(case, t)
+
+
+def test_contact_frequency_reports_an_incline_with_no_fit(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    case = basic.incline_case(35)
+    normal = _analytic_incline_slide(case)
+    side_exit = _analytic_incline_slide(case)
+    side_exit.p[8:, 0, 1] = 1.0
+
+    def run_ms3(*_: object) -> basic.Trajectory:
+        return normal
+
+    def run_ms4(
+        _case: basic.BasicCase,
+        _worlds: int,
+        _device: str,
+        cfg: NewtonSimConfig | None = None,
+    ) -> basic.Trajectory:
+        return side_exit if cfg is None else normal
+
+    monkeypatch.setattr(contact_frequency.basic_layer, "run_ms3", run_ms3)
+    monkeypatch.setattr(basic, "run_ms4", run_ms4)
+    context = Context("full", tmp_path, REFERENCE_DIR, None, False, None)
+    lines, check = contact_frequency._basic(context, case)
+    assert check.status == "recorded"
+    row = next(line for line in lines if line.startswith("| incline_acceleration |"))
+    assert row.split("|")[3].strip() == ""
 
 
 def test_incline_allows_downhill_departure_and_later_flight() -> None:

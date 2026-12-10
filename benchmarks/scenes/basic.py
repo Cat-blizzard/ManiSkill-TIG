@@ -486,23 +486,26 @@ def metrics(case: BasicCase, t: Trajectory) -> dict[str, float]:
     if case.kind == "incline":
         along = (p[:, 0] - p[0, 0]) @ downhill(case.angle_deg)
         end = _incline_end(case, t)
+        bad_exit = _incline_bad_exit(case, t)
         result = {
-            "incline_bad_exit": float(_incline_bad_exit(case, t)),
+            "incline_bad_exit": float(bad_exit),
             "incline_tilt_deg": _incline_tilt(case, t, end),
         }
         if case.expected == "hold":
             result["incline_hold"] = float(np.abs(along).max())
             return result
         along = along[:end]
+        result["incline_slide_m"] = float(along[-1])
         times = np.arange(end) / CONTROL_FREQ
         window = (times >= FIT_WINDOW_S[0] - 1e-9) & (times <= FIT_WINDOW_S[1] + 1e-9)
         if np.count_nonzero(window) < 3:
+            if bad_exit:
+                return result
             raise ValueError(
                 f"{case.name}: fewer than three on-slope frames in the acceleration fit"
             )
         coefficients = cast(Array, np.polyfit(times[window], along[window], 2))
         fitted = 2 * float(coefficients[0])
-        result["incline_slide_m"] = float(along[-1])
         result["incline_fitted"] = fitted
         if case.expected == "slide":
             reference = slide_acceleration(case)

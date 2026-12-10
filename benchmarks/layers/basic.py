@@ -161,8 +161,10 @@ def _check(result: CaseResult) -> Check:
     case = result.case
     if case.kind == "incline" and case.expected == "record":
         return Check(name=case.name, status="recorded", detail="friction combination")
-    numbers = [n for n in CHECKED[case.kind] if n in next(iter(result.values.values()))]
     columns = [c for c in result.values if c.startswith("ms4") or case.kind == "fall"]
+    numbers = [
+        n for n in CHECKED[case.kind] if any(n in result.values[c] for c in columns)
+    ]
     over = [
         (column, number)
         for column in columns

@@ -44,6 +44,8 @@ def every_substep(sim_freq: int, control_freq: int) -> NewtonSimConfig:
 
 
 def _value(value: Any) -> str:
+    if value is None:
+        return ""
     if isinstance(value, bool):
         return "yes" if value else "no"
     if isinstance(value, float) and abs(value) < 1e-3 and value != 0.0:
@@ -71,7 +73,7 @@ def _basic(context: Context, case: basic.BasicCase) -> tuple[list[str], Check]:
             case, 1, "cpu", corrected
         )
     values = {side: basic.metrics(case, t) for side, t in runs.items()}
-    numbers = list(values["PhysX CPU"])
+    numbers = dict.fromkeys(n for side_values in values.values() for n in side_values)
     lines = [
         f"**{case.name}**",
         "",
@@ -79,11 +81,13 @@ def _basic(context: Context, case: basic.BasicCase) -> tuple[list[str], Check]:
         "|---|" + "---|" * len(values),
     ]
     for number in numbers:
-        cells = [_value(values[side][number]) for side in values]
+        cells = [_value(side_values.get(number)) for side_values in values.values()]
         lines.append(f"| {number} | " + " | ".join(cells) + " |")
     lines.append("")
     changed = [
-        n for n in numbers if values[MODES["control"]][n] != values[MODES["physics"]][n]
+        n
+        for n in numbers
+        if values[MODES["control"]].get(n) != values[MODES["physics"]].get(n)
     ]
     detail = f"{len(changed)} of {len(numbers)} numbers change" + (
         f": {', '.join(changed)}" if changed else ""
