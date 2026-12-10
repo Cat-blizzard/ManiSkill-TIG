@@ -1,0 +1,219 @@
+#usda 1.0
+(
+    customLayerData = {
+        string creator = "MuJoCo USD Converter v0.11.0"
+    }
+    defaultPrim = "humanoid"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "humanoid"
+{
+    def Scope "Materials"
+    {
+        def Material "grid" (
+            prepend references = @./MaterialsLibrary.usdc@</Materials/grid>
+        )
+        {
+        }
+
+        def Material "self" (
+            prepend references = @./MaterialsLibrary.usdc@</Materials/self>
+        )
+        {
+        }
+    }
+
+    over "Geometry"
+    {
+        over "floor" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </humanoid/Materials/grid>
+        }
+
+        over "torso"
+        {
+            over "torso" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </humanoid/Materials/self>
+            }
+
+            over "upper_waist" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </humanoid/Materials/self>
+            }
+
+            over "head"
+            {
+                over "head" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding = </humanoid/Materials/self>
+                }
+            }
+
+            over "lower_waist"
+            {
+                over "lower_waist" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding = </humanoid/Materials/self>
+                }
+
+                over "pelvis"
+                {
+                    over "butt" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </humanoid/Materials/self>
+                    }
+
+                    over "right_thigh"
+                    {
+                        over "right_thigh" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </humanoid/Materials/self>
+                        }
+
+                        over "right_shin"
+                        {
+                            over "right_shin" (
+                                prepend apiSchemas = ["MaterialBindingAPI"]
+                            )
+                            {
+                                rel material:binding = </humanoid/Materials/self>
+                            }
+
+                            over "right_foot"
+                            {
+                                over "right_right_foot" (
+                                    prepend apiSchemas = ["MaterialBindingAPI"]
+                                )
+                                {
+                                    rel material:binding = </humanoid/Materials/self>
+                                }
+
+                                over "left_right_foot" (
+                                    prepend apiSchemas = ["MaterialBindingAPI"]
+                                )
+                                {
+                                    rel material:binding = </humanoid/Materials/self>
+                                }
+                            }
+                        }
+                    }
+
+                    over "left_thigh"
+                    {
+                        over "left_thigh" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </humanoid/Materials/self>
+                        }
+
+                        over "left_shin"
+                        {
+                            over "left_shin" (
+                                prepend apiSchemas = ["MaterialBindingAPI"]
+                            )
+                            {
+                                rel material:binding = </humanoid/Materials/self>
+                            }
+
+                            over "left_foot"
+                            {
+                                over "left_left_foot" (
+                                    prepend apiSchemas = ["MaterialBindingAPI"]
+                                )
+                                {
+                                    rel material:binding = </humanoid/Materials/self>
+                                }
+
+                                over "right_left_foot" (
+                                    prepend apiSchemas = ["MaterialBindingAPI"]
+                                )
+                                {
+                                    rel material:binding = </humanoid/Materials/self>
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            over "right_upper_arm"
+            {
+                over "right_upper_arm" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding = </humanoid/Materials/self>
+                }
+
+                over "right_lower_arm"
+                {
+                    over "right_lower_arm" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </humanoid/Materials/self>
+                    }
+
+                    over "right_hand"
+                    {
+                        over "right_hand" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </humanoid/Materials/self>
+                        }
+                    }
+                }
+            }
+
+            over "left_upper_arm"
+            {
+                over "left_upper_arm" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding = </humanoid/Materials/self>
+                }
+
+                over "left_lower_arm"
+                {
+                    over "left_lower_arm" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </humanoid/Materials/self>
+                    }
+
+                    over "left_hand"
+                    {
+                        over "left_hand" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </humanoid/Materials/self>
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,471 @@
+#usda 1.0
+(
+    customLayerData = {
+        string creator = "URDF USD Converter v0.4.0"
+    }
+    defaultPrim = "panda"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "panda"
+{
+    def Scope "Physics"
+    {
+        def PhysicsFixedJoint "root_joint"
+        {
+            rel physics:body0 = </panda>
+            rel physics:body1 = </panda/Geometry/panda_link0>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsRevoluteJoint "panda_joint1" (
+            prepend apiSchemas = ["NewtonJointAPI"]
+        )
+        {
+            float newton:damping = 0.00005235988
+            float newton:velocityLimit = 124.61832
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </panda/Geometry/panda_link0>
+            rel physics:body1 = </panda/Geometry/panda_link0/panda_link1>
+            point3f physics:localPos0 = (0, 0, 0.333)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -166.00307
+            float physics:upperLimit = 166.00307
+            custom float urdf:limit:effort = 87
+            custom float urdf:safety_controller:k_position = 100
+            custom float urdf:safety_controller:k_velocity = 40
+            custom float urdf:safety_controller:soft_lower_limit = -2.8973
+            custom float urdf:safety_controller:soft_upper_limit = 2.8973
+        }
+
+        def PhysicsRevoluteJoint "panda_joint2" (
+            prepend apiSchemas = ["NewtonJointAPI"]
+        )
+        {
+            float newton:damping = 0.00005235988
+            float newton:velocityLimit = 124.61832
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </panda/Geometry/panda_link0/panda_link1>
+            rel physics:body1 = </panda/Geometry/panda_link0/panda_link1/panda_link2>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.70710677, 0.70710677, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -101.001
+            float physics:upperLimit = 101.001
+            custom float urdf:limit:effort = 87
+            custom float urdf:safety_controller:k_position = 100
+            custom float urdf:safety_controller:k_velocity = 40
+            custom float urdf:safety_controller:soft_lower_limit = -1.7628
+            custom float urdf:safety_controller:soft_upper_limit = 1.7628
+        }
+
+        def PhysicsRevoluteJoint "panda_joint3" (
+            prepend apiSchemas = ["NewtonJointAPI"]
+        )
+        {
+            float newton:damping = 0.00005235988
+            float newton:velocityLimit = 124.61832
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </panda/Geometry/panda_link0/panda_link1/panda_link2>
+            rel physics:body1 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3>
+            point3f physics:localPos0 = (0, -0.316, 1.6543612e-24)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (-0.70710677, -0.70710677, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -166.00307
+            float physics:upperLimit = 166.00307
+            custom float urdf:limit:effort = 87
+            custom float urdf:safety_controller:k_position = 100
+            custom float urdf:safety_controller:k_velocity = 40
+            custom float urdf:safety_controller:soft_lower_limit = -2.8973
+            custom float urdf:safety_controller:soft_upper_limit = 2.8973
+        }
+
+        def PhysicsRevoluteJoint "panda_joint4" (
+            prepend apiSchemas = ["NewtonJointAPI"]
+        )
+        {
+            float newton:damping = 0.00005235988
+            float newton:velocityLimit = 124.61832
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3>
+            rel physics:body1 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4>
+            point3f physics:localPos0 = (0.0825, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, 0.70710677, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -176.00117
+            float physics:upperLimit = -3.9992454
+            custom float urdf:limit:effort = 87
+            custom float urdf:safety_controller:k_position = 100
+            custom float urdf:safety_controller:k_velocity = 40
+            custom float urdf:safety_controller:soft_lower_limit = -3.0718
+            custom float urdf:safety_controller:soft_upper_limit = -0.0698
+        }
+
+        def PhysicsRevoluteJoint "panda_joint5" (
+            prepend apiSchemas = ["NewtonJointAPI"]
+        )
+        {
+            float newton:damping = 0.00005235988
+            float newton:velocityLimit = 149.54198
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4>
+            rel physics:body1 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4/panda_link5>
+            point3f physics:localPos0 = (-0.0825, 0.384, 6.617445e-24)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, -0.70710677, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -166.00307
+            float physics:upperLimit = 166.00307
+            custom float urdf:limit:effort = 12
+            custom float urdf:safety_controller:k_position = 100
+            custom float urdf:safety_controller:k_velocity = 40
+            custom float urdf:safety_controller:soft_lower_limit = -2.8973
+            custom float urdf:safety_controller:soft_upper_limit = 2.8973
+        }
+
+        def PhysicsRevoluteJoint "panda_joint6" (
+            prepend apiSchemas = ["NewtonJointAPI"]
+        )
+        {
+            float newton:damping = 0.00005235988
+            float newton:velocityLimit = 149.54198
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4/panda_link5>
+            rel physics:body1 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4/panda_link5/panda_link6>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, 0.70710677, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -1.0026761
+            float physics:upperLimit = 215.00241
+            custom float urdf:limit:effort = 12
+            custom float urdf:safety_controller:k_position = 100
+            custom float urdf:safety_controller:k_velocity = 40
+            custom float urdf:safety_controller:soft_lower_limit = -0.0175
+            custom float urdf:safety_controller:soft_upper_limit = 3.7525
+        }
+
+        def PhysicsRevoluteJoint "panda_joint7" (
+            prepend apiSchemas = ["NewtonJointAPI"]
+        )
+        {
+            float newton:damping = 0.00005235988
+            float newton:velocityLimit = 149.54198
+            uniform token physics:axis = "Z"
+            rel physics:body0 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4/panda_link5/panda_link6>
+            rel physics:body1 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4/panda_link5/panda_link6/panda_link7>
+            point3f physics:localPos0 = (0.088, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.70710677, 0.70710677, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -166.00307
+            float physics:upperLimit = 166.00307
+            custom float urdf:limit:effort = 12
+            custom float urdf:safety_controller:k_position = 100
+            custom float urdf:safety_controller:k_velocity = 40
+            custom float urdf:safety_controller:soft_lower_limit = -2.8973
+            custom float urdf:safety_controller:soft_upper_limit = 2.8973
+        }
+
+        def PhysicsFixedJoint "panda_hand_joint"
+        {
+            rel physics:body0 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4/panda_link5/panda_link6/panda_link7>
+            rel physics:body1 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4/panda_link5/panda_link6/panda_link7/panda_link8/panda_hand>
+            point3f physics:localPos0 = (0, 1.323489e-23, 0.107)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0.9238795, -3.2735937e-17, 2.3432614e-17, -0.38268352)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+        }
+
+        def PhysicsPrismaticJoint "panda_finger_joint1" (
+            prepend apiSchemas = ["NewtonJointAPI"]
+        )
+        {
+            float newton:damping = 0.3
+            float newton:velocityLimit = 0.2
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4/panda_link5/panda_link6/panda_link7/panda_link8/panda_hand>
+            rel physics:body1 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4/panda_link5/panda_link6/panda_link7/panda_link8/panda_hand/panda_leftfinger>
+            point3f physics:localPos0 = (0, 6.938894e-18, 0.0584)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 0.04
+            custom float urdf:limit:effort = 100
+        }
+
+        def PhysicsPrismaticJoint "panda_finger_joint2" (
+            prepend apiSchemas = ["NewtonJointAPI", "NewtonMimicAPI"]
+        )
+        {
+            float newton:damping = 0.3
+            prepend rel newton:mimicJoint = </panda/Physics/panda_finger_joint1>
+            float newton:velocityLimit = 0.2
+            uniform token physics:axis = "Y"
+            rel physics:body0 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4/panda_link5/panda_link6/panda_link7/panda_link8/panda_hand>
+            rel physics:body1 = </panda/Geometry/panda_link0/panda_link1/panda_link2/panda_link3/panda_link4/panda_link5/panda_link6/panda_link7/panda_link8/panda_hand/panda_rightfinger>
+            point3f physics:localPos0 = (0, 6.938894e-18, 0.0584)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (0, -1, 0, 0)
+            quatf physics:localRot1 = (0, -1, 0, 0)
+            float physics:lowerLimit = 0
+            float physics:upperLimit = 0.04
+            custom float urdf:limit:effort = 100
+        }
+    }
+
+    over "Geometry"
+    {
+        over "panda_link0" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsArticulationRootAPI", "NewtonArticulationRootAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+        )
+        {
+            double[] newton:inertia = [0.00315, 0.00388, 0.004285, 8.2904e-7, 0.00015, 0.0000082299]
+            point3f physics:centerOfMass = (-0.041018, -0.00014, 0.049974)
+            float3 physics:diagonalInertia = (0.0031305107, 0.003879839, 0.0043046502)
+            float physics:mass = 0.629769
+            quatf physics:principalAxes = (0.99786675, -0.0097032655, 0.06455349, 0.0007870115)
+
+            over "link0_1" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+            )
+            {
+                uniform token physics:approximation = "convexHull"
+            }
+
+            over "panda_link1" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+            )
+            {
+                double[] newton:inertia = [0.70337, 0.70661, 0.009117, -0.000139, 0.006772, 0.019169]
+                point3f physics:centerOfMass = (0.003875, 0.002081, -0.04762)
+                float3 physics:diagonalInertia = (0.008524557, 0.7034354, 0.707137)
+                float physics:mass = 4.970684
+                quatf physics:principalAxes = (-0.50121766, 0.49386954, 0.49224657, 0.5124129)
+
+                over "link1_1" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+                )
+                {
+                    uniform token physics:approximation = "convexHull"
+                }
+
+                over "panda_link2" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                )
+                {
+                    double[] newton:inertia = [0.007962, 0.02811, 0.025995, -0.003925, 0.010254, 0.000704]
+                    point3f physics:centerOfMass = (-0.003141, -0.02872, 0.003495)
+                    float3 physics:diagonalInertia = (0.0027342504, 0.028300107, 0.031032642)
+                    float physics:mass = 0.646926
+                    quatf physics:principalAxes = (0.9534579, 0.2058051, 0.21802837, 0.032029994)
+
+                    over "link2_1" (
+                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+                    )
+                    {
+                        uniform token physics:approximation = "convexHull"
+                    }
+
+                    over "panda_link3" (
+                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                    )
+                    {
+                        double[] newton:inertia = [0.037242, 0.036155, 0.01083, -0.004761, -0.011396, -0.012805]
+                        point3f physics:centerOfMass = (0.027518, 0.039252, -0.066502)
+                        float3 physics:diagonalInertia = (0.0012463544, 0.041479256, 0.041501388)
+                        float physics:mass = 3.228604
+                        quatf physics:principalAxes = (-0.49378178, 0.6468768, 0.5033749, 0.29041982)
+
+                        over "link3_1" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+                        )
+                        {
+                            uniform token physics:approximation = "convexHull"
+                        }
+
+                        over "panda_link4" (
+                            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                        )
+                        {
+                            double[] newton:inertia = [0.025853, 0.019552, 0.028323, 0.007796, -0.001332, 0.008641]
+                            point3f physics:centerOfMass = (-0.05317, 0.104419, 0.027454)
+                            float3 physics:diagonalInertia = (0.010620084, 0.028148277, 0.03495964)
+                            float physics:mass = 3.587895
+                            quatf physics:principalAxes = (0.004027581, 0.52805585, 0.75330865, -0.39200372)
+
+                            over "link4_1" (
+                                prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+                            )
+                            {
+                                uniform token physics:approximation = "convexHull"
+                            }
+
+                            over "panda_link5" (
+                                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                            )
+                            {
+                                double[] newton:inertia = [0.035549, 0.029474, 0.008627, -0.002117, -0.004037, 0.000229]
+                                point3f physics:centerOfMass = (-0.011953, 0.041065, -0.038437)
+                                float3 physics:diagonalInertia = (0.008034371, 0.02885309, 0.03676254)
+                                float physics:mass = 1.225946
+                                quatf physics:principalAxes = (0.74899006, -0.108351804, -0.6472817, -0.09110498)
+
+                                over "link5_1" (
+                                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+                                )
+                                {
+                                    uniform token physics:approximation = "convexHull"
+                                }
+
+                                over "panda_link6" (
+                                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                )
+                                {
+                                    double[] newton:inertia = [0.001964, 0.004354, 0.005433, 0.000109, -0.001158, 0.000341]
+                                    point3f physics:centerOfMass = (0.060149, -0.014117, -0.010517)
+                                    float3 physics:diagonalInertia = (0.001597865, 0.0043103737, 0.005842761)
+                                    float physics:mass = 1.666555
+                                    quatf physics:principalAxes = (0.9838677, -0.0917811, -0.14478663, -0.051161073)
+
+                                    over "link6_1" (
+                                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+                                    )
+                                    {
+                                        uniform token physics:approximation = "convexHull"
+                                    }
+
+                                    over "panda_link7" (
+                                        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                    )
+                                    {
+                                        double[] newton:inertia = [0.012516, 0.010027, 0.004815, -0.000428, -0.001196, -0.000741]
+                                        point3f physics:centerOfMass = (0.010517, -0.004252, 0.061597)
+                                        float3 physics:diagonalInertia = (0.00451803, 0.010105477, 0.012734493)
+                                        float physics:mass = 0.735522
+                                        quatf physics:principalAxes = (0.7539866, -0.09186079, -0.65024054, 0.01590811)
+
+                                        over "link7_1" (
+                                            prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+                                        )
+                                        {
+                                            uniform token physics:approximation = "convexHull"
+                                        }
+
+                                        over "panda_link8"
+                                        {
+                                            over "panda_hand" (
+                                                prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                            )
+                                            {
+                                                double[] newton:inertia = [0.001, 0.0025, 0.0017, 0, 0, 0]
+                                                point3f physics:centerOfMass = (-0.01, 0, 0.03)
+                                                float3 physics:diagonalInertia = (0.001, 0.0017, 0.0025)
+                                                float physics:mass = 0.73
+                                                quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
+
+                                                over "hand_1" (
+                                                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "PhysicsMeshCollisionAPI", "NewtonMeshCollisionAPI"]
+                                                )
+                                                {
+                                                    uniform token physics:approximation = "convexHull"
+                                                }
+
+                                                over "panda_leftfinger" (
+                                                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                                )
+                                                {
+                                                    double[] newton:inertia = [0.0000023749999999999997, 0.0000023749999999999997, 7.5e-7, 0, 0, 0]
+                                                    point3f physics:centerOfMass = (0, 0, 0)
+                                                    float3 physics:diagonalInertia = (7.5e-7, 0.000002375, 0.000002375)
+                                                    float physics:mass = 0.015
+                                                    quatf physics:principalAxes = (-0.5, 0.5, 0.5, 0.5)
+
+                                                    over "box" (
+                                                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI"]
+                                                    )
+                                                    {
+                                                    }
+
+                                                    over "box_1" (
+                                                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI"]
+                                                    )
+                                                    {
+                                                    }
+
+                                                    over "box_2" (
+                                                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI"]
+                                                    )
+                                                    {
+                                                    }
+
+                                                    over "box_3" (
+                                                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI"]
+                                                    )
+                                                    {
+                                                    }
+                                                }
+
+                                                over "panda_rightfinger" (
+                                                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
+                                                )
+                                                {
+                                                    double[] newton:inertia = [0.0000023749999999999997, 0.0000023749999999999997, 7.5e-7, 0, 0, 0]
+                                                    point3f physics:centerOfMass = (0, 0, 0)
+                                                    float3 physics:diagonalInertia = (7.5e-7, 0.000002375, 0.000002375)
+                                                    float physics:mass = 0.015
+                                                    quatf physics:principalAxes = (-0.5, 0.5, 0.5, 0.5)
+
+                                                    over "box" (
+                                                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI"]
+                                                    )
+                                                    {
+                                                    }
+
+                                                    over "box_1" (
+                                                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI"]
+                                                    )
+                                                    {
+                                                    }
+
+                                                    over "box_2" (
+                                                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI"]
+                                                    )
+                                                    {
+                                                    }
+
+                                                    over "box_3" (
+                                                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI"]
+                                                    )
+                                                    {
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+def PhysicsScene "PhysicsScene" (
+    prepend apiSchemas = ["NewtonSceneAPI"]
+)
+{
+}

@@ -1,0 +1,452 @@
+#usda 1.0
+(
+    customLayerData = {
+        string creator = "MuJoCo USD Converter v0.11.0"
+    }
+    defaultPrim = "ant"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "ant"
+{
+    def Scope "Physics"
+    {
+        def Material "PhysicsMaterial" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 100
+            float newton:contactStiffness = 2500
+            float newton:rollingFriction = 0.1
+            float newton:torsionalFriction = 0.1
+            float physics:dynamicFriction = 1.5
+            float physics:staticFriction = 1.5
+        }
+
+        def MjcActuator "Actuator_0"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [15, 0, 0, 0, 0, 0]
+            rel mjc:target = </ant/Geometry/torso/right_back_leg/hip_4>
+        }
+
+        def MjcActuator "Actuator_1"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [15, 0, 0, 0, 0, 0]
+            rel mjc:target = </ant/Geometry/torso/right_back_leg/right_back_foot/ankle_4>
+        }
+
+        def MjcActuator "Actuator_2"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [15, 0, 0, 0, 0, 0]
+            rel mjc:target = </ant/Geometry/torso/front_left_leg/hip_1>
+        }
+
+        def MjcActuator "Actuator_3"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [15, 0, 0, 0, 0, 0]
+            rel mjc:target = </ant/Geometry/torso/front_left_leg/front_left_foot/ankle_1>
+        }
+
+        def MjcActuator "Actuator_4"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [15, 0, 0, 0, 0, 0]
+            rel mjc:target = </ant/Geometry/torso/front_right_leg/hip_2>
+        }
+
+        def MjcActuator "Actuator_5"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [15, 0, 0, 0, 0, 0]
+            rel mjc:target = </ant/Geometry/torso/front_right_leg/front_right_foot/ankle_2>
+        }
+
+        def MjcActuator "Actuator_6"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [15, 0, 0, 0, 0, 0]
+            rel mjc:target = </ant/Geometry/torso/left_back_leg/hip_3>
+        }
+
+        def MjcActuator "Actuator_7"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [15, 0, 0, 0, 0, 0]
+            rel mjc:target = </ant/Geometry/torso/left_back_leg/left_back_foot/ankle_3>
+        }
+    }
+
+    def "Geometry"
+    {
+        over "floor" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+            uniform double[] mjc:solref = [0.02, 1]
+            float newton:contactGap = 0
+            float newton:contactMargin = 0.01
+            float physics:density = 5
+        }
+
+        def "torso" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsArticulationRootAPI", "NewtonArticulationRootAPI"]
+        )
+        {
+            uniform bool newton:jointsAddMobility = 1
+
+            over "torso_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                uniform double[] mjc:solref = [0.02, 1]
+                float newton:contactGap = 0
+                float newton:contactMargin = 0.01
+                float physics:density = 5
+            }
+
+            over "aux_1_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                uniform double[] mjc:solref = [0.02, 1]
+                float newton:contactGap = 0
+                float newton:contactMargin = 0.01
+                float physics:density = 5
+            }
+
+            over "aux_2_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                uniform double[] mjc:solref = [0.02, 1]
+                float newton:contactGap = 0
+                float newton:contactMargin = 0.01
+                float physics:density = 5
+            }
+
+            over "aux_3_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                uniform double[] mjc:solref = [0.02, 1]
+                float newton:contactGap = 0
+                float newton:contactMargin = 0.01
+                float physics:density = 5
+            }
+
+            over "aux_4_geom" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                uniform double[] mjc:solref = [0.02, 1]
+                float newton:contactGap = 0
+                float newton:contactMargin = 0.01
+                float physics:density = 5
+            }
+
+            def "front_left_leg" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+            )
+            {
+                over "left_leg_geom" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                    uniform double[] mjc:solref = [0.02, 1]
+                    float newton:contactGap = 0
+                    float newton:contactMargin = 0.01
+                    float physics:density = 5
+                }
+
+                def PhysicsRevoluteJoint "hip_1" (
+                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                )
+                {
+                    float newton:armature = 0.01
+                    float newton:damping = 0.0017453292
+                    uniform token physics:axis = "Z"
+                    rel physics:body0 = </ant/Geometry/torso>
+                    rel physics:body1 = </ant/Geometry/torso/front_left_leg>
+                    point3f physics:localPos0 = (0.2, 0.2, 0)
+                    point3f physics:localPos1 = (0, 0, 0)
+                    quatf physics:localRot0 = (1, 0, 0, 0)
+                    quatf physics:localRot1 = (1, 0, 0, 0)
+                    float physics:lowerLimit = -40
+                    float physics:upperLimit = 40
+                }
+
+                def "front_left_foot" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                )
+                {
+                    over "left_ankle_geom" (
+                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                        uniform double[] mjc:solref = [0.02, 1]
+                        float newton:contactGap = 0
+                        float newton:contactMargin = 0.01
+                        float physics:density = 5
+                    }
+
+                    def PhysicsRevoluteJoint "ankle_1" (
+                        prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                    )
+                    {
+                        float newton:armature = 0.01
+                        float newton:damping = 0.0017453292
+                        uniform token physics:axis = "X"
+                        rel physics:body0 = </ant/Geometry/torso/front_left_leg>
+                        rel physics:body1 = </ant/Geometry/torso/front_left_leg/front_left_foot>
+                        point3f physics:localPos0 = (0.2, 0.2, 0)
+                        point3f physics:localPos1 = (0, 0, 0)
+                        quatf physics:localRot0 = (0.38268343, 0, 0, 0.9238795)
+                        quatf physics:localRot1 = (0.38268343, 0, 0, 0.9238795)
+                        float physics:lowerLimit = 30
+                        float physics:upperLimit = 100
+                    }
+                }
+            }
+
+            def "front_right_leg" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+            )
+            {
+                over "right_leg_geom" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                    uniform double[] mjc:solref = [0.02, 1]
+                    float newton:contactGap = 0
+                    float newton:contactMargin = 0.01
+                    float physics:density = 5
+                }
+
+                def PhysicsRevoluteJoint "hip_2" (
+                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                )
+                {
+                    float newton:armature = 0.01
+                    float newton:damping = 0.0017453292
+                    uniform token physics:axis = "Z"
+                    rel physics:body0 = </ant/Geometry/torso>
+                    rel physics:body1 = </ant/Geometry/torso/front_right_leg>
+                    point3f physics:localPos0 = (-0.2, 0.2, 0)
+                    point3f physics:localPos1 = (0, 0, 0)
+                    quatf physics:localRot0 = (1, 0, 0, 0)
+                    quatf physics:localRot1 = (1, 0, 0, 0)
+                    float physics:lowerLimit = -40
+                    float physics:upperLimit = 40
+                }
+
+                def "front_right_foot" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                )
+                {
+                    over "right_ankle_geom" (
+                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                        uniform double[] mjc:solref = [0.02, 1]
+                        float newton:contactGap = 0
+                        float newton:contactMargin = 0.01
+                        float physics:density = 5
+                    }
+
+                    def PhysicsRevoluteJoint "ankle_2" (
+                        prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                    )
+                    {
+                        float newton:armature = 0.01
+                        float newton:damping = 0.0017453292
+                        uniform token physics:axis = "X"
+                        rel physics:body0 = </ant/Geometry/torso/front_right_leg>
+                        rel physics:body1 = </ant/Geometry/torso/front_right_leg/front_right_foot>
+                        point3f physics:localPos0 = (-0.2, 0.2, 0)
+                        point3f physics:localPos1 = (0, 0, 0)
+                        quatf physics:localRot0 = (0.9238795, 0, 0, 0.38268343)
+                        quatf physics:localRot1 = (0.9238795, 0, 0, 0.38268343)
+                        float physics:lowerLimit = -100
+                        float physics:upperLimit = -30
+                    }
+                }
+            }
+
+            def "left_back_leg" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+            )
+            {
+                over "back_leg_geom" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                    uniform double[] mjc:solref = [0.02, 1]
+                    float newton:contactGap = 0
+                    float newton:contactMargin = 0.01
+                    float physics:density = 5
+                }
+
+                def PhysicsRevoluteJoint "hip_3" (
+                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                )
+                {
+                    float newton:armature = 0.01
+                    float newton:damping = 0.0017453292
+                    uniform token physics:axis = "Z"
+                    rel physics:body0 = </ant/Geometry/torso>
+                    rel physics:body1 = </ant/Geometry/torso/left_back_leg>
+                    point3f physics:localPos0 = (-0.2, -0.2, 0)
+                    point3f physics:localPos1 = (0, 0, 0)
+                    quatf physics:localRot0 = (1, 0, 0, 0)
+                    quatf physics:localRot1 = (1, 0, 0, 0)
+                    float physics:lowerLimit = -40
+                    float physics:upperLimit = 40
+                }
+
+                def "left_back_foot" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                )
+                {
+                    over "third_ankle_geom" (
+                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                        uniform double[] mjc:solref = [0.02, 1]
+                        float newton:contactGap = 0
+                        float newton:contactMargin = 0.01
+                        float physics:density = 5
+                    }
+
+                    def PhysicsRevoluteJoint "ankle_3" (
+                        prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                    )
+                    {
+                        float newton:armature = 0.01
+                        float newton:damping = 0.0017453292
+                        uniform token physics:axis = "X"
+                        rel physics:body0 = </ant/Geometry/torso/left_back_leg>
+                        rel physics:body1 = </ant/Geometry/torso/left_back_leg/left_back_foot>
+                        point3f physics:localPos0 = (-0.2, -0.2, 0)
+                        point3f physics:localPos1 = (0, 0, 0)
+                        quatf physics:localRot0 = (0.38268343, 0, 0, 0.9238795)
+                        quatf physics:localRot1 = (0.38268343, 0, 0, 0.9238795)
+                        float physics:lowerLimit = -100
+                        float physics:upperLimit = -30
+                    }
+                }
+            }
+
+            def "right_back_leg" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+            )
+            {
+                over "rightback_leg_geom" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                    uniform double[] mjc:solref = [0.02, 1]
+                    float newton:contactGap = 0
+                    float newton:contactMargin = 0.01
+                    float physics:density = 5
+                }
+
+                def PhysicsRevoluteJoint "hip_4" (
+                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                )
+                {
+                    float newton:armature = 0.01
+                    float newton:damping = 0.0017453292
+                    uniform token physics:axis = "Z"
+                    rel physics:body0 = </ant/Geometry/torso>
+                    rel physics:body1 = </ant/Geometry/torso/right_back_leg>
+                    point3f physics:localPos0 = (0.2, -0.2, 0)
+                    point3f physics:localPos1 = (0, 0, 0)
+                    quatf physics:localRot0 = (1, 0, 0, 0)
+                    quatf physics:localRot1 = (1, 0, 0, 0)
+                    float physics:lowerLimit = -40
+                    float physics:upperLimit = 40
+                }
+
+                def "right_back_foot" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                )
+                {
+                    over "fourth_ankle_geom" (
+                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding:physics = </ant/Physics/PhysicsMaterial>
+                        uniform double[] mjc:solref = [0.02, 1]
+                        float newton:contactGap = 0
+                        float newton:contactMargin = 0.01
+                        float physics:density = 5
+                    }
+
+                    def PhysicsRevoluteJoint "ankle_4" (
+                        prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                    )
+                    {
+                        float newton:armature = 0.01
+                        float newton:damping = 0.0017453292
+                        uniform token physics:axis = "X"
+                        rel physics:body0 = </ant/Geometry/torso/right_back_leg>
+                        rel physics:body1 = </ant/Geometry/torso/right_back_leg/right_back_foot>
+                        point3f physics:localPos0 = (0.2, -0.2, 0)
+                        point3f physics:localPos1 = (0, 0, 0)
+                        quatf physics:localRot0 = (0.9238795, 0, 0, 0.38268343)
+                        quatf physics:localRot1 = (0.9238795, 0, 0, 0.38268343)
+                        float physics:lowerLimit = 30
+                        float physics:upperLimit = 100
+                    }
+                }
+            }
+        }
+    }
+}
+
+def PhysicsScene "PhysicsScene" (
+    prepend apiSchemas = ["NewtonSceneAPI", "MjcSceneAPI"]
+)
+{
+    uniform token mjc:option:jacobian = "dense"
+    uniform double mjc:option:tolerance = 1e-10
+    uniform int newton:maxSolverIterations = 50
+    uniform int newton:timeStepsPerSecond = 62
+    vector3f physics:gravityDirection = (0, 0, -1)
+    float physics:gravityMagnitude = 9.81
+}

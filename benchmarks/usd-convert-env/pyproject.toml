@@ -1,0 +1,17 @@
+# The environment the test USD files are converted in: Newton's URDF and MJCF to USD
+# converters. mujoco-usd-converter needs mujoco-core 4.1, which clashes with the
+# MuJoCo 3.17 of MS4's own environment, so the converters live here (see README.md).
+[project]
+name = "usd-convert"
+version = "0.0.0"
+requires-python = "==3.13.*"
+dependencies = [
+    "urdf-usd-converter==0.4.0",
+    "mujoco-usd-converter==0.11.0",
+    # tinyobjloader 2.0.0 (2026-12-05) dropped ObjReader, which urdf-usd-converter 0.4.0
+    # imports; the converters were released against 2.0.0rc13.
+    "tinyobjloader==2.0.0rc13",
+]
+
+[tool.uv]
+package = false

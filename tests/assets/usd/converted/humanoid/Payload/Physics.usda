@@ -1,0 +1,1388 @@
+#usda 1.0
+(
+    customLayerData = {
+        string creator = "MuJoCo USD Converter v0.11.0"
+    }
+    defaultPrim = "humanoid"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "humanoid"
+{
+    def Scope "Physics"
+    {
+        def Material "PhysicsMaterial" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 100
+            float newton:contactStiffness = 2500
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 1
+            float physics:staticFriction = 1
+        }
+
+        def Material "PhysicsMaterial_1" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_2" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_3" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_4" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_5" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_6" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_7" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_8" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_9" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_10" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_11" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_12" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_13" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_14" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_15" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_16" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_17" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_18" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def Material "PhysicsMaterial_19" (
+            prepend apiSchemas = ["PhysicsMaterialAPI", "NewtonMaterialAPI"]
+        )
+        {
+            float newton:contactDamping = 133.33333
+            float newton:contactStiffness = 4444.4443
+            float newton:rollingFriction = 0.0001
+            float newton:torsionalFriction = 0.005
+            float physics:dynamicFriction = 0.7
+            float physics:staticFriction = 0.7
+        }
+
+        def MjcActuator "abdomen_y"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [40, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/abdomen_y>
+        }
+
+        def MjcActuator "abdomen_z"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [40, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/abdomen_z>
+        }
+
+        def MjcActuator "abdomen_x"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [40, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/abdomen_x>
+        }
+
+        def MjcActuator "right_hip_x"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [40, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh/right_hip_x>
+        }
+
+        def MjcActuator "right_hip_z"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [40, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh/right_hip_z>
+        }
+
+        def MjcActuator "right_hip_y"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [120, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh/right_hip_y>
+        }
+
+        def MjcActuator "right_knee"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [80, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh/right_shin/right_knee_1>
+        }
+
+        def MjcActuator "right_ankle_x"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [20, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh/right_shin/right_foot/right_ankle_x>
+        }
+
+        def MjcActuator "right_ankle_y"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [20, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh/right_shin/right_foot/right_ankle_y>
+        }
+
+        def MjcActuator "left_hip_x"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [40, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh/left_hip_x>
+        }
+
+        def MjcActuator "left_hip_z"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [40, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh/left_hip_z>
+        }
+
+        def MjcActuator "left_hip_y"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [120, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh/left_hip_y>
+        }
+
+        def MjcActuator "left_knee"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [80, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh/left_shin/left_knee_1>
+        }
+
+        def MjcActuator "left_ankle_x"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [20, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh/left_shin/left_foot/left_ankle_x>
+        }
+
+        def MjcActuator "left_ankle_y"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [20, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh/left_shin/left_foot/left_ankle_y>
+        }
+
+        def MjcActuator "right_shoulder1"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [20, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/right_upper_arm/right_shoulder1>
+        }
+
+        def MjcActuator "right_shoulder2"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [20, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/right_upper_arm/right_shoulder2>
+        }
+
+        def MjcActuator "right_elbow"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [40, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/right_upper_arm/right_lower_arm/right_elbow>
+        }
+
+        def MjcActuator "left_shoulder1"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [20, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/left_upper_arm/left_shoulder1>
+        }
+
+        def MjcActuator "left_shoulder2"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [20, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/left_upper_arm/left_shoulder2>
+        }
+
+        def MjcActuator "left_elbow"
+        {
+            uniform token mjc:ctrlLimited = "true"
+            uniform double mjc:ctrlRange:max = 1
+            uniform double mjc:ctrlRange:min = -1
+            uniform double[] mjc:gear = [40, 0, 0, 0, 0, 0]
+            rel mjc:target = </humanoid/Geometry/torso/left_upper_arm/left_lower_arm/left_elbow>
+        }
+    }
+
+    def "Geometry"
+    {
+        over "floor" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+        )
+        {
+            rel material:binding:physics = </humanoid/Physics/PhysicsMaterial>
+            uniform double[] mjc:solref = [0.02, 1]
+            float newton:contactGap = 0
+            float physics:density = 1000
+        }
+
+        def "torso" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsArticulationRootAPI", "NewtonArticulationRootAPI"]
+        )
+        {
+            uniform bool newton:jointsAddMobility = 1
+
+            over "torso" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_1>
+                uniform int mjc:condim = 1
+                uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                uniform double[] mjc:solref = [0.015, 1]
+                float newton:contactGap = 0
+                float physics:density = 1000
+            }
+
+            over "upper_waist" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_2>
+                uniform int mjc:condim = 1
+                uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                uniform double[] mjc:solref = [0.015, 1]
+                float newton:contactGap = 0
+                float physics:density = 1000
+            }
+
+            over "root" (
+                prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+            )
+            {
+                uniform int mjc:group = 3
+            }
+
+            over "torso_1" (
+                prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+            )
+            {
+                uniform int mjc:group = 3
+            }
+
+            def "head" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+            )
+            {
+                over "head" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_3>
+                    uniform int mjc:condim = 1
+                    uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                    uniform double[] mjc:solref = [0.015, 1]
+                    float newton:contactGap = 0
+                    float physics:density = 1000
+                }
+
+                over "head_1" (
+                    prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                )
+                {
+                    uniform int mjc:group = 3
+                }
+
+                def PhysicsFixedJoint "PhysicsFixedJoint"
+                {
+                    rel physics:body0 = </humanoid/Geometry/torso>
+                    rel physics:body1 = </humanoid/Geometry/torso/head>
+                    point3f physics:localPos0 = (0, 0, 0.19)
+                    point3f physics:localPos1 = (0, 0, 0)
+                    quatf physics:localRot0 = (1, 0, 0, 0)
+                    quatf physics:localRot1 = (1, 0, 0, 0)
+                }
+            }
+
+            def "lower_waist" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+            )
+            {
+                over "lower_waist" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_4>
+                    uniform int mjc:condim = 1
+                    uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                    uniform double[] mjc:solref = [0.015, 1]
+                    float newton:contactGap = 0
+                    float physics:density = 1000
+                }
+
+                over "lower_waist_1" (
+                    prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                )
+                {
+                    uniform int mjc:group = 3
+                }
+
+                def PhysicsRevoluteJoint "abdomen_z" (
+                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                )
+                {
+                    uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                    uniform double mjc:stiffness = 20
+                    float newton:armature = 0.01
+                    float newton:damping = 0.08726646
+                    uniform token physics:axis = "Z"
+                    rel physics:body0 = </humanoid/Geometry/torso>
+                    rel physics:body1 = </humanoid/Geometry/torso/lower_waist>
+                    point3f physics:localPos0 = (-0.01026172, 0, -0.19500053)
+                    point3f physics:localPos1 = (0, 0, 0.065)
+                    quatf physics:localRot0 = (0.999998, 0, -0.0020132342, 0)
+                    quatf physics:localRot1 = (1, 0, 0, 0)
+                    float physics:lowerLimit = -45
+                    float physics:upperLimit = 45
+                }
+
+                def PhysicsRevoluteJoint "abdomen_y" (
+                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                )
+                {
+                    uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                    uniform double mjc:stiffness = 10
+                    float newton:armature = 0.01
+                    float newton:damping = 0.08726646
+                    uniform token physics:axis = "Y"
+                    rel physics:body0 = </humanoid/Geometry/torso>
+                    rel physics:body1 = </humanoid/Geometry/torso/lower_waist>
+                    point3f physics:localPos0 = (-0.01026172, 0, -0.19500053)
+                    point3f physics:localPos1 = (0, 0, 0.065)
+                    quatf physics:localRot0 = (0.999998, 0, -0.0020132342, 0)
+                    quatf physics:localRot1 = (1, 0, 0, 0)
+                    float physics:lowerLimit = -75
+                    float physics:upperLimit = 30
+                }
+
+                def "pelvis" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                )
+                {
+                    over "butt" (
+                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_5>
+                        uniform int mjc:condim = 1
+                        uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                        uniform double[] mjc:solref = [0.015, 1]
+                        float newton:contactGap = 0
+                        float physics:density = 1000
+                    }
+
+                    over "butt_1" (
+                        prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                    )
+                    {
+                        uniform int mjc:group = 3
+                    }
+
+                    def PhysicsRevoluteJoint "abdomen_x" (
+                        prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                    )
+                    {
+                        uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                        uniform double mjc:stiffness = 10
+                        float newton:armature = 0.01
+                        float newton:damping = 0.08726646
+                        uniform token physics:axis = "X"
+                        rel physics:body0 = </humanoid/Geometry/torso/lower_waist>
+                        rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis>
+                        point3f physics:localPos0 = (-0.00040264602, 0, -0.06500081)
+                        point3f physics:localPos1 = (0, 0, 0.1)
+                        quatf physics:localRot0 = (0.999998, 0, -0.0020132342, 0)
+                        quatf physics:localRot1 = (1, 0, 0, 0)
+                        float physics:lowerLimit = -35
+                        float physics:upperLimit = 35
+                    }
+
+                    def "right_thigh" (
+                        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                    )
+                    {
+                        over "right_thigh" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_6>
+                            uniform int mjc:condim = 1
+                            uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                            uniform double[] mjc:solref = [0.015, 1]
+                            float newton:contactGap = 0
+                            float physics:density = 1000
+                        }
+
+                        over "right_hip" (
+                            prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                        )
+                        {
+                            uniform int mjc:group = 3
+                        }
+
+                        over "right_thigh_1" (
+                            prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                        )
+                        {
+                            uniform int mjc:group = 3
+                        }
+
+                        def PhysicsRevoluteJoint "right_hip_x" (
+                            prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                        )
+                        {
+                            uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                            uniform double mjc:stiffness = 10
+                            float newton:armature = 0.01
+                            float newton:damping = 0.08726646
+                            uniform token physics:axis = "X"
+                            rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis>
+                            rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh>
+                            point3f physics:localPos0 = (-1.7347235e-18, -0.1, -0.04)
+                            point3f physics:localPos1 = (0, 0, 0)
+                            quatf physics:localRot0 = (1, 0, 0, 0)
+                            quatf physics:localRot1 = (1, 0, 0, 0)
+                            float physics:lowerLimit = -25
+                            float physics:upperLimit = 5
+                        }
+
+                        def PhysicsRevoluteJoint "right_hip_z" (
+                            prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                        )
+                        {
+                            uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                            uniform double mjc:stiffness = 10
+                            float newton:armature = 0.01
+                            float newton:damping = 0.08726646
+                            uniform token physics:axis = "Z"
+                            rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis>
+                            rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh>
+                            point3f physics:localPos0 = (-1.7347235e-18, -0.1, -0.04)
+                            point3f physics:localPos1 = (0, 0, 0)
+                            quatf physics:localRot0 = (1, 0, 0, 0)
+                            quatf physics:localRot1 = (1, 0, 0, 0)
+                            float physics:lowerLimit = -60
+                            float physics:upperLimit = 35
+                        }
+
+                        def PhysicsRevoluteJoint "right_hip_y" (
+                            prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                        )
+                        {
+                            uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                            uniform double mjc:stiffness = 20
+                            float newton:armature = 0.01
+                            float newton:damping = 0.08726646
+                            uniform token physics:axis = "Y"
+                            rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis>
+                            rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh>
+                            point3f physics:localPos0 = (-1.7347235e-18, -0.1, -0.04)
+                            point3f physics:localPos1 = (0, 0, 0)
+                            quatf physics:localRot0 = (1, 0, 0, 0)
+                            quatf physics:localRot1 = (1, 0, 0, 0)
+                            float physics:lowerLimit = -110
+                            float physics:upperLimit = 20
+                        }
+
+                        def "right_shin" (
+                            prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                        )
+                        {
+                            over "right_shin" (
+                                prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                            )
+                            {
+                                rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_7>
+                                uniform int mjc:condim = 1
+                                uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                                uniform double[] mjc:solref = [0.015, 1]
+                                float newton:contactGap = 0
+                                float physics:density = 1000
+                            }
+
+                            over "right_knee" (
+                                prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                            )
+                            {
+                                uniform int mjc:group = 3
+                            }
+
+                            over "right_shin_1" (
+                                prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                            )
+                            {
+                                uniform int mjc:group = 3
+                            }
+
+                            def PhysicsRevoluteJoint "right_knee_1" (
+                                prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                                displayName = "right_knee"
+                                uiHints = {
+                                    string displayName = "right_knee"
+                                }
+                            )
+                            {
+                                uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                                uniform double mjc:stiffness = 1
+                                float newton:armature = 0.01
+                                float newton:damping = 0.0034906585
+                                uniform token physics:axis = "Y"
+                                rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh>
+                                rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh/right_shin>
+                                point3f physics:localPos0 = (3.469447e-18, 0.01, -0.383)
+                                point3f physics:localPos1 = (0, 0, 0.02)
+                                quatf physics:localRot0 = (0, -1, 0, 0)
+                                quatf physics:localRot1 = (0, -1, 0, 0)
+                                float physics:lowerLimit = -160
+                                float physics:upperLimit = 2
+                            }
+
+                            def "right_foot" (
+                                prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                            )
+                            {
+                                over "right_right_foot" (
+                                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                                )
+                                {
+                                    rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_8>
+                                    uniform int mjc:condim = 1
+                                    uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                                    uniform double[] mjc:solref = [0.015, 1]
+                                    float newton:contactGap = 0
+                                    float physics:density = 1000
+                                }
+
+                                over "left_right_foot" (
+                                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                                )
+                                {
+                                    rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_9>
+                                    uniform int mjc:condim = 1
+                                    uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                                    uniform double[] mjc:solref = [0.015, 1]
+                                    float newton:contactGap = 0
+                                    float physics:density = 1000
+                                }
+
+                                over "right_ankle" (
+                                    prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                                )
+                                {
+                                    uniform int mjc:group = 3
+                                }
+
+                                over "right_right_foot_1" (
+                                    prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                                )
+                                {
+                                    uniform int mjc:group = 3
+                                }
+
+                                over "left_right_foot_1" (
+                                    prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                                )
+                                {
+                                    uniform int mjc:group = 3
+                                }
+
+                                def PhysicsRevoluteJoint "right_ankle_y" (
+                                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                                )
+                                {
+                                    uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                                    uniform double mjc:stiffness = 6
+                                    float newton:armature = 0.01
+                                    float newton:damping = 0.0034906585
+                                    uniform token physics:axis = "Y"
+                                    rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh/right_shin>
+                                    rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh/right_shin/right_foot>
+                                    point3f physics:localPos0 = (0, 0, -0.31)
+                                    point3f physics:localPos1 = (0, 0, 0.08)
+                                    quatf physics:localRot0 = (1, 0, 0, 0)
+                                    quatf physics:localRot1 = (1, 0, 0, 0)
+                                    float physics:lowerLimit = -50
+                                    float physics:upperLimit = 50
+                                }
+
+                                def PhysicsRevoluteJoint "right_ankle_x" (
+                                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                                )
+                                {
+                                    uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                                    uniform double mjc:stiffness = 3
+                                    float newton:armature = 0.01
+                                    float newton:damping = 0.0034906585
+                                    uniform token physics:axis = "X"
+                                    rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh/right_shin>
+                                    rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/right_thigh/right_shin/right_foot>
+                                    point3f physics:localPos0 = (0, 0, -0.35)
+                                    point3f physics:localPos1 = (0, 0, 0.04)
+                                    quatf physics:localRot0 = (0.97324896, 0, -0.22975293, 0)
+                                    quatf physics:localRot1 = (0.97324896, 0, -0.22975293, 0)
+                                    float physics:lowerLimit = -50
+                                    float physics:upperLimit = 50
+                                }
+                            }
+                        }
+                    }
+
+                    def "left_thigh" (
+                        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                    )
+                    {
+                        over "left_thigh" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_10>
+                            uniform int mjc:condim = 1
+                            uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                            uniform double[] mjc:solref = [0.015, 1]
+                            float newton:contactGap = 0
+                            float physics:density = 1000
+                        }
+
+                        over "left_hip" (
+                            prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                        )
+                        {
+                            uniform int mjc:group = 3
+                        }
+
+                        over "left_thigh_1" (
+                            prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                        )
+                        {
+                            uniform int mjc:group = 3
+                        }
+
+                        def PhysicsRevoluteJoint "left_hip_x" (
+                            prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                        )
+                        {
+                            uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                            uniform double mjc:stiffness = 10
+                            float newton:armature = 0.01
+                            float newton:damping = 0.08726646
+                            uniform token physics:axis = "X"
+                            rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis>
+                            rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh>
+                            point3f physics:localPos0 = (-1.7347235e-18, 0.1, -0.04)
+                            point3f physics:localPos1 = (0, 0, 0)
+                            quatf physics:localRot0 = (0, 0, -1, 0)
+                            quatf physics:localRot1 = (0, 0, -1, 0)
+                            float physics:lowerLimit = -25
+                            float physics:upperLimit = 5
+                        }
+
+                        def PhysicsRevoluteJoint "left_hip_z" (
+                            prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                        )
+                        {
+                            uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                            uniform double mjc:stiffness = 10
+                            float newton:armature = 0.01
+                            float newton:damping = 0.08726646
+                            uniform token physics:axis = "Z"
+                            rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis>
+                            rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh>
+                            point3f physics:localPos0 = (-1.7347235e-18, 0.1, -0.04)
+                            point3f physics:localPos1 = (0, 0, 0)
+                            quatf physics:localRot0 = (0, -1, 0, 0)
+                            quatf physics:localRot1 = (0, -1, 0, 0)
+                            float physics:lowerLimit = -60
+                            float physics:upperLimit = 35
+                        }
+
+                        def PhysicsRevoluteJoint "left_hip_y" (
+                            prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                        )
+                        {
+                            uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                            uniform double mjc:stiffness = 20
+                            float newton:armature = 0.01
+                            float newton:damping = 0.08726646
+                            uniform token physics:axis = "Y"
+                            rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis>
+                            rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh>
+                            point3f physics:localPos0 = (-1.7347235e-18, 0.1, -0.04)
+                            point3f physics:localPos1 = (0, 0, 0)
+                            quatf physics:localRot0 = (1, 0, 0, 0)
+                            quatf physics:localRot1 = (1, 0, 0, 0)
+                            float physics:lowerLimit = -120
+                            float physics:upperLimit = 20
+                        }
+
+                        def "left_shin" (
+                            prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                        )
+                        {
+                            over "left_shin" (
+                                prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                            )
+                            {
+                                rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_11>
+                                uniform int mjc:condim = 1
+                                uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                                uniform double[] mjc:solref = [0.015, 1]
+                                float newton:contactGap = 0
+                                float physics:density = 1000
+                            }
+
+                            over "left_knee" (
+                                prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                            )
+                            {
+                                uniform int mjc:group = 3
+                            }
+
+                            over "left_shin_1" (
+                                prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                            )
+                            {
+                                uniform int mjc:group = 3
+                            }
+
+                            def PhysicsRevoluteJoint "left_knee_1" (
+                                prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                                displayName = "left_knee"
+                                uiHints = {
+                                    string displayName = "left_knee"
+                                }
+                            )
+                            {
+                                uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                                uniform double mjc:stiffness = 1
+                                float newton:armature = 0.01
+                                float newton:damping = 0.0034906585
+                                uniform token physics:axis = "Y"
+                                rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh>
+                                rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh/left_shin>
+                                point3f physics:localPos0 = (3.469447e-18, -0.01, -0.383)
+                                point3f physics:localPos1 = (0, 0, 0.02)
+                                quatf physics:localRot0 = (0, -1, 0, 0)
+                                quatf physics:localRot1 = (0, -1, 0, 0)
+                                float physics:lowerLimit = -160
+                                float physics:upperLimit = 2
+                            }
+
+                            def "left_foot" (
+                                prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                            )
+                            {
+                                over "left_left_foot" (
+                                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                                )
+                                {
+                                    rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_12>
+                                    uniform int mjc:condim = 1
+                                    uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                                    uniform double[] mjc:solref = [0.015, 1]
+                                    float newton:contactGap = 0
+                                    float physics:density = 1000
+                                }
+
+                                over "right_left_foot" (
+                                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                                )
+                                {
+                                    rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_13>
+                                    uniform int mjc:condim = 1
+                                    uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                                    uniform double[] mjc:solref = [0.015, 1]
+                                    float newton:contactGap = 0
+                                    float physics:density = 1000
+                                }
+
+                                over "left_ankle" (
+                                    prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                                )
+                                {
+                                    uniform int mjc:group = 3
+                                }
+
+                                over "right_left_foot_1" (
+                                    prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                                )
+                                {
+                                    uniform int mjc:group = 3
+                                }
+
+                                over "left_left_foot_1" (
+                                    prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                                )
+                                {
+                                    uniform int mjc:group = 3
+                                }
+
+                                def PhysicsRevoluteJoint "left_ankle_y" (
+                                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                                )
+                                {
+                                    uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                                    uniform double mjc:stiffness = 6
+                                    float newton:armature = 0.01
+                                    float newton:damping = 0.0034906585
+                                    uniform token physics:axis = "Y"
+                                    rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh/left_shin>
+                                    rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh/left_shin/left_foot>
+                                    point3f physics:localPos0 = (0, 0, -0.31)
+                                    point3f physics:localPos1 = (0, 0, 0.08)
+                                    quatf physics:localRot0 = (1, 0, 0, 0)
+                                    quatf physics:localRot1 = (1, 0, 0, 0)
+                                    float physics:lowerLimit = -50
+                                    float physics:upperLimit = 50
+                                }
+
+                                def PhysicsRevoluteJoint "left_ankle_x" (
+                                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                                )
+                                {
+                                    uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                                    uniform double mjc:stiffness = 3
+                                    float newton:armature = 0.01
+                                    float newton:damping = 0.0034906585
+                                    uniform token physics:axis = "X"
+                                    rel physics:body0 = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh/left_shin>
+                                    rel physics:body1 = </humanoid/Geometry/torso/lower_waist/pelvis/left_thigh/left_shin/left_foot>
+                                    point3f physics:localPos0 = (0, 0, -0.35)
+                                    point3f physics:localPos1 = (0, 0, 0.04)
+                                    quatf physics:localRot0 = (0.97324896, 0, -0.22975293, 0)
+                                    quatf physics:localRot1 = (0.97324896, 0, -0.22975293, 0)
+                                    float physics:lowerLimit = -50
+                                    float physics:upperLimit = 50
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            def "right_upper_arm" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+            )
+            {
+                over "right_upper_arm" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_14>
+                    uniform int mjc:condim = 1
+                    uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                    uniform double[] mjc:solref = [0.015, 1]
+                    float newton:contactGap = 0
+                    float physics:density = 1000
+                }
+
+                over "right_upper_arm_1" (
+                    prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                )
+                {
+                    uniform int mjc:group = 3
+                }
+
+                def PhysicsRevoluteJoint "right_shoulder1" (
+                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                )
+                {
+                    uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                    uniform double mjc:stiffness = 1
+                    float newton:armature = 0.01
+                    float newton:damping = 0.0034906585
+                    uniform token physics:axis = "X"
+                    rel physics:body0 = </humanoid/Geometry/torso>
+                    rel physics:body1 = </humanoid/Geometry/torso/right_upper_arm>
+                    point3f physics:localPos0 = (0, -0.17, 0.06)
+                    point3f physics:localPos1 = (0, 0, 0)
+                    quatf physics:localRot0 = (0.95302063, 0, -0.2141865, 0.2141865)
+                    quatf physics:localRot1 = (0.95302063, 0, -0.2141865, 0.2141865)
+                    float physics:lowerLimit = -85
+                    float physics:upperLimit = 60
+                }
+
+                def PhysicsRevoluteJoint "right_shoulder2" (
+                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                )
+                {
+                    uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                    uniform double mjc:stiffness = 1
+                    float newton:armature = 0.01
+                    float newton:damping = 0.0034906585
+                    uniform token physics:axis = "X"
+                    rel physics:body0 = </humanoid/Geometry/torso>
+                    rel physics:body1 = </humanoid/Geometry/torso/right_upper_arm>
+                    point3f physics:localPos0 = (0, -0.17, 0.06)
+                    point3f physics:localPos1 = (0, 0, 0)
+                    quatf physics:localRot0 = (0.70710677, 0, -0.5, -0.50000006)
+                    quatf physics:localRot1 = (0.70710677, 0, -0.5, -0.50000006)
+                    float physics:lowerLimit = -85
+                    float physics:upperLimit = 60
+                }
+
+                def "right_lower_arm" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                )
+                {
+                    over "right_lower_arm" (
+                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_15>
+                        uniform int mjc:condim = 1
+                        uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                        uniform double[] mjc:solref = [0.015, 1]
+                        float newton:contactGap = 0
+                        float physics:density = 1000
+                    }
+
+                    over "right_lower_arm_1" (
+                        prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                    )
+                    {
+                        uniform int mjc:group = 3
+                    }
+
+                    def PhysicsRevoluteJoint "right_elbow" (
+                        prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                    )
+                    {
+                        uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                        float newton:armature = 0.01
+                        float newton:damping = 0.0034906585
+                        uniform token physics:axis = "X"
+                        rel physics:body0 = </humanoid/Geometry/torso/right_upper_arm>
+                        rel physics:body1 = </humanoid/Geometry/torso/right_upper_arm/right_lower_arm>
+                        point3f physics:localPos0 = (0.18, -0.18, -0.18)
+                        point3f physics:localPos1 = (0, 0, 0)
+                        quatf physics:localRot0 = (0.70710677, 0, -0.5, -0.50000006)
+                        quatf physics:localRot1 = (0.70710677, 0, -0.5, -0.50000006)
+                        float physics:lowerLimit = -90
+                        float physics:upperLimit = 50
+                    }
+
+                    def "right_hand" (
+                        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                    )
+                    {
+                        over "right_hand" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_16>
+                            uniform int mjc:condim = 1
+                            uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                            uniform double[] mjc:solref = [0.015, 1]
+                            float newton:contactGap = 0
+                            float physics:density = 1000
+                        }
+
+                        over "right_hand_1" (
+                            prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                        )
+                        {
+                            uniform int mjc:group = 3
+                        }
+
+                        def PhysicsFixedJoint "PhysicsFixedJoint"
+                        {
+                            rel physics:body0 = </humanoid/Geometry/torso/right_upper_arm/right_lower_arm>
+                            rel physics:body1 = </humanoid/Geometry/torso/right_upper_arm/right_lower_arm/right_hand>
+                            point3f physics:localPos0 = (0.18, 0.18, 0.18)
+                            point3f physics:localPos1 = (0, 0, 0)
+                            quatf physics:localRot0 = (1, 0, 0, 0)
+                            quatf physics:localRot1 = (1, 0, 0, 0)
+                        }
+                    }
+                }
+            }
+
+            def "left_upper_arm" (
+                prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+            )
+            {
+                over "left_upper_arm" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_17>
+                    uniform int mjc:condim = 1
+                    uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                    uniform double[] mjc:solref = [0.015, 1]
+                    float newton:contactGap = 0
+                    float physics:density = 1000
+                }
+
+                over "left_upper_arm_1" (
+                    prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                )
+                {
+                    uniform int mjc:group = 3
+                }
+
+                def PhysicsRevoluteJoint "left_shoulder1" (
+                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                )
+                {
+                    uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                    uniform double mjc:stiffness = 1
+                    float newton:armature = 0.01
+                    float newton:damping = 0.0034906585
+                    uniform token physics:axis = "X"
+                    rel physics:body0 = </humanoid/Geometry/torso>
+                    rel physics:body1 = </humanoid/Geometry/torso/left_upper_arm>
+                    point3f physics:localPos0 = (0, 0.17, 0.06)
+                    point3f physics:localPos1 = (0, 0, 0)
+                    quatf physics:localRot0 = (0.95302063, 0, -0.2141865, -0.2141865)
+                    quatf physics:localRot1 = (0.95302063, 0, -0.2141865, -0.2141865)
+                    float physics:lowerLimit = -60
+                    float physics:upperLimit = 85
+                }
+
+                def PhysicsRevoluteJoint "left_shoulder2" (
+                    prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                )
+                {
+                    uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                    uniform double mjc:stiffness = 1
+                    float newton:armature = 0.01
+                    float newton:damping = 0.0034906585
+                    uniform token physics:axis = "X"
+                    rel physics:body0 = </humanoid/Geometry/torso>
+                    rel physics:body1 = </humanoid/Geometry/torso/left_upper_arm>
+                    point3f physics:localPos0 = (0, 0.17, 0.06)
+                    point3f physics:localPos1 = (0, 0, 0)
+                    quatf physics:localRot0 = (0.70710677, 0, -0.5, 0.50000006)
+                    quatf physics:localRot1 = (0.70710677, 0, -0.5, 0.50000006)
+                    float physics:lowerLimit = -60
+                    float physics:upperLimit = 85
+                }
+
+                def "left_lower_arm" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                )
+                {
+                    over "left_lower_arm" (
+                        prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_18>
+                        uniform int mjc:condim = 1
+                        uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                        uniform double[] mjc:solref = [0.015, 1]
+                        float newton:contactGap = 0
+                        float physics:density = 1000
+                    }
+
+                    over "left_lower_arm_1" (
+                        prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                    )
+                    {
+                        uniform int mjc:group = 3
+                    }
+
+                    def PhysicsRevoluteJoint "left_elbow" (
+                        prepend apiSchemas = ["MjcJointAPI", "NewtonJointAPI"]
+                    )
+                    {
+                        uniform double[] mjc:solimplimit = [0, 0.99, 0.01, 0.5, 2]
+                        float newton:armature = 0.01
+                        float newton:damping = 0.0034906585
+                        uniform token physics:axis = "X"
+                        rel physics:body0 = </humanoid/Geometry/torso/left_upper_arm>
+                        rel physics:body1 = </humanoid/Geometry/torso/left_upper_arm/left_lower_arm>
+                        point3f physics:localPos0 = (0.18, 0.18, -0.18)
+                        point3f physics:localPos1 = (0, 0, 0)
+                        quatf physics:localRot0 = (0.70710677, 0, 0.5, -0.50000006)
+                        quatf physics:localRot1 = (0.70710677, 0, 0.5, -0.50000006)
+                        float physics:lowerLimit = -90
+                        float physics:upperLimit = 50
+                    }
+
+                    def "left_hand" (
+                        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+                    )
+                    {
+                        over "left_hand" (
+                            prepend apiSchemas = ["PhysicsCollisionAPI", "NewtonCollisionAPI", "MjcCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding:physics = </humanoid/Physics/PhysicsMaterial_19>
+                            uniform int mjc:condim = 1
+                            uniform double[] mjc:solimp = [0.9, 0.99, 0.003, 0.5, 2]
+                            uniform double[] mjc:solref = [0.015, 1]
+                            float newton:contactGap = 0
+                            float physics:density = 1000
+                        }
+
+                        over "left_hand_1" (
+                            prepend apiSchemas = ["MjcSiteAPI", "NewtonSiteAPI"]
+                        )
+                        {
+                            uniform int mjc:group = 3
+                        }
+
+                        def PhysicsFixedJoint "PhysicsFixedJoint"
+                        {
+                            rel physics:body0 = </humanoid/Geometry/torso/left_upper_arm/left_lower_arm>
+                            rel physics:body1 = </humanoid/Geometry/torso/left_upper_arm/left_lower_arm/left_hand>
+                            point3f physics:localPos0 = (0.18, -0.18, 0.18)
+                            point3f physics:localPos1 = (0, 0, 0)
+                            quatf physics:localRot0 = (1, 0, 0, 0)
+                            quatf physics:localRot1 = (1, 0, 0, 0)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+def PhysicsScene "PhysicsScene" (
+    prepend apiSchemas = ["NewtonSceneAPI", "MjcSceneAPI"]
+)
+{
+    uniform int newton:maxSolverIterations = 100
+    uniform int newton:timeStepsPerSecond = 200
+    vector3f physics:gravityDirection = (0, 0, -1)
+    float physics:gravityMagnitude = 9.81
+}

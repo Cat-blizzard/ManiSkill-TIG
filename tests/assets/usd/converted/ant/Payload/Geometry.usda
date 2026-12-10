@@ -1,0 +1,366 @@
+#usda 1.0
+(
+    customLayerData = {
+        string creator = "MuJoCo USD Converter v0.11.0"
+    }
+    defaultPrim = "ant"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "ant"
+{
+    def Scope "Geometry"
+    {
+        def Plane "floor"
+        {
+            uniform token axis = "Z"
+            float3[] extent = [(-10, -10, -0), (10, 10, 0)]
+            double length = 20
+            color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                interpolation = "constant"
+            )
+            int[] primvars:displayColor:indices = None
+            float[] primvars:displayOpacity = [1] (
+                interpolation = "constant"
+            )
+            int[] primvars:displayOpacity:indices = None
+            double width = 20
+            quatf xformOp:orient = (1, 0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0, 0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+
+        def Xform "torso"
+        {
+            quatf xformOp:orient = (1, 0, 0, 0)
+            float3 xformOp:scale = (1, 1, 1)
+            double3 xformOp:translate = (0, 0, 0.75)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+            def Sphere "torso_geom"
+            {
+                float3[] extent = [(-0.25, -0.25, -0.25), (0.25, 0.25, 0.25)]
+                color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                    interpolation = "constant"
+                )
+                int[] primvars:displayColor:indices = None
+                float[] primvars:displayOpacity = [1] (
+                    interpolation = "constant"
+                )
+                int[] primvars:displayOpacity:indices = None
+                double radius = 0.25
+                quatf xformOp:orient = (1, 0, 0, 0)
+                float3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Capsule "aux_1_geom"
+            {
+                uniform token axis = "Z"
+                float3[] extent = [(-0.08, -0.08, -0.22142136), (0.08, 0.08, 0.22142136)]
+                double height = 0.28284271247461906
+                color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                    interpolation = "constant"
+                )
+                int[] primvars:displayColor:indices = None
+                float[] primvars:displayOpacity = [1] (
+                    interpolation = "constant"
+                )
+                int[] primvars:displayOpacity:indices = None
+                double radius = 0.08
+                quatf xformOp:orient = (0.70710677, -0.5, 0.5, 0)
+                float3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0.1, 0.1, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Capsule "aux_2_geom"
+            {
+                uniform token axis = "Z"
+                float3[] extent = [(-0.08, -0.08, -0.22142136), (0.08, 0.08, 0.22142136)]
+                double height = 0.28284271247461906
+                color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                    interpolation = "constant"
+                )
+                int[] primvars:displayColor:indices = None
+                float[] primvars:displayOpacity = [1] (
+                    interpolation = "constant"
+                )
+                int[] primvars:displayOpacity:indices = None
+                double radius = 0.08
+                quatf xformOp:orient = (0.70710677, -0.5, -0.5, 0)
+                float3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (-0.1, 0.1, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Capsule "aux_3_geom"
+            {
+                uniform token axis = "Z"
+                float3[] extent = [(-0.08, -0.08, -0.22142136), (0.08, 0.08, 0.22142136)]
+                double height = 0.28284271247461906
+                color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                    interpolation = "constant"
+                )
+                int[] primvars:displayColor:indices = None
+                float[] primvars:displayOpacity = [1] (
+                    interpolation = "constant"
+                )
+                int[] primvars:displayOpacity:indices = None
+                double radius = 0.08
+                quatf xformOp:orient = (0.70710677, 0.5, -0.5, 3.925231e-17)
+                float3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (-0.1, -0.1, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Capsule "aux_4_geom"
+            {
+                uniform token axis = "Z"
+                float3[] extent = [(-0.08, -0.08, -0.22142136), (0.08, 0.08, 0.22142136)]
+                double height = 0.28284271247461906
+                color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                    interpolation = "constant"
+                )
+                int[] primvars:displayColor:indices = None
+                float[] primvars:displayOpacity = [1] (
+                    interpolation = "constant"
+                )
+                int[] primvars:displayOpacity:indices = None
+                double radius = 0.08
+                quatf xformOp:orient = (0.70710677, 0.5, 0.5, -3.925231e-17)
+                float3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0.1, -0.1, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+            }
+
+            def Xform "front_left_leg"
+            {
+                quatf xformOp:orient = (1, 0, 0, 0)
+                float3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0.2, 0.2, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Capsule "left_leg_geom"
+                {
+                    uniform token axis = "Z"
+                    float3[] extent = [(-0.08, -0.08, -0.22142136), (0.08, 0.08, 0.22142136)]
+                    double height = 0.28284271247461906
+                    color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                        interpolation = "constant"
+                    )
+                    int[] primvars:displayColor:indices = None
+                    float[] primvars:displayOpacity = [1] (
+                        interpolation = "constant"
+                    )
+                    int[] primvars:displayOpacity:indices = None
+                    double radius = 0.08
+                    quatf xformOp:orient = (0.70710677, -0.5, 0.5, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0.1, 0.1, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                }
+
+                def Xform "front_left_foot"
+                {
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0.2, 0.2, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    def Capsule "left_ankle_geom"
+                    {
+                        uniform token axis = "Z"
+                        float3[] extent = [(-0.08, -0.08, -0.3628427), (0.08, 0.08, 0.3628427)]
+                        double height = 0.5656854249492381
+                        color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                            interpolation = "constant"
+                        )
+                        int[] primvars:displayColor:indices = None
+                        float[] primvars:displayOpacity = [1] (
+                            interpolation = "constant"
+                        )
+                        int[] primvars:displayOpacity:indices = None
+                        double radius = 0.08
+                        quatf xformOp:orient = (0.70710677, -0.5, 0.5, 0)
+                        float3 xformOp:scale = (1, 1, 1)
+                        double3 xformOp:translate = (0.2, 0.2, 0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                    }
+                }
+            }
+
+            def Xform "front_right_leg"
+            {
+                quatf xformOp:orient = (1, 0, 0, 0)
+                float3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (-0.2, 0.2, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Capsule "right_leg_geom"
+                {
+                    uniform token axis = "Z"
+                    float3[] extent = [(-0.08, -0.08, -0.22142136), (0.08, 0.08, 0.22142136)]
+                    double height = 0.28284271247461906
+                    color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                        interpolation = "constant"
+                    )
+                    int[] primvars:displayColor:indices = None
+                    float[] primvars:displayOpacity = [1] (
+                        interpolation = "constant"
+                    )
+                    int[] primvars:displayOpacity:indices = None
+                    double radius = 0.08
+                    quatf xformOp:orient = (0.70710677, -0.5, -0.5, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (-0.1, 0.1, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                }
+
+                def Xform "front_right_foot"
+                {
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (-0.2, 0.2, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    def Capsule "right_ankle_geom"
+                    {
+                        uniform token axis = "Z"
+                        float3[] extent = [(-0.08, -0.08, -0.3628427), (0.08, 0.08, 0.3628427)]
+                        double height = 0.5656854249492381
+                        color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                            interpolation = "constant"
+                        )
+                        int[] primvars:displayColor:indices = None
+                        float[] primvars:displayOpacity = [1] (
+                            interpolation = "constant"
+                        )
+                        int[] primvars:displayOpacity:indices = None
+                        double radius = 0.08
+                        quatf xformOp:orient = (0.70710677, -0.5, -0.5, 0)
+                        float3 xformOp:scale = (1, 1, 1)
+                        double3 xformOp:translate = (-0.2, 0.2, 0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                    }
+                }
+            }
+
+            def Xform "left_back_leg"
+            {
+                quatf xformOp:orient = (1, 0, 0, 0)
+                float3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (-0.2, -0.2, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Capsule "back_leg_geom"
+                {
+                    uniform token axis = "Z"
+                    float3[] extent = [(-0.08, -0.08, -0.22142136), (0.08, 0.08, 0.22142136)]
+                    double height = 0.28284271247461906
+                    color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                        interpolation = "constant"
+                    )
+                    int[] primvars:displayColor:indices = None
+                    float[] primvars:displayOpacity = [1] (
+                        interpolation = "constant"
+                    )
+                    int[] primvars:displayOpacity:indices = None
+                    double radius = 0.08
+                    quatf xformOp:orient = (0.70710677, 0.5, -0.5, 3.925231e-17)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (-0.1, -0.1, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                }
+
+                def Xform "left_back_foot"
+                {
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (-0.2, -0.2, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    def Capsule "third_ankle_geom"
+                    {
+                        uniform token axis = "Z"
+                        float3[] extent = [(-0.08, -0.08, -0.3628427), (0.08, 0.08, 0.3628427)]
+                        double height = 0.5656854249492381
+                        color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                            interpolation = "constant"
+                        )
+                        int[] primvars:displayColor:indices = None
+                        float[] primvars:displayOpacity = [1] (
+                            interpolation = "constant"
+                        )
+                        int[] primvars:displayOpacity:indices = None
+                        double radius = 0.08
+                        quatf xformOp:orient = (0.70710677, 0.5, -0.5, 3.925231e-17)
+                        float3 xformOp:scale = (1, 1, 1)
+                        double3 xformOp:translate = (-0.2, -0.2, 0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                    }
+                }
+            }
+
+            def Xform "right_back_leg"
+            {
+                quatf xformOp:orient = (1, 0, 0, 0)
+                float3 xformOp:scale = (1, 1, 1)
+                double3 xformOp:translate = (0.2, -0.2, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                def Capsule "rightback_leg_geom"
+                {
+                    uniform token axis = "Z"
+                    float3[] extent = [(-0.08, -0.08, -0.22142136), (0.08, 0.08, 0.22142136)]
+                    double height = 0.28284271247461906
+                    color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                        interpolation = "constant"
+                    )
+                    int[] primvars:displayColor:indices = None
+                    float[] primvars:displayOpacity = [1] (
+                        interpolation = "constant"
+                    )
+                    int[] primvars:displayOpacity:indices = None
+                    double radius = 0.08
+                    quatf xformOp:orient = (0.70710677, 0.5, 0.5, -3.925231e-17)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0.1, -0.1, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                }
+
+                def Xform "right_back_foot"
+                {
+                    quatf xformOp:orient = (1, 0, 0, 0)
+                    float3 xformOp:scale = (1, 1, 1)
+                    double3 xformOp:translate = (0.2, -0.2, 0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    def Capsule "fourth_ankle_geom"
+                    {
+                        uniform token axis = "Z"
+                        float3[] extent = [(-0.08, -0.08, -0.3628427), (0.08, 0.08, 0.3628427)]
+                        double height = 0.5656854249492381
+                        color3f[] primvars:displayColor = [(0.97, 0.38, 0.06)] (
+                            interpolation = "constant"
+                        )
+                        int[] primvars:displayColor:indices = None
+                        float[] primvars:displayOpacity = [1] (
+                            interpolation = "constant"
+                        )
+                        int[] primvars:displayOpacity:indices = None
+                        double radius = 0.08
+                        quatf xformOp:orient = (0.70710677, 0.5, 0.5, -3.925231e-17)
+                        float3 xformOp:scale = (1, 1, 1)
+                        double3 xformOp:translate = (0.2, -0.2, 0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                    }
+                }
+            }
+        }
+    }
+}
