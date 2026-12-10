@@ -17,8 +17,53 @@ The report goes to `../ms4-work/reports/parity-<commit>.md` if that folder exist
 to `./parity-<commit>.md`; `--out` overrides it. A JSON file with the same name holds
 the summary table.
 
-The report only states results: its exit code is non-zero only if a section failed to
-run. What fails CI are the tests in `tests/parity`.
+The report exits nonzero on execution errors, including Newton capacity overflow.
+An ordinary result beyond a physics tolerance is listed as `exceeds`.
+The report enables capacity checks by default. To measure their overhead, compare
+matched runs with and without `--no-capacity-check`. The simulation exposes
+`NewtonSimConfig.contacts_per_world` and `NewtonSimConfig.constraint_rows_per_world`.
+Leave the constraint budget unset to use Newton's estimate. An overflow error reports
+the effective budgets and the first affected physics step. The contact budget is
+shared across worlds. Constraint rows are tracked by world and can also be used
+by joints, limits, and other constraints.
+
+## Default behavior to review before merging
+
+Commit `1dc0520` changed four defaults that affect comparisons with earlier MS4 runs.
+
+- Collision shapes without a material now use friction 0.3, matching MS3's default.
+  The M2 task replay already provided that material explicitly.
+- Dynamic actors use their authored mass, center of mass, and inertia when those
+  are provided. Shape-derived mass properties remain the fallback.
+- `set_scene_idxs([0]).build_static()` builds in world 0. Use
+  `build_shared_static()` for a single ground or other static object shared across
+  all worlds.
+- Undriven, effort-driven, and zero-gain axes without authored limit settings use
+  MuJoCo's native mass-normalized limit. Axes with an active PD drive use the
+  existing Newton force-space gain conversion. An authored limit response takes
+  precedence. The difference between these two paths is a known limitation, and
+  native limits still exceeded the 2 mm drawer criterion in M2.
+
+The USD importer preserves authored limit stiffness and damping in SI units.
+On Newton 1.8.0 it warns when the force-space conversion can change the transient
+response or falls back to a native limit because only one gain is positive.
+An authored MuJoCo `solreflimit` takes precedence. The upstream
+[joint limit issue #5787](https://github.com/newton-physics/newton/issues/5787)
+tracks the conversion. The contact issue covers a separate path that accepts
+force-space gains. The stock contact uses native solver parameters. The CPU probe
+records the actual parameters and measures a one-contact drop on the two paths.
+[Contact issue #5762](https://github.com/newton-physics/newton/issues/5762)
+
+```sh
+python -m benchmarks.contact_response_probe --out benchmark_results/m2/contact-response.json
+```
+
+With Newton 1.8.0 and MuJoCo Warp 3.17.0, the elliptic force-space probe
+requested damping ratio 1.1 and measured 0.247 at 1000 Hz. The sphere rebounded
+8.41 mm, then settled 4.97 mm into the plane, close to the 4.91 mm static
+prediction. The stock MS4 probe at 240 Hz used `solref=(0.02, 1)` and recorded
+no rebound. The probes verify their respective parameter paths at their stated
+frequencies.
 
 ## Sections
 
@@ -78,6 +123,12 @@ over its tolerance on an MS4 column is explained only by an entry of `basic.KNOW
 for the limits, the reasons in `limit.py`); `tests/parity/test_basic_scenes.py` and
 `tests/parity/test_limit_impact.py` check the metrics and that the explained differences
 still occur as stated.
+
+The incline check uses the projected cube footprint to identify side, uphill, and
+underside exits. It keeps the existing tilt and acceleration windows. A normal
+downhill departure ends exit classification. The 35° lateral-throw regression
+passes the original 1.43° tilt and 5% acceleration thresholds (0.616° and 0.150%
+in the measured run) and exceeds the side-exit criterion.
 
 Layer 3 (`scenes/tasks.py`) records ManiSkill 3's own motion planning solutions
 (`mani_skill.examples.motionplanning.panda.solutions`) of four tasks once per seed on
