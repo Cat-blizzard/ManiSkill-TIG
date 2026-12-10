@@ -1,7 +1,7 @@
 # Defines the Newton simulation backend and its construction entry points.
 
 from dataclasses import dataclass
-from typing import Any, Literal, cast
+from typing import Any, Literal, Sequence, cast
 
 import newton
 import numpy as np
@@ -21,6 +21,10 @@ from mani_skill.sim.newton.builders.actor import (
 from mani_skill.sim.newton.builders.articulation import compile_articulation
 from mani_skill.sim.newton.entities.actor import NewtonActor
 from mani_skill.sim.newton.entities.articulation import NewtonArticulation
+from mani_skill.sim.newton.reset_kernels import (
+    invalidate_world_contact_forces,
+    restore_world_rows,
+)
 from mani_skill.utils.logging import logger
 
 VIEWER_BACKENDS = Literal["gl", "rtx", "viser"]
@@ -50,6 +54,20 @@ class NewtonSimConfig(BaseSimConfig):
     """Detect contacts before every physics step instead of once per control step. The
     contacts then follow bodies that move fast within a control step, at the cost of
     one collision detection per physics step."""
+    correct_static_surface_slip: bool = False
+    """Experimental normal response for boxes sliding on world-attached planes or
+    boxes with three elliptic contact rows. Evaluated with per-physics-step detection."""
+    solver_iterations: int = 30
+    """Maximum Newton iterations per physics step."""
+    line_search_iterations: int = 10
+    """Maximum iterations in each Newton line search."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        for name in ("solver_iterations", "line_search_iterations"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{name} must be a non-negative integer")
 
 
 def _collide(first: tuple[int, int], second: tuple[int, int]) -> bool:
@@ -570,11 +588,10 @@ class NewtonSim(BaseSim):
 
         self.state = self.model.state()
         if self.can_physics():
-            contact_max = (
-                self.cfg.contacts_per_world
-                if isinstance(self.cfg, NewtonSimConfig)
-                else NewtonSimConfig.contacts_per_world
+            params = (
+                self.cfg if isinstance(self.cfg, NewtonSimConfig) else NewtonSimConfig()
             )
+            contact_max = params.contacts_per_world
             # The collision pipeline's budget covers all worlds; MuJoCo's nconmax is per world.
             self.model.rigid_contact_max = contact_max * self.num_envs
             self._collision_pipeline = newton.CollisionPipeline(
@@ -587,15 +604,22 @@ class NewtonSim(BaseSim):
                 self.model,
                 solver="newton",
                 integrator="implicitfast",
-                iterations=30,
-                ls_iterations=10,
+                iterations=params.solver_iterations,
+                ls_iterations=params.line_search_iterations,
                 nconmax=contact_max,
-                njmax=contact_max * 2,
+                # Let Newton size constraint rows from contact dimensions, joint
+                # constraints and the busiest world's collision topology.
                 cone="elliptic",
                 impratio=50.0,
                 use_mujoco_cpu=False,
                 use_mujoco_contacts=False,
             )
+            if params.correct_static_surface_slip:
+                from mani_skill.sim.newton.surface_contact import (
+                    install_surface_slip_correction,
+                )
+
+                install_surface_slip_correction(self._solver.mjw_model)
             self._next_state = self.model.state()
             self.control = self.model.control()
             self._contacts = self._collision_pipeline.contacts()
@@ -663,6 +687,63 @@ class NewtonSim(BaseSim):
     def compile_physical_scene(self) -> None:
         """Finalize the Newton scene on the physics device."""
         self._compile_scene(self.physics_device)
+
+    def reset_episode(self, env_idx: Sequence[int]) -> None:
+        """Discard the previous episode's solver history, inputs and contact forces."""
+        if len(env_idx) == 0:
+            return
+        warp: Any = wp
+        mask: wp.array[wp.bool] | None = None
+        device = self.model.device
+        if len(env_idx) != self.num_envs:
+            # Newton reserves the final mask entry for global objects.
+            selected = np.zeros(self.num_envs + 1, dtype=np.bool_)
+            selected[list(env_idx)] = True
+            mask = warp.array(selected, dtype=wp.bool, device=device)
+        # The task initializes poses and velocities after this call.
+        self._solver.reset(self.state, world_mask=mask, flags=0)
+        data = self._solver.mjw_data
+        assert data is not None
+        controls = ("joint_f", "joint_act", "joint_target_q", "joint_target_qd")
+        for field in controls:
+            values = getattr(self.control, field)
+            if values is None or values.size == 0:
+                continue
+            initial = getattr(self.model, field)
+            if mask is None:
+                warp.copy(values, initial)
+            else:
+                width = values.size // self.num_envs
+                warp.launch(
+                    restore_world_rows,
+                    dim=values.size,
+                    inputs=[mask, initial, values, width],
+                    device=device,
+                )
+        if mask is None:
+            data.time.zero_()
+            data.nacon.zero_()
+            self._contacts.clear()
+        else:
+            warp.launch(
+                restore_world_rows,
+                dim=self.num_envs,
+                inputs=[mask, None, data.time, 1],
+                device=device,
+            )
+            # Both backends pack all worlds' contacts into shared buffers. Keep
+            # sibling contacts addressable until collision detection rebuilds them.
+            warp.launch(
+                invalidate_world_contact_forces,
+                dim=data.contact.worldid.shape[0],
+                inputs=[
+                    mask,
+                    data.nacon,
+                    data.contact.worldid,
+                    data.contact.efc_address,
+                ],
+                device=device,
+            )
 
     def control_step(self) -> None:
         """Step the simulation forward by one control step, which contains (sim_freq / control_freq)

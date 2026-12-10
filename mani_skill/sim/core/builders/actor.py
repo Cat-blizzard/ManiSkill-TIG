@@ -209,6 +209,7 @@ class ActorBuilder:
         material: object | None = None,
         density: float = 1000.0,
         name: str = "",
+        engine_params: Mapping[str, object] | None = None,
     ) -> Self:
         """Record a box collision.
 
@@ -218,6 +219,7 @@ class ActorBuilder:
             pose: Shape pose in the actor frame.
             material: Backend-agnostic or backend-native material descriptor.
             density: Shape density used for automatic mass calculation.
+            engine_params: Backend-specific collision parameters for this box.
 
         Raises:
             TypeError: If pose is not a Pose.
@@ -233,6 +235,7 @@ class ActorBuilder:
                 half_size=_vector3(half_size, "half_size"),
                 material=material,
                 density=density,
+                engine_params=dict(engine_params or {}),
             )
         )
         return self

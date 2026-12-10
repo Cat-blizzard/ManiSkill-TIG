@@ -41,6 +41,7 @@ class BaseEnv:
         render_backend: str = "newton.warp:cuda",
         robot_uids: str | None = None,
         control_mode: str | None = None,
+        sim_config: BaseSimConfig | None = None,
     ):
         """Initialize a ManiSkill environment.
 
@@ -57,6 +58,7 @@ class BaseEnv:
                 default robot, if it has one. Several robots (multi-agent tasks) are
                 planned for milestone M3.
             control_mode: The robot's control mode. Defaults to the robot's first one.
+            sim_config: Complete simulation configuration overriding the task default.
         """
         self.obs_mode = obs_mode
         self.reward_mode = reward_mode
@@ -76,8 +78,7 @@ class BaseEnv:
         )
         self._control_mode = control_mode
         self.agent = None
-        # TODO (stao): handle sim config overrides
-        self.sim_config = self._default_sim_config
+        self.sim_config = self._default_sim_config if sim_config is None else sim_config
         self.scene = None  # type: ignore
         self.reset(seed=2026, reconfigure=True)
 
@@ -196,6 +197,8 @@ class BaseEnv:
                 raise
             self._closed = False
         if selected:
+            if not reconfigure:
+                self.scene.physics_sim.reset_episode(selected)
             if legacy:
                 self._initialize_episode()
             else:

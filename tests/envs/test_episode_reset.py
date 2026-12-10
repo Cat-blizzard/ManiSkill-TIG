@@ -106,3 +106,121 @@ def test_reconfigure_can_retry_after_scene_setup_fails() -> None:
         np.testing.assert_allclose(env.cube.pose.numpy()[0, :3], [0, 0, 0.05])
     finally:
         env.close()
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
+)
+def test_contact_reset_matches_a_fresh_world(device: str) -> None:
+    import mujoco_warp  # pyright: ignore[reportMissingTypeStubs]
+
+    def build() -> Any:
+        return PickCube(
+            num_envs=2,
+            physics_backend=f"newton.mj_warp:{device}",
+            render_backend=f"newton.warp:{device}",
+        )
+
+    def state(env: Any) -> Any:
+        return np.column_stack(
+            (
+                env.cube.pose.numpy(),
+                env.cube.linear_velocity.numpy(),
+                env.cube.angular_velocity.numpy(),
+            )
+        )
+
+    def forces(sim: Any) -> tuple[Any, Any]:
+        d = sim._solver.mjw_data
+        count = int(d.nacon.numpy()[0])
+        with wp.ScopedDevice(device):
+            warp: Any = wp
+            mjw: Any = mujoco_warp
+            ids = warp.array(np.arange(count, dtype=np.int32), dtype=int)
+            force = warp.zeros(count, dtype=wp.spatial_vector)
+            mjw.contact_force(sim._solver.mjw_model, d, ids, True, force)
+        return d.contact.worldid.numpy()[:count], force.numpy()
+
+    env, fresh, uninterrupted = build(), build(), build()
+    try:
+        sim: Any = env.scene.physics_sim
+        data = sim._solver.mjw_data
+        initial = Pose([[0.2, 0.1, 0.22], [0.1, 0.1, 0.21]])
+        env.cube.set_pose(initial)
+        uninterrupted.cube.set_pose(initial)
+        for _ in range(26):
+            env.step(None)
+            uninterrupted.step(None)
+        warm = data.qacc_warmstart.numpy().copy()
+        times = data.time.numpy().copy()
+        earlier = state(env)
+        worlds, contact_forces = forces(sim)
+        for world in (0, 1):
+            assert np.any(warm[world]) and times[world] > 0
+            assert np.linalg.norm(contact_forces[worlds == world]) > 0
+
+        env.reset(env_idx=[0])
+        np.testing.assert_array_equal(data.qacc_warmstart.numpy()[0], 0)
+        np.testing.assert_array_equal(data.qacc_warmstart.numpy()[1], warm[1])
+        np.testing.assert_array_equal(data.time.numpy(), [0, times[1]])
+        np.testing.assert_array_equal(state(env)[1], earlier[1])
+        _, current = forces(sim)
+        np.testing.assert_array_equal(current[worlds == 0], 0)
+        np.testing.assert_array_equal(current[worlds == 1], contact_forces[worlds == 1])
+        for _ in range(30):
+            env.step(None)
+            fresh.step(None)
+            uninterrupted.step(None)
+            np.testing.assert_allclose(state(env)[0], state(fresh)[0], atol=1e-7)
+            np.testing.assert_allclose(
+                state(env)[1], state(uninterrupted)[1], atol=1e-7
+            )
+
+        env.reset()
+        np.testing.assert_array_equal(data.qacc_warmstart.numpy(), 0)
+        np.testing.assert_array_equal(data.time.numpy(), 0)
+        assert (
+            data.nacon.numpy()[0] == sim._contacts.rigid_contact_count.numpy()[0] == 0
+        )
+        fresh.reset(reconfigure=True)
+        for _ in range(10):
+            env.step(None)
+            fresh.step(None)
+            np.testing.assert_allclose(state(env), state(fresh), atol=1e-7)
+    finally:
+        env.close()
+        fresh.close()
+        uninterrupted.close()
+
+
+def test_reset_restores_non_robot_inputs_only_in_selected_worlds() -> None:
+    from benchmarks.scenes.env import ParityEnv
+    from benchmarks.scenes.force_limit import rig_scene
+
+    env = ParityEnv(rig_scene(), num_envs=2, device="cpu")
+    try:
+        sim: Any = env.scene.physics_sim
+        data = sim._solver.mjw_data
+        fields = ("joint_f", "joint_act", "joint_target_q", "joint_target_qd")
+        for field in fields:
+            getattr(sim.control, field).fill_(2.0)
+        for array in (data.qfrc_applied, data.xfrc_applied, data.ctrl):
+            values = array.numpy()
+            values.fill(3.0)
+            array.assign(values)
+        env.reset(env_idx=[1])
+        for field in fields:
+            actual = getattr(sim.control, field).numpy().reshape(2, -1)
+            initial = getattr(sim.model, field).numpy().reshape(2, -1)
+            np.testing.assert_array_equal(actual[0], 2.0)
+            np.testing.assert_array_equal(actual[1], initial[1])
+        for array in (data.qfrc_applied, data.xfrc_applied, data.ctrl):
+            np.testing.assert_array_equal(array.numpy()[0], 3.0)
+            np.testing.assert_array_equal(array.numpy()[1], 0.0)
+        env.reset()
+        for field in fields:
+            np.testing.assert_array_equal(
+                getattr(sim.control, field).numpy(), getattr(sim.model, field).numpy()
+            )
+    finally:
+        env.close()

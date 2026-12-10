@@ -219,8 +219,17 @@ def test_multi_axis_joint_parameters_are_per_axis() -> None:
         {"mujoco:condim": 2},
         {"mujoco:solref": (0.02, 1.0, 0.0)},
         {"mujoco:margin": -0.1},
+        {"mujoco:solmix": float("nan")},
+        {"mujoco:friction_rolling": float("inf")},
     ],
-    ids=["unknown", "condim", "solref_size", "negative_margin"],
+    ids=[
+        "unknown",
+        "condim",
+        "solref_size",
+        "negative_margin",
+        "nan_mix",
+        "inf_friction",
+    ],
 )
 def test_malformed_shape_parameters_are_rejected(params: dict[str, object]) -> None:
     with pytest.raises(ValueError):

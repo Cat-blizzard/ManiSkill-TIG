@@ -360,8 +360,13 @@ def _shape_engine_params(
 
 def engine_param_number(key: str, value: object) -> float:
     """Return a non-negative MuJoCo parameter."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0.0:
-        raise ValueError(f"{key} must be a non-negative number, not {value!r}")
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value < 0.0
+    ):
+        raise ValueError(f"{key} must be a finite non-negative number, not {value!r}")
     return float(value)
 
 

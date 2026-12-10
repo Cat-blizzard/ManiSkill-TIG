@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from functools import cached_property
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, Sequence
 
 from mani_skill.sim.core.entities.actor import Actor
 from mani_skill.sim.core.entities.articulation import Articulation
@@ -142,6 +142,10 @@ class BaseSim(ABC):
         """
         Closes the simulation backend.
         """
+        raise NotImplementedError()
+
+    def reset_episode(self, env_idx: Sequence[int]) -> None:
+        """Discard the selected worlds' solver history and restore initial controls."""
         raise NotImplementedError()
 
     def add_actor_builder(

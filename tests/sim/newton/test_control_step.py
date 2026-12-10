@@ -141,12 +141,18 @@ def test_capturing_the_graph_does_not_advance_the_simulation_time() -> None:
 
 
 def _cube_on_ground(
-    collide_every_substep: bool, device: str | None
+    collide_every_substep: bool,
+    device: str | None,
+    contacts_per_world: int = NewtonSimConfig.contacts_per_world,
 ) -> tuple[NewtonSim, Actor]:
     """A 4 cm cube 1 cm above the ground, 240/60 Hz."""
     sim = NewtonSim(
         num_envs=1,
-        cfg=NewtonSimConfig(spacing=0.0, collide_every_substep=collide_every_substep),
+        cfg=NewtonSimConfig(
+            spacing=0.0,
+            collide_every_substep=collide_every_substep,
+            contacts_per_world=contacts_per_world,
+        ),
         physics_device=device,
     )
     scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
@@ -159,6 +165,26 @@ def _cube_on_ground(
     cube = builder.build("cube")
     sim.compile_physical_scene()
     return sim, cube
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda", marks=pytest.mark.gpu_sim)]
+)
+def test_four_contact_budget_retains_all_twelve_friction_rows(device: str) -> None:
+    if device == "cuda" and not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    sim, _ = _cube_on_ground(True, device, contacts_per_world=4)
+    try:
+        for _ in range(30):
+            sim.control_step()
+        data = cast(Any, sim)._solver.mjw_data
+        assert data.nacon.numpy().tolist() == [4]
+        assert data.nefc.numpy().tolist() == [12]
+        assert data.overflow.numpy().tolist() == [0]
+        rows = data.contact.efc_address.numpy()[:4, :3]
+        np.testing.assert_array_equal(np.sort(rows.ravel()), np.arange(12))
+    finally:
+        sim.close()
 
 
 @pytest.mark.parametrize("collide_every_substep", [False, True])

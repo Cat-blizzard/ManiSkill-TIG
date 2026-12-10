@@ -1,5 +1,7 @@
 # Verifies that PickCube-v1 simulates its cube on the default Newton backends.
 
+from typing import Any, cast
+
 import numpy as np
 import pytest
 import warp as wp
@@ -7,6 +9,7 @@ import warp as wp
 from mani_skill.envs.make import make
 from mani_skill.envs.tasks.pick_cube import PickCube
 from mani_skill.sim.core import Pose
+from mani_skill.sim.newton.sim import NewtonSimConfig
 
 pytestmark = pytest.mark.gpu_sim
 
@@ -14,6 +17,26 @@ pytestmark = pytest.mark.gpu_sim
 def _cube_heights(env: PickCube) -> np.ndarray:
     """Return the cube height of every parallel environment."""
     return env.cube.pose.numpy()[:, 2]
+
+
+def test_make_accepts_a_complete_simulation_config() -> None:
+    cfg = NewtonSimConfig(
+        sim_freq=120,
+        control_freq=60,
+        collide_every_substep=True,
+        solver_iterations=60,
+        line_search_iterations=20,
+    )
+    env = make("PickCube-v1", sim_config=cfg)
+    try:
+        assert env.sim_config is cfg
+        assert env.scene.physics_sim.cfg is cfg
+        opt = cast(Any, env.scene.physics_sim)._solver.mj_model.opt
+        assert (opt.iterations, opt.ls_iterations) == (60, 20)
+        env.step(None)
+        assert env.scene.physics_sim.sim_time == pytest.approx(1 / 60)
+    finally:
+        env.close()
 
 
 @pytest.fixture(autouse=True)

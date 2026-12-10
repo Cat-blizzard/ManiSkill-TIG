@@ -4,7 +4,7 @@ import importlib
 
 from mani_skill.envs import BaseEnv
 from mani_skill.envs.registry import REGISTERED_ENVS
-from mani_skill.sim.core.base_sim import RENDER_MODES
+from mani_skill.sim.core.base_sim import RENDER_MODES, BaseSimConfig
 
 
 def make(
@@ -18,6 +18,7 @@ def make(
     render_backend: str = "newton.warp:cuda",
     robot_uids: str | None = None,
     control_mode: str | None = None,
+    sim_config: BaseSimConfig | None = None,
 ) -> BaseEnv:
     """Create a registered ManiSkill environment.
 
@@ -37,6 +38,7 @@ def make(
             default robot, if it has one. Several robots (multi-agent tasks) are planned
             for milestone M3.
         control_mode: The robot's control mode. Defaults to the robot's first one.
+        sim_config: Complete simulation configuration overriding the task default.
 
     Returns:
         The environment.
@@ -60,4 +62,5 @@ def make(
         render_backend=render_backend,
         robot_uids=robot_uids,
         control_mode=control_mode,
+        **({"sim_config": sim_config} if sim_config is not None else {}),
     )
