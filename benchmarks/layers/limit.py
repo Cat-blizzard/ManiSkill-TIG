@@ -29,12 +29,11 @@ if TYPE_CHECKING:
 GPU_WORLDS = 1024
 CHECKED = ("overshoot", "settle", "rebound")
 GAINS_SCALED = (
-    "Newton hands ke and kd to MuJoCo scaled by dof_invweight0 * (1 - dmax), dmax 0.95 "
-    "(SolverMuJoCo._update_solref_from_invweight0), expecting MuJoCo to divide the "
-    "(1 - dmax) out again; the limit then acts with about 5 % of ke and kd: critical "
-    "damping reaches MuJoCo as damping ratio 0.224 (jnt_solref). Float64 MuJoCo C on "
-    "MS4's own model gives the same numbers at 240 and at 3840 Hz "
-    "(ms4-work/scripts/m2b_limit_c64.py)"
+    "Newton 1.8.0's force-space conversion changes the transient limit response. "
+    "At the default dmax of 0.95 a critical damping request becomes an effective "
+    "damping ratio of about 0.224. The first limit reaction can be about 5% of the "
+    "force computed from the authored gains at saturated impedance. Under a constant "
+    "load F the steady violation still follows F / ke. See Newton issue #5787."
 )
 
 
