@@ -123,6 +123,16 @@ _MJC_ACTUATOR = (
 )
 KNOWN: list[Known] = [
     Known(
+        "unbound-friction",
+        "both",
+        "*",
+        "shape *",
+        "friction",
+        "Without a bound physics material, MS4 uses its default friction of 0.3 "
+        "and add_usd uses Newton's default of 1. The USD has no material to import.",
+        values=("0.3", "1"),
+    ),
+    Known(
         "physx-soft-limit",
         "add_usd",
         "*",
@@ -202,17 +212,6 @@ KNOWN: list[Known] = [
         values=("8", "7"),
     ),
     Known(
-        "actor-inertia",
-        "add_usd",
-        "test_geom_*",
-        "body *",
-        "inertia (world)",
-        "A lone rigid body becomes an MS4 actor, and MS4's Newton backend ignores an "
-        "actor's mass properties (M2a report, section 11 item 3, open); the loader "
-        "gives the colliders densities that make the authored mass, so the inertia is "
-        "the colliders' instead of the authored one (it warns)",
-    ),
-    Known(
         "add-usd-orphan-joint",
         "MS4",
         "boxes_hinged",
@@ -240,7 +239,7 @@ class Difference:
     known: Known | None = None
 
 
-def _known(difference: Difference) -> Known | None:
+def _known(difference: Difference, stage: Any) -> Known | None:
     for known in KNOWN:
         if (
             fnmatch.fnmatchcase(difference.model, known.model)
@@ -249,6 +248,15 @@ def _known(difference: Difference) -> Known | None:
             and fnmatch.fnmatchcase(difference.ms4, known.values[0])
             and fnmatch.fnmatchcase(difference.add_usd, known.values[1])
         ):
+            if known.key == "unbound-friction":
+                shade: Any = importlib.import_module("pxr.UsdShade")
+
+                prim = stage.GetPrimAtPath(difference.element.removeprefix("shape "))
+                if (
+                    not prim
+                    or shade.MaterialBindingAPI(prim).ComputeBoundMaterial("physics")[0]
+                ):
+                    continue
             return known
     return None
 
@@ -1075,30 +1083,11 @@ def file_joint_mismatch(path: Path) -> float:
     return worst
 
 
-def initial_q(built: Ms4Model) -> Array:
-    """MS4's coordinates at the file's initial joint positions."""
-    model = built.model
-    q = np.asarray(model.joint_q.numpy(), dtype=np.float64).copy()
-    starts = _numpy(model.joint_q_start)
-    positions: dict[str, float] = {}
-    for values in built.parsed["initial_joint_positions"].values():
-        positions.update(values)
-    for joint, label in enumerate(model.joint_label):
-        if "/" not in str(label) or _is_free(model, joint):
-            continue
-        names = str(label).split("/", 1)[1].split("+")
-        start = int(starts[joint])
-        for index, joint_name in enumerate(names):
-            if joint_name in positions and start + index < int(starts[joint + 1]):
-                q[start + index] = positions[joint_name]
-    return q
-
-
 def consistency(path: Path, built: Ms4Model) -> tuple[float, str]:
     """Largest distance between where MS4's model puts a link at the file's initial
     joint positions and where the file puts its body, and that body."""
     poses = file_poses(path)
-    body_q = forward(built.model, initial_q(built))
+    body_q = forward(built.model, _numpy(built.model.joint_q))
     worst, where = 0.0, ""
     for body, label in enumerate(built.model.body_label):
         suffix = _suffix(_tail(str(label)))
@@ -1181,8 +1170,10 @@ def check_file(file: UsdFile, suite: Suite = "quick") -> FileResult:
             [],
             one_per_joint=True,
         )
+    Usd, _, _ = _pxr()
+    stage = Usd.Stage.Open(str(path))
     for difference in differences:
-        difference.known = _known(difference)
+        difference.known = _known(difference, stage)
     theirs = _counts(other) if other is not None else (0, 0, 0, 0)
     structure: dict[str, tuple[int, int]] = dict(
         zip(
@@ -1732,13 +1723,14 @@ def cross_trajectories(
             IMPORT_TRAJECTORY_FACTOR * control, IMPORT_TRAJECTORY_FLOOR.value
         )
         deviation = mj._deviation(
-            reference, mj._trajectory(run, m0, qpos0, forces, contact, converted)
+            reference, mj._trajectory(run, m0, qpos0, forces, contact, converted), run
         )
         adjusted = mj._deviation(
             reference,
             mj._trajectory(
                 adjusted_run, m0, qpos0, forces, contact, adjusted_converted
             ),
+            adjusted_run,
         )
         results.append(
             CrossTrajectory(contact, seconds, deviation, control, tolerance, adjusted)

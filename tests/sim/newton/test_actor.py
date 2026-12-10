@@ -22,8 +22,9 @@ from mani_skill.sim.newton.entities.actor import NewtonActor
 from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
 
 
-def _warp_to_numpy(value: wp.array[Any]) -> np.ndarray[Any, Any]:
+def _warp_to_numpy(value: wp.array[Any] | None) -> np.ndarray[Any, Any]:
     """Return a Warp array as a statically typed NumPy array."""
+    assert value is not None
     return cast(np.ndarray[Any, Any], value.numpy())
 
 
@@ -395,3 +396,74 @@ def test_newton_actor_accepts_cpu_pose_on_cuda_sim() -> None:
     np.testing.assert_allclose(
         box.pose.numpy(), [[0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 1.0]] * 2
     )
+
+
+def test_actor_names_and_registration_lifetime() -> None:
+    sim = NewtonSim()
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    first = _add_box(scene, "box", [0.0, 0.0, 0.0])
+    with pytest.raises(ValueError, match="already exists"):
+        _add_box(scene, "box", [0.0, 0.0, 2.0])
+    sim.compile_physical_scene()
+    with pytest.raises(RuntimeError, match="after the scene is compiled"):
+        _add_box(scene, "late", [0.0, 0.0, 1.0])
+    assert first.pose.numpy()[0, 2] == 0.0
+    sim.close()
+
+
+@pytest.mark.parametrize(
+    ("sim_freq", "control_freq"), [(100, 60), (60, 120), (0, 60), (240, 0)]
+)
+def test_reject_invalid_control_interval(sim_freq: int, control_freq: int) -> None:
+    with pytest.raises(ValueError, match="integer multiple"):
+        NewtonSimConfig(sim_freq=sim_freq, control_freq=control_freq)
+
+
+def test_explicit_actor_mass_frame_overrides_shape_density_per_world() -> None:
+    sim = NewtonSim(num_envs=2)
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    builder = scene.create_actor_builder()
+    builder.add_box_collision(half_size=(0.05, 0.05, 0.05))
+    # A 90-degree turn about z exchanges the x and y principal moments.
+    builder.set_mass_and_inertia(
+        7.0, Pose((0.01, 0.0, 0.0), q=(0.0, 0.0, 2**-0.5, 2**-0.5)), (0.02, 0.03, 0.04)
+    )
+    cube = builder.build("load")
+    sim.compile_physical_scene()
+    actor = cast(NewtonActor, cube.physics_actor)
+    bodies = _warp_to_numpy(actor._body_indices)
+    np.testing.assert_allclose(_warp_to_numpy(sim.model.body_mass)[bodies], [7.0, 7.0])
+    np.testing.assert_allclose(
+        _warp_to_numpy(sim.model.body_com)[bodies], [[0.01, 0, 0], [0.01, 0, 0]]
+    )
+    expected = np.tile(np.diag([0.03, 0.02, 0.04]), (2, 1, 1))
+    np.testing.assert_allclose(
+        _warp_to_numpy(sim.model.body_inertia)[bodies], expected, atol=1e-7
+    )
+    sim.close()
+
+
+def test_reused_static_builder_keeps_each_actors_initial_pose() -> None:
+    sim = NewtonSim()
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    builder = scene.create_actor_builder().set_name("first")
+    builder.add_box_collision(half_size=(0.02,) * 3)
+    first = builder.set_initial_pose(Pose((1, 0, 0))).build_static()
+    second = builder.set_initial_pose(Pose((2, 0, 0))).build_static("second")
+    sim.compile_physical_scene()
+    assert first.name == "first"
+    np.testing.assert_array_equal(first.pose.numpy()[0, :3], [1, 0, 0])
+    np.testing.assert_array_equal(second.pose.numpy()[0, :3], [2, 0, 0])
+    sim.close()
+
+
+def test_render_build_failure_leaves_no_unbound_physics_actor() -> None:
+    physics_sim = NewtonSim()
+    render_sim = NewtonSim()
+    scene = ManiSkillScene(physics_sim=physics_sim, render_sim=render_sim)
+    render_sim.compile_render_scene()
+    with pytest.raises(RuntimeError, match="compiled"):
+        scene.create_actor_builder().build_static("table")
+    assert "table" not in physics_sim.actors
+    physics_sim.close()
+    render_sim.close()

@@ -7,7 +7,7 @@ import math
 import numpy as np
 import pytest
 
-from benchmarks.layers.basic import KNOWN, limit, slug
+from benchmarks.layers.basic import KNOWN, CaseResult, _check, limit, slug
 from benchmarks.report import REFERENCE_DIR
 from benchmarks.scenes import basic
 from benchmarks.tolerances import BASIC
@@ -111,3 +111,35 @@ def test_tumbling_cube_is_still_a_known_difference() -> None:
     assert values["incline_acceleration"] > limit(case, "incline_acceleration")
     assert values["incline_tilt_deg"] > 45.0
     assert (case.name, "incline_acceleration") in KNOWN
+
+
+def test_incline_tilt_ignores_yaw_and_flight_beyond_slope() -> None:
+    case = basic.incline_case(35)
+    t = _still(case, np.zeros((1, 3)))
+    t.p[:, 0] = basic._incline_start(case.angle_deg)
+    half = math.radians(case.angle_deg) / 2
+    # Local yaw of 90 degrees after aligning the cube with the slope.
+    sin, cos = math.sin(half) / math.sqrt(2), math.cos(half) / math.sqrt(2)
+    t.q[:, 0] = [sin, sin, cos, cos]
+    t.p[-1, 0] = 6 * basic.downhill(case.angle_deg)
+    t.q[-1, 0] = [1, 0, 0, 0]
+    assert basic.incline_tilt_deg(case, t) < 1e-4
+    t.q[20, 0] = basic.slope_rotation(case.angle_deg + 10)
+    assert basic.incline_tilt_deg(case, t) == pytest.approx(10, abs=1e-4)
+
+
+def test_tilt_fails_even_when_sliding_acceleration_matches() -> None:
+    case = basic.incline_case(28)
+    result = CaseResult(
+        case, {"ms4_cpu": {"incline_tilt_deg": 60, "incline_acceleration": 0}}, None
+    )
+    check = _check(result)
+    assert check.status == "exceeds" and "incline_tilt_deg" in check.detail
+
+
+def test_nonfinite_basic_trajectory_cannot_pass() -> None:
+    case = basic.fall_case()
+    t = _still(case, np.zeros((1, 3)))
+    t.p[1, 0, 0] = float("nan")
+    with pytest.raises(ValueError, match="non-finite p"):
+        basic.metrics(case, t)

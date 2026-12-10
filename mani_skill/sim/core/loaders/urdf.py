@@ -183,6 +183,10 @@ class URDFLoader:
             ValueError: If the file is not a valid URDF.
             NotImplementedError: If it uses an unsupported joint type.
         """
+        if not math.isfinite(self.scale) or self.scale <= 0.0:
+            raise ValueError(
+                f"URDF scale must be positive and finite, got {self.scale!r}"
+            )
         urdf_dir = os.path.dirname(os.path.abspath(urdf_file))
         package_root = package_dir or self.package_dir or urdf_dir
         robot = ET.parse(urdf_file).getroot()
@@ -202,6 +206,10 @@ class URDFLoader:
             link_elements[name] = element
 
         joints = self._parse_joints(robot, link_elements)
+        coordinate_scales = {
+            joint.name: self.scale if joint.type == "prismatic" else 1.0
+            for joint in joints
+        }
         trees = self._trees(link_elements, joints)
         incoming = {joint.child: joint for joint in joints}
 
@@ -243,11 +251,19 @@ class URDFLoader:
                 if joint.child in link_builders:
                     mimic = joint.element.find("mimic")
                     if mimic is not None:
+                        source = mimic.get("joint") or ""
+                        if source not in coordinate_scales:
+                            raise ValueError(
+                                f"mimic joint {joint.name!r} references unknown joint {source!r}"
+                            )
+                        child_scale = coordinate_scales[joint.name]
                         builder.add_mimic_joint(
                             joint.name,
-                            mimic.get("joint") or "",
-                            multiplier=_float_attribute(mimic, "multiplier", 1.0),
-                            offset=_float_attribute(mimic, "offset", 0.0),
+                            source,
+                            multiplier=_float_attribute(mimic, "multiplier", 1.0)
+                            * child_scale
+                            / coordinate_scales[source],
+                            offset=_float_attribute(mimic, "offset", 0.0) * child_scale,
                         )
             for link1, link2 in disabled_pairs:
                 if link1 in link_builders and link2 in link_builders:

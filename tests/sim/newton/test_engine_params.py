@@ -2,6 +2,7 @@
 # MuJoCo model, that a parameter left out keeps Newton's own value, and that unknown keys
 # and malformed values are rejected while other namespaces are ignored.
 
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -22,6 +23,8 @@ from mani_skill.sim.newton.sim import NewtonSim
 # key: (value, mjw_model field, value of that field as a flat array)
 SHAPE_PARAMS: dict[str, tuple[Any, str, list[float]]] = {
     "mujoco:condim": (1, "geom_condim", [1]),
+    "mujoco:priority": (2, "geom_priority", [2]),
+    "mujoco:solmix": (0.25, "geom_solmix", [0.25]),
     "mujoco:solref": ((0.05, 0.8), "geom_solref", [0.05, 0.8]),
     "mujoco:solimp": (
         (0.8, 0.9, 0.002, 0.4, 3.0),
@@ -64,6 +67,47 @@ def test_solref_mode_raw_is_newtons_value() -> None:
     from newton._src.solvers.mujoco import constants
 
     assert SOLREF_MODE_RAW == constants.SOLREF_MODE_RAW
+
+
+@pytest.mark.parametrize("priority", [0, 1])
+def test_mjcf_solver_contact_matches_source(tmp_path: Path, priority: int) -> None:
+    import mujoco
+
+    xml = tmp_path / "contact.xml"
+    xml.write_text(
+        '<mujoco><worldbody><geom name="floor" type="plane" size="2 2 .1" '
+        'friction="1" solref=".08 .4"/><body name="ball" pos="0 0 .099"><freejoint/>'
+        f'<geom name="rubber" type="sphere" size=".1" priority="{priority}" solmix=".25" '
+        'friction=".01" solref=".04 .8"/></body></worldbody></mujoco>'
+    )
+    source = mujoco.MjModel.from_xml_path(str(xml))
+    data = mujoco.MjData(source)
+    mujoco.mj_forward(source, data)
+    assert data.ncon == 1
+    sim = NewtonSim(physics_device="cpu")
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    parsed = scene.create_mjcf_loader().parse(str(xml))
+    for b in parsed["actor_builders"]:
+        b.build(b.name)
+    for b in parsed["static_actor_builders"]:
+        b.build_static(b.name)
+    sim.compile_physical_scene()
+    try:
+        solver = _solver(sim)
+        assert sorted(solver.mj_model.geom_solmix.tolist()) == pytest.approx(
+            [0.25, 1.0]
+        )
+        sim.control_step()
+        assert solver.mjw_data.nacon.numpy()[0] == 1
+        contact = solver.mjw_data.contact
+        np.testing.assert_allclose(
+            contact.friction.numpy()[0], data.contact[0].friction, rtol=1e-6
+        )
+        np.testing.assert_allclose(
+            contact.solref.numpy()[0], data.contact[0].solref, rtol=1e-6
+        )
+    finally:
+        sim.close()
 
 
 @pytest.mark.parametrize("key", list(SHAPE_PARAMS))

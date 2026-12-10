@@ -9,9 +9,9 @@ the free fall on both MS4 devices and four other cases on the MS4 CPU only.
 Free fall is compared, on every side, with the semi-implicit Euler solution at control
 steps 1, 10 and 60. The other numbers are checked against the tolerances of
 ``benchmarks/tolerances.py`` (a fifth of StackCube's thresholds) on the MS4 columns;
-the PhysX columns are shown against the same tolerances for reference. The incline
-with different frictions on the cube and the slope checks how each engine combines
-them and is only recorded."""
+the PhysX columns are shown against the same tolerances for reference. Incline tilt
+is the angle between the cube and slope normals while the cube is over the slope. The
+incline with different frictions checks how the engine combines them and is recorded."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ CHECKED: dict[str, tuple[str, ...]] = {
         "rest_angular_speed",
         "against_physx_cpu",
     ),
-    "incline": ("incline_hold", "incline_acceleration"),
+    "incline": ("incline_hold", "incline_acceleration", "incline_tilt_deg"),
     "stack": ("stack_toppled", "stack_drift", "stack_sink", "against_physx_cpu"),
 }
 """Numbers with a tolerance, per kind; the others are recorded."""
@@ -53,8 +53,8 @@ TOLERANCE_OF = {"rest_penetration_max": "rest_penetration"}
 
 TUMBLES = (
     "MS4 defect found in Goal 5: the cube does not slide flat but tips over and "
-    "tumbles down the slope (incline_tilt_deg; a cube cannot tip at friction 0.5), so "
-    "it gains speed faster than Coulomb friction allows. Detecting contacts at every "
+    "tumbles down the slope at friction 0.5. In some cases the fitted acceleration "
+    "also exceeds the Coulomb prediction. Detecting contacts at every "
     "physics step, a pyramidal friction cone and other settings were tried in "
     "ms4-work/scripts/m2b_incline_*.py; none removes it at every angle"
 )
@@ -71,6 +71,9 @@ FLOAT32_SPIN = (
 )
 KNOWN: dict[tuple[str, str], str] = {
     ("fall", "fall_rotation"): FLOAT32_SPIN,
+    ("incline 28 deg", "incline_tilt_deg"): TUMBLES,
+    ("incline 35 deg", "incline_tilt_deg"): TUMBLES,
+    ("incline 45 deg", "incline_tilt_deg"): TUMBLES,
     ("incline 35 deg", "incline_acceleration"): TUMBLES,
     ("incline 45 deg", "incline_acceleration"): TUMBLES,
     ("stack of 5", "against_physx_cpu"): SOFT_STACK,

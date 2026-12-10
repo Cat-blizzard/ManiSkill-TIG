@@ -14,6 +14,7 @@ import warp as wp
 from mani_skill.sim.core.builders.pose_math import (
     compose_poses,
     quat_from_axis_angle,
+    quat_to_matrix,
 )
 from mani_skill.sim.core.builders.records import (
     DEFAULT_COLLISION_BITS,
@@ -26,6 +27,7 @@ from mani_skill.sim.core.builders.records import (
     CylinderCollisionRecord,
     CylinderVisualRecord,
     EllipsoidCollisionRecord,
+    MassPropertiesRecord,
     MeshVisualRecord,
     MultipleConvexMeshCollisionRecord,
     NonconvexMeshCollisionRecord,
@@ -73,6 +75,20 @@ def x_aligned_transform(pose: PoseRecord) -> wp.transform:
     return pose_record_to_transform(compose_poses(pose, _Z_TO_X))
 
 
+def body_mass_kwargs(properties: MassPropertiesRecord | None) -> dict[str, Any]:
+    """Newton body arguments for authored mass, COM and principal-axis inertia."""
+    if properties is None:
+        return {}
+    rotation = quat_to_matrix(properties.cmass_local_pose.orientation)
+    tensor = rotation @ np.diag(properties.inertia) @ rotation.T
+    return {
+        "mass": properties.mass,
+        "com": wp.vec3(*properties.cmass_local_pose.position),
+        "inertia": wp.mat33(*(float(value) for value in tensor.reshape(-1))),
+        "lock_inertia": True,
+    }
+
+
 def _collision_config(
     material: object | None,
     density: float,
@@ -88,6 +104,8 @@ def _collision_config(
         A shape configuration for collision-only geometry.
     """
     # TODO (stao): fix and refactor how we handle multiple backend shape configs
+    if material is None:
+        material = PhysicalMaterialRecord()
     if isinstance(material, PhysicalMaterialRecord):
         # MuJoCo has one friction coefficient; the static one decides when a grasped
         # object starts to slip.
@@ -95,14 +113,7 @@ def _collision_config(
             mu=material.static_friction, restitution=material.restitution
         )
     else:
-        cfg = cast(
-            newton.ModelBuilder.ShapeConfig,
-            (
-                copy.copy(material)
-                if material is not None
-                else newton.ModelBuilder.ShapeConfig()
-            ),
-        )
+        cfg = cast(newton.ModelBuilder.ShapeConfig, copy.copy(material))
     cfg.density = density
     cfg.is_visible = False
     return cfg
@@ -279,6 +290,8 @@ SHAPE_CONFIG_PARAMS = {
 
 SHAPE_ATTRIBUTE_PARAMS = {
     "mujoco:condim": "mujoco:condim",
+    "mujoco:priority": "mujoco:geom_priority",
+    "mujoco:solmix": "mujoco:geom_solmix",
     "mujoco:solref": "mujoco:solref",
     "mujoco:solimp": "mujoco:geom_solimp",
 }
@@ -317,6 +330,15 @@ def _shape_engine_params(
         if key in params:
             setattr(cfg, name, engine_param_number(key, params[key]))
     attributes: dict[str, Any] = {}
+    if "mujoco:priority" in params:
+        priority = params["mujoco:priority"]
+        if isinstance(priority, bool) or not isinstance(priority, int):
+            raise ValueError(f"mujoco:priority must be an integer, not {priority!r}")
+        attributes["mujoco:geom_priority"] = priority
+    if "mujoco:solmix" in params:
+        attributes["mujoco:geom_solmix"] = engine_param_number(
+            "mujoco:solmix", params["mujoco:solmix"]
+        )
     if "mujoco:condim" in params:
         condim = params["mujoco:condim"]
         if isinstance(condim, bool) or condim not in (1, 3, 4, 6):

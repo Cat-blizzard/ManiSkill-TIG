@@ -117,6 +117,10 @@ class Solutions:
 
     @staticmethod
     def from_npz(data: Any) -> Solutions:
+        # Materialize each compressed member once before splitting per seed.
+        data = {key: data[key] for key in data.keys()}
+        for key in ("actions", "poses", "qpos0", "objects0", "goal"):
+            task_success.require_finite(key, data[key])
         steps = data["steps"]
         ends = steps.cumsum()
         starts = ends - steps
@@ -320,6 +324,16 @@ class SideResult:
     ``<run>__pose_steps``, seeds concatenated). Seeds in recording order."""
 
     arrays: dict[str, Array]
+    recording_sha256: str | None = None
+
+    def check_recording(self, expected: str, *, allow_legacy: bool = False) -> None:
+        if self.recording_sha256 is None and allow_legacy:
+            return
+        if self.recording_sha256 != expected:
+            raise ValueError(
+                f"replay recording SHA-256 mismatch: expected {expected}, "
+                f"worker recorded {self.recording_sha256!r}; rebuild the replay"
+            )
 
     def success(self, run: str) -> Array:
         return self.arrays[f"{run}__success"].astype(bool)
@@ -346,16 +360,26 @@ class SideResult:
                 arrays[key] = value[: starts[n]]
             else:
                 arrays[key] = value[:n]
-        return SideResult(arrays)
+        return SideResult(arrays, self.recording_sha256)
 
     def save(self, path: Any) -> None:
         savez: Any = np.savez_compressed
-        savez(path, **self.arrays)
+        metadata = (
+            {"recording_sha256": np.asarray(self.recording_sha256)}
+            if self.recording_sha256 is not None
+            else {}
+        )
+        savez(path, **metadata, **self.arrays)
 
     @staticmethod
     def load(path: Any) -> SideResult:
         with np.load(path) as data:
-            return SideResult({k: data[k] for k in data.files})
+            arrays = {k: data[k] for k in data.files}
+        digest = arrays.pop("recording_sha256", None)
+        for key, array in arrays.items():
+            if np.issubdtype(array.dtype, np.floating):
+                task_success.require_finite(key, array)
+        return SideResult(arrays, str(digest.item()) if digest is not None else None)
 
 
 def _rotate(q: Array, v: Array) -> Array:
@@ -469,7 +493,7 @@ def run_ms4(
                 rows[:, :3] += offsets[current]
             actor = e.parity_actors[name]
             actor.set_pose(Pose(rows[:, :3], q=rows[:, 3:]))
-            # MS4's reset keeps velocities; ManiSkill 3's clears them.
+            # This callback owns the initial state of these task objects.
             warp: Any = wp
             still = warp.zeros(len(current), dtype=warp.vec3f, device="cpu")
             actor.linear_velocity = still

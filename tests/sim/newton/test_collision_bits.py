@@ -1,6 +1,6 @@
 # Verifies MuJoCo's collision masks on Newton: two shapes collide only when the type of
 # one shares a bit with the affinity of the other, for actors and articulations, for
-# template shapes and for the scene-0 ground, in every environment.
+# template shapes and for the shared ground, in every environment.
 
 from typing import Any
 
@@ -59,8 +59,7 @@ def test_collision_masks_decide_which_shapes_touch() -> None:
     ground.collision_records.append(
         PlaneCollisionRecord(pose=PoseRecord(position=(0.0, 0.0, GROUND_Z)))
     )
-    ground.set_scene_idxs([0])
-    ground.build_static("ground")
+    ground.build_shared_static("ground")
     platform = scene.create_actor_builder()
     platform.collision_records.append(
         BoxCollisionRecord(

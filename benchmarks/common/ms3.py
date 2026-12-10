@@ -108,7 +108,8 @@ def ms3_versions(context: Context) -> dict[str, str]:
     return versions
 
 
-def _load_manifest(reference_dir: Path) -> dict[str, Any]:
+def load_manifest(reference_dir: Path) -> dict[str, Any]:
+    """Read the stored reference catalog, or start an empty catalog."""
     path = reference_dir / MANIFEST
     if path.exists():
         return json.loads(path.read_text())
@@ -140,11 +141,13 @@ def recording_command(argv: list[str]) -> str:
     return " ".join(["python -m benchmarks.report", *out])
 
 
-def _end_with_newline(path: Path) -> None:
-    """A JSON file ends with a newline, as the repository's end-of-file hook wants."""
-    data = path.read_bytes()
-    if path.suffix == ".json" and data and not data.endswith(b"\n"):
-        path.write_bytes(data + b"\n")
+def _normalize_reference_json(path: Path) -> None:
+    """Use the same LF bytes on every platform before hashing a generated JSON file."""
+    if path.suffix == ".json":
+        data = path.read_bytes().replace(b"\r\n", b"\n")
+        if data and not data.endswith(b"\n"):
+            data += b"\n"
+        path.write_bytes(data)
 
 
 def store_reference(
@@ -153,20 +156,21 @@ def store_reference(
     """Copy a fresh result (and its side files) into the reference data and record it
     in ``MANIFEST.json``: its sha256, size, and how and where it was recorded. A plan
     (``plan``) also records the planning environment's lock."""
-    manifest = _load_manifest(context.reference_dir)
+    manifest = load_manifest(context.reference_dir)
     files: dict[str, Any] = manifest.setdefault("files", {})
+    rel = Path(rel).as_posix()
     pairs = [(rel, produced)]
     for suffix in SIDE_FILES:
         side = produced.with_suffix(suffix)
         if side.exists() and side != produced:
-            pairs.append((str(Path(rel).with_suffix(suffix)), side))
+            pairs.append((Path(rel).with_suffix(suffix).as_posix(), side))
     git = git_info()
     gpu = {k: v for k, v in gpu_info(context.gpu).items() if k not in ("uuid", "index")}
     for name, source in pairs:
         target = context.reference_dir / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-        _end_with_newline(target)
+        _normalize_reference_json(target)
         files[name] = {
             "sha256": sha256(target),
             "bytes": target.stat().st_size,
@@ -185,7 +189,9 @@ def store_reference(
     if plan:
         manifest["ms3_plan_env_lock_sha256"] = sha256(PLAN_LOCK)
     manifest["files"] = dict(sorted(files.items()))
-    (context.reference_dir / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n")
+    (context.reference_dir / MANIFEST).write_text(
+        json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n"
+    )
 
 
 def store_input(
@@ -193,11 +199,13 @@ def store_input(
 ) -> None:
     """Store a file the benchmark reads as input (such as M1's joint target sequences,
     which are kept rather than regenerated) and record it in ``MANIFEST.json``."""
-    manifest = _load_manifest(reference_dir)
+    manifest = load_manifest(reference_dir)
     files: dict[str, Any] = manifest.setdefault("files", {})
+    rel = Path(rel).as_posix()
     target = reference_dir / rel
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, target)
+    _normalize_reference_json(target)
     files[rel] = {
         "sha256": sha256(target),
         "bytes": target.stat().st_size,
@@ -206,7 +214,9 @@ def store_input(
         "origin": origin,
     }
     manifest["files"] = dict(sorted(files.items()))
-    (reference_dir / MANIFEST).write_text(json.dumps(manifest, indent=1) + "\n")
+    (reference_dir / MANIFEST).write_text(
+        json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n"
+    )
 
 
 def ms3_result(

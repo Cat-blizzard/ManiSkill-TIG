@@ -76,7 +76,13 @@ class Actor(BaseEntity):
     @linear_velocity.setter
     def linear_velocity(self, value: wp.array[wp.vec3f]) -> None:
         """Set the batched linear velocity on the physics backend."""
-        self.physics_actor.linear_velocity = value
+        self.set_linear_velocity(value)
+
+    def set_linear_velocity(
+        self, value: wp.array[wp.vec3f], env_idx: ArrayLike | None = None
+    ) -> None:
+        """Set linear velocity in the selected copies."""
+        self.physics_actor.set_linear_velocity(value, env_idx)
 
     @property
     def angular_velocity(self) -> wp.array[wp.vec3f]:
@@ -86,4 +92,10 @@ class Actor(BaseEntity):
     @angular_velocity.setter
     def angular_velocity(self, value: wp.array[wp.vec3f]) -> None:
         """Set the batched angular velocity on the physics backend."""
-        self.physics_actor.angular_velocity = value
+        self.set_angular_velocity(value)
+
+    def set_angular_velocity(
+        self, value: wp.array[wp.vec3f], env_idx: ArrayLike | None = None
+    ) -> None:
+        """Set angular velocity in the selected copies."""
+        self.physics_actor.set_angular_velocity(value, env_idx)

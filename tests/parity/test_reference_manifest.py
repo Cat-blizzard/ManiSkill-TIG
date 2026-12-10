@@ -6,10 +6,16 @@
 import hashlib
 import json
 import re
+from pathlib import Path
 
-from benchmarks.common.ms3 import LOCK, MANIFEST, PLAN_LOCK, recording_command
+from benchmarks.common.ms3 import (
+    LOCK,
+    MANIFEST,
+    PLAN_LOCK,
+    recording_command,
+    store_input,
+)
 from benchmarks.report import REFERENCE_DIR
-from benchmarks.scenes import tasks
 
 MAX_BYTES = 5 * 1024 * 1024
 
@@ -22,7 +28,7 @@ def test_reference_files_match_the_manifest() -> None:
     manifest = json.loads((REFERENCE_DIR / MANIFEST).read_text())
     listed: dict[str, dict[str, object]] = manifest["files"]
     stored = {
-        str(path.relative_to(REFERENCE_DIR))
+        path.relative_to(REFERENCE_DIR).as_posix()
         for path in REFERENCE_DIR.rglob("*")
         if path.is_file() and path.name != MANIFEST
     }
@@ -42,6 +48,8 @@ def test_reference_data_is_small_and_from_the_locked_environment() -> None:
 
 
 def test_plans_are_from_the_locked_planning_environment() -> None:
+    from benchmarks.scenes import tasks
+
     manifest = json.loads((REFERENCE_DIR / MANIFEST).read_text())
     plans = {
         name
@@ -66,3 +74,18 @@ def test_recorded_commands_hold_no_paths() -> None:
         "python -m benchmarks.report --ms3-python <ms3-python> "
         "--ms3-plan-python=<ms3-plan-python> --out <out>"
     )
+
+
+def test_stored_json_uses_portable_keys_and_bytes(tmp_path: Path) -> None:
+    source = tmp_path / "source.json"
+    source.write_bytes(b'{\r\n "valid": true\r\n}')
+    reference = tmp_path / "reference"
+    store_input(
+        reference, str(Path("subfolder") / "input.json"), source, "test", "test"
+    )
+    manifest = (reference / MANIFEST).read_bytes()
+    entry = json.loads(manifest)["files"]["subfolder/input.json"]
+    assert b"\r" not in manifest
+    stored = (reference / "subfolder" / "input.json").read_bytes()
+    assert stored == b'{\n "valid": true\n}\n'
+    assert entry["sha256"] == _sha256(stored)

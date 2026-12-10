@@ -25,11 +25,12 @@ import tempfile
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
 from benchmarks.common.run_info import REPO
+from benchmarks.ms3.trajectory_summary import rotation_angle, summarize_worlds
 from benchmarks.scenes import determinism as scenes
 from benchmarks.scenes.determinism import (
     CHECK_STEPS,
@@ -39,7 +40,7 @@ from benchmarks.scenes.determinism import (
 )
 
 if TYPE_CHECKING:
-    from benchmarks.report import Context, Section
+    from benchmarks.report import Check, Context, Section
 
 Array = np.ndarray[Any, Any]
 
@@ -148,49 +149,11 @@ COMPARISONS: tuple[tuple[str, Pair, Pair | None], ...] = (
 # ---------------------------------------------------------------------------------- #
 # Recording (also mirrored in benchmarks/ms3/run.py, which cannot import this module)
 # ---------------------------------------------------------------------------------- #
-def rotation_angle(a: Array, b: Array) -> Array:
-    """Angle (rad) between xyzw quaternions, accurate for tiny angles."""
-    a = a.astype(np.float64)
-    b = b.astype(np.float64)
-    ax, aw = a[..., :3], a[..., 3:]
-    bx, bw = b[..., :3], b[..., 3:]
-    # r = conj(a) * b
-    rw = (aw * bw + (ax * bx).sum(-1, keepdims=True))[..., 0]
-    rx = aw * bx - bw * ax - np.cross(ax, bx)
-    return 2 * np.arctan2(np.linalg.norm(rx, axis=-1), np.abs(rw))
-
-
 def summarize(
     qpos: list[Array], bodies: list[Array], reference_world: int
 ) -> dict[str, Array]:
-    """The reference world's trajectory, and per control step the largest difference
-    of any world from it (meaningful for an "identical" run)."""
-    q = np.stack(qpos)  # (T+1, N, dof)
-    b = np.stack(bodies)  # (T+1, N, nb, 7)
-    ref_q = q[:, reference_world]
-    ref_b = b[:, reference_world]
-    dq = np.abs(q.astype(np.float64) - ref_q[:, None].astype(np.float64))
-    arm = [j for j in range(q.shape[2]) if j not in PANDA_PRISMATIC]
-    fingers = [j for j in PANDA_PRISMATIC if j < q.shape[2]]
-    zero = np.zeros(len(q))
-    if b.shape[2]:
-        dp = np.linalg.norm(
-            b[..., :3].astype(np.float64) - ref_b[:, None, :, :3], axis=-1
-        )
-        dr = rotation_angle(
-            b[..., 3:], np.broadcast_to(ref_b[:, None, :, 3:], b[..., 3:].shape)
-        )
-        spread_m, spread_rad = dp.max(axis=(1, 2)), dr.max(axis=(1, 2))
-    else:
-        spread_m, spread_rad = zero, zero
-    return {
-        "qpos": ref_q,
-        "bodies": ref_b,
-        "spread_joint_rad": dq[:, :, arm].max(axis=(1, 2)),
-        "spread_finger_m": dq[:, :, fingers].max(axis=(1, 2)) if fingers else zero,
-        "spread_body_m": spread_m,
-        "spread_body_rad": spread_rad,
-    }
+    """Keep reference trajectories, bytewise equality and validity across all worlds."""
+    return summarize_worlds(qpos, bodies, reference_world, PANDA_PRISMATIC)
 
 
 def _qpos_rows(articulation: Any) -> Array:
@@ -248,12 +211,35 @@ def record_ms4(
             articulation = env.urdf_articulations[scene.tracked]
         empty = np.zeros((run.num_envs, 0, 7), np.float32)
 
-        def frame() -> tuple[Array, Array]:
-            q = _qpos_rows(articulation)
-            poses = [_pose_rows(env.parity_actors[n]) for n in scene.free_actors]
-            return q, np.stack(poses, axis=1) if poses else empty
+        first_bad = np.full(run.num_envs, -1, dtype=np.int32)
+        failures: dict[str, Array] = {}
 
-        q0, b0 = frame()
+        def frame(step: int) -> tuple[Array, Array]:
+            q = _qpos_rows(articulation)
+            qd = cast(Array, articulation.get_qvel().numpy())
+            poses = [_pose_rows(env.parity_actors[n]) for n in scene.free_actors]
+            b = np.stack(poses, axis=1) if poses else empty
+            valid = np.isfinite(q).all(axis=1) & np.isfinite(qd).all(axis=1)
+            valid &= np.isfinite(b).all(axis=(1, 2))
+            new = np.flatnonzero(~valid & (first_bad == -1))
+            if new.size:
+                first_bad[new] = step
+                sim: Any = env.scene.physics_sim
+                contacts = sim._solver.mjw_data
+                count = int(contacts.nacon.numpy()[0])
+                worlds = contacts.contact.worldid.numpy()[:count]
+                geoms = contacts.contact.geom.numpy()[:count]
+                distances = contacts.contact.dist.numpy()[:count]
+                for w in new:
+                    prefix = f"first_failure_world_{w}_"
+                    failures[prefix + "qpos"] = q[w].copy()
+                    failures[prefix + "qvel"] = qd[w].copy()
+                    failures[prefix + "bodies"] = b[w].copy()
+                    failures[prefix + "contact_geom"] = geoms[worlds == w]
+                    failures[prefix + "contact_dist"] = distances[worlds == w]
+            return q, b
+
+        q0, b0 = frame(0)
         qpos, bodies = [q0], [b0]
         began = time.perf_counter()
         for t in range(STEPS):
@@ -261,13 +247,16 @@ def record_ms4(
                 env.step(None)
             else:
                 env.step(np.tile(scene.actions[t], (run.num_envs, 1)))
-            q, b = frame()
+            q, b = frame(t + 1)
             qpos.append(q)
             bodies.append(b)
         seconds = time.perf_counter() - began
     finally:
         env.close()
-    return summarize(qpos, bodies, run.reference_world), seconds
+    summary = summarize(qpos, bodies, run.reference_world)
+    summary["first_nonfinite"] = first_bad
+    summary.update(failures)
+    return summary, seconds
 
 
 def scene_by_name(name: str, reference_dir: Path) -> DeterminismScene:
@@ -411,10 +400,13 @@ class Row:
 
     name: str
     bitwise: bool | None
-    """None: not run."""
+    """None when the comparison is unavailable or its trajectory is invalid."""
     first_step: int | None
     at: dict[int, dict[str, float]]
     """Control step -> quantity -> largest difference."""
+    invalid: str = ""
+    raw: bool = True
+    """False for historical reports which only compared numeric values."""
 
 
 def _per_step(a: dict[str, Array], b: dict[str, Array]) -> dict[str, Array]:
@@ -439,19 +431,35 @@ def _per_step(a: dict[str, Array], b: dict[str, Array]) -> dict[str, Array]:
     }
 
 
+def _invalid_worlds(trace: dict[str, Array]) -> str:
+    first = trace["first_nonfinite"]
+    worlds = np.flatnonzero(first >= 0)
+    if not len(worlds):
+        return ""
+    first_world = int(worlds[np.argmin(first[worlds])])
+    return (
+        f"{len(worlds)} world(s) with non-finite state, earliest in world "
+        f"{first_world} at step {int(first[first_world])}"
+    )
+
+
 def compare(name: str, a: dict[str, Array] | None, b: dict[str, Array] | None) -> Row:
     """Bitwise comparison of two runs' reference worlds, and the bounds."""
     if a is None or b is None:
         return Row(name, None, None, {})
+    for label, trace in (("first run", a), ("second run", b)):
+        if invalid := _invalid_worlds(trace):
+            return Row(name, None, None, {}, invalid=f"{label}: {invalid}")
     steps = len(a["qpos"])
-    same_step = [
-        bool(
-            np.array_equal(a["qpos"][t], b["qpos"][t])
-            and np.array_equal(a["bodies"][t], b["bodies"][t])
-        )
-        for t in range(steps)
-    ]
-    differ = [t for t, same in enumerate(same_step) if not same]
+    same = np.ones(steps, dtype=bool)
+    for key in ("qpos", "bodies"):
+        x, y = a[key], b[key]
+        if x.shape != y.shape or x.dtype != y.dtype:
+            raise ValueError(f"incompatible trajectory shape or dtype for {key}")
+        xb = np.ascontiguousarray(x).view(np.uint8).reshape(steps, -1)
+        yb = np.ascontiguousarray(y).view(np.uint8).reshape(steps, -1)
+        same &= (xb == yb).all(axis=1)
+    differ = np.flatnonzero(~same).tolist()
     per = _per_step(a, b)
     return Row(
         name,
@@ -469,17 +477,19 @@ def spread(name: str, a: dict[str, Array] | None) -> Row:
     """Differences between the worlds of an "identical" run."""
     if a is None:
         return Row(name, None, None, {})
+    if invalid := _invalid_worlds(a):
+        return Row(name, None, None, {}, invalid=invalid)
     per = {k: a[f"spread_{k}"] for k in QUANTITIES}
-    nonzero = [
-        t
-        for t in range(len(per["joint_rad"]))
-        if any(per[k][t] > 0 for k in QUANTITIES)
-    ]
+    nonzero = np.flatnonzero(~a["worlds_bitwise_equal"]).tolist()
     return Row(
         name,
         not nonzero,
         nonzero[0] if nonzero else None,
-        {t: {k: float(per[k][t]) for k in QUANTITIES} for t in CHECK_STEPS},
+        {
+            t: {k: float(per[k][t]) for k in QUANTITIES}
+            for t in CHECK_STEPS
+            if t < len(per["joint_rad"])
+        },
     )
 
 
@@ -514,6 +524,8 @@ def row_to_json(row: Row) -> dict[str, Any]:
     return {
         "name": row.name,
         "bitwise": row.bitwise,
+        "raw": row.raw,
+        "invalid": row.invalid,
         "first_step": row.first_step,
         "at": {str(t): v for t, v in row.at.items()},
     }
@@ -525,6 +537,8 @@ def row_from_json(data: dict[str, Any]) -> Row:
         data["bitwise"],
         data["first_step"],
         {int(t): v for t, v in data["at"].items()},
+        invalid=data.get("invalid", ""),
+        raw=data.get("raw", False),
     )
 
 
@@ -549,15 +563,17 @@ def table(rows: list[Row]) -> list[str]:
     ]
     for row in rows:
         if row.bitwise is None:
+            status = f"invalid ({row.invalid})" if row.invalid else "not run"
             lines.append(
-                f"| {row.name} | not run | | " + " | " * (len(CHECK_STEPS) - 1) + " |"
+                f"| {row.name} | {status} | | " + " | " * (len(CHECK_STEPS) - 1) + " |"
             )
             continue
         cells = " | ".join(_cell(row.at[t]) if t in row.at else "" for t in CHECK_STEPS)
         first = "" if row.first_step is None else str(row.first_step)
-        lines.append(
-            f"| {row.name} | {'yes' if row.bitwise else 'no'} | {first} | {cells} |"
-        )
+        status = "yes" if row.bitwise else "no"
+        if not row.raw:
+            status = "legacy numeric comparison " + status
+        lines.append(f"| {row.name} | {status} | {first} | {cells} |")
     return lines
 
 
@@ -593,8 +609,27 @@ def ms3_rows(context: Context) -> tuple[dict[str, list[Row]], str]:
     return {k: [row_from_json(r) for r in v] for k, v in data.items()}, "stored"
 
 
+def _validity_check(name: str, rows: list[Row]) -> Check:
+    from benchmarks.report import Check
+
+    invalid = [f"{r.name}: {r.invalid}" for r in rows if r.invalid]
+    if invalid:
+        return Check(name, "exceeds", "; ".join(invalid))
+    measured = [r for r in rows if r.bitwise is not None and r.raw]
+    equal = sum(bool(r.bitwise) for r in measured)
+    legacy = sum(not r.raw and r.bitwise is not None for r in rows)
+    detail = f"{equal} of {len(measured)} comparisons bitwise"
+    if legacy:
+        detail += f"; {legacy} legacy numeric comparisons without raw-byte evidence"
+    return Check(
+        name,
+        "pass" if measured and equal == len(measured) and not legacy else "recorded",
+        detail,
+    )
+
+
 def run(context: Context) -> Section:
-    from benchmarks.report import Check, Section
+    from benchmarks.report import Section
 
     full = context.suite == "full"
     names = ("D3", "D1", "D2") if full else ("D3",)
@@ -614,25 +649,11 @@ def run(context: Context) -> Section:
                 for p in ms4_plan(full)
             }
             rows = rows_from(results)
-            ran = [r for r in rows if r.bitwise is not None]
-            bitwise = sum(bool(r.bitwise) for r in ran)
-            checks.append(
-                Check(
-                    name=f"MS4 {name}",
-                    status="pass" if bitwise == len(ran) else "recorded",
-                    detail=f"{bitwise} of {len(ran)} comparisons bitwise",
-                )
-            )
+            checks.append(_validity_check(f"MS4 {name}", rows))
             lines += [f"### {name}, MS4", "", *table(rows), ""]
             if name in ms3:
-                ran3 = [r for r in ms3[name] if r.bitwise is not None]
-                bitwise3 = sum(bool(r.bitwise) for r in ran3)
                 checks.append(
-                    Check(
-                        name=f"ManiSkill 3 PhysX {name} ({source})",
-                        status="pass" if bitwise3 == len(ran3) else "recorded",
-                        detail=f"{bitwise3} of {len(ran3)} comparisons bitwise",
-                    )
+                    _validity_check(f"ManiSkill 3 PhysX {name} ({source})", ms3[name])
                 )
                 lines += [
                     f"### {name}, ManiSkill 3 PhysX ({source})",

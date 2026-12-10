@@ -2,8 +2,10 @@
 # spread over worlds, bitwise comparison, first differing step and bounds.
 
 import math
+from typing import Any
 
 import numpy as np
+import pytest
 
 from benchmarks.layers import determinism
 from benchmarks.scenes.determinism import CHECK_STEPS, STEPS
@@ -67,3 +69,69 @@ def test_comparison_finds_the_first_differing_step_and_the_bounds() -> None:
     assert row.at[10]["body_rad"] == 0.0
     assert math.isclose(row.at[60]["body_rad"], 1e-5, rel_tol=1e-2)
     assert sorted(row.at) == list(CHECK_STEPS)
+
+
+def test_bitwise_comparison_distinguishes_equivalent_rotations_and_signed_zero() -> (
+    None
+):
+    qs, bs = _trajectory(2)
+    for q in qs:
+        q[1] = q[0]
+    qs[1][0, 0], qs[1][1, 0] = 0.0, -0.0
+    bs[2][1, :, 3:] *= -1
+    a = determinism.summarize(qs, bs, reference_world=0)
+    b = determinism.summarize(qs, bs, reference_world=1)
+    for row in (determinism.spread("worlds", a), determinism.compare("runs", a, b)):
+        assert row.bitwise is False and row.first_step == 1
+        assert row.at[1]["joint_rad"] == 0
+    assert not a["worlds_bitwise_equal"][2]  # geometrically equivalent quaternions
+
+
+def test_nonfinite_nonreference_world_makes_determinism_check_fail() -> None:
+    qs, bs = _trajectory(3)
+    qs[12][2, 0] = float("nan")
+    a = determinism.summarize(qs, bs, reference_world=0)
+    assert a["first_nonfinite"].tolist() == [-1, -1, 12]
+    for row in (determinism.spread("worlds", a), determinism.compare("runs", a, a)):
+        assert row.bitwise is None
+        check = determinism._validity_check("D1", [row])
+        assert check.status == "exceeds" and "world 2 at step 12" in check.detail
+
+
+def test_legacy_rows_do_not_certify_raw_equality() -> None:
+    old = {"name": "old", "bitwise": True, "first_step": None, "at": {}}
+    row = determinism.row_from_json(old)
+    assert "legacy numeric" in " ".join(determinism.table([row]))
+    assert determinism._validity_check("old", [row]).status == "recorded"
+
+
+def test_unpowered_panda_remains_finite_in_all_perturbed_worlds() -> None:
+    from benchmarks.scenes.determinism import d1
+
+    summary, _ = determinism.record_ms4(d1(), determinism.SAME, "cpu")
+    np.testing.assert_array_equal(summary["first_nonfinite"], np.full(16, -1))
+
+
+def test_first_velocity_failure_preserves_joint_and_contact_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import warp as wp
+
+    from benchmarks.scenes.determinism import d1
+    from mani_skill.sim.newton.entities.articulation import NewtonArticulation
+
+    real_get = NewtonArticulation.get_qvel
+
+    def read_with_invalid_velocity(robot: NewtonArticulation) -> wp.array[Any]:
+        value = real_get(robot)
+        qd = value.numpy().copy()
+        qd[1, 2] = np.nan
+        return wp.array(qd, dtype=value.dtype, device=value.device)
+
+    monkeypatch.setattr(determinism, "STEPS", 1)
+    monkeypatch.setattr(NewtonArticulation, "get_qvel", read_with_invalid_velocity)
+    trace, _ = determinism.record_ms4(d1(), determinism.Run("diagnostic", 2), "cpu")
+    np.testing.assert_array_equal(trace["first_nonfinite"], [-1, 0])
+    assert np.isnan(trace["first_failure_world_1_qvel"][2])
+    assert np.isfinite(trace["first_failure_world_1_qpos"]).all()
+    assert trace["first_failure_world_1_contact_geom"].shape == (0, 2)

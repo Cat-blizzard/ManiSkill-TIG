@@ -26,10 +26,10 @@ run. What fails CI are the tests in `tests/parity`.
 |---|---|---|---|
 | Layer 1: compiled model | `layers/compile_parity.py` | quick, full | Bodies, shapes, joints and drives of the Panda, xArm6, SO100, the generated drawer cabinet and one actor per shape kind, in the world frame, against PhysX |
 | M1 three-way tracking | `layers/m1_tracking.py` | quick, full | M1's joint target sequences replayed by MS4 (CPU, GPU) and PhysX (CPU, GPU); every number of M1 report 3.3 recomputed. Full adds the no-force-limit and zero-damping variants, and the MS4 GPU with 1 and 1024 worlds against the MS4 CPU (M1's flag: 0.01 rad, 1 mm) |
-| M1 drawer | `layers/m1_drawer.py` | quick, full | The generated drawer pulled and pushed by a joint force, MS4 at 1 and 1024 worlds; M1 report 3.4 |
+| M1 drawer | `layers/m1_drawer.py` | quick, full | ±10 N on the generated drawer, MS4 at 1 and 1024 worlds. Historical M1 values, current replay regression, and the 2 mm overshoot criterion |
 | M1 force limit | `layers/m1_force_limit.py` | quick, full | Effective drive force of a slider under a force limit; M1 report 3.5 |
 | Layer 2: basic scenes | `layers/basic.py` | quick (part), full | A cube in free fall against the exact semi-implicit Euler solution; a cube at rest; a cube on slopes of 15 to 45 deg against Coulomb friction; stacks of 3 and 5 cubes; and how each engine combines two friction coefficients. MS4 on the CPU and the GPU (1 and 1024 worlds), PhysX CPU and GPU |
-| Layer 2: joint limit impact | `layers/limit.py` | quick (part), full | A link of 0.1, 1 or 10 kg on a prismatic joint hitting its limit at 0.1 to 1 m/s: overshoot, settling time, rebound. MS4 with Newton's default limit gains and with ke 1e5 and critical damping, PhysX CPU and GPU |
+| Layer 2: joint limit impact | `layers/limit.py` | quick (part), full | A link of 0.1, 1 or 10 kg on a prismatic joint hitting its limit at 0.1 to 1 m/s: overshoot, settling time, rebound. MS4 with the native MuJoCo limit and with explicit ke 1e5 and kd = 2√(ke m), PhysX CPU and GPU |
 | Layer 2: grasp | `layers/grasp.py` | quick (0.2 kg, finger sets A and B, CPU), full | The Panda picks up a 4 cm cube of 0.05 to 1 kg, lifts, shakes, lowers and releases it, replaying joint targets planned by ManiSkill 3's motion planner: push while closing, finger gap, penetration, slip, whether the cube drops, where it ends. MS4 with four finger settings (as now; armature 0.1; also limit solimp dmax 0.99; pad friction 1.15) on the CPU and the GPU (1 and 1024 worlds), PhysX CPU and GPU. Full also counts how often the cube drops over 5 runs with its start moved by 1e-6 m (and, on a GPU, 5 runs as planned): the flip rate |
 | Layer 2: contact detection per physics step | `layers/contact_frequency.py` | full | Contacts detected once per control step (MS4's default) or before every physics step (`NewtonSimConfig.collide_every_substep`): the cube at rest, the stack of 5, the 35 and 45 deg slopes and the grasp (0.2 and 1 kg, finger sets A and B) on the MS4 CPU next to PhysX CPU, and the GPU time of a control step for T1-T3. Recorded only |
 | Layer 3: task replays | `layers/tasks.py` | quick, full | ManiSkill 3's motion planning solutions of PickCube, PushCube, PullCube and StackCube (Panda, `pd_joint_pos`, seeds 0-49, 100/20 and 240/60 Hz), recorded on PhysX CPU, then replayed open loop in the framework's scene on PhysX CPU and GPU and the MS4 CPU and GPU (one world per seed) and judged by one rewrite of the success checks: success rates against PhysX CPU's (G6: 5 points), agreement per seed, object position differences, the same after holding each start for 0.5 s, flip rates (start moved by 1e-6 m; on a GPU also repeated, shuffled across worlds and, on MS4, 20 copies of each seed) and seed classes (agree, chaos, physics). MS4 CPU with grasp finger set B as well. Quick: 5 seeds per task at 100/20 Hz, MS4 CPU |
@@ -42,13 +42,20 @@ the reason states). `tests/parity/test_compile_parity.py` pins which known diffe
 occur in which scene and how often; entries marked as MS4 defects are left unfixed for
 a decision.
 
-The M1 sections compare each recomputed number with M1's report at the digits it
-printed (`common/digits.py`). M1's joint target sequences are stored as inputs in
+The M1 tracking and force sections compare the reruns with M1's printed digits
+(`common/digits.py`). The tracking report also flags arm differences over 0.01 rad
+and finger differences over 1 mm against PhysX CPU. M1's joint target sequences are stored in
 `reference/ms3-3.0.1/tracking/seq_*.npz`, not regenerated. Numbers that the report
 printed wrongly are listed in `m1_tracking.KNOWN` with the reason and what holds
 instead; `tests/parity/test_tracking_parity.py` checks them. MS4's spread over the 16
 worlds changes from run to run, so `m1_tracking.RECORDED` shows it next to M1's number
 without comparing it.
+
+The drawer uses MuJoCo's native limit (solref 0.02 s, damping ratio 1). The table keeps
+the original M1 results beside the current MS4 expectations. At 60 Hz control samples
+the ±10 N replay overshoots by 3.82 mm on opening and 3.60 mm on closing (M1: 24.8
+and 24.7 mm). Both still exceed the independent 2 mm impact criterion. The physical
+impact rig samples every 240 Hz step and also measures rebound and settling time.
 
 Layer 2 (`scenes/basic.py`, `scenes/limit.py`) builds its scenes with explicit materials
 and masses, so neither engine's defaults enter; PhysX's default body damping is set to
@@ -74,6 +81,11 @@ recorded start, and the same code judges them all (`ms3/task_success.py`, numpy 
 imported on both sides): the success checks of ManiSkill 3.0.1's `evaluate`, with
 `is_grasping` from the finger contact forces (MS4: MuJoCo Warp's contact forces of the
 last physics step). PhysX CPU's replay must reproduce the recording within 1e-6 m.
+Each live worker hashes the solution archive it reads and writes that SHA-256 into
+its output. The report verifies each worker's digest against the selected plan.
+Historical PhysX outputs without a digest are labelled unverified. Their manifest
+entries identify the plans shipped with them, so replacing a plan requires fresh
+PhysX replays.
 Open-loop replays are sensitive to the start, so a seed judged otherwise than on PhysX
 CPU counts as chaos if it flips on its own on either side, and as a physics difference
 if both sides are stable. The MS4 replays run in worker processes
@@ -89,6 +101,17 @@ reference start; the other worlds start from states perturbed with their own see
 Every MS4 run is a worker process; `--second-gpu` names the GPU for the cross-GPU rows
 (left out without it). Rows are bitwise or not, with no pass line;
 `tests/parity/test_determinism_bounds.py` checks the comparison code.
+
+On an RTX 5090 with Newton 1.8.0, MuJoCo Warp 3.17.0 and Warp 1.19.0, D3
+diverged at the first control step in each of five comparisons over 180 steps with
+16 worlds (same process, fresh process, reference world 5, reference world 15 and
+identical worlds). Setting `CollisionPipeline(deterministic=True)` gave the same
+five first-divergence steps. After collision detection, Newton's conversion kernel
+allocates rows in MuJoCo Warp's contact buffer using an atomic counter. Setting
+the GPU solver's `deterministic` argument to
+`wp.DeterministicMode.RUN_TO_RUN` raised `WarpDeterminismError` during kernel
+compilation because `update_dof_force_properties_kernel` combines direct writes
+and atomic updates on `dof_damping`.
 
 The speed scenes (`scenes/throughput.py`) are laid out as ManiSkill 3's PickCube: T1,
 the Panda alone following sines; T2, the hand circling above a cube on a table; T3, the

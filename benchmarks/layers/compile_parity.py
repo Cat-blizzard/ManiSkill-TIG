@@ -1203,41 +1203,6 @@ def _undriven_effort(row: Row) -> bool:
 
 KNOWN_DIFFERENCES: list[KnownDifference] = [
     KnownDifference(
-        "default-friction",
-        ("friction",),
-        _exactly("1", "0.300000012"),
-        "A shape added without a material (every URDF link shape without a material in "
-        "the robot's config) gets Newton's ShapeConfig default friction 1.0 in MS4 "
-        "(`_collision_config` in mani_skill/sim/newton/builders/actor.py); ManiSkill 3 "
-        "gives it the scene default material, static friction 0.3, the same default "
-        "MS4's own PhysicalMaterialRecord has.",
-        defect=True,
-    ),
-    KnownDifference(
-        "actor-mass-ignored",
-        ("mass", "com", "inertia"),
-        lambda row: (
-            row.item == "explicit_mass"
-            and (row.ms4, row.ms3)
-            in {
-                ("0.511999965", "2"),
-                (
-                    "1.20000005 0.200000003 0.300000012",
-                    "1.20700999 0.204848407 0.292764428",
-                ),
-                (
-                    "0.000546133262 0.000546133262 0.000546133262",
-                    "0.00999999978 0.0199999996 0.0299999975",
-                ),
-            }
-        ),
-        "MS4's Newton actor builder never reads `ActorBuilder.mass_properties`, so "
-        "`set_mass_and_inertia` has no effect on an actor (articulation links do use "
-        "it): the actor gets the mass of its shapes' density. ManiSkill 3 uses the "
-        "values set.",
-        defect=True,
-    ),
-    KnownDifference(
         "physx-body-damping",
         ("link_damping",),
         _exactly("0", "0.0500000007"),

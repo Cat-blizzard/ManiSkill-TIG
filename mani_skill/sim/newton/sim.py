@@ -15,6 +15,7 @@ from mani_skill.sim.core.builders.records import DEFAULT_COLLISION_BITS
 from mani_skill.sim.newton.builders.actor import (
     add_collision_records,
     add_visual_records,
+    body_mass_kwargs,
     pose_record_to_transform,
 )
 from mani_skill.sim.newton.builders.articulation import compile_articulation
@@ -90,35 +91,33 @@ def _filter_collision_bits(
                 mb.add_shape_collision_filter_pair(first, second)
 
 
-def _filter_scene0_collision_bits(
+def _filter_shared_collision_bits(
     mb: newton.ModelBuilder,
     template_bits: dict[int, tuple[int, int]],
     template_shape_count: int,
     num_envs: int,
-    scene0_bits: dict[int, tuple[int, int]],
+    shared_bits: dict[int, tuple[int, int]],
 ) -> None:
-    """Filter pairs of a scene-0 shape and a replicated template shape.
+    """Filter pairs of a shared static shape and a replicated template shape.
 
-    The scene-0 shapes are global, so a pair filtered in one world is filtered in all.
+    Shared static shapes are global, so a pair filtered in one world is filtered in all.
     """
-    if not scene0_bits or not (
+    if not shared_bits or not (
         template_bits
-        or any(bits != DEFAULT_COLLISION_BITS for bits in scene0_bits.values())
+        or any(bits != DEFAULT_COLLISION_BITS for bits in shared_bits.values())
     ):
         return
     colliding = int(newton.ShapeFlags.COLLIDE_SHAPES)
-    for ground, ground_bits in scene0_bits.items():
+    for ground, ground_bits in shared_bits.items():
         if not mb.shape_flags[ground] & colliding:
             continue
         for shape in range(template_shape_count):
-            if not mb.shape_flags[shape] & colliding:
-                continue
             if _collide(ground_bits, template_bits.get(shape, DEFAULT_COLLISION_BITS)):
                 continue
             for world in range(num_envs):
-                mb.add_shape_collision_filter_pair(
-                    world * template_shape_count + shape, ground
-                )
+                index = world * template_shape_count + shape
+                if mb.shape_flags[index] & colliding:
+                    mb.add_shape_collision_filter_pair(index, ground)
 
 
 class NewtonSim(BaseSim):
@@ -165,10 +164,22 @@ class NewtonSim(BaseSim):
         if self._viewer is not None:
             self._viewer.close()
         self._viewer = None
-        del self.model
-        del self.state
-        self._compiled = False
         self._control_step_graph = None
+        for name in (
+            "_solver",
+            "_collision_pipeline",
+            "_contacts",
+            "control",
+            "_next_state",
+            "state",
+            "model",
+            "scene_mb",
+        ):
+            if hasattr(self, name):
+                delattr(self, name)
+        self.actors.clear()
+        self.articulations.clear()
+        self._compiled = False
 
     def add_actor_builder(
         self,
@@ -187,14 +198,42 @@ class NewtonSim(BaseSim):
         Returns:
             Newton actor bound to the resulting body.
         """
+        if self._compiled:
+            raise RuntimeError("cannot add an actor after the scene is compiled")
+        if builder.name in self.actors or builder.name in self.articulations:
+            raise ValueError(f"an entity named {builder.name!r} already exists")
+        if builder.scene_idxs is not None:
+            worlds = builder.scene_idxs
+            if (
+                not worlds
+                or len(set(worlds)) != len(worlds)
+                or min(worlds) < 0
+                or max(worlds) >= self.num_envs
+            ):
+                raise ValueError(
+                    "scene_idxs must be nonempty, unique, in-range world IDs"
+                )
+            if builder.body_type != "static" and worlds != list(range(self.num_envs)):
+                raise NotImplementedError(
+                    "dynamic and kinematic actors require all worlds"
+                )
         actor_model_builder = newton.ModelBuilder()
         # A static actor owns no body: its shapes are attached to the world, and the
         # NewtonActor places them at the actor's initial pose.
         if builder.body_type != "static" and build_physics:
+            # A prescribed mocap pose has no dynamic DOFs. Newton emits a MuJoCo
+            # mocap root for a massless kinematic body. Lock its inertia so collision
+            # shapes cannot turn it into a movable mass held by a soft weld.
+            mass: dict[str, Any] = (
+                {"lock_inertia": True}
+                if builder.body_type == "kinematic" and builder.mocap
+                else body_mass_kwargs(builder.mass_properties)
+            )
             body_index = actor_model_builder.add_body(
                 xform=pose_record_to_transform(builder.initial_pose),
                 label=builder.name or None,
                 is_kinematic=builder.body_type != "dynamic",
+                **mass,
             )
         else:
             body_index = -1
@@ -383,18 +422,18 @@ class NewtonSim(BaseSim):
     def _bind_static_actors(
         self,
         template_shape_index: dict[str, int],
-        scene0_shape_index: dict[str, int],
+        shared_shape_index: dict[str, int],
         device: str | None,
     ) -> None:
         """Bind every static actor to its compiled shapes and check them.
 
         A static actor built for every environment has one copy of its shapes in every
-        world, at the start of the world plus its template index. One built only in
-        scene 0 has a single global copy.
+        world, at the start of the world plus its template index. A shared static
+        actor has a single global copy.
 
         Args:
             template_shape_index: First template shape of every replicated static actor.
-            scene0_shape_index: First global shape of every scene-0 static actor.
+            shared_shape_index: First global shape of every shared static actor.
             device: Device of the Newton model.
 
         Raises:
@@ -410,15 +449,19 @@ class NewtonSim(BaseSim):
             count = len(actor.mb.shape_type)
             local = np.arange(count, dtype=np.int64).reshape(1, -1)
             if name in template_shape_index:
-                worlds = np.arange(self.num_envs, dtype=np.int64)
+                worlds = (
+                    np.arange(self.num_envs, dtype=np.int64)
+                    if actor.worlds is None
+                    else np.array(actor.worlds, dtype=np.int64)
+                )
                 indices = (
-                    shape_world_start[: self.num_envs].reshape(-1, 1)
+                    shape_world_start[worlds].reshape(-1, 1)
                     + template_shape_index[name]
                     + local
                 )
                 expected_world = np.repeat(worlds.reshape(-1, 1), count, axis=1)
             else:
-                indices = scene0_shape_index[name] + local
+                indices = shared_shape_index[name] + local
                 expected_world = np.full_like(indices, -1)
             if count and (
                 not np.array_equal(shape_world[indices], expected_world)
@@ -446,7 +489,7 @@ class NewtonSim(BaseSim):
         template_shape_index: dict[str, int] = {}
         template_bits: dict[int, tuple[int, int]] = {}
         for name, actor in self.actors.items():
-            if actor.builder.scene_idxs is None:
+            if not actor.is_shared:
                 body_offset = len(self.scene_mb.body_q)
                 articulation_offset = self.scene_mb.articulation_count
                 shape_offset = self.scene_mb.shape_count
@@ -471,38 +514,30 @@ class NewtonSim(BaseSim):
             copy_count=self.num_envs,
             spacing=(0.0, 0.0, 0.0),
         )
-        scene0_body_index: dict[str, int] = {}
-        scene0_articulation_index: dict[str, int] = {}
-        scene0_shape_index: dict[str, int] = {}
-        scene0_bits: dict[int, tuple[int, int]] = {}
+        shared_shape_index: dict[str, int] = {}
+        shared_bits: dict[int, tuple[int, int]] = {}
         for name, actor in self.actors.items():
-            if actor.builder.scene_idxs is not None:
-                if tuple(actor.builder.scene_idxs) == (0,):
-                    body_offset = len(final_model_builder.body_q)
-                    articulation_offset = final_model_builder.articulation_count
-                    shape_offset = final_model_builder.shape_count
-                    final_model_builder.add_builder(actor.mb)
-                    for shape in range(actor.mb.shape_count):
-                        scene0_bits[shape_offset + shape] = actor.collision_bits.get(
-                            shape, DEFAULT_COLLISION_BITS
-                        )
-                    if actor.body_index >= 0:
-                        scene0_body_index[name] = body_offset + actor.body_index
-                        scene0_articulation_index[name] = articulation_offset
-                    elif actor.is_static:
-                        scene0_shape_index[name] = shape_offset
-                else:
-                    raise NotImplementedError(
-                        "Currently the newton package/backend does not "
-                        "support heterogeneous worlds the way SAPIEN does. Currently only support "
-                        "homogeneous worlds and (ground) planes in scene 0."
+            if actor.is_shared:
+                shape_offset = final_model_builder.shape_count
+                final_model_builder.add_builder(actor.mb)
+                shared_shape_index[name] = shape_offset
+                for shape in range(actor.mb.shape_count):
+                    shared_bits[shape_offset + shape] = actor.collision_bits.get(
+                        shape, DEFAULT_COLLISION_BITS
                     )
-        _filter_scene0_collision_bits(
+            elif actor.is_static and actor.worlds is not None:
+                # MJWarp requires identical geometry layouts. Keep a slot in each
+                # world, but only selected worlds have visible/collidable shapes.
+                for world in set(range(self.num_envs)).difference(actor.worlds):
+                    start = world * template_shape_count + template_shape_index[name]
+                    for index in range(start, start + actor.mb.shape_count):
+                        final_model_builder.shape_flags[index] = 0
+        _filter_shared_collision_bits(
             final_model_builder,
             template_bits,
             template_shape_count,
             self.num_envs,
-            scene0_bits,
+            shared_bits,
         )
         self.model = final_model_builder.finalize(device=device)
         if self.render_mode == "human":
@@ -522,9 +557,6 @@ class NewtonSim(BaseSim):
                     + template_articulation_index[name]
                     for world in worlds
                 ]
-            elif name in scene0_body_index:
-                indices = [scene0_body_index[name]]
-                articulations = [scene0_articulation_index[name]]
             else:
                 # Static actors are attached to the world and own no body.
                 indices = []
@@ -533,7 +565,7 @@ class NewtonSim(BaseSim):
             actor.set_articulation_indices(
                 wp.array(articulations, dtype=wp.int32, device=device)
             )
-        self._bind_static_actors(template_shape_index, scene0_shape_index, device)
+        self._bind_static_actors(template_shape_index, shared_shape_index, device)
         self._bind_articulations(articulation_template, device)
 
         self.state = self.model.state()

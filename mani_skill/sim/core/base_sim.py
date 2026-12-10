@@ -34,6 +34,18 @@ class BaseSimConfig:
     """control frequency (Hz). Every control step (e.g. env.step) contains
     (sim_freq / control_freq) physics steps."""
 
+    def __post_init__(self) -> None:
+        """Require a whole, positive number of physics steps per control interval."""
+        if (
+            self.sim_freq <= 0
+            or self.control_freq <= 0
+            or self.sim_freq % self.control_freq
+        ):
+            raise ValueError(
+                "sim_freq and control_freq must be positive, with sim_freq an integer "
+                "multiple of control_freq"
+            )
+
 
 class BaseSim(ABC):
     """

@@ -159,6 +159,8 @@ class ParsedUSDData(TypedDict):
     initial_joint_positions: dict[str, dict[str, float]]
     """Joint positions written in the file (``state:*:physics:position``), by
     articulation name and joint name; joints without one start at zero."""
+    initial_joint_velocities: dict[str, dict[str, float]]
+    """Initial joint velocities, in metres/s or radians/s, grouped by articulation."""
     actuators: list[USDActuator]
     cameras: list[Any]
 
@@ -218,7 +220,7 @@ class USDLoader:
             usd_file: Path of the USD file.
 
         Returns:
-            The builders, initial joint positions and actuators of the file.
+            The builders, initial joint state and actuators of the file.
 
         Raises:
             ImportError: If usd-core is not installed.
@@ -620,7 +622,6 @@ class _ArticulationInfo:
     link_of_body: dict[str, LinkBuilder] = field(
         default_factory=lambda: dict[str, LinkBuilder]()
     )
-    initial: dict[str, float] = field(default_factory=lambda: dict[str, float]())
 
 
 class _Parser:
@@ -822,7 +823,12 @@ class _Parser:
             static_actor_builders=self.static_actors,
             kinematic_actor_builders=self.kinematic_actors,
             initial_joint_positions={
-                info.builder.name: dict(info.initial) for info in self.articulations
+                info.builder.name: dict(info.builder.initial_joint_positions)
+                for info in self.articulations
+            },
+            initial_joint_velocities={
+                info.builder.name: dict(info.builder.initial_joint_velocities)
+                for info in self.articulations
             },
             actuators=self.actuators,
             cameras=[],
@@ -1439,12 +1445,6 @@ class _Parser:
             cmass_local_pose=PoseRecord(position=_vector(com), orientation=axes),
             inertia=moments,
         )
-        if not is_link and any(key in own for key in ("com", "inertia")):
-            self.warn_once(
-                f"actor mass {body.path}",
-                f"rigid body {body.path} sets its center of mass or inertia; MS4's "
-                "Newton backend gives actors the mass of their colliders' densities",
-            )
         return {path: density * scale_mass for path, density, _, _, _ in items}
 
     # ------------------------------------------------------------------------ #
@@ -2337,11 +2337,13 @@ class _Parser:
     ) -> None:
         if dof is None:
             dof = "angular" if joint.kind == "revolute" else "linear"
-        value = self._attr(joint.prim, f"state:{dof}:physics:position")
-        if value is None:
-            return
         scale = _DEG if dof in ("angular", "rotX", "rotY", "rotZ") else self.mpu
-        info.initial[name] = float(value) * scale
+        position = self._attr(joint.prim, f"state:{dof}:physics:position")
+        if position is not None:
+            info.builder.initial_joint_positions[name] = float(position) * scale
+        velocity = self._attr(joint.prim, f"state:{dof}:physics:velocity")
+        if velocity is not None:
+            info.builder.initial_joint_velocities[name] = float(velocity) * scale
 
     def _joint_params(
         self, joint: _Joint, angular: bool, dof: str | None = None
@@ -2360,7 +2362,7 @@ class _Parser:
         )
         if found is not None:
             # kg·m² for a rotation, kg for a translation.
-            params["armature"] = float(found[1]) * effort / (coordinate * coordinate)
+            params["armature"] = float(found[1]) * (effort if angular else kpu)
         found = self._first(prim, ("newton:damping", "mjc:damping"))
         if found is not None:
             value = float(found[1])
@@ -2442,15 +2444,25 @@ class _Parser:
             if max_force is not None and math.isfinite(max_force) and max_force >= 0.0
             else float("inf")
         )
-        mode: Literal["position", "velocity", "effort"]
-        if stiffness > 0.0:
+        target_velocity = float(api.GetTargetVelocityAttr().Get() or 0.0)
+        mode: Literal["position", "velocity", "position_velocity", "effort"]
+        # A position actuator's damping already tracks zero velocity.
+        if stiffness > 0.0 and damping > 0.0 and target_velocity != 0.0:
+            mode = "position_velocity"
+        elif stiffness > 0.0:
             mode = "position"
         elif damping > 0.0:
             mode = "velocity"
         else:
             mode = "effort"
         return DriveRecord(
-            mode=mode, stiffness=stiffness, damping=damping, force_limit=force_limit
+            mode=mode,
+            stiffness=stiffness,
+            damping=damping,
+            force_limit=force_limit,
+            target_position=float(api.GetTargetPositionAttr().Get() or 0.0)
+            * (_DEG if angular else mpu),
+            target_velocity=target_velocity * (_DEG if angular else mpu),
         )
 
     def _d6_record(
@@ -2772,7 +2784,7 @@ class _Parser:
             motion = PoseRecord()
             if isinstance(record, MultiAxisJointRecord):
                 for axis in record.axes:
-                    q = info.initial.get(axis.name, 0.0)
+                    q = info.builder.initial_joint_positions.get(axis.name, 0.0)
                     if axis.kind == "prismatic":
                         step = PoseRecord(position=_vector(np.asarray(axis.axis) * q))
                     else:
@@ -2781,12 +2793,12 @@ class _Parser:
                         )
                     motion = compose_poses(motion, step)
             elif isinstance(record, (RevoluteJointRecord, ContinuousJointRecord)):
-                q = info.initial.get(record.name, 0.0)
+                q = info.builder.initial_joint_positions.get(record.name, 0.0)
                 motion = PoseRecord(
                     orientation=quat_from_axis_angle((1.0, 0.0, 0.0), q)
                 )
             elif isinstance(record, PrismaticJointRecord):
-                q = info.initial.get(record.name, 0.0)
+                q = info.builder.initial_joint_positions.get(record.name, 0.0)
                 motion = PoseRecord(position=(q, 0.0, 0.0))
             poses.append(
                 compose_poses(

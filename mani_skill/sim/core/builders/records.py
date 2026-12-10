@@ -341,6 +341,10 @@ class DriveRecord:
     stiffness: float = 0.0
     damping: float = 0.0
     force_limit: float = float("inf")
+    target_position: float = 0.0
+    """Initial position target in metres or radians."""
+    target_velocity: float = 0.0
+    """Initial velocity target in metres/s or radians/s."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

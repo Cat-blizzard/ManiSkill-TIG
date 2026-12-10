@@ -51,15 +51,14 @@ def _make_sim(num_envs: int, device: str = "cpu") -> tuple[NewtonSim, ManiSkillS
 
 
 def _add_props(scene: ManiSkillScene) -> Actor:
-    """Add a kinematic table, a ground plane in scene 0 and a cube; return the cube."""
+    """Add a kinematic table, a shared ground plane and a cube; return the cube."""
     table = scene.create_actor_builder()
     table.add_box_collision(pose=Pose((0.0, 0.0, -0.01)), half_size=(1.2, 0.6, 0.01))
     table.set_initial_pose(Pose((-0.12, 0.0, 0.0)))
     table.build_kinematic(name="table")
     plane = scene.create_actor_builder()
     plane.add_plane_collision(pose=Pose((0.0, 0.0, -0.92)))
-    plane.set_scene_idxs([0])
-    plane.build_static(name="plane")
+    plane.build_shared_static(name="plane")
     cube = scene.create_actor_builder()
     cube.add_box_collision(half_size=(0.02, 0.02, 0.02))
     cube.set_initial_pose(Pose((0.1, 0.0, 0.02)))

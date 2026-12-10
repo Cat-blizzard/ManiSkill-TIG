@@ -468,6 +468,7 @@ class _Parser:
                     "childless mocap bodies are supported"
                 )
             actor = self._actor(body)
+            actor.mocap = True
             self.kinematic_actors.append(actor)
             return
         has_joints = any(self._joints(b) for b in subtree)
@@ -888,6 +889,8 @@ class _Parser:
                 "collision_affinity": int(m.geom_conaffinity[geom]),
                 "engine_params": {
                     "mujoco:condim": int(m.geom_condim[geom]),
+                    "mujoco:priority": int(m.geom_priority[geom]),
+                    "mujoco:solmix": float(m.geom_solmix[geom]),
                     "mujoco:solref": tuple(float(x) for x in m.geom_solref[geom]),
                     "mujoco:solimp": tuple(float(x) for x in m.geom_solimp[geom]),
                     "mujoco:margin": float(m.geom_margin[geom]),

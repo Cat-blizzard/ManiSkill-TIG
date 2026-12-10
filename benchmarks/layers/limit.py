@@ -1,6 +1,6 @@
 """Joint limit impact (Goal 5 design 2.6, M1 report 5.1): a link of 0.1, 1 or 10 kg on
 a horizontal prismatic joint hits the upper limit at 0.1, 0.5 or 1 m/s; 240 Hz, every
-physics step recorded, 2 s. MS4 runs Newton's default limit gains and ke 1e5 with
+physics step recorded, 2 s. MS4 runs MuJoCo's native limit response and ke 1e5 with
 critical damping (set in this benchmark only), on the CPU (1 world) and in full also
 on the GPU (1 and 1024 worlds from the same start: world 0 compared, the largest
 difference of any world from world 0 recorded). ManiSkill 3 ran PhysX CPU and GPU, 1
@@ -35,9 +35,6 @@ GAINS_SCALED = (
     "damping reaches MuJoCo as damping ratio 0.224 (jnt_solref). Float64 MuJoCo C on "
     "MS4's own model gives the same numbers at 240 and at 3840 Hz "
     "(ms4-work/scripts/m2b_limit_c64.py)"
-)
-SOFT_LIMITS = (
-    "M1 report 5.1: MS4's joint limits are soft, a decision left open. " + GAINS_SCALED
 )
 
 
@@ -130,13 +127,7 @@ def run(context: Context) -> Section:
                 )
                 if failed
                 else f"{len(cases)} cases within tolerance",
-                explained_by=(
-                    ""
-                    if not failed
-                    else SOFT_LIMITS
-                    if gains is limit.DEFAULT
-                    else GAINS_SCALED
-                ),
+                explained_by=GAINS_SCALED if failed and gains is limit.STIFF else "",
             )
         )
     physx_over = [

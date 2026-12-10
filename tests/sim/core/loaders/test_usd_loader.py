@@ -23,6 +23,7 @@ from usd_stages import (
     axis_angle,
 )
 
+from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.articulation import ArticulationBuilder, LinkBuilder
 from mani_skill.sim.core.builders.records import (
@@ -48,6 +49,7 @@ from mani_skill.sim.core.builders.records import (
 )
 from mani_skill.sim.core.loaders.mjcf import INTERMEDIATE_MASS_FRACTION
 from mani_skill.sim.core.loaders.usd import CONE_SEGMENTS, ParsedUSDData, USDLoader
+from mani_skill.sim.newton.sim import NewtonSim
 
 
 def f32(*values: float) -> np.ndarray:
@@ -186,6 +188,7 @@ def test_units_convert_lengths_masses_limits_and_drives(tmp_path: Path) -> None:
         pos0=(0.0, 0.0, 50.0), lower=-50.0, upper=50.0,
     )  # fmt: skip
     w.drive(slide, "linear", stiffness=2.0, damping=3.0, max_force=4.0)
+    w.attr(slide, "newton:armature", 500.0, FLOAT)
     parsed = _parse(w.save())
     builder = parsed["articulation_builders"][0]
     base = _link(builder, "base")
@@ -203,6 +206,7 @@ def test_units_convert_lengths_masses_limits_and_drives(tmp_path: Path) -> None:
     )
     record = _link(builder, "slider").joint_record
     assert isinstance(record, PrismaticJointRecord)
+    assert record.armature == pytest.approx(500.0 * kpu)
     np.testing.assert_allclose(record.limits, [-0.5, 0.5], rtol=RTOL)
     assert record.drive is not None and record.drive.mode == "position"
     # Force unit g·cm/s² = 1e-5 N, per cm: g/s² = kpu.
@@ -1525,3 +1529,58 @@ def test_initial_state_and_consistency_check(
     with caplog.at_level(logging.WARNING):
         _parse(robot("off", 0.01))
     assert "up to 0.01 m" in caplog.text
+
+
+def test_load_applies_nonzero_joint_and_drive_state_in_each_world(
+    tmp_path: Path,
+) -> None:
+    w = StageWriter(tmp_path / "state.usda", meters_per_unit=0.01)
+    w.body("/World/base", articulation_root=True)
+    w.cube("/World/base/box", 2.0)
+    w.joint("Fixed", "/World/anchor", None, "/World/base")
+    w.body("/World/arm", orient=axis_angle((0, 0, 1), 30.0))
+    w.cube("/World/arm/box", 1.0)
+    hinge = w.joint("Revolute", "/World/yaw", "/World/base", "/World/arm", axis="Z")
+    w.attr(hinge, "state:angular:physics:position", 30.0, FLOAT)
+    w.attr(hinge, "state:angular:physics:velocity", 15.0, FLOAT)
+    w.drive(hinge, "angular", stiffness=2.0, damping=3.0)
+    drive = UsdPhysics.DriveAPI(hinge, "angular")
+    drive.CreateTargetPositionAttr(45.0)
+    drive.CreateTargetVelocityAttr(-10.0)
+    w.body("/World/carriage", translate=(0.0, 0.0, 20.0))
+    w.cube("/World/carriage/box", 1.0)
+    slide = w.joint(
+        "Prismatic", "/World/slide", "/World/base", "/World/carriage", axis="Z"
+    )
+    w.attr(slide, "state:linear:physics:position", 20.0, FLOAT)
+    w.attr(slide, "state:linear:physics:velocity", -2.0, FLOAT)
+    w.drive(slide, "linear", stiffness=2.0, damping=3.0)
+    drive = UsdPhysics.DriveAPI(slide, "linear")
+    drive.CreateTargetPositionAttr(30.0)
+    drive.CreateTargetVelocityAttr(5.0)
+
+    sim = NewtonSim(num_envs=2, physics_device="cpu")
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    art = scene.create_usd_loader().load(w.save())
+    sim.compile_physical_scene()
+    try:
+        for name, q, qd, target, velocity in (
+            ("slide", 0.20, -0.02, 0.30, 0.05),
+            (
+                "yaw",
+                math.radians(30),
+                math.radians(15),
+                math.radians(45),
+                math.radians(-10),
+            ),
+        ):
+            col = art.active_joints_map[name].active_index
+            assert art.active_joints_map[name].drive_mode == "position_velocity"
+            np.testing.assert_allclose(art.get_qpos().numpy()[:, col], q)
+            np.testing.assert_allclose(art.get_qvel().numpy()[:, col], qd)
+            np.testing.assert_allclose(art.get_drive_targets([name]).numpy(), target)
+            np.testing.assert_allclose(
+                art.get_drive_velocities([name]).numpy(), velocity
+            )
+    finally:
+        sim.close()

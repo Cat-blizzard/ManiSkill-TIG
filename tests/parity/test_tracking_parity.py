@@ -1,11 +1,10 @@
 # M1's three-way tracking, drawer and force limit results, rerun in the benchmark
-# framework: MS4 now, ManiSkill 3 PhysX from the stored references. Every number of M1
-# report 3.3-3.5 must come out as the report printed it, except the known differences of
-# benchmarks/layers/m1_tracking.py, whose stated alternative must hold, and the numbers
-# it only records.
+# framework with ManiSkill 3's stored PhysX references. The drawer also checks the
+# production passive limit, separately from the published M1 numbers and task tolerance.
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from benchmarks.layers import m1_drawer, m1_force_limit, m1_tracking
@@ -22,6 +21,13 @@ def _context(tmp_path: Path) -> Context:
         record_ms3=False,
         gpu=None,
     )
+
+
+def test_drawer_missing_endpoint_is_reported_as_unreached() -> None:
+    stationary = np.full(181, 0.15)
+    result = m1_drawer.metrics(m1_drawer.Series(stationary, np.zeros(181), 0.0))
+    assert np.isinf(result["time_to_open_s"])
+    assert np.isinf(result["time_to_shut_s"])
 
 
 @pytest.mark.gpu_sim
@@ -44,10 +50,14 @@ def test_tracking_reproduces_the_m1_report(tmp_path: Path) -> None:
 
 
 @pytest.mark.gpu_sim
-def test_drawer_reproduces_the_m1_report(tmp_path: Path) -> None:
+def test_drawer_reports_native_replay_and_physical_limit(tmp_path: Path) -> None:
     section = m1_drawer.run(_context(tmp_path))
     statuses = {check.name: check.status for check in section.checks}
-    assert set(statuses.values()) == {"pass"}, statuses
+    assert statuses == {
+        "PhysX reproduces M1 3.4": "pass",
+        "MS4 native-limit replay": "pass",
+        "MS4 drawer overshoot": "exceeds",
+    }
 
 
 @pytest.mark.gpu_sim

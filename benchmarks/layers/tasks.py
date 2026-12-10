@@ -11,13 +11,15 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from benchmarks.common.ms3 import ms3_result
+from benchmarks.common.ms3 import load_manifest, ms3_result, sha256
 from benchmarks.common.workers import Job, run_jobs
+from benchmarks.ms3.replay_input import read_recording
 from benchmarks.scenes import tasks
 from benchmarks.scenes.grasp import SET_B
 from benchmarks.tolerances import TASK_REPLAY_MATCH, TASK_SUCCESS_RATE
@@ -36,9 +38,15 @@ MS4_CPU_B = f"MS4 CPU, finger set {SET_B.name}"
 comes from its soft fingers (M1 report 5.5). Replayed as recorded only."""
 
 
-def recorded(context: Context, recording: tasks.Recording) -> Path:
+@dataclass(frozen=True)
+class RecordingFile:
+    path: Path
+    sha256: str
+
+
+def recorded(context: Context, recording: tasks.Recording) -> RecordingFile:
     """ManiSkill 3's solution runs of one task and frequency; stored or live."""
-    return ms3_result(
+    path = ms3_result(
         context,
         "solutions",
         recording.spec(),
@@ -49,10 +57,11 @@ def recorded(context: Context, recording: tasks.Recording) -> Path:
         f"object poses every {tasks.EVERY} steps",
         plan=True,
     )
+    return RecordingFile(path, sha256(path))
 
 
 def ms3_replays(
-    context: Context, recording: tasks.Recording, backend: str
+    context: Context, recording: tasks.Recording, backend: str, plan: RecordingFile
 ) -> tasks.SideResult:
     """PhysX's replays of a recording (``tasks.replay_runs``); stored or live."""
     gpu = backend == "physx_cuda"
@@ -62,21 +71,37 @@ def ms3_replays(
     spec["run"] = {"backend": backend, "control_mode": "pd_joint_pos"}
     spec["task"] = {
         "env_id": recording.task,
-        "recording": str(recorded(context, recording)),
+        "recording": str(plan.path),
+        "recording_sha256": plan.sha256,
         "objects": list(tasks.OBJECTS[recording.task]),
         "every": tasks.EVERY,
         "runs": [r.to_json() for r in runs],
     }
+    relative = f"tasks/{recording.slug}_physx_{side}.npz"
     path = ms3_result(
         context,
         "replay",
         spec,
-        f"tasks/{recording.slug}_physx_{side}.npz",
+        relative,
         f"ManiSkill 3 PhysX {side.upper()} replays of the {recording.task} solutions "
         f"at {recording.sim_freq}/{recording.control_freq} Hz: each run's success, "
         "final states, object positions",
     )
-    return tasks.SideResult.load(path)
+    replay = tasks.SideResult.load(path)
+    if replay.recording_sha256 is None and not context.live_ms3:
+        # Older workers did not record what they read. The manifest identifies the
+        # recording shipped alongside that output, even after a plan is regenerated.
+        entries = load_manifest(context.reference_dir)["files"]
+        archived = entries.get(relative, {}).get("archived_plan_sha256")
+        baseline = context.reference_dir / "tasks" / f"{recording.slug}.npz"
+        if plan.path.resolve() != baseline.resolve() or (
+            archived is not None and archived != plan.sha256
+        ):
+            raise ValueError(
+                f"{relative} predates the selected recording; rebuild with --ms3-python"
+            )
+    replay.check_recording(plan.sha256, allow_legacy=not context.live_ms3)
+    return replay
 
 
 # ---------------------------------------------------------------------------------- #
@@ -85,10 +110,12 @@ def ms3_replays(
 def worker(config_path: str) -> None:
     config = json.loads(Path(config_path).read_text())
     recording = tasks.Recording(*config["recording"])
-    data = tasks.Solutions.from_npz(np.load(config["solutions"])).head(config["seeds"])
+    arrays, digest = read_recording(config["solutions"], config["recording_sha256"])
+    data = tasks.Solutions.from_npz(arrays).head(config["seeds"])
     runs = [tasks.ReplayRun.from_json(r) for r in config["runs"]]
     fingers = SET_B if config.get("fingers") == "B" else None
     result = tasks.run_ms4(recording, data, config["device"], runs, fingers)
+    result.recording_sha256 = digest
     result.save(config["out"])
 
 
@@ -105,7 +132,11 @@ def _ms4_groups(
     return [runs] if context.suite == "quick" else [runs, [tasks.copies_run(seeds)]]
 
 
-def ms4_replays(context: Context, plan: dict[Key, int]) -> dict[Key, tasks.SideResult]:
+def ms4_replays(
+    context: Context,
+    plan: dict[Key, int],
+    recordings: dict[tasks.Recording, RecordingFile],
+) -> dict[Key, tasks.SideResult]:
     """Run the MS4 replays of ``plan`` ((recording, side) -> seeds) side by side, in
     the processes of ``_ms4_groups``."""
     jobs: list[Job] = []
@@ -122,7 +153,8 @@ def ms4_replays(context: Context, plan: dict[Key, int]) -> dict[Key, tasks.SideR
                     recording.sim_freq,
                     recording.control_freq,
                 ],
-                "solutions": str(recorded(context, recording)),
+                "solutions": str(recordings[recording].path),
+                "recording_sha256": recordings[recording].sha256,
                 "seeds": seeds,
                 "device": "cuda" if gpu else "cpu",
                 "runs": [r.to_json() for r in group],
@@ -137,9 +169,12 @@ def ms4_replays(context: Context, plan: dict[Key, int]) -> dict[Key, tasks.SideR
     results: dict[Key, tasks.SideResult] = {}
     for key, paths in outputs.items():
         arrays: dict[str, Array] = {}
+        expected = recordings[key[0]].sha256
         for path in paths:
-            arrays.update(tasks.SideResult.load(path).arrays)
-        results[key] = tasks.SideResult(arrays)
+            partial = tasks.SideResult.load(path)
+            partial.check_recording(expected)
+            arrays.update(partial.arrays)
+        results[key] = tasks.SideResult(arrays, expected)
     return results
 
 
@@ -196,14 +231,23 @@ def recording_difference(
     position difference over every stored frame (metres), and how many planned seeds
     it judges otherwise."""
     positions, steps = replay.frames(tasks.PLAIN)
+    outcome = replay.success(tasks.PLAIN)
+    if len(positions) != len(data.seeds) or outcome.shape != data.final_success.shape:
+        return float("inf"), -1
     largest = 0.0
     for k, (mine, mine_steps) in enumerate(zip(positions, steps, strict=True)):
-        if not np.array_equal(mine_steps, data.pose_steps[k]):
+        reference = data.poses[k][:, :, :3]
+        if (
+            mine.shape != reference.shape
+            or not np.array_equal(mine_steps, data.pose_steps[k])
+            or not np.isfinite(mine).all()
+            or not np.isfinite(reference).all()
+        ):
             return float("inf"), -1
-        gap = mine.astype(np.float64) - data.poses[k][:, :, :3]
+        gap = mine.astype(np.float64) - reference
         largest = max(largest, float(np.abs(gap).max()))
     planned = data.planned.astype(bool)
-    differ = int((replay.success(tasks.PLAIN) != data.final_success)[planned].sum())
+    differ = int((outcome != data.final_success)[planned].sum())
     return largest, differ
 
 
@@ -231,7 +275,7 @@ def _mm(value: float) -> str:
 
 
 def _recorded_table(
-    context: Context, checks: list[Check]
+    recordings: dict[tasks.Recording, RecordingFile], checks: list[Check]
 ) -> tuple[list[str], dict[tasks.Recording, tasks.Solutions]]:
     from benchmarks.report import Check
 
@@ -242,8 +286,9 @@ def _recorded_table(
         "|---|---|---|---|---|---|",
     ]
     solutions: dict[tasks.Recording, tasks.Solutions] = {}
-    for recording in tasks.recordings():
-        data = tasks.Solutions.from_npz(np.load(recorded(context, recording)))
+    for recording, plan in recordings.items():
+        arrays, digest = read_recording(plan.path, plan.sha256)
+        data = tasks.Solutions.from_npz(arrays)
         solutions[recording] = data
         n = len(data.seeds)
         planned = int(data.planned.sum())
@@ -259,7 +304,10 @@ def _recorded_table(
             Check(
                 name=f"ManiSkill 3 solutions: {recording.task} {_hz(recording)} Hz",
                 status="recorded",
-                detail=f"{planned} of {n} planned, {solved} solved",
+                detail=(
+                    f"{planned} of {n} planned, {solved} solved; "
+                    f"recording sha256 {digest}"
+                ),
             )
         )
     return lines, solutions
@@ -269,23 +317,42 @@ def run(context: Context) -> Section:
     from benchmarks.report import Check, Section
 
     full = context.suite == "full"
+    if context.ms3_plan_python and not context.live_ms3:
+        raise ValueError(
+            "new motion plans require fresh PhysX replays with --ms3-python"
+        )
     checks: list[Check] = []
-    recorded_lines, solutions = _recorded_table(context, checks)
+    recordings = {r: recorded(context, r) for r in tasks.recordings()}
+    recorded_lines, solutions = _recorded_table(recordings, checks)
     lines = [__doc__ or "", "", *recorded_lines]
 
     chosen = [r for r in tasks.recordings() if full or r.sim_freq == 100]
     seeds = len(tasks.SEEDS) if full else QUICK_SEEDS
     results: dict[Key, tasks.SideResult] = {}
     for recording in chosen:
-        results[recording, PHYSX_CPU] = ms3_replays(context, recording, "physx_cpu")
+        results[recording, PHYSX_CPU] = ms3_replays(
+            context, recording, "physx_cpu", recordings[recording]
+        )
         if full:
             results[recording, PHYSX_GPU] = ms3_replays(
-                context, recording, "physx_cuda"
+                context, recording, "physx_cuda", recordings[recording]
             )
     ms4_sides = [MS4_CPU, MS4_GPU, MS4_CPU_B] if full else [MS4_CPU]
     results |= ms4_replays(
-        context, {(r, side): seeds for r in chosen for side in ms4_sides}
+        context, {(r, side): seeds for r in chosen for side in ms4_sides}, recordings
     )
+    for (recording, side), result in results.items():
+        checks.append(
+            Check(
+                name=f"Replay input: {recording.task} {_hz(recording)} Hz, {side}",
+                status="pass" if result.recording_sha256 is not None else "recorded",
+                detail=(
+                    f"worker verified recording sha256 {result.recording_sha256}"
+                    if result.recording_sha256 is not None
+                    else "Legacy replay. The worker recorded no input hash. Pairing unverified."
+                ),
+            )
+        )
 
     lines += [
         "",

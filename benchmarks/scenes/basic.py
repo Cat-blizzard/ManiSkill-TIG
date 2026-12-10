@@ -375,8 +375,38 @@ def slide_acceleration(case: BasicCase, friction: float | None = None) -> float:
     return GRAVITY * (math.sin(a) - mu * math.cos(a))
 
 
+def incline_tilt_deg(case: BasicCase, t: Trajectory) -> float:
+    """Peak angle of the cube's top face from the slope while fully over the slope."""
+    p = t.p[:, 0].astype(np.float64)
+    # The circumscribed sphere bounds the footprint at every orientation. Stop at
+    # the first approach to an edge; subsequent free flight is not a sliding test.
+    radius = math.sqrt(3) * HALF
+    outside = (np.abs(p @ downhill(case.angle_deg)) + radius > INCLINE_HALF[0]) | (
+        np.abs(p[:, 1]) + radius > INCLINE_HALF[1]
+    )
+    end = int(outside.argmax()) if outside.any() else len(p)
+    if end == 0:
+        raise ValueError("incline starts outside the supported slide")
+    q = t.q[:end, 0].astype(np.float64)
+    norm = np.linalg.norm(q, axis=1, keepdims=True)
+    if (norm == 0).any():
+        raise ValueError("zero quaternion in incline trajectory")
+    x, y, z, w = (q / norm).T
+    # The last column of the rotation matrix is the cube's local +z in world space.
+    top = np.stack(
+        (2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)), axis=1
+    )
+    angle = math.radians(case.angle_deg)
+    normal = np.array([math.sin(angle), 0, math.cos(angle)])
+    tilt = np.arctan2(np.linalg.norm(np.cross(top, normal), axis=1), top @ normal)
+    return math.degrees(float(tilt.max()))
+
+
 def metrics(case: BasicCase, t: Trajectory) -> dict[str, float]:
     """The numbers compared for one case (design 2.1-2.4)."""
+    for name in ("p", "q", "v", "w", "spread"):
+        if not np.isfinite(getattr(t, name)).all():
+            raise ValueError(f"{case.name}: non-finite {name} in trajectory")
     if case.kind == "fall":
         position = velocity = rotation = 0.0
         for k in FALL_CHECK_STEPS:
@@ -405,8 +435,7 @@ def metrics(case: BasicCase, t: Trajectory) -> dict[str, float]:
         }
     if case.kind == "incline":
         along = (p[:, 0] - p[0, 0]) @ downhill(case.angle_deg)
-        slope = np.tile(np.array(slope_rotation(case.angle_deg)), (len(t.q), 1))
-        tilt = math.degrees(float(rotation_angle(t.q[:, 0], slope).max()))
+        tilt = incline_tilt_deg(case, t)
         if case.expected == "hold":
             return {
                 "incline_hold": float(np.abs(along).max()),

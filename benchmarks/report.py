@@ -207,9 +207,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--record-ms3", action="store_true")
     parser.add_argument(
-        "--only", nargs="*", default=None, help="section modules to run"
+        "--only", nargs="+", default=None, help="section modules to run"
     )
     args = parser.parse_args(argv)
+    available = [name for name, suites in SECTIONS if args.suite in suites]
+    if args.only is not None:
+        invalid = sorted(set(args.only) - set(available))
+        if invalid:
+            parser.error(
+                f"unavailable in {args.suite}: {', '.join(invalid)}; "
+                f"choose from {', '.join(available)}"
+            )
     if args.record_ms3 and args.ms3_python is None:
         parser.error("--record-ms3 needs --ms3-python")
     if args.ms3_plan_python and args.ms3_python is None:

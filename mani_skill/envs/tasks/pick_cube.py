@@ -1,5 +1,10 @@
 # Defines the PickCube task and its tabletop workspace.
 
+from collections.abc import Sequence
+from typing import Any, cast
+
+import warp as wp
+
 from mani_skill import PACKAGE_ASSET_DIR
 from mani_skill.envs.base_env import BaseEnv
 from mani_skill.envs.registry import register_env
@@ -47,8 +52,7 @@ class PickCube(BaseEnv):
             width=0.0,
             length=0.0,
         )
-        builder.set_scene_idxs([0])
-        builder.build_static(name="plane")
+        builder.build_shared_static(name="plane")
 
         builder = self.scene.create_actor_builder()
         builder.add_box_collision(
@@ -60,5 +64,22 @@ class PickCube(BaseEnv):
         builder.set_initial_pose(Pose((0.0, 0.0, 0.05)))
         self.cube = builder.build(name="cube")
 
-    def _initialize_episode(self) -> None:
-        self.cube.pose = Pose((0.0, 0.0, 0.05))
+    def _initialize_episode(
+        self,
+        env_idx: Sequence[int] | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> None:
+        self.cube.set_pose(Pose((0.0, 0.0, 0.05)), env_idx)
+        zero = cast(
+            "wp.array[wp.vec3f]",
+            wp.array(
+                [(0.0, 0.0, 0.0)],
+                dtype=wp.vec3f,
+                device=self.cube.physics_sim.physics_device,
+            ),
+        )
+        self.cube.set_linear_velocity(zero, env_idx)
+        self.cube.set_angular_velocity(zero, env_idx)
+        if self.agent is not None:
+            rest = self.agent.keyframes.get("rest")
+            self.agent.reset(None if rest is None else rest.qpos, env_idx)

@@ -10,6 +10,7 @@ import pytest
 from scipy.spatial.transform import Rotation
 
 from mani_skill.envs.scene import ManiSkillScene
+from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
 
 FEATURES = Path(__file__).parents[2] / "assets" / "mjcf" / "features.xml"
@@ -61,3 +62,30 @@ def test_feature_file_builds_and_steps_on_newton(device: str) -> None:
         assert np.isfinite(np.asarray(articulation.qpos.numpy())).all()
     assert np.isfinite(np.asarray(actors["ball"].pose.numpy())).all()
     sim.close()
+
+
+def test_collidable_mocap_has_no_dofs_and_follows_its_pose(tmp_path: Path) -> None:
+    path = tmp_path / "mocap.xml"
+    path.write_text(
+        '<mujoco><worldbody><body name="target" mocap="true" pos="0 0 1">'
+        '<geom type="box" size=".1 .1 .1" mass="2"/>'
+        "</body></worldbody></mujoco>"
+    )
+    sim = NewtonSim(physics_device="cpu")
+    try:
+        scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+        builder = scene.create_mjcf_loader().parse(str(path))[
+            "kinematic_actor_builders"
+        ][0]
+        assert builder.mass_properties is not None and builder.mass_properties.mass == 2
+        actor = builder.build_kinematic("target")
+        sim.compile_physical_scene()
+        model = sim._solver.mj_model
+        body = model.body("target").id
+        assert model.body_mocapid[body] >= 0 and model.body_jntnum[body] == 0
+        actor.set_pose(Pose([1, 2, 3]))
+        for _ in range(10):
+            sim.control_step()
+        np.testing.assert_allclose(actor.pose.numpy()[0, :3], [1, 2, 3], atol=1e-6)
+    finally:
+        sim.close()

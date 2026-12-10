@@ -9,7 +9,7 @@ by factory functions from MS4 builders.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -178,11 +178,10 @@ class ParityEnv(BaseEnv):
 
     def _load_scene(self) -> None:
         if self.spec.ground:
-            # As Empty-v1: an infinite plane in scene 0 only.
+            # Empty-v1 uses one infinite plane shared by all worlds.
             builder = self.scene.create_actor_builder()
             builder.add_plane_collision()
-            builder.set_scene_idxs([0])
-            builder.build_static(name="ground")
+            builder.build_shared_static(name="ground")
         self.urdf_articulations = {}
         for urdf in self.spec.urdfs:
             loader = self.scene.create_urdf_loader()
@@ -213,9 +212,21 @@ class ParityEnv(BaseEnv):
             )
         }
 
-    def _initialize_episode(self) -> None:
+    def _initialize_episode(
+        self,
+        env_idx: Sequence[int] | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> None:
+        if (
+            self.on_episode_start is not None
+            and env_idx is not None
+            and len(env_idx) != self.num_envs
+        ):
+            raise ValueError(
+                "the benchmark start callback initializes a complete batch"
+            )
         if self.agent is not None:
             rest = self.agent.keyframes.get("rest")
-            self.agent.reset(None if rest is None else rest.qpos)
+            self.agent.reset(None if rest is None else rest.qpos, env_idx)
         if self.on_episode_start is not None:
             self.on_episode_start(self)

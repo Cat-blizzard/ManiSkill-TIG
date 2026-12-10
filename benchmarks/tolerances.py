@@ -120,6 +120,11 @@ BASIC: dict[str, Tolerance] = {
     "incline_hold": Tolerance(
         1e-3, "m", _FIFTH + "5 mm in z; slide along a slope that should hold"
     ),
+    "incline_tilt_deg": Tolerance(
+        1.43,
+        "deg",
+        "a 1 mm difference in height across the 40 mm cube face (arcsin(1/40))",
+    ),
     "incline_acceleration": Tolerance(
         0.05,
         "relative",

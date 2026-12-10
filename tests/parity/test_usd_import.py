@@ -16,19 +16,23 @@ from benchmarks.tolerances import IMPORT_MODEL, USD_IMPORT
 FILES = {file.name: file for file in usd_import.NEWTON_FILES}
 
 EXPECTED: dict[str, dict[str, int]] = {
-    "cartpole": {},
-    "ant": {"physx-soft-limit": 8, "unlimited-effort": 8},
-    "humanoid": {"physx-soft-limit": 32, "unlimited-effort": 16},
+    "cartpole": {"unbound-friction": 4},
+    "ant": {"physx-soft-limit": 8, "unbound-friction": 13, "unlimited-effort": 8},
+    "humanoid": {
+        "physx-soft-limit": 32,
+        "unbound-friction": 19,
+        "unlimited-effort": 16,
+    },
     "pendulum_revolute_vs_d6": {"d6-axes-without-limits": 5, "unlimited-effort": 2},
-    "revolute_articulation": {"unlimited-effort": 1},
-    "four_link_chain_articulation": {},
-    "simple_articulation_with_mesh": {},
+    "revolute_articulation": {"unbound-friction": 1, "unlimited-effort": 1},
+    "four_link_chain_articulation": {"unbound-friction": 3},
+    "simple_articulation_with_mesh": {"unbound-friction": 2},
     "cube_cylinder": {"mesh-simplification": 1},
     "cartpole_mjc": {"mjc-actuator": 2, "mjc-default-gap": 5, "world-link": 1},
     "humanoid_mjc": {"merged-axis-order": 8, "mjc-actuator": 42, "mjc-default-gap": 20},
     "boxes_hinged": {"add-usd-orphan-joint": 1},
-    "test_geom_box": {"actor-inertia": 1},
-    "test_geom_capsule": {"actor-inertia": 1},
+    "test_geom_box": {"unbound-friction": 1},
+    "test_geom_capsule": {"unbound-friction": 1},
 }
 
 # Counts (bodies, joints, coordinates, collision shapes) that differ, and why: the
@@ -101,6 +105,11 @@ def test_the_parameter_comparison_finds_a_changed_parameter() -> None:
     body, chain = next(iter(matched.bodies.items()))
     _, ours, _ = next(iter(matched.dofs.values()))
     ours_shape = next(iter(matched.shapes.values()))
+    original: list[usd_import.Difference] = []
+    usd_import.compare_parameters(
+        "cartpole", ms4, ms4_q, other, other_q, matched, original
+    )
+    unchanged = {(d.element, d.quantity, d.ms4, d.add_usd) for d in original}
     for array, index, scale in (
         (ms4.body_mass, chain[-1], 1.01),
         (ms4.joint_armature, ours.dof, 1.01),
@@ -115,6 +124,11 @@ def test_the_parameter_comparison_finds_a_changed_parameter() -> None:
     )
     built.sim.close()
 
+    differences = [
+        d
+        for d in differences
+        if (d.element, d.quantity, d.ms4, d.add_usd) not in unchanged
+    ]
     assert {(d.element.split(" ")[0], d.quantity) for d in differences} == {
         ("body", "mass"),
         ("joint", "armature"),

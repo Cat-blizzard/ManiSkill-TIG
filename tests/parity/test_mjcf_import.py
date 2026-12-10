@@ -7,6 +7,7 @@ from collections import Counter
 from functools import cache
 from typing import Any
 
+import numpy as np
 import pytest
 
 from benchmarks.layers import mjcf_import
@@ -186,3 +187,18 @@ def test_who_is_right_names_the_importer_that_matches_mujoco() -> None:
         ("m", "b", "q", "MS4"),
         ("m", "c", "q", "neither"),
     ]
+
+
+def test_trajectory_checks_every_mapped_element_at_every_frame() -> None:
+    source = np.zeros((2, 2, 3)), np.zeros((2, 2))
+    target = source[0].copy(), source[1].copy()
+    mapping = mjcf_import._Run(None, [], [0, -1], [0, -1])
+    target[0][:, 1] = np.nan  # an explicitly unmapped body
+    target[1][:, 1] = np.nan  # an explicitly unmapped joint
+    assert mjcf_import._deviation(source, target, mapping) == 0.0
+    target[1][1, 0] = np.nan
+    with pytest.raises(ValueError, match="non-finite joint position at step 1"):
+        mjcf_import._deviation(source, target, mapping)
+    target[0][1, 0] = np.inf
+    with pytest.raises(ValueError, match="non-finite body position at step 1"):
+        mjcf_import._deviation(source, target, mapping)

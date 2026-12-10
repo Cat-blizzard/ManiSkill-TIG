@@ -306,16 +306,15 @@ def test_static_actor_pose_reads_back_and_places_every_shape() -> None:
     assert _quat_angle(static[:, 3:], kinematic[:, 3:]).max() < 1e-6
 
 
-def test_scene0_static_actor_has_one_global_copy() -> None:
+def test_shared_static_actor_has_one_global_copy() -> None:
     num_envs = 3
     sim = NewtonSim(num_envs=num_envs, cfg=NewtonSimConfig(spacing=0.0))
     scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
     builder = scene.create_actor_builder()
-    builder.set_scene_idxs([0])
     builder.set_initial_pose(Pose([0.0, 0.0, -0.1]))
     builder.add_plane_collision()
     builder.add_plane_visual()
-    ground = builder.build_static("ground")
+    ground = builder.build_shared_static("ground")
     sim.compile_physical_scene()
 
     np.testing.assert_allclose(
@@ -332,4 +331,47 @@ def test_scene0_static_actor_has_one_global_copy() -> None:
     np.testing.assert_allclose(
         _numpy(sim.model.shape_transform)[indices[0], 2], [-0.2, -0.2], atol=1e-7
     )
+    sim.close()
+
+
+@pytest.mark.parametrize("owner", [0, 1])
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
+)
+def test_restricted_table_only_holds_the_cube_in_its_world(
+    owner: int, device: str
+) -> None:
+    if device == "cuda:0" and not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    sim = NewtonSim(num_envs=2, physics_device=device)
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    table = scene.create_actor_builder()
+    table.set_scene_idxs([owner])
+    table.add_box_collision(half_size=(1.0, 1.0, 0.02))
+    table.add_box_visual(half_size=(1.0, 1.0, 0.02))
+    support = table.build_static("table")
+    cube = scene.create_actor_builder()
+    cube.set_initial_pose(Pose((0.0, 0.0, 0.12)))
+    cube.add_box_collision(half_size=(0.02, 0.02, 0.02))
+    falling = cube.build("cube")
+    sim.compile_physical_scene()
+    support.set_pose(Pose((0.0, 0.0, 0.01)), env_idx=[owner])
+    assert len(support.pose) == 1
+    with pytest.raises(ValueError, match="absent in world"):
+        support.set_pose(Pose(), env_idx=[1 - owner])
+    for _ in range(30):
+        sim.control_step()
+    heights = falling.pose.numpy()[:, 2]
+    assert heights[owner] == pytest.approx(0.05, abs=0.003)
+    assert heights[1 - owner] < -0.5
+    sim.close()
+
+
+def test_empty_static_actor_retains_per_world_pose() -> None:
+    sim = NewtonSim(num_envs=2)
+    scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+    marker = scene.create_actor_builder().build_static("target")
+    sim.compile_physical_scene()
+    marker.set_pose(Pose((3.0, 2.0, 1.0)), env_idx=[1])
+    np.testing.assert_array_equal(marker.pose.numpy()[:, :3], [[0, 0, 0], [3, 2, 1]])
     sim.close()

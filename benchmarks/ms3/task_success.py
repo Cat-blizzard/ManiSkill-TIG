@@ -22,6 +22,15 @@ HALF = 0.02
 """Half size of the tasks' cubes."""
 
 
+def require_finite(name: str, values: npt.ArrayLike) -> None:
+    """Reject invalid saved states before reducing them to a task success flag."""
+    arr = np.asarray(values)
+    valid = np.isfinite(arr)
+    if not valid.all():
+        index = tuple(int(axis[0]) for axis in np.nonzero(~valid))
+        raise ValueError(f"non-finite {name} at index {index}")
+
+
 def is_grasping(
     finger_force: Array,
     finger_direction: Array,
@@ -45,6 +54,9 @@ def success(
 ) -> npt.NDArray[np.bool_]:
     """Whether each seed succeeded, as ManiSkill 3's ``evaluate()`` after its last
     action (``res[-1]["success"]`` of the motion planning solutions)."""
+    for key, value in final.items():
+        require_finite(key, value)
+    require_finite("goal", goal)
     p = np.asarray(final["final_poses"], np.float64)[:, :, :3]
     target = np.asarray(goal, np.float64)
     if task == "PickCube-v1":

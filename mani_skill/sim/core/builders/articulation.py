@@ -287,6 +287,10 @@ class ArticulationBuilder:
         """The ManiSkillScene this articulation will be built in and managed by."""
         self.initial_pose = PoseRecord()
         """The initial world pose of the articulation."""
+        self.initial_joint_positions: dict[str, float] = {}
+        """Initial coordinates of named active joints, in metres or radians."""
+        self.initial_joint_velocities: dict[str, float] = {}
+        """Initial speeds of named active joints, in metres/s or radians/s."""
         self.link_builders: list[LinkBuilder] = []
         """The link builders of the articulation."""
         self.mimic_joint_records: list[MimicJointRecord] = []

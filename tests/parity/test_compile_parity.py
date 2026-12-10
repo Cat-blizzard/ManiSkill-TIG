@@ -11,7 +11,6 @@ from benchmarks.report import REFERENCE_DIR, Context
 
 EXPECTED = {
     "compile_panda": {
-        "default-friction": 9,
         "massless-links": 8,
         "physx-body-damping": 30,
         "physx-hull-simplified": 12,
@@ -19,7 +18,6 @@ EXPECTED = {
         "urdf-passive-damping": 9,
     },
     "compile_xarm6_nogripper": {
-        "default-friction": 7,
         "massless-links": 4,
         "physx-body-damping": 18,
         "physx-hull-simplified": 11,
@@ -27,20 +25,16 @@ EXPECTED = {
         "urdf-passive-damping": 6,
     },
     "compile_so100": {
-        "default-friction": 10,
         "massless-links": 4,
         "physx-body-damping": 18,
         "physx-hull-simplified": 20,
     },
     "compile_drawer": {
-        "default-friction": 11,
         "physx-body-damping": 4,
         "physx-joint-friction": 1,
         "undriven-effort-limit": 1,
     },
     "compile_shapes": {
-        "actor-mass-ignored": 3,
-        "default-friction": 1,
         "physx-body-damping": 7,
         "sapien-cylinder-prism": 2,
     },

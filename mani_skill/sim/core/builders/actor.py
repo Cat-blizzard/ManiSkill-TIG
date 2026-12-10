@@ -78,6 +78,9 @@ class ActorBuilder:
         self.body_type: ActorBodyType = "dynamic"
         """The body type of the actor once built. Can be "dynamic", "kinematic", or "static".
         Defaults to "dynamic"."""
+        self.mocap = False
+        """Whether a kinematic build represents an externally posed body without DOFs."""
+        self.shared_static = False
         self.scene_idxs: list[int] | None = None
         """The scene indices of the actor. If none, actor will be replicated in every parallel
         environment."""
@@ -803,18 +806,23 @@ class ActorBuilder:
         )
         return self
 
-    def _build(self, name: str, body_type: ActorBodyType) -> Actor:
+    def _build(
+        self, name: str, body_type: ActorBodyType, *, shared: bool = False
+    ) -> Actor:
         """Compile and register an actor with the scene's simulation backends.
 
         Args:
             name: Unique actor name.
             body_type: Physical behavior of the actor.
+            shared: Whether one static copy belongs to every world.
 
         Returns:
             The backend-neutral actor spanning the scene's backends.
         """
         from mani_skill.sim.core.entities.actor import Actor
 
+        name = name or self.name
+        self.shared_static = shared
         self.name = name
         self.body_type = body_type
 
@@ -830,11 +838,18 @@ class ActorBuilder:
         )
         render_actor = physics_actor
         if not shared_sim:
-            render_actor = render_sim.add_actor_builder(
-                self,
-                build_physics=False,
-                build_render=True,
-            )
+            try:
+                render_actor = render_sim.add_actor_builder(
+                    self,
+                    build_physics=False,
+                    build_render=True,
+                )
+            except Exception:
+                # Compilation happens later. Discard the pending physics registration
+                # so the caller can fix the render error and retry the same name.
+                if physics_sim.actors.get(name) is physics_actor:
+                    del physics_sim.actors[name]
+                raise
 
         actor = Actor(
             name=name,
@@ -844,7 +859,9 @@ class ActorBuilder:
             render_actor=render_actor,
         )
         actor.scene_idxs = (
-            range(physics_sim.num_envs) if self.scene_idxs is None else self.scene_idxs
+            range(physics_sim.num_envs)
+            if self.scene_idxs is None
+            else list(self.scene_idxs)
         )
         return actor
 
@@ -869,6 +886,12 @@ class ActorBuilder:
             The backend-neutral actor spanning the scene's backends.
         """
         return self._build(name, "kinematic")
+
+    def build_shared_static(self, name: str = "") -> Actor:
+        """Build a single static actor shared by every world, with one common pose."""
+        if self.scene_idxs is not None:
+            raise ValueError("a shared static actor cannot have scene_idxs")
+        return self._build(name, "static", shared=True)
 
     def build_static(self, name: str = "") -> Actor:
         """Build a static actor in the scene's simulation backends.

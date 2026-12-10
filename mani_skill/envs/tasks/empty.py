@@ -1,5 +1,6 @@
 # Defines Empty-v1: a robot on a ground plane, for testing robots and controllers.
 
+from collections.abc import Sequence
 from typing import Any
 
 from mani_skill.envs.base_env import BaseEnv
@@ -30,11 +31,14 @@ class EmptyEnv(BaseEnv):
         builder = self.scene.create_actor_builder()
         builder.add_plane_collision()
         builder.add_plane_visual(width=0.0, length=0.0)
-        builder.set_scene_idxs([0])
-        self.ground = builder.build_static(name="ground")
+        self.ground = builder.build_shared_static(name="ground")
 
-    def _initialize_episode(self) -> None:
+    def _initialize_episode(
+        self,
+        env_idx: Sequence[int] | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> None:
         if self.agent is None:
             return
         rest = self.agent.keyframes.get("rest")
-        self.agent.reset(None if rest is None else rest.qpos)
+        self.agent.reset(None if rest is None else rest.qpos, env_idx)

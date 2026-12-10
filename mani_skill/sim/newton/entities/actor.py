@@ -21,6 +21,16 @@ if TYPE_CHECKING:
 
 
 @wp.kernel
+def _gather_index_kernel(
+    indices: wp.array[wp.int32],
+    rows: wp.array[wp.int32],
+    output: wp.array[wp.int32],
+):
+    i = wp.tid()
+    output[i] = indices[rows[i]]
+
+
+@wp.kernel
 def _gather_pose_kernel(
     body_q: wp.array[wp.transformf],
     body_indices: wp.array[wp.int32],
@@ -136,9 +146,13 @@ class NewtonActor:
         """The newton model builder for the actor."""
         self.builder = builder
         """The ActorBuilder for the actor."""
+        self._name = builder.name
+        self._initial_pose = builder.initial_pose
         self.body_index = body_index
         self.is_static = builder.body_type == "static"
-        """Whether the actor is static: its shapes are attached to the world, not a body."""
+        """Whether the actor's shapes are attached to the world."""
+        self.is_shared = builder.shared_static
+        self.worlds = None if builder.scene_idxs is None else tuple(builder.scene_idxs)
         self.collision_bits: dict[int, tuple[int, int]] = {}
         """Collision type and affinity of every shape with non-default masks, by shape
         index in :attr:`mb`."""
@@ -184,9 +198,8 @@ class NewtonActor:
 
         Args:
             shape_indices: Global shape index of every actor shape in every copy of the
-                actor, shape ``(copies, shapes)``. A static actor built for every
-                environment has one copy per world; one built only in scene 0 has a single
-                global copy.
+                actor, shape ``(copies, shapes)``. There is one row per selected
+                world, or one row for a shared actor.
             device: Device of the Newton model.
         """
         indices = np.ascontiguousarray(shape_indices, dtype=np.int32)
@@ -195,7 +208,7 @@ class NewtonActor:
         self._shape_local_array = wp.array(
             self._shape_local, dtype=wp.transformf, device=device
         )
-        origin = self.builder.initial_pose
+        origin = self._initial_pose
         initial = np.array([*origin.position, *origin.orientation], dtype=np.float32)
         self._static_pose = wp.array(
             np.tile(initial, (copies, 1)), dtype=wp.transformf, device=device
@@ -203,7 +216,7 @@ class NewtonActor:
 
     @property
     def num_copies(self) -> int:
-        """Number of copies of the actor: one per environment, or one in scene 0."""
+        """Number of selected worlds, or one for a shared static actor."""
         if self.is_static:
             return len(self._static_pose)
         return len(self._body_indices)
@@ -222,10 +235,17 @@ class NewtonActor:
                 env_idx.numpy() if isinstance(env_idx, wp.array) else env_idx,
                 dtype=np.int64,
             ).reshape(-1)
+            if self.worlds is not None:
+                local_row = {world: row for row, world in enumerate(self.worlds)}
+                try:
+                    ids = np.array([local_row[int(i)] for i in ids], dtype=np.int64)
+                except KeyError as error:
+                    raise ValueError(
+                        f"actor {self._name!r} absent in world {error.args[0]}"
+                    ) from None
             if ids.size and (ids.min() < 0 or ids.max() >= count):
                 raise ValueError(
-                    f"env_idx out of range for actor {self.builder.name!r} with "
-                    f"{count} copies"
+                    f"env_idx out of range for actor {self._name!r} with {count} copies"
                 )
         return wp.array(ids.astype(np.int32), dtype=wp.int32, device=device)
 
@@ -237,7 +257,7 @@ class NewtonActor:
         """
         if self.is_static:
             raise TypeError(
-                f"actor {self.builder.name!r} is static and has no {name}; build it as "
+                f"actor {self._name!r} is static and has no {name}; build it as "
                 "kinematic to move it with a velocity"
             )
 
@@ -262,7 +282,7 @@ class NewtonActor:
             count = self.num_copies
         if len(values) not in (1, count):
             raise ValueError(
-                f"{name} for actor {self.builder.name!r} has {len(values)} entries; "
+                f"{name} for actor {self._name!r} has {len(values)} entries; "
                 f"expected 1 or {count}"
             )
         if values.device != device:
@@ -270,7 +290,22 @@ class NewtonActor:
         stride = 1 if len(values) == count else 0
         return values, stride
 
-    def _sync_joint_coordinates(self) -> None:
+    def _selected_indices(
+        self, indices: wp.array[wp.int32], rows: wp.array[wp.int32] | None
+    ) -> wp.array[wp.int32]:
+        if rows is None:
+            return indices
+        selected = wp.empty(len(rows), dtype=wp.int32, device=indices.device)
+        if len(rows):
+            wp.launch(
+                _gather_index_kernel,
+                dim=len(rows),
+                inputs=[indices, rows, selected],
+                device=indices.device,
+            )
+        return selected
+
+    def _sync_joint_coordinates(self, rows: wp.array[wp.int32] | None = None) -> None:
         """Recompute generalized joint coordinates from the edited body state.
 
         Solvers such as MuJoCo integrate ``joint_q`` / ``joint_qd`` and overwrite
@@ -281,8 +316,10 @@ class NewtonActor:
         if state.joint_q is None or state.joint_qd is None:
             return
         indices = self._articulation_indices
-        if indices is not None and len(indices) == 0:
-            return
+        if indices is not None:
+            indices = self._selected_indices(indices, rows)
+            if len(indices) == 0:
+                return
         # Only this actor's joints are recovered, so articulations elsewhere in the scene
         # keep their joint coordinates exactly.
         newton.eval_ik(
@@ -293,8 +330,8 @@ class NewtonActor:
     def pose(self) -> Pose:
         """Gather and return the actor pose for every environment.
 
-        A static actor returns the pose of each of its copies: one per environment, or a
-        single one when it was built only in scene 0.
+        A static actor returns one pose for each selected world in builder order.
+        A shared static actor returns a single global pose.
         """
         if self.is_static:
             pose = wp.clone(self._static_pose)
@@ -342,7 +379,14 @@ class NewtonActor:
         if len(rows) == 0:
             return
         if self.is_static:
-            if len(self._shape_local_array):
+            if not len(self._shape_local_array):
+                wp.launch(
+                    _scatter_pose_kernel,
+                    dim=len(rows),
+                    inputs=[self._static_pose, rows, values, stride],
+                    device=device,
+                )
+            else:
                 wp.launch(
                     _place_static_shapes_kernel,
                     dim=(len(rows), len(self._shape_local_array)),
@@ -359,18 +403,15 @@ class NewtonActor:
                 )
                 self.sim.notify_model_changed(newton.ModelFlags.SHAPE_PROPERTIES)
             return
-        bodies = self._body_indices
-        if env_idx is not None:
-            bodies = wp.array(
-                self._body_indices.numpy()[rows.numpy()], dtype=wp.int32, device=device
-            )
+        selected = rows if env_idx is not None else None
+        bodies = self._selected_indices(self._body_indices, selected)
         wp.launch(
             _scatter_pose_kernel,
             dim=len(bodies),
             inputs=[self.sim.state.body_q, bodies, values, stride],
             device=device,
         )
-        self._sync_joint_coordinates()
+        self._sync_joint_coordinates(selected)
 
     @property
     def linear_velocity(self) -> wp.array[wp.vec3f]:
@@ -402,16 +443,27 @@ class NewtonActor:
         Raises:
             TypeError: If the actor is static.
         """
+        self.set_linear_velocity(value)
+
+    def set_linear_velocity(
+        self, value: wp.array[wp.vec3f], env_idx: ArrayLike | None = None
+    ) -> None:
+        """Write linear velocity to the selected copies."""
         self._require_dynamic("linear velocity")
         device = self.sim.state.body_qd.device
-        values, stride = self._prepare_values(value, device, "linear_velocity")
-        wp.launch(
-            _scatter_linear_velocity_kernel,
-            dim=len(self._body_indices),
-            inputs=[self.sim.state.body_qd, self._body_indices, values, stride],
-            device=device,
+        rows = self._rows(env_idx, device) if env_idx is not None else None
+        bodies = self._selected_indices(self._body_indices, rows)
+        values, stride = self._prepare_values(
+            value, device, "linear_velocity", count=len(bodies)
         )
-        self._sync_joint_coordinates()
+        if len(bodies):
+            wp.launch(
+                _scatter_linear_velocity_kernel,
+                dim=len(bodies),
+                inputs=[self.sim.state.body_qd, bodies, values, stride],
+                device=device,
+            )
+            self._sync_joint_coordinates(rows)
 
     @property
     def angular_velocity(self) -> wp.array[wp.vec3f]:
@@ -443,13 +495,24 @@ class NewtonActor:
         Raises:
             TypeError: If the actor is static.
         """
+        self.set_angular_velocity(value)
+
+    def set_angular_velocity(
+        self, value: wp.array[wp.vec3f], env_idx: ArrayLike | None = None
+    ) -> None:
+        """Write angular velocity to the selected copies."""
         self._require_dynamic("angular velocity")
         device = self.sim.state.body_qd.device
-        values, stride = self._prepare_values(value, device, "angular_velocity")
-        wp.launch(
-            _scatter_angular_velocity_kernel,
-            dim=len(self._body_indices),
-            inputs=[self.sim.state.body_qd, self._body_indices, values, stride],
-            device=device,
+        rows = self._rows(env_idx, device) if env_idx is not None else None
+        bodies = self._selected_indices(self._body_indices, rows)
+        values, stride = self._prepare_values(
+            value, device, "angular_velocity", count=len(bodies)
         )
-        self._sync_joint_coordinates()
+        if len(bodies):
+            wp.launch(
+                _scatter_angular_velocity_kernel,
+                dim=len(bodies),
+                inputs=[self.sim.state.body_qd, bodies, values, stride],
+                device=device,
+            )
+            self._sync_joint_coordinates(rows)

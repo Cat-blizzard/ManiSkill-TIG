@@ -4,9 +4,9 @@ moving at v towards the upper limit at 0.1 m. No drive, no joint friction or dam
 (ManiSkill 3 sets PhysX's defaults to 0). Both sides run at 240 Hz with one physics
 step per control step, so every physics step is recorded.
 
-MS4 runs two limit settings: Newton's default gains, and ke 1e5 with critical damping
-2 sqrt(ke m) (M1 report 5.1). The second is set here only, on the model after it is
-built; MS4's default is not changed.
+MS4 runs its production limit response (MuJoCo solref 0.02 s, damping ratio 1)
+and the M1 gain experiment with ke 1e5 and kd = 2 sqrt(ke m). The second setting
+edits Newton's gains after compilation.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ class LimitCase:
 
 @dataclass(frozen=True)
 class LimitGains:
-    """MS4's limit gains: Newton's default (``ke`` None) or ke with critical damping."""
+    """A native MuJoCo limit (``ke`` None) or explicit Newton gains."""
 
     name: str
     ke: float | None = None
@@ -67,7 +67,7 @@ class LimitGains:
         return 2.0 * math.sqrt(self.ke * mass)
 
 
-DEFAULT = LimitGains("default")
+DEFAULT = LimitGains("native solref (0.02 s, 1)")
 STIFF = LimitGains("ke 1e5, critical", STIFF_KE)
 CASES = tuple(LimitCase(m, v) for m in MASSES for v in SPEEDS)
 QUICK_CASE = LimitCase(1.0, 0.5)
@@ -169,7 +169,7 @@ def metrics(q: Array, v: Array, speed: float) -> dict[str, float]:
     1 mm of the limit and below 1 cm/s, the largest speed away from the limit after
     touching it (a fraction of the impact speed), and how far it moved back."""
     touched = np.flatnonzero(q >= UPPER - TOUCH)
-    overshoot = float(q.max() - UPPER)
+    overshoot = float(np.maximum(q.max() - UPPER, 0.0))
     if len(touched) == 0:
         return {
             "overshoot": overshoot,

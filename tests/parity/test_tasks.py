@@ -3,12 +3,17 @@
 # reproduces them and the success rewrite judges as ManiSkill 3 did; the runs, flip
 # rates and seed classes are computed as the design says; MS4 replays a seed.
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
+from benchmarks.common.ms3 import MANIFEST
 from benchmarks.layers import tasks as layer
 from benchmarks.ms3 import task_success
-from benchmarks.report import REFERENCE_DIR
+from benchmarks.ms3.replay_input import read_recording
+from benchmarks.report import REFERENCE_DIR, Context
 from benchmarks.scenes import tasks
 from benchmarks.tolerances import TASK_REPLAY_MATCH
 
@@ -212,3 +217,136 @@ def test_ms4_replays_a_seed() -> None:
     _, steps = result.frames(tasks.PLAIN)
     assert np.array_equal(steps[0], data.pose_steps[0])
     assert result.success(tasks.PLAIN).shape == (1,)
+
+
+def test_nonfinite_recording_frame_is_never_an_exact_replay() -> None:
+    recording = tasks.Recording("PickCube-v1", 240, 60)
+    data = _solutions(recording).head(1)
+    replay = tasks.SideResult(
+        {
+            "plain__pose_steps": data.pose_steps[0],
+            "plain__positions": data.poses[0][:, :, :3].copy(),
+            "plain__success": data.final_success,
+        }
+    )
+    assert layer.recording_difference(replay, data) == (0.0, 0)
+    replay.arrays["plain__positions"][1, 0, 0] = np.nan
+    assert not np.isfinite(layer.recording_difference(replay, data)[0])
+    replay.arrays["plain__positions"] = replay.arrays["plain__positions"][:0]
+    replay.arrays["plain__pose_steps"] = replay.arrays["plain__pose_steps"][:0]
+    assert not np.isfinite(layer.recording_difference(replay, data)[0])
+
+
+def test_invalid_final_state_cannot_be_reduced_to_a_success_flag() -> None:
+    final = {"final_poses": np.array([[[np.nan, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]]])}
+    with pytest.raises(ValueError, match="non-finite final_poses"):
+        task_success.success("PullCube-v1", final, np.zeros((1, 3)))
+
+
+def test_full_replays_share_one_recording_per_task_and_frequency(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class AllInputsChecked(Exception):
+        pass
+
+    context = Context(
+        "full",
+        tmp_path,
+        REFERENCE_DIR,
+        "ms3-python",
+        False,
+        None,
+        ms3_plan_python="planner",
+    )
+    paths: dict[tasks.Recording, layer.RecordingFile] = {}
+    seen: list[tuple[tasks.Recording, str]] = []
+
+    def record_once(ctx: Context, recording: tasks.Recording) -> layer.RecordingFile:
+        assert recording not in paths
+        path = ctx.reference_dir / "tasks" / f"{recording.slug}.npz"
+        paths[recording] = layer.RecordingFile(path, layer.sha256(path))
+        return paths[recording]
+
+    def ms3(
+        ctx: Context,
+        recording: tasks.Recording,
+        backend: str,
+        path: layer.RecordingFile,
+    ) -> tasks.SideResult:
+        assert path == paths[recording]
+        seen.append((recording, backend))
+        return tasks.SideResult({})
+
+    def ms4(
+        ctx: Context,
+        plan: dict[layer.Key, int],
+        recordings: dict[tasks.Recording, layer.RecordingFile],
+    ) -> None:
+        assert recordings == paths
+        assert {r for r, _ in plan} == set(tasks.recordings())
+        assert set(seen) == {(r, b) for r in paths for b in ("physx_cpu", "physx_cuda")}
+        raise AllInputsChecked
+
+    monkeypatch.setattr(layer, "recorded", record_once)
+    monkeypatch.setattr(layer, "ms3_replays", ms3)
+    monkeypatch.setattr(layer, "ms4_replays", ms4)
+    with pytest.raises(AllInputsChecked):
+        layer.run(context)
+
+
+def test_worker_digest_checks_actual_bytes_and_roundtrips(tmp_path: Path) -> None:
+    path = tmp_path / "plan.npz"
+    np.savez(path, actions=np.zeros(2))
+    expected = layer.sha256(path)
+    arrays, actual = read_recording(path, expected)
+    assert actual == expected
+    np.testing.assert_array_equal(arrays["actions"], [0, 0])
+    replay = tasks.SideResult({"plain__success": np.array([True])}, actual)
+    out = tmp_path / "replay.npz"
+    replay.save(out)
+    saved = tasks.SideResult.load(out).head(1)
+    saved.check_recording(expected)
+    assert saved.recording_sha256 == expected
+    np.savez(path, actions=np.ones(2))
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        read_recording(path, expected)
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        saved.check_recording(layer.sha256(path), allow_legacy=True)
+    with pytest.raises(ValueError, match="worker recorded None"):
+        tasks.SideResult({}).check_recording(expected)
+
+
+def test_stale_archived_physx_replay_is_rejected_after_plan_replacement(
+    tmp_path: Path,
+) -> None:
+    recording = tasks.recordings()[0]
+    side = "tasks/" + recording.slug + "_physx_cpu.npz"
+    (tmp_path / "tasks").mkdir()
+    plan = tmp_path / "tasks" / f"{recording.slug}.npz"
+    np.savez(plan, actions=np.zeros(2))
+    original = layer.sha256(plan)
+    tasks.SideResult({}).save(tmp_path / side)
+    (tmp_path / MANIFEST).write_text(
+        json.dumps({"files": {side: {"archived_plan_sha256": original}}})
+    )
+    context = Context("quick", tmp_path, tmp_path, None, False, None)
+    legacy = layer.ms3_replays(
+        context, recording, "physx_cpu", layer.RecordingFile(plan, original)
+    )
+    assert legacy.recording_sha256 is None
+    np.savez(plan, actions=np.ones(2))
+    with pytest.raises(ValueError, match="rebuild with --ms3-python"):
+        layer.ms3_replays(
+            context,
+            recording,
+            "physx_cpu",
+            layer.RecordingFile(plan, layer.sha256(plan)),
+        )
+
+
+def test_new_plans_require_live_physx_before_planning(tmp_path: Path) -> None:
+    context = Context(
+        "quick", tmp_path, tmp_path, None, False, None, ms3_plan_python="planner"
+    )
+    with pytest.raises(ValueError, match="fresh PhysX replays"):
+        layer.run(context)

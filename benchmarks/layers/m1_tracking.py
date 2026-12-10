@@ -1,7 +1,7 @@
 """M1's three-way tracking comparison, rerun: MS4 Newton, ManiSkill 3 PhysX CPU and
 PhysX GPU replay M1's joint target sequences with ``pd_joint_pos`` (control 60 Hz,
-physics 240 Hz, robot root raised 0.5 m). Every number of M1 report 3.3 is recomputed
-and compared with the report at the digits it printed.
+physics 240 Hz, robot root raised 0.5 m). The report checks M1's printed results and
+also applies the original trajectory thresholds to today's replay against PhysX CPU.
 
 Inputs are M1's sequences (stored with the reference data, not regenerated). MS4 runs
 16 worlds on the GPU and 1 on the CPU; ManiSkill 3 ran 1 world on the CPU and 16 on the
@@ -685,6 +685,25 @@ def run(context: Context) -> Section:
             "",
         ]
     checks = [check]
+    for metric, kind, scale, unit in (
+        ("arm_ms4_cpu", "revolute", 1.0, "rad"),
+        ("finger_ms4_cpu", "prismatic", 1000.0, "mm"),
+    ):
+        limit = TRACKING_FLAG[kind].value * scale
+        relevant = [c for c in comparisons if c.name.endswith(f" {metric}")]
+        missed = [
+            c.name.removesuffix(f" {metric}")
+            for c in relevant
+            if not np.isfinite(c.value) or c.value > limit
+        ]
+        checks.append(
+            Check(
+                f"MS4 vs PhysX CPU, {kind} trajectory",
+                "exceeds" if missed else "pass",
+                f"{len(missed)} of {len(relevant)} sequences exceed {limit:g} {unit}"
+                + (": " + ", ".join(missed) if missed else ""),
+            )
+        )
     if context.suite == "full":
         world_lines, over = compare_world_counts(context)
         lines += ["", *world_lines, ""]

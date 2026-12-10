@@ -859,7 +859,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "3f8978ac728ed4c1330c2b489aa9396bdede570432d78fc139abf9e824a5eb39"
   },
   "tasks/pickcube_100hz_physx_gpu.npz": {
    "sha256": "0efb5c28fc29ba3e98ccfdf0c4b481ab5c3b68eca40c35cdc708d0b46bda3d2f",
@@ -872,7 +873,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "3f8978ac728ed4c1330c2b489aa9396bdede570432d78fc139abf9e824a5eb39"
   },
   "tasks/pickcube_240hz.npz": {
    "sha256": "46bfecb385741b4f0d6d746f3bd2e2d5abc325110dcbb481b2a9d87fc472c045",
@@ -899,7 +901,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "46bfecb385741b4f0d6d746f3bd2e2d5abc325110dcbb481b2a9d87fc472c045"
   },
   "tasks/pickcube_240hz_physx_gpu.npz": {
    "sha256": "9da10017a24a3ebbcba987fe0f36b5e46b5a268ab091ec5d88ac0e2a5ec20562",
@@ -912,7 +915,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "46bfecb385741b4f0d6d746f3bd2e2d5abc325110dcbb481b2a9d87fc472c045"
   },
   "tasks/pullcube_100hz.npz": {
    "sha256": "bb2e7871201afae4f080b5002f4d2cda549df9d3ea732a2f8806c0a833ed5dd4",
@@ -939,7 +943,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "bb2e7871201afae4f080b5002f4d2cda549df9d3ea732a2f8806c0a833ed5dd4"
   },
   "tasks/pullcube_100hz_physx_gpu.npz": {
    "sha256": "27ac83ead557e33809582260e1c64ee6299549d1b531506db428b76a79d47430",
@@ -952,7 +957,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "bb2e7871201afae4f080b5002f4d2cda549df9d3ea732a2f8806c0a833ed5dd4"
   },
   "tasks/pullcube_240hz.npz": {
    "sha256": "7550f671a4b504eb1053b7516379b28ded7ad5c1a32c24ce174eceddfe194492",
@@ -979,7 +985,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "7550f671a4b504eb1053b7516379b28ded7ad5c1a32c24ce174eceddfe194492"
   },
   "tasks/pullcube_240hz_physx_gpu.npz": {
    "sha256": "066a095b64e5aa84bcc78b7e58d7c7013925da099873b71841ca5e56a570447c",
@@ -992,7 +999,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "7550f671a4b504eb1053b7516379b28ded7ad5c1a32c24ce174eceddfe194492"
   },
   "tasks/pushcube_100hz.npz": {
    "sha256": "ddaafbab25aead9905e4cf09ebb3d9cc519ed3e7f3550ea19b759cecebad10d8",
@@ -1019,7 +1027,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "ddaafbab25aead9905e4cf09ebb3d9cc519ed3e7f3550ea19b759cecebad10d8"
   },
   "tasks/pushcube_100hz_physx_gpu.npz": {
    "sha256": "89a252210973297d33e687f9ea289c9a37472c2be06ad86c09f6d573cc30573d",
@@ -1032,7 +1041,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "ddaafbab25aead9905e4cf09ebb3d9cc519ed3e7f3550ea19b759cecebad10d8"
   },
   "tasks/pushcube_240hz.npz": {
    "sha256": "f41af72704ace7b3bbd61bd7a233db9612a48fb05bf279cb4712b4c7b133b261",
@@ -1059,7 +1069,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "f41af72704ace7b3bbd61bd7a233db9612a48fb05bf279cb4712b4c7b133b261"
   },
   "tasks/pushcube_240hz_physx_gpu.npz": {
    "sha256": "3f15b405c35b512598543ccdb092f813753d56d0cc630b38bba5a321ebe15ec6",
@@ -1072,7 +1083,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "f41af72704ace7b3bbd61bd7a233db9612a48fb05bf279cb4712b4c7b133b261"
   },
   "tasks/stackcube_100hz.npz": {
    "sha256": "783a74494b9334177ad5d91579303d5b58a2aa1d96eb3827f26f8783163af91b",
@@ -1099,7 +1111,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "783a74494b9334177ad5d91579303d5b58a2aa1d96eb3827f26f8783163af91b"
   },
   "tasks/stackcube_100hz_physx_gpu.npz": {
    "sha256": "46d718ef2159010dc50eb1f8477fd42b5dabf0aa33255ad2f7a77c05bb99c9ef",
@@ -1112,7 +1125,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "783a74494b9334177ad5d91579303d5b58a2aa1d96eb3827f26f8783163af91b"
   },
   "tasks/stackcube_240hz.npz": {
    "sha256": "9f7d41edc5cf951e4884dae9687ceea1b5f029af7eb5c1996dcf529c290a563d",
@@ -1139,7 +1153,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "9f7d41edc5cf951e4884dae9687ceea1b5f029af7eb5c1996dcf529c290a563d"
   },
   "tasks/stackcube_240hz_physx_gpu.npz": {
    "sha256": "14d8052770f643f65f96a464e1aada8cad8da985fb60baf7b5e37f564ebb0a8d",
@@ -1152,7 +1167,8 @@
     "driver": "580.95.05",
     "memory_mib": 32607
    },
-   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>"
+   "command": "python -m benchmarks.report --suite full --gpu 2 --only grasp tasks --ms3-python <ms3-python> --record-ms3 --out <out>",
+   "archived_plan_sha256": "9f7d41edc5cf951e4884dae9687ceea1b5f029af7eb5c1996dcf529c290a563d"
   },
   "throughput.json": {
    "sha256": "cfe45bff0d6fa0da15612c803799b0232231ea23ec4fbcee41feb02d0af603ce",

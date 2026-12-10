@@ -2,8 +2,9 @@
 force of +10 N for 1.5 s and pushed shut with -10 N for 1.5 s. MS4 runs 1 world on the
 CPU and 1024 on the GPU; ManiSkill 3 ran PhysX CPU (1 world) and GPU (1024 worlds), once
 as it loads the URDF ("default": joint friction and link damping 0.05) and once with
-those set to 0 ("zeroed"). Every number of M1 report 3.4 is recomputed and compared
-with the report at the digits it printed."""
+those set to 0 ("zeroed"). The table keeps M1's published results alongside the
+current measurements at 60 Hz. MS4 now uses MuJoCo's native limit response on this
+URDF. Its replay regression and the physical overshoot requirement are separate checks."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from benchmarks.common.digits import printed_like, same_as_printed
 from benchmarks.common.ms3 import ms3_result
 from benchmarks.scenes import drawer
 from benchmarks.scenes.shapes import drawer_scene
+from benchmarks.tolerances import LIMIT
 
 if TYPE_CHECKING:
     from benchmarks.report import Context, Section
@@ -50,6 +52,18 @@ M1_TABLE: dict[str, tuple[str, ...]] = {
 M1_SPREAD = "0"
 """M1: in 1024 worlds every world gives the same result (MS4 and PhysX GPU)."""
 
+MS4_NATIVE_LIMIT: dict[str, str] = {
+    "off_axis_m": "3.4e-8",
+    "time_to_open_s": "0.667",
+    "time_to_shut_s": "0.667",
+    "end_of_pull_m": "0.3003",
+    "end_of_push_m": "-0.0003",
+    "max_m": "0.3038",
+    "min_m": "-0.0036",
+    "analytic_error_mm": "0.37",
+}
+"""Native limit (solref 0.02 s, damping ratio 1), verified on CPU and 1024 GPU worlds."""
+
 
 @dataclass
 class Series:
@@ -58,6 +72,27 @@ class Series:
     qpos: Array
     off_axis: Array
     spread: float
+
+
+@dataclass(frozen=True)
+class Measurement:
+    name: str
+    column: str
+    value: float
+    historical: str
+
+    @property
+    def expected(self) -> str:
+        if self.column.startswith("ms4_") and self.name != "spread_over_worlds":
+            return MS4_NATIVE_LIMIT[self.name]
+        return self.historical
+
+    @property
+    def matches(self) -> bool:
+        # Zero spread means identical trajectories, even below the displayed precision.
+        if self.name == "spread_over_worlds":
+            return self.value == 0.0
+        return same_as_printed(self.value, self.expected)
 
 
 def axis() -> Array:
@@ -122,10 +157,12 @@ def metrics(series: Series) -> dict[str, float]:
     t = np.arange(len(q)) * DT
     analytic = (drawer.FORCE / drawer.DAMPING) * (t - tau * (1 - np.exp(-t / tau)))
     before = (analytic < drawer.STROKE - 0.01) & (np.arange(len(q)) <= steps)
+    opened = np.flatnonzero(q[: steps + 1] >= drawer.STROKE - 1e-3)
+    shut = np.flatnonzero(q[steps:] <= 1e-3)
     return {
         "off_axis_m": float(series.off_axis.max()),
-        "time_to_open_s": float(np.argmax(q[: steps + 1] >= drawer.STROKE - 1e-3) * DT),
-        "time_to_shut_s": float(np.argmax(q[steps:] <= 1e-3) * DT),
+        "time_to_open_s": float(opened[0] * DT) if opened.size else float("inf"),
+        "time_to_shut_s": float(shut[0] * DT) if shut.size else float("inf"),
         "end_of_pull_m": float(q[steps]),
         "end_of_push_m": float(q[-1]),
         "max_m": float(q.max()),
@@ -149,28 +186,55 @@ def run(context: Context) -> Section:
         },
     }
     values = {column: metrics(s) for column, s in series.items()}
-    rows: list[tuple[str, str, float, str]] = []
+    rows: list[Measurement] = []
     for name, printed in M1_TABLE.items():
-        for column, text in zip(COLUMNS, printed):
-            rows.append((name, column, values[column][name], text))
+        for column, text in zip(COLUMNS, printed, strict=True):
+            rows.append(Measurement(name, column, values[column][name], text))
     for column in ("ms4_gpu", "gpu_default", "gpu_zeroed"):
-        rows.append(("spread_over_worlds", column, series[column].spread, M1_SPREAD))
-    same = [r for r in rows if same_as_printed(r[2], r[3])]
-    check = Check(
-        name="M1 report 3.4 numbers",
-        status="pass" if len(same) == len(rows) else "exceeds",
-        detail=f"{len(same)} of {len(rows)} the same at the printed digits",
+        rows.append(
+            Measurement("spread_over_worlds", column, series[column].spread, M1_SPREAD)
+        )
+    checks: list[Check] = []
+    for ms4, label in (
+        (False, "PhysX reproduces M1 3.4"),
+        (True, "MS4 native-limit replay"),
+    ):
+        results = [row.matches for row in rows if row.column.startswith("ms4_") == ms4]
+        checks.append(
+            Check(
+                label,
+                "pass" if all(results) else "exceeds",
+                f"{sum(results)} of {len(results)} match at the printed digits",
+            )
+        )
+    peaks = {
+        column: float(
+            np.max(
+                [0.0, values[column]["max_m"] - drawer.STROKE, -values[column]["min_m"]]
+            )
+        )
+        for column in ("ms4_cpu", "ms4_gpu")
+    }
+    tolerance = LIMIT["overshoot"].value
+    checks.append(
+        Check(
+            "MS4 drawer overshoot",
+            "pass" if all(peak <= tolerance for peak in peaks.values()) else "exceeds",
+            f"At control samples: {1000 * peaks['ms4_cpu']:.3f} mm CPU and "
+            f"{1000 * peaks['ms4_gpu']:.3f} mm GPU; limit {1000 * tolerance:g} mm",
+        )
     )
     lines = [
         __doc__ or "",
         "",
-        "| Number | Column | M1 report | Now | Same at M1's digits |",
-        "|---|---|---|---|---|",
+        "| Number | Column | Historical M1 | Expected replay | Measured | Matches replay |",
+        "|---|---|---|---|---|---|",
         *(
-            f"| {name} | {column} | {text} | {printed_like(value, text)} "
-            f"({value:.6g}) | {'yes' if same_as_printed(value, text) else 'no'} |"
-            for name, column, value, text in rows
+            f"| {r.name} | {r.column} | {r.historical} | {r.expected} | "
+            f"{printed_like(r.value, r.expected)} ({r.value:.6g}) | "
+            f"{'yes' if r.matches else 'no'} |"
+            for r in rows
         ),
         "",
     ]
-    return Section(title="M1 drawer", checks=[check], markdown="\n".join(lines))
+    return Section(title="M1 drawer", checks=checks, markdown="\n".join(lines))

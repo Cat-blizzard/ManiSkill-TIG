@@ -24,6 +24,8 @@ import numpy as np
 import task_success
 import torch
 from parity_env import ParityEnv  # noqa: F401 (registers the env)
+from replay_input import read_recording
+from trajectory_summary import summarize_worlds
 
 import mani_skill.envs  # noqa: F401
 
@@ -737,7 +739,7 @@ def task_replay(spec: dict, out: Path) -> None:
     objects' positions every ``every`` steps and after the last (``<run>__positions``,
     ``<run>__pose_steps``, seeds concatenated)."""
     task = spec["task"]
-    data = np.load(task["recording"])
+    data, digest = read_recording(task["recording"], task.get("recording_sha256"))
     seeds = len(data["steps"])
     gpu = spec["run"]["backend"] == "physx_cuda"
     spec = json.loads(json.dumps(spec))
@@ -746,7 +748,7 @@ def task_replay(spec: dict, out: Path) -> None:
     if gpu:
         spec["task"]["init"] = None
     env = make_env(spec)
-    arrays: dict[str, np.ndarray] = {}
+    arrays: dict[str, np.ndarray] = {"recording_sha256": np.asarray(digest)}
     for run in task["runs"]:
         finals, frames = _replay_run(env, spec["task"], data, run)
         name = run["name"]
@@ -764,47 +766,6 @@ def task_replay(spec: dict, out: Path) -> None:
             )
     env.close()
     np.savez_compressed(out, **arrays)
-
-
-def _rotation_angle(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    """Angle (rad) between xyzw quaternions (as benchmarks/layers/determinism.py)."""
-    a = a.astype(np.float64)
-    b = b.astype(np.float64)
-    ax, aw = a[..., :3], a[..., 3:]
-    bx, bw = b[..., :3], b[..., 3:]
-    rw = (aw * bw + (ax * bx).sum(-1, keepdims=True))[..., 0]
-    rx = aw * bx - bw * ax - np.cross(ax, bx)
-    return 2 * np.arctan2(np.linalg.norm(rx, axis=-1), np.abs(rw))
-
-
-def _summarize(qpos: list, bodies: list, reference_world: int, prismatic: list) -> dict:
-    """As benchmarks/layers/determinism.py summarize()."""
-    q = np.stack(qpos)
-    b = np.stack(bodies)
-    ref_q = q[:, reference_world]
-    ref_b = b[:, reference_world]
-    dq = np.abs(q.astype(np.float64) - ref_q[:, None].astype(np.float64))
-    arm = [j for j in range(q.shape[2]) if j not in prismatic]
-    fingers = [j for j in prismatic if j < q.shape[2]]
-    zero = np.zeros(len(q))
-    if b.shape[2]:
-        dp = np.linalg.norm(
-            b[..., :3].astype(np.float64) - ref_b[:, None, :, :3], axis=-1
-        )
-        dr = _rotation_angle(
-            b[..., 3:], np.broadcast_to(ref_b[:, None, :, 3:], b[..., 3:].shape)
-        )
-        spread_m, spread_rad = dp.max(axis=(1, 2)), dr.max(axis=(1, 2))
-    else:
-        spread_m, spread_rad = zero, zero
-    return {
-        "qpos": ref_q,
-        "bodies": ref_b,
-        "spread_joint_rad": dq[:, :, arm].max(axis=(1, 2)),
-        "spread_finger_m": dq[:, :, fingers].max(axis=(1, 2)) if fingers else zero,
-        "spread_body_m": spread_m,
-        "spread_body_rad": spread_rad,
-    }
 
 
 def _frame(articulation: Any, actors: list, n: int) -> tuple:
@@ -859,7 +820,7 @@ def task_determinism(spec: dict, out: Path) -> None:
             bs.append(b)
         meta[run["label"]] = {"seconds": round(time.perf_counter() - start, 3)}
         env.close()
-        summary = _summarize(qs, bs, run["reference_world"], task["prismatic"])
+        summary = summarize_worlds(qs, bs, run["reference_world"], task["prismatic"])
         np.savez_compressed(out / f"{run['label']}.npz", **summary)
     (out / "meta.json").write_text(json.dumps(meta))
 

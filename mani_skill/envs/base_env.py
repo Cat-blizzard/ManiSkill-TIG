@@ -1,7 +1,10 @@
 # Defines the base class and common construction options for ManiSkill envs, based on Gymnasium
 
 import importlib
+import inspect
 from typing import TYPE_CHECKING, Any, Literal, Sequence, cast
+
+import numpy as np
 
 from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.base_sim import RENDER_MODES, BaseSim, BaseSimConfig
@@ -58,7 +61,11 @@ class BaseEnv:
         self.obs_mode = obs_mode
         self.reward_mode = reward_mode
         self.render_mode = render_mode
+        if num_envs < 1:
+            raise ValueError("num_envs must be positive")
         self.num_envs = num_envs
+        self._closed = False
+        self._batched_episode_rng: list[np.random.Generator] = []
         self.backend = parse_sim_and_render_backend(physics_backend, render_backend)
         if robot_uids is not None and not isinstance(robot_uids, str):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise NotImplementedError(
@@ -134,16 +141,75 @@ class BaseEnv:
             options: Additional options to pass to the environment's reset function. Used by custom
                 environments to pass in additional information.
         """
+        settings = dict(options or {})
+        if "env_idx" in settings:
+            if env_idx is not None:
+                raise ValueError("pass env_idx either directly or in options")
+            env_idx = settings.pop("env_idx")
+        reconfigure = bool(settings.pop("reconfigure", False)) or reconfigure
+        if self._closed:
+            reconfigure = True
+        ids = np.arange(self.num_envs) if env_idx is None else np.asarray(env_idx)
+        if ids.ndim != 1 or (ids.size and ids.dtype.kind not in "iu"):
+            raise ValueError("env_idx must be a one-dimensional sequence of integers")
+        if ids.size and (ids.min() < 0 or ids.max() >= self.num_envs):
+            raise ValueError("env_idx contains an invalid environment index")
+        selected = [int(i) for i in ids]
+        if len(set(selected)) != len(selected):
+            raise ValueError("env_idx must not contain duplicates")
+        full = len(selected) == self.num_envs
+        if reconfigure and not full:
+            raise ValueError("rebuilding the scene requires resetting all environments")
+        # Keep full resets working for tasks written for the original no-argument hook.
+        legacy = not inspect.signature(self._initialize_episode).parameters
+        if legacy and (not full or settings):
+            raise NotImplementedError(
+                "this task's reset hook does not accept env_idx or options"
+            )
+        if seed is not None:
+            if isinstance(seed, (int, np.integer)):
+                # A world's stream is independent of which other worlds are selected.
+                generators = [
+                    np.random.default_rng(
+                        np.random.SeedSequence(int(seed), spawn_key=(i,))
+                    )
+                    for i in selected
+                ]
+            else:
+                seeds = list(seed)
+                if len(seeds) != len(selected):
+                    raise ValueError("provide one seed per selected environment")
+                generators = [np.random.default_rng(value) for value in seeds]
+            if not self._batched_episode_rng:
+                # Construction always performs a full reset in world order.
+                self._batched_episode_rng = generators
+            else:
+                for index, generator in zip(selected, generators, strict=True):
+                    self._batched_episode_rng[index] = generator
         if reconfigure:
-            self._reconfigure()
-        self._initialize_episode()
+            try:
+                self._reconfigure()
+            except Exception:
+                if self.scene is not None:  # pyright: ignore[reportUnnecessaryComparison]
+                    self.scene.close()
+                self._closed = True
+                raise
+            self._closed = False
+        if selected:
+            if legacy:
+                self._initialize_episode()
+            else:
+                self._initialize_episode(selected, settings)
         return None, None
 
     def render(self) -> None:
         pass
 
     def close(self) -> None:
-        pass
+        """Release the shared scene and its backend resources once."""
+        if not self._closed:
+            self.scene.close()
+            self._closed = True
 
     # ------------------------------------------------------------
     # Physics/stepping methods
@@ -166,7 +232,7 @@ class BaseEnv:
 
     def _reconfigure(self) -> None:
         # TODO (stao): add a sim backend registry?
-        if self.scene is not None:  # pyright: ignore[reportUnnecessaryComparison]
+        if self.scene is not None and not self._closed:  # pyright: ignore[reportUnnecessaryComparison]
             self.scene.close()
             self.scene = None  # type: ignore
 
@@ -254,5 +320,9 @@ class BaseEnv:
     def _load_scene(self) -> None:
         pass
 
-    def _initialize_episode(self) -> None:
-        pass
+    def _initialize_episode(
+        self,
+        env_idx: Sequence[int] | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> None:
+        """Set episode state in the selected worlds. Tasks may read per-world RNGs here."""

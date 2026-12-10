@@ -4,18 +4,16 @@ from __future__ import annotations
 
 import copy
 import math
-from collections.abc import Mapping
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 import newton
-import numpy as np
 import warp as wp
 
 from mani_skill.sim.core.builders.pose_math import (
     compose_poses,
     invert_pose,
-    quat_to_matrix,
     quat_x_to_axis,
 )
 from mani_skill.sim.core.builders.records import (
@@ -35,6 +33,7 @@ from mani_skill.sim.newton.builders.actor import (
     SOLREF_MODE_RAW,
     add_collision_records,
     add_visual_records,
+    body_mass_kwargs,
     engine_param_number,
     engine_param_vector,
     pose_record_to_transform,
@@ -110,15 +109,6 @@ class CompiledArticulation:
     index in ``model_builder``."""
 
 
-def _principal_inertia(
-    orientation: tuple[float, float, float, float], moments: tuple[float, float, float]
-) -> wp.mat33:
-    """Rotate principal moments of inertia into the body frame."""
-    rotation = quat_to_matrix(orientation)
-    tensor = rotation @ np.diag(moments) @ rotation.T
-    return wp.mat33(*(float(value) for value in tensor.reshape(-1)))
-
-
 def _drive_kwargs(drive: DriveRecord | None) -> dict[str, Any]:
     """Return the Newton joint arguments of a drive."""
     if drive is None:
@@ -127,10 +117,16 @@ def _drive_kwargs(drive: DriveRecord | None) -> dict[str, Any]:
         "actuator_mode": _TARGET_MODES[drive.mode],
         "target_ke": drive.stiffness,
         "target_kd": drive.damping,
+        "target_q": drive.target_position,
+        "target_qd": drive.target_velocity,
     }
     if math.isfinite(drive.force_limit):
         kwargs["effort_limit"] = drive.force_limit
     return kwargs
+
+
+SOLREF_MODE_MJCF_DEFAULT = 2
+"""Newton retains MuJoCo's implicit limit response until the user edits the gains."""
 
 
 JOINT_ATTRIBUTE_PARAMS = {
@@ -143,20 +139,29 @@ for a single non-negative number)."""
 
 
 def _joint_engine_params(
-    label: str, params_per_dof: list[Mapping[str, object]]
+    label: str, axes: Sequence[JointRecord | JointAxisRecord]
 ) -> dict[str, Any] | None:
     """Return the SolverMuJoCo custom attributes of a joint's ``mujoco:`` parameters.
 
-    Values are given per DOF, so axes of a multi-axis joint without a parameter keep
-    Newton's own value. A raw ``solreflimit`` is forwarded verbatim, as Newton's MJCF
-    importer does.
+    Undriven axes use MuJoCo's mass-normalized limit response for stable impacts.
+    Driven axes keep the response used to calibrate their controllers. An explicitly
+    authored limit response takes precedence on either kind of axis.
 
     Raises:
         ValueError: On an unknown ``mujoco:`` key or a malformed value.
     """
     attributes: dict[str, dict[int, Any]] = {}
-    for dof, params in enumerate(params_per_dof):
-        for key, value in params.items():
+    for dof, axis in enumerate(axes):
+        drive = axis.drive
+        if (
+            drive is None
+            or drive.mode in ("none", "effort")
+            or (drive.stiffness == 0 and drive.damping == 0)
+        ):
+            attributes.setdefault("mujoco:solreflimit_mode", {})[dof] = (
+                SOLREF_MODE_MJCF_DEFAULT
+            )
+        for key, value in axis.engine_params.items():
             if not key.startswith("mujoco:"):
                 continue
             size = JOINT_ATTRIBUTE_PARAMS.get(key)
@@ -216,6 +221,8 @@ def _axis_config(
     config.actuator_mode = drive["actuator_mode"]
     config.target_ke = drive["target_ke"]
     config.target_kd = drive["target_kd"]
+    config.target_q = drive["target_q"]
+    config.target_qd = drive["target_qd"]
     if "effort_limit" in drive:
         config.effort_limit = drive["effort_limit"]
     return config
@@ -279,24 +286,13 @@ def compile_articulation(
             )
         link_poses.append(world_pose)
 
-        mass_kwargs: dict[str, Any] = {}
-        properties = link.mass_properties
-        if properties is not None and build_physics:
-            mass_kwargs = {
-                "mass": properties.mass,
-                "com": wp.vec3(*properties.cmass_local_pose.position),
-                "inertia": _principal_inertia(
-                    properties.cmass_local_pose.orientation, properties.inertia
-                ),
-                "lock_inertia": True,
-            }
         body = mb.add_link(
             xform=pose_record_to_transform(world_pose),
             label=f"{prefix}/{link.link_name}",
             custom_attributes=(
                 {GRAVCOMP_ATTRIBUTE: 1.0} if link.disable_gravity else None
             ),
-            **mass_kwargs,
+            **body_mass_kwargs(link.mass_properties if build_physics else None),
         )
         link_bodies.append(body)
         if build_physics:
@@ -357,9 +353,7 @@ def compile_articulation(
                 parent_xform=pose_record_to_transform(record.pose_in_parent),
                 child_xform=pose_record_to_transform(record.pose_in_child),
                 label=joint_label,
-                custom_attributes=_joint_engine_params(
-                    joint_label, [axis.engine_params for axis in record.axes]
-                ),
+                custom_attributes=_joint_engine_params(joint_label, record.axes),
             )
             for offset, axis in enumerate(record.axes):
                 active_joints.append(len(joints))
@@ -393,9 +387,7 @@ def compile_articulation(
                 **_drive_kwargs(record.drive),
                 **_spring_kwargs(record),
             }
-            custom_attributes = _joint_engine_params(
-                joint_label, [record.engine_params]
-            )
+            custom_attributes = _joint_engine_params(joint_label, [record])
             if custom_attributes is not None:
                 common["custom_attributes"] = custom_attributes
             if math.isfinite(record.velocity_limit):
@@ -468,6 +460,18 @@ def compile_articulation(
         )
         joint_indices.append(joint)
 
+    by_name = {joints[i].name: joints[i] for i in active_joints}
+    for name in (
+        builder.initial_joint_positions.keys() | builder.initial_joint_velocities.keys()
+    ):
+        if name not in by_name:
+            raise ValueError(
+                f"initial state specified for unknown active joint {name!r}"
+            )
+    for name, position in builder.initial_joint_positions.items():
+        mb.joint_q[by_name[name].coord] = position
+    for name, velocity in builder.initial_joint_velocities.items():
+        mb.joint_qd[by_name[name].dof] = velocity
     mb.add_articulation(joint_indices, label=prefix)
 
     if build_mimic_joints:

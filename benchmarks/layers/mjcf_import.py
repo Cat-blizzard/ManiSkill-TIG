@@ -1527,12 +1527,32 @@ class TrajectoryResult:
     """Deviation with ``ADJUSTMENTS`` applied."""
 
 
-def _deviation(a: tuple[Array, Array], b: tuple[Array, Array]) -> float:
-    if not np.isfinite(b[0]).any() and a[0].size:
-        return math.inf
-    position = np.nanmax(np.abs(a[0] - b[0]), initial=0.0)
-    angle = np.nanmax(np.abs(a[1] - b[1]), initial=0.0)
-    return float(max(position, angle))
+def _deviation(
+    a: tuple[Array, Array],
+    b: tuple[Array, Array],
+    run: _Run | None = None,
+) -> float:
+    """Compare every frame, skipping only elements absent from the import mapping."""
+    largest = 0.0
+    for index, quantity in enumerate(("body position", "joint position")):
+        source, target = a[index], b[index]
+        if source.shape != target.shape:
+            raise ValueError(
+                f"{quantity} trajectory shapes differ: {source.shape}, {target.shape}"
+            )
+        if not np.isfinite(source).all():
+            step = np.nonzero(~np.isfinite(source))[0][0]
+            raise ValueError(f"non-finite reference {quantity} at step {step}")
+        if run is not None:
+            matched = np.asarray(run.bodies if index == 0 else run.joints) >= 0
+            if index == 0 and source.size and not matched.any():
+                return math.inf
+            source, target = source[:, matched], target[:, matched]
+        if not np.isfinite(target).all():
+            step = np.nonzero(~np.isfinite(target))[0][0]
+            raise ValueError(f"non-finite {quantity} at step {step}")
+        largest = max(largest, float(np.abs(source - target).max(initial=0.0)))
+    return largest
 
 
 def trajectories(
@@ -1573,11 +1593,12 @@ def trajectories(
         for c in converted:
             run = _converted_run(m0, c)
             deviation = _deviation(
-                reference, _trajectory(run, m0, qpos0, forces, contact, c)
+                reference, _trajectory(run, m0, qpos0, forces, contact, c), run
             )
             adjusted = _deviation(
                 adjusted_references[default_couplings[c.importer]],
                 _trajectory(run, m0, qpos0, forces, contact, c, adjusted=True),
+                run,
             )
             results.append(
                 TrajectoryResult(

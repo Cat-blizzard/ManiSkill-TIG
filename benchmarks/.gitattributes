@@ -1,0 +1,4 @@
+# Reference provenance records SHA-256 and size of the exact checkout bytes.
+reference/**/*.json text eol=lf
+ms3-env/uv.lock text eol=lf
+ms3-plan-env/uv.lock text eol=lf

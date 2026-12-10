@@ -241,6 +241,36 @@ def test_floating_root_scale_and_package_paths(tmp_path: Path) -> None:
     assert child.mass_properties.inertia == pytest.approx((4.0, 4.0, 4.0))
 
 
+@pytest.mark.parametrize(
+    "source,follower,expected_multiplier,expected_offset",
+    [
+        ("prismatic", "prismatic", 3.0, 0.04),
+        ("continuous", "prismatic", 6.0, 0.04),
+        ("prismatic", "continuous", 1.5, 0.02),
+        ("continuous", "continuous", 3.0, 0.02),
+    ],
+)
+def test_scaled_mimic_uses_each_joint_coordinate_unit(
+    tmp_path: Path,
+    source: str,
+    follower: str,
+    expected_multiplier: float,
+    expected_offset: float,
+) -> None:
+    urdf = _write(
+        tmp_path,
+        "".join(f'<link name="{name}">{_INERTIAL}</link>' for name in "abc")
+        + f'<joint name="a" type="{source}"><parent link="a"/><child link="b"/></joint>'
+        + f'<joint name="b" type="{follower}"><parent link="b"/><child link="c"/>'
+        + '<mimic joint="a" multiplier="3" offset="0.02"/></joint>',
+    )
+    loader = URDFLoader()
+    loader.scale = 2.0
+    (mimic,) = loader.load_file_as_articulation_builder(urdf).mimic_joint_records
+    assert mimic.multiplier == pytest.approx(expected_multiplier)
+    assert mimic.offset == pytest.approx(expected_offset)
+
+
 def test_several_trees_become_several_articulations(tmp_path: Path) -> None:
     links = "".join(f'<link name="{name}">{_INERTIAL}</link>' for name in "abcd")
     joints = (

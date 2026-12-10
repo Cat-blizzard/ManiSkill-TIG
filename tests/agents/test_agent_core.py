@@ -246,7 +246,9 @@ def test_agent_sets_drives_gravity_and_materials_before_building(toy_urdf: str) 
 
     sim.compile_physical_scene()
     mu = _numpy(sim.model.shape_material_mu)
-    assert sorted(set(np.round(mu, 6).tolist())) == [1.0, 2.0]
+    np.testing.assert_allclose(
+        np.unique(mu), [PhysicalMaterialRecord().static_friction, 2.0]
+    )
     with pytest.raises(RuntimeError, match="initialize"):
         agent.set_action(np.zeros(3))
     agent.initialize()
