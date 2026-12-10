@@ -148,7 +148,6 @@ class ParityEnv(BaseEnv):
             control_mode: The robot's control mode; its default if None.
         """
         self.spec = spec
-        self._sim_config_override = sim_config
         self.on_episode_start: Callable[[ParityEnv], None] | None = None
         """Called at the end of every episode reset, to set a start other than rest."""
         self.urdf_articulations: dict[str, Articulation] = {}
@@ -163,12 +162,11 @@ class ParityEnv(BaseEnv):
             render_backend=f"newton.warp:{device}",
             robot_uids=spec.robot,
             control_mode=control_mode,
+            sim_config=sim_config,
         )
 
     @property
     def _default_sim_config(self) -> NewtonSimConfig:
-        if self._sim_config_override is not None:
-            return self._sim_config_override
         return NewtonSimConfig(
             sim_freq=self.spec.sim_freq, control_freq=self.spec.control_freq
         )

@@ -131,6 +131,29 @@ another program computing on the GPU is measured again and counted. Without
 `--ms3-python` the PhysX columns come from `reference/ms3-3.0.1/throughput.json`, and
 only if it was recorded on the same GPU model.
 
+## Fixed surfaces and Panda tabletop contacts
+
+The full `contact_frequency` section includes an experimental response for a cube
+sliding on a fixed slope. Set both `collide_every_substep=True` and
+`correct_static_surface_slip=True` in `NewtonSimConfig` to reproduce it. A registered
+environment accepts this configuration through `make(..., sim_config=cfg)`.
+The correction acts on three-row elliptic contacts between a movable box and a
+world-attached box or plane.
+It changes the normal acceleration reference as tangential slip develops. A kinematic
+table has its own moving body and uses the ordinary solver response.
+The correction applies while the normal speed is within one gravity step. In a
+240 Hz oblique box-drop test with initial velocities of 1 m/s down and 1 m/s
+across, peak penetration matched the stock run while peak rebound speed fell by 13%.
+
+The full `tasks` section also replays the four Panda tasks on the GPU with a separate
+table configuration. The table box has priority 1, solref (0.018, 1) and solimp
+(0.9997, 0.9997, 0.001, 0.5, 2). Contacts are refreshed every physics step and both
+finger joints use armature 0.1 kg. This variant allows 60 Newton iterations and
+20 line-search iterations. The stock run uses 30 and 10. Higher priority selects the table's friction
+for contacts involving that box. Contacts between fingertips and movable cubes keep
+their own material parameters. The worker uses the same recording and success check
+as the stock run. See the per-seed comparisons at both 240/60 Hz and 100/20 Hz.
+
 ## Layout
 
 | Path | What |

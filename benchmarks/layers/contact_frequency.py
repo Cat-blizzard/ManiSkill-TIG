@@ -11,6 +11,7 @@ detect contacts at every physics step. Full suite only."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -61,6 +62,14 @@ def _basic(context: Context, case: basic.BasicCase) -> tuple[list[str], Check]:
             case, 1, "cpu", every_substep(spec.sim_freq, spec.control_freq)
         ),
     }
+    if case.kind == "incline":
+        corrected = replace(
+            every_substep(spec.sim_freq, spec.control_freq),
+            correct_static_surface_slip=True,
+        )
+        runs["per physics step + fixed-surface slip correction"] = basic.run_ms4(
+            case, 1, "cpu", corrected
+        )
     values = {side: basic.metrics(case, t) for side, t in runs.items()}
     numbers = list(values["PhysX CPU"])
     lines = [

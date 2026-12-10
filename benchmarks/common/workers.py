@@ -32,6 +32,27 @@ class Job:
     """GPU jobs run one at a time."""
 
 
+@dataclass(frozen=True)
+class SolverWarnings:
+    """Occurrences of MuJoCo Warp's iteration-limit messages in one worker's output."""
+
+    linesearch: int
+    solver: int
+
+
+def count_solver_warnings(log: Path) -> SolverWarnings | None:
+    """Scan a completed worker's stdout and stderr without loading the log into memory."""
+    linesearch = solver = 0
+    try:
+        with log.open("rb") as stream:
+            for line in stream:
+                linesearch += line.count(b"linesearch iterations limit reached")
+                solver += line.count(b"solver iterations limit reached")
+    except FileNotFoundError:
+        return None
+    return SolverWarnings(linesearch, solver)
+
+
 def _start(job: Job, work_dir: Path, index: int) -> subprocess.Popen[str]:
     config = work_dir / f"job_{index}.json"
     config.write_text(json.dumps(job.config))
@@ -50,8 +71,13 @@ def _start(job: Job, work_dir: Path, index: int) -> subprocess.Popen[str]:
         )
 
 
-def run_jobs(jobs: list[Job], work_dir: Path, timeout: float = 7200) -> None:
-    """Run every job; CPU jobs CPU_WORKERS at a time, alongside one GPU job at a time.
+def run_jobs(
+    jobs: list[Job], work_dir: Path, timeout: float = 7200
+) -> list[SolverWarnings | None]:
+    """Run up to CPU_WORKERS CPU jobs alongside one GPU job.
+
+    Returns:
+        Solver warning counts in input job order, or None for a missing log.
 
     Raises:
         RuntimeError: If a job fails or does not end in ``timeout`` seconds.
@@ -60,6 +86,7 @@ def run_jobs(jobs: list[Job], work_dir: Path, timeout: float = 7200) -> None:
     waiting["gpu"] = [i for i, j in enumerate(jobs) if j.gpu]
     limits = {"cpu": CPU_WORKERS, "gpu": 1}
     running: dict[int, tuple[str, subprocess.Popen[str]]] = {}
+    warnings: list[SolverWarnings | None] = [None] * len(jobs)
     began = time.monotonic()
     try:
         while waiting["cpu"] or waiting["gpu"] or running:
@@ -79,11 +106,12 @@ def run_jobs(jobs: list[Job], work_dir: Path, timeout: float = 7200) -> None:
                         f"job {index} ({jobs[index].config}) failed:\n"
                         + log.read_text()[-3000:]
                     )
-                # MuJoCo Warp may print a warning every step: keep only failures'.
-                log.unlink()
+                warnings[index] = count_solver_warnings(log)
+                log.unlink(missing_ok=True)
             if time.monotonic() - began > timeout:
                 raise RuntimeError(f"jobs did not end in {timeout:g} s")
             time.sleep(0.5)
     finally:
         for _, process in running.values():
             process.kill()
+    return warnings

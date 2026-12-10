@@ -172,10 +172,13 @@ def incline_case(
         )
         return [_static(slope), cube]
 
+    mixed = friction[0] != friction[1]
+    if expected is None and mixed:
+        # PhysX and MuJoCo combine the two materials differently.
+        expected = "record"
     if expected is None:
         holds = math.tan(math.radians(angle_deg)) < friction[1]
         expected = "hold" if holds else "slide"
-    mixed = friction[0] != friction[1]
     name = f"incline {angle_deg:g} deg" + (
         f", cube {friction[0]:g} on slope {friction[1]:g}" if mixed else ""
     )
@@ -375,8 +378,8 @@ def slide_acceleration(case: BasicCase, friction: float | None = None) -> float:
     return GRAVITY * (math.sin(a) - mu * math.cos(a))
 
 
-def incline_tilt_deg(case: BasicCase, t: Trajectory) -> float:
-    """Peak angle of the cube's top face from the slope while fully over the slope."""
+def _incline_end(case: BasicCase, t: Trajectory) -> int:
+    """First frame whose cube may extend beyond a slope edge."""
     p = t.p[:, 0].astype(np.float64)
     # The circumscribed sphere bounds the footprint at every orientation. Stop at
     # the first approach to an edge; subsequent free flight is not a sliding test.
@@ -387,6 +390,10 @@ def incline_tilt_deg(case: BasicCase, t: Trajectory) -> float:
     end = int(outside.argmax()) if outside.any() else len(p)
     if end == 0:
         raise ValueError("incline starts outside the supported slide")
+    return end
+
+
+def _incline_tilt(case: BasicCase, t: Trajectory, end: int) -> float:
     q = t.q[:end, 0].astype(np.float64)
     norm = np.linalg.norm(q, axis=1, keepdims=True)
     if (norm == 0).any():
@@ -402,10 +409,22 @@ def incline_tilt_deg(case: BasicCase, t: Trajectory) -> float:
     return math.degrees(float(tilt.max()))
 
 
+def incline_tilt_deg(case: BasicCase, t: Trajectory) -> float:
+    """Peak angle of the cube's top face from the slope while fully over the slope."""
+    return _incline_tilt(case, t, _incline_end(case, t))
+
+
 def metrics(case: BasicCase, t: Trajectory) -> dict[str, float]:
     """The numbers compared for one case (design 2.1-2.4)."""
-    for name in ("p", "q", "v", "w", "spread"):
-        if not np.isfinite(getattr(t, name)).all():
+    frames = case.steps + 1
+    for name, width in (("p", 3), ("q", 4), ("v", 3), ("w", 3), ("spread", 0)):
+        array = getattr(t, name)
+        expected = (frames, len(case.cubes), width) if width else (frames,)
+        if array.shape != expected:
+            raise ValueError(
+                f"{case.name}: {name} has shape {array.shape}, expected {expected}"
+            )
+        if not np.isfinite(array).all():
             raise ValueError(f"{case.name}: non-finite {name} in trajectory")
     if case.kind == "fall":
         position = velocity = rotation = 0.0
@@ -435,14 +454,20 @@ def metrics(case: BasicCase, t: Trajectory) -> dict[str, float]:
         }
     if case.kind == "incline":
         along = (p[:, 0] - p[0, 0]) @ downhill(case.angle_deg)
-        tilt = incline_tilt_deg(case, t)
+        end = _incline_end(case, t)
+        tilt = _incline_tilt(case, t, end)
         if case.expected == "hold":
             return {
                 "incline_hold": float(np.abs(along).max()),
                 "incline_tilt_deg": tilt,
             }
-        times = np.arange(len(along)) / CONTROL_FREQ
+        along = along[:end]
+        times = np.arange(end) / CONTROL_FREQ
         window = (times >= FIT_WINDOW_S[0] - 1e-9) & (times <= FIT_WINDOW_S[1] + 1e-9)
+        if np.count_nonzero(window) < 3:
+            raise ValueError(
+                f"{case.name}: fewer than three on-slope frames in the acceleration fit"
+            )
         coefficients = cast(Array, np.polyfit(times[window], along[window], 2))
         fitted = 2 * float(coefficients[0])
         result = {
@@ -451,9 +476,12 @@ def metrics(case: BasicCase, t: Trajectory) -> dict[str, float]:
             "incline_tilt_deg": tilt,
         }
         if case.expected == "slide":
-            result["incline_acceleration"] = abs(fitted - slide_acceleration(case)) / (
-                slide_acceleration(case)
-            )
+            reference = slide_acceleration(case)
+            if reference <= 0:
+                raise ValueError(
+                    f"{case.name}: sliding requires a positive reference acceleration"
+                )
+            result["incline_acceleration"] = abs(fitted - reference) / reference
         return result
     top = p[:, -1]
     below = np.linalg.norm(p[:, 1:, :2] - p[:, :-1, :2], axis=-1)

@@ -8,6 +8,15 @@ from typing import Any
 import numpy as np
 
 
+def action_at_step(
+    actions: np.ndarray[Any, Any], initial_qpos: np.ndarray[Any, Any], step: int
+) -> np.ndarray[Any, Any]:
+    """Return one Panda command, holding the start during settling or for an empty plan."""
+    if step < 0 or len(actions) == 0:
+        return np.concatenate([initial_qpos[:7], [1.0]]).astype(np.float32)
+    return actions[min(step, len(actions) - 1)]
+
+
 def read_recording(
     path: str | Path, expected_sha256: str | None = None
 ) -> tuple[dict[str, np.ndarray[Any, Any]], str]:

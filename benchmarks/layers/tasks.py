@@ -23,6 +23,7 @@ from benchmarks.ms3.replay_input import read_recording
 from benchmarks.scenes import tasks
 from benchmarks.scenes.grasp import SET_B
 from benchmarks.tolerances import TASK_REPLAY_MATCH, TASK_SUCCESS_RATE
+from mani_skill.sim.newton.sim import NewtonSimConfig
 
 if TYPE_CHECKING:
     from benchmarks.report import Check, Context, Section
@@ -36,6 +37,10 @@ PHYSX_CPU, PHYSX_GPU, MS4_CPU, MS4_GPU = "PhysX CPU", "PhysX GPU", "MS4 CPU", "M
 MS4_CPU_B = f"MS4 CPU, finger set {SET_B.name}"
 """Layer 2's grasp finger set B, set only in the replay: how much of MS4's difference
 comes from its soft fingers (M1 report 5.5). Replayed as recorded only."""
+MS4_GPU_TABLE = (
+    "MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations"
+)
+PLAIN_ONLY = (MS4_CPU_B, MS4_GPU_TABLE)
 
 
 @dataclass(frozen=True)
@@ -114,7 +119,25 @@ def worker(config_path: str) -> None:
     data = tasks.Solutions.from_npz(arrays).head(config["seeds"])
     runs = [tasks.ReplayRun.from_json(r) for r in config["runs"]]
     fingers = SET_B if config.get("fingers") == "B" else None
-    result = tasks.run_ms4(recording, data, config["device"], runs, fingers)
+    result = tasks.run_ms4(
+        recording,
+        data,
+        config["device"],
+        runs,
+        fingers,
+        stiff_table=config.get("stiff_table", False),
+        sim_config=NewtonSimConfig(
+            sim_freq=recording.sim_freq,
+            control_freq=recording.control_freq,
+            collide_every_substep=config.get("collide_every_substep", False),
+            solver_iterations=config.get(
+                "solver_iterations", NewtonSimConfig.solver_iterations
+            ),
+            line_search_iterations=config.get(
+                "line_search_iterations", NewtonSimConfig.line_search_iterations
+            ),
+        ),
+    )
     result.recording_sha256 = digest
     result.save(config["out"])
 
@@ -125,7 +148,7 @@ def _ms4_groups(
     """The MS4 runs of one side, grouped by process: on the CPU one run each, on the
     GPU all in one, and the copies in another (other world count)."""
     runs = tasks.replay_runs(recording, seeds, gpu=side == MS4_GPU)
-    if context.suite == "quick" or side == MS4_CPU_B:
+    if context.suite == "quick" or side in PLAIN_ONLY:
         runs = runs[:1]
     if side != MS4_GPU:
         return [[r] for r in runs]
@@ -136,14 +159,18 @@ def ms4_replays(
     context: Context,
     plan: dict[Key, int],
     recordings: dict[tasks.Recording, RecordingFile],
-) -> dict[Key, tasks.SideResult]:
-    """Run the MS4 replays of ``plan`` ((recording, side) -> seeds) side by side, in
-    the processes of ``_ms4_groups``."""
+) -> tuple[dict[Key, tasks.SideResult], list[str]]:
+    """Return the MS4 results and the warning table for their worker processes."""
     jobs: list[Job] = []
-    outputs: dict[Key, list[Path]] = {}
+    batches: list[tuple[Key, Path, str]] = []
     for (recording, side), seeds in plan.items():
-        gpu = side == MS4_GPU
-        tag = {MS4_CPU: "cpu", MS4_GPU: "gpu", MS4_CPU_B: "cpu_b"}[side]
+        gpu = side in (MS4_GPU, MS4_GPU_TABLE)
+        tag = {
+            MS4_CPU: "cpu",
+            MS4_GPU: "gpu",
+            MS4_CPU_B: "cpu_b",
+            MS4_GPU_TABLE: "gpu_table_b",
+        }[side]
         for group in _ms4_groups(context, recording, side, seeds):
             name = f"{recording.slug}_{tag}_{group[0].name}"
             out = context.work_dir / f"tasks_{name}.npz"
@@ -158,24 +185,54 @@ def ms4_replays(
                 "seeds": seeds,
                 "device": "cuda" if gpu else "cpu",
                 "runs": [r.to_json() for r in group],
-                "fingers": "B" if side == MS4_CPU_B else None,
+                "fingers": "B" if side in (MS4_CPU_B, MS4_GPU_TABLE) else None,
+                "stiff_table": side == MS4_GPU_TABLE,
+                "collide_every_substep": side == MS4_GPU_TABLE,
+                "solver_iterations": 60
+                if side == MS4_GPU_TABLE
+                else NewtonSimConfig.solver_iterations,
+                "line_search_iterations": 20
+                if side == MS4_GPU_TABLE
+                else NewtonSimConfig.line_search_iterations,
                 "out": str(out),
             }
             jobs.append(Job("benchmarks.layers.tasks", config, gpu=gpu))
-            outputs.setdefault((recording, side), []).append(out)
+            batches.append(((recording, side), out, ", ".join(r.name for r in group)))
     work = context.work_dir / "tasks_jobs"
     work.mkdir(exist_ok=True)
-    run_jobs(jobs, work)
+    warnings = run_jobs(jobs, work)
+    lines = [
+        "",
+        "**MS4 solver warnings by replay batch**",
+        "",
+        "Counts are occurrences in each worker's combined stdout and stderr. A worker "
+        "can cover several runs, worlds and steps. Zero means the log contained no "
+        "matching messages. Unavailable means the log was missing. PhysX logs are "
+        "outside this measurement.",
+        "",
+        "| Task | Hz | Variant | Replay runs in worker | Linesearch limit messages "
+        "| Solver limit messages |",
+        "|---|---|---|---|---:|---:|",
+    ]
     results: dict[Key, tasks.SideResult] = {}
-    for key, paths in outputs.items():
-        arrays: dict[str, Array] = {}
-        expected = recordings[key[0]].sha256
-        for path in paths:
-            partial = tasks.SideResult.load(path)
-            partial.check_recording(expected)
-            arrays.update(partial.arrays)
-        results[key] = tasks.SideResult(arrays, expected)
-    return results
+    for (key, path, runs), counts in zip(batches, warnings, strict=True):
+        recording, side = key
+        expected = recordings[recording].sha256
+        partial = tasks.SideResult.load(path)
+        partial.check_recording(expected)
+        if key not in results:
+            results[key] = tasks.SideResult({}, expected)
+        results[key].arrays.update(partial.arrays)
+        line_count, solver_count = (
+            (str(counts.linesearch), str(counts.solver))
+            if counts is not None
+            else ("Unavailable", "Unavailable")
+        )
+        lines.append(
+            f"| {recording.task} | {_hz(recording)} | {side} | {runs} | "
+            f"{line_count} | {solver_count} |"
+        )
+    return results, lines
 
 
 # ---------------------------------------------------------------------------------- #
@@ -337,10 +394,11 @@ def run(context: Context) -> Section:
             results[recording, PHYSX_GPU] = ms3_replays(
                 context, recording, "physx_cuda", recordings[recording]
             )
-    ms4_sides = [MS4_CPU, MS4_GPU, MS4_CPU_B] if full else [MS4_CPU]
-    results |= ms4_replays(
+    ms4_sides = [MS4_CPU, MS4_GPU, MS4_CPU_B, MS4_GPU_TABLE] if full else [MS4_CPU]
+    ms4_results, warning_lines = ms4_replays(
         context, {(r, side): seeds for r in chosen for side in ms4_sides}, recordings
     )
+    results.update(ms4_results)
     for (recording, side), result in results.items():
         checks.append(
             Check(
@@ -431,7 +489,7 @@ def run(context: Context) -> Section:
             agree = outcome == base
             final, frames = position_differences(result, reference)
             settled = "-"
-            if full and side != MS4_CPU_B:
+            if full and side not in PLAIN_ONLY:
                 mine = result.success(tasks.SETTLED)
                 settled = f"{_count(mine)}, {_count(mine == base_settled)}"
             replay_lines.append(
@@ -441,7 +499,7 @@ def run(context: Context) -> Section:
             )
             name = f"Success rate: {recording.task} {_hz(recording)} Hz, {side}"
             detail = f"{_count(outcome)} against PhysX CPU's {_count(base)}"
-            if not full or side == MS4_CPU_B:
+            if not full or side in PLAIN_ONLY:
                 detail += f", {_count(agree)} agree"
                 checks.append(Check(name=name, status="recorded", detail=detail))
                 continue
@@ -476,7 +534,7 @@ def run(context: Context) -> Section:
                     else "",
                 )
             )
-    lines += replay_lines
+    lines += replay_lines + warning_lines
     if full:
         lines += [*flip_lines, *class_lines]
     else:

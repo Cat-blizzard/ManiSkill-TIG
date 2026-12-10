@@ -17,11 +17,13 @@ import numpy as np
 import warp as wp
 
 from benchmarks.ms3 import task_success
+from benchmarks.ms3.replay_input import action_at_step
 from benchmarks.scenes.env import ParityEnv, SceneSpec
 from benchmarks.scenes.grasp import FingerSet, apply_finger_set
 from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.records import PhysicalMaterialRecord
 from mani_skill.sim.core.pose import Pose
+from mani_skill.sim.newton.sim import NewtonSimConfig
 
 Array = np.ndarray[Any, Any]
 
@@ -51,6 +53,12 @@ DENSITY = 1000.0
 material (friction 0.3, restitution 0), given explicitly here."""
 ROBOT_POSITION = (-0.615, 0.0, 0.0)
 FINGER_LINKS = ("panda_leftfinger", "panda_rightfinger")
+TABLE_CONTACT_PARAMS: dict[str, object] = {
+    "mujoco:priority": 1,
+    "mujoco:solref": (0.018, 1.0),
+    "mujoco:solimp": (0.9997, 0.9997, 0.001, 0.5, 2.0),
+}
+"""High-impedance table used in the paired Panda contact experiment."""
 
 
 @dataclass(frozen=True)
@@ -153,7 +161,7 @@ def _material() -> PhysicalMaterialRecord:
     )
 
 
-def replay_scene(recording: Recording) -> SceneSpec:
+def replay_scene(recording: Recording, *, stiff_table: bool = False) -> SceneSpec:
     """The task's scene as ManiSkill 3 builds it, without its visual-only goal."""
     names = OBJECTS[recording.task]
 
@@ -164,6 +172,7 @@ def replay_scene(recording: Recording) -> SceneSpec:
             pose=Pose((0.0, 0.0, TABLE_HEIGHT / 2)),
             half_size=TABLE_HALF,
             material=_material(),
+            engine_params=TABLE_CONTACT_PARAMS if stiff_table else None,
         )
         table.set_initial_pose(Pose(TABLE_POSITION, q=TABLE_ROTATION))
         table.body_type = "kinematic"  # pyright: ignore[reportAttributeAccessIssue]
@@ -463,6 +472,9 @@ def run_ms4(
     device: str,
     runs: list[ReplayRun],
     fingers: FingerSet | None = None,
+    *,
+    stiff_table: bool = False,
+    sim_config: NewtonSimConfig | None = None,
 ) -> SideResult:
     """Replay ``data`` in MS4 once per run, as ``benchmarks/ms3/run.py replay`` does on
     PhysX, all in one environment: on the CPU one world and the seeds one after
@@ -471,13 +483,19 @@ def run_ms4(
     names = OBJECTS[recording.task]
     seeds = len(data.seeds)
     gpu = device != "cpu"
+    if sim_config is not None and (sim_config.sim_freq, sim_config.control_freq) != (
+        recording.sim_freq,
+        recording.control_freq,
+    ):
+        raise ValueError("replay frequencies must match the recorded actions")
     worlds = {len(r.order or range(seeds)) for r in runs}
     assert len(worlds) == 1, "the runs of one environment need as many worlds"
     env = ParityEnv(
-        replay_scene(recording),
+        replay_scene(recording, stiff_table=stiff_table),
         num_envs=worlds.pop() if gpu else 1,
         device=device,
         control_mode="pd_joint_pos",
+        sim_config=sim_config,
     )
     current: list[int] = [0]
     offsets = np.zeros((seeds, 3))
@@ -577,13 +595,10 @@ def _replay_batch(
 
     keep_frame(0)
     for t in range(max(lengths)):
-        rows: list[Array] = []
-        for k in batch:
-            i = t - run.settle
-            if i < 0:
-                rows.append(np.concatenate([data.qpos0[k][:7], [1.0]]))
-            else:
-                rows.append(data.actions[k][min(i, len(data.actions[k]) - 1)])
+        rows = [
+            action_at_step(data.actions[k], data.qpos0[k], t - run.settle)
+            for k in batch
+        ]
         env.step(np.stack(rows).astype(np.float32))
         keep_frame(t + 1)
         ending = [w for w in range(len(batch)) if lengths[w] == t + 1]

@@ -24,7 +24,7 @@ import numpy as np
 import task_success
 import torch
 from parity_env import ParityEnv  # noqa: F401 (registers the env)
-from replay_input import read_recording
+from replay_input import action_at_step, read_recording
 from trajectory_summary import summarize_worlds
 
 import mani_skill.envs  # noqa: F401
@@ -658,9 +658,6 @@ def _replay_run(env: Any, task: dict, data: Any, run: dict) -> tuple[dict, list]
     finals: list[dict[str, np.ndarray] | None] = [None] * seeds
     frames: list[list[tuple[int, np.ndarray]]] = [[] for _ in range(seeds)]
 
-    def held(k: int) -> np.ndarray:
-        return np.concatenate([data["qpos0"][k][:7], [1.0]]).astype(np.float32)
-
     def run_batch(batch: list[int]) -> None:
         lengths = [settle + len(actions[k]) for k in batch]
         # A seed whose plan failed before its first action ends at its start.
@@ -681,14 +678,12 @@ def _replay_run(env: Any, task: dict, data: Any, run: dict) -> tuple[dict, list]
 
         keep_frame(0)
         for t in range(max(lengths)):
-            rows = []
-            for k in batch:
-                i = t - settle
-                if i < 0:
-                    rows.append(held(k))
-                else:
-                    rows.append(actions[k][min(i, len(actions[k]) - 1)])
-            stacked = np.stack(rows)
+            stacked = np.stack(
+                [
+                    action_at_step(actions[k], data["qpos0"][k], t - settle)
+                    for k in batch
+                ]
+            )
             if base.gpu_sim_enabled:
                 env.step(torch.as_tensor(stacked, device=base.device))
             else:

@@ -8,14 +8,17 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import warp as wp
 
 from benchmarks.common.ms3 import MANIFEST
+from benchmarks.common.workers import Job, SolverWarnings
 from benchmarks.layers import tasks as layer
 from benchmarks.ms3 import task_success
 from benchmarks.ms3.replay_input import read_recording
-from benchmarks.report import REFERENCE_DIR, Context
+from benchmarks.report import REFERENCE_DIR, Context, Suite
 from benchmarks.scenes import tasks
 from benchmarks.tolerances import TASK_REPLAY_MATCH
+from mani_skill.sim.core.builders.actor import ActorBuilder
 
 
 def test_every_recording_has_every_seed_and_fits_together() -> None:
@@ -206,6 +209,17 @@ def test_is_grasping() -> None:
     assert held.tolist() == [True, False, False, True]
 
 
+def test_stiff_table_replay_changes_only_the_table_collision() -> None:
+    recording = tasks.Recording("StackCube-v1", 240, 60)
+    for stiff_table in (False, True):
+        scene = tasks.replay_scene(recording, stiff_table=stiff_table)
+        table, cube_a, cube_b = scene.actors(ActorBuilder)
+        expected = tasks.TABLE_CONTACT_PARAMS if stiff_table else {}
+        assert table.collision_records[0].engine_params == expected
+        assert not cube_a.collision_records[0].engine_params
+        assert not cube_b.collision_records[0].engine_params
+
+
 def test_ms4_replays_a_seed() -> None:
     recording = tasks.Recording("PickCube-v1", 100, 20)
     data = _solutions(recording).head(1)
@@ -217,6 +231,26 @@ def test_ms4_replays_a_seed() -> None:
     _, steps = result.frames(tasks.PLAIN)
     assert np.array_equal(steps[0], data.pose_steps[0])
     assert result.success(tasks.PLAIN).shape == (1,)
+
+
+@pytest.mark.gpu_sim
+@pytest.mark.parametrize("settle", [0, 2])
+def test_empty_plan_can_share_a_replay_batch(settle: int) -> None:
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    recording = tasks.Recording("PickCube-v1", 240, 60)
+    data = _solutions(recording).head(2)
+    data.actions = [data.actions[0][:0], data.actions[1][:3]]
+    data.steps = np.array([0, 3])
+    run = tasks.ReplayRun(tasks.PLAIN, settle=settle, finals=True, frames=True)
+    result = tasks.run_ms4(recording, data, "cuda", [run])
+    _, steps = result.frames(tasks.PLAIN)
+    assert steps[0].tolist() == ([0, settle] if settle else [0])
+    assert steps[1][-1] == settle + 3
+    if settle == 0:
+        np.testing.assert_allclose(
+            result.finals(tasks.PLAIN)["final_poses"][0], data.objects0[0], atol=1e-6
+        )
 
 
 def test_nonfinite_recording_frame_is_never_an_exact_replay() -> None:
@@ -350,3 +384,51 @@ def test_new_plans_require_live_physx_before_planning(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="fresh PhysX replays"):
         layer.run(context)
+
+
+@pytest.mark.parametrize("suite", ["quick", "full"])
+def test_warning_report_keeps_each_workers_variant_and_replay_batch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, suite: Suite
+) -> None:
+    context = Context(suite, tmp_path, REFERENCE_DIR, None, False, None)
+    slow, fast = (tasks.Recording("PickCube-v1", s, c) for s, c in tasks.FREQUENCIES)
+    plan = {(slow, layer.MS4_CPU): 2}
+    if suite == "full":
+        plan.update({(fast, layer.MS4_GPU): 2, (fast, layer.MS4_GPU_TABLE): 2})
+
+    def replay(jobs: list[Job], work_dir: Path) -> list[SolverWarnings | None]:
+        warnings: list[SolverWarnings | None] = []
+        for job in jobs:
+            cfg = job.config
+            names = [r["name"] for r in cfg["runs"]]
+            result = tasks.SideResult(
+                {f"{r}__success": np.ones(2, dtype=bool) for r in names},
+                cfg["recording_sha256"],
+            )
+            result.save(cfg["out"])
+            if names == ["copies"]:
+                warnings.append(None)
+            elif cfg["stiff_table"]:
+                warnings.append(SolverWarnings(5, 1))
+            elif len(names) > 1:
+                warnings.append(SolverWarnings(7, 3))
+            else:
+                warnings.append(SolverWarnings(0, 0))
+        return warnings
+
+    monkeypatch.setattr(layer, "run_jobs", replay)
+    inputs = {r: layer.RecordingFile(tmp_path / r.slug, r.slug) for r, _ in plan}
+    results, lines = layer.ms4_replays(context, plan, inputs)
+    assert results.keys() == plan.keys()
+    assert f"| PickCube-v1 | 100/20 | {layer.MS4_CPU} | plain | 0 | 0 |" in lines
+    if suite == "full":
+        runs = ", ".join(r.name for r in tasks.replay_runs(fast, 2, gpu=True))
+        assert f"| PickCube-v1 | 240/60 | {layer.MS4_GPU} | {runs} | 7 | 3 |" in lines
+        assert (
+            f"| PickCube-v1 | 240/60 | {layer.MS4_GPU} | copies | Unavailable | Unavailable |"
+            in lines
+        )
+        assert (
+            f"| PickCube-v1 | 240/60 | {layer.MS4_GPU_TABLE} | plain | 5 | 1 |" in lines
+        )
+        assert "copies__success" in results[fast, layer.MS4_GPU].arrays
