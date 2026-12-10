@@ -3,13 +3,14 @@ benchmark: a fixed carcass and a drawer on a prismatic joint whose URDF origin i
 rotated and whose axis is ``0 -1 0``, pulled open and pushed shut by a joint force."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
 
 from mani_skill.envs.scene import ManiSkillScene
+from mani_skill.sim.core.builders.records import PrismaticJointRecord
 from mani_skill.sim.core.entities.articulation import Articulation
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
@@ -29,6 +30,7 @@ LIMIT_TOLERANCE = 1e-3
 """The drawer must come at least this close to each limit."""
 ROOT_POSITION = (0.6, -0.3, 0.2)
 ROOT_YAW = math.radians(30.0)
+LIMIT_DAMPING_RATIO = 1.5
 
 
 @dataclass(frozen=True)
@@ -158,8 +160,25 @@ def root_orientation() -> tuple[float, float, float, float]:
     return (0.0, 0.0, math.sin(ROOT_YAW / 2), math.cos(ROOT_YAW / 2))
 
 
+class _SampledDrawerSim(NewtonSim):
+    """Read the drawer's single position in each world after the ordinary solver step."""
+
+    physics_positions: list[Array]
+
+    def physics_step(self) -> None:
+        super().physics_step()
+        state: Any = self.state
+        positions = cast(Array, state.joint_q.numpy()).reshape(self.num_envs)
+        self.physics_positions.append(positions.copy())
+
+
 def build_drawer(
-    tmp_path: Path, num_envs: int, device: str | None
+    tmp_path: Path,
+    num_envs: int,
+    device: str | None,
+    *,
+    two_step_limit: bool = False,
+    sample_physics: bool = False,
 ) -> tuple[NewtonSim, Articulation, DrawerCabinet]:
     """Write the cabinet URDF to ``tmp_path``, load it fixed at ``ROOT_POSITION`` with
     self-collisions off, and compile the scene.
@@ -168,21 +187,41 @@ def build_drawer(
         tmp_path: Folder for the URDF file.
         num_envs: Number of parallel worlds.
         device: Physics device, None for the CPU.
+        two_step_limit: Give the slide a time constant of two physics steps and
+            damping ratio 1.5. This profile is calibrated for this drawer at 240 Hz.
+        sample_physics: Retain every physics position in the ordinary control loop.
 
     Returns:
         The simulation, the cabinet and its generated description.
     """
     cabinet = drawer_cabinet()
     path = tmp_path / "drawer_cabinet.urdf"
-    path.write_text(cabinet.urdf)
-    sim = NewtonSim(
-        num_envs=num_envs, cfg=NewtonSimConfig(spacing=0.0), physics_device=device
-    )
+    path.write_bytes(cabinet.urdf.encode("utf-8"))
+    cfg = NewtonSimConfig(spacing=0.0, use_cuda_graph=not sample_physics)
+    sim_type = _SampledDrawerSim if sample_physics else NewtonSim
+    sim = sim_type(num_envs=num_envs, cfg=cfg, physics_device=device)
+    if isinstance(sim, _SampledDrawerSim):
+        sim.physics_positions = []
     scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
     loader = scene.create_urdf_loader()
     # Only the slide joint is under test; the drawer never touches the carcass.
     loader.disable_self_collisions = True
     builder = loader.load_file_as_articulation_builder(str(path))
+    if two_step_limit:
+        slide = next(
+            link for link in builder.link_builders if link.joint_name == "slide"
+        )
+        joint = slide.joint_record
+        assert isinstance(joint, PrismaticJointRecord)
+        slide.set_joint_properties(
+            replace(
+                joint,
+                engine_params={
+                    **joint.engine_params,
+                    "mujoco:solreflimit": (2 / cfg.sim_freq, LIMIT_DAMPING_RATIO),
+                },
+            )
+        )
     builder.set_initial_pose(Pose(ROOT_POSITION, q=root_orientation()))
     articulation = builder.build(fix_root_link=True)
     sim.compile_physical_scene()
@@ -190,11 +229,22 @@ def build_drawer(
 
 
 def run_pull_and_push(
-    tmp_path: Path, num_envs: int, device: str | None
+    tmp_path: Path,
+    num_envs: int,
+    device: str | None,
+    *,
+    two_step_limit: bool = False,
+    sample_physics: bool = False,
 ) -> dict[str, Array]:
     """Pull with +FORCE, then push with -FORCE; return the joint positions and the
     handle positions of every control step, and the expected world axis."""
-    sim, articulation, cabinet = build_drawer(tmp_path, num_envs, device)
+    sim, articulation, cabinet = build_drawer(
+        tmp_path,
+        num_envs,
+        device,
+        two_step_limit=two_step_limit,
+        sample_physics=sample_physics,
+    )
     drawer = articulation.find_link_by_name("drawer")
     steps = round(PHASE_SECONDS * sim.cfg.control_freq)
     qpos: list[Array] = []
@@ -208,18 +258,41 @@ def run_pull_and_push(
             cast(Array, articulation.get_qpos().numpy())[:, 0].astype(np.float64)
         )
 
-    record()
-    for force in (FORCE, -FORCE):
-        articulation.set_qf(np.full((num_envs, 1), force, dtype=np.float32))
-        for _ in range(steps):
-            sim.control_step()
-            record()
-    velocity = cast(Array, articulation.get_qvel().numpy())[:, 0]
-    sim.close()
-    root_rotation = _rpy_matrix(0.0, 0.0, ROOT_YAW)
-    return dict(
-        qpos=np.stack(qpos, axis=1),
-        handle=np.stack(handle, axis=1),
-        axis=root_rotation @ cabinet.axis_in_cabinet,
-        final_velocity=velocity,
-    )
+    try:
+        record()
+        for force in (FORCE, -FORCE):
+            articulation.set_qf(np.full((num_envs, 1), force, dtype=np.float32))
+            for _ in range(steps):
+                sim.control_step()
+                record()
+        root_rotation = _rpy_matrix(0.0, 0.0, ROOT_YAW)
+        result = dict(
+            qpos=np.stack(qpos, axis=1),
+            handle=np.stack(handle, axis=1),
+            axis=root_rotation @ cabinet.axis_in_cabinet,
+            final_velocity=cast(Array, articulation.get_qvel().numpy())[:, 0].copy(),
+        )
+        if isinstance(sim, _SampledDrawerSim):
+            result["physics_qpos"] = np.stack([qpos[0], *sim.physics_positions], axis=1)
+            # Compare every fourth sample to the positions returned by the articulation
+            # API. This also checks that the solver row maps back to the correct world.
+            substeps = sim.cfg.sim_freq // sim.cfg.control_freq
+            physics = result["physics_qpos"]
+            if physics.shape != (num_envs, 2 * steps * substeps + 1):
+                raise ValueError(f"incomplete drawer physics trace: {physics.shape}")
+            if not np.array_equal(physics[:, ::substeps], result["qpos"]):
+                raise ValueError("drawer physics samples disagree with control samples")
+            solver: Any = sim._solver  # pyright: ignore[reportPrivateUsage]
+            # The fixed cabinet contributes exactly one MuJoCo joint per world.
+            solref = np.asarray(solver.mjw_model.jnt_solref.numpy())
+            if solref.shape[-2:] != (1, 2) or not np.isfinite(solref).all():
+                raise ValueError(
+                    f"unexpected compiled drawer joint solref: {solref.shape}"
+                )
+            pairs = np.unique(solref.reshape(-1, 2), axis=0)
+            if len(pairs) != 1:
+                raise ValueError("drawer joint solref differs between worlds")
+            result["solref"] = pairs[0]
+        return result
+    finally:
+        sim.close()

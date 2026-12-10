@@ -8,6 +8,7 @@ URDF. Its replay regression and the physical overshoot requirement are separate 
 
 from __future__ import annotations
 
+import hashlib
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from benchmarks.common.digits import printed_like, same_as_printed
-from benchmarks.common.ms3 import ms3_result
+from benchmarks.common.ms3 import ms3_result, sha256
 from benchmarks.scenes import drawer
 from benchmarks.scenes.shapes import drawer_scene
 from benchmarks.tolerances import LIMIT
@@ -72,6 +73,8 @@ class Series:
     qpos: Array
     off_axis: Array
     spread: float
+    physics_qpos: Array | None = None
+    solref: Array | None = None
 
 
 @dataclass(frozen=True)
@@ -103,15 +106,69 @@ def axis() -> Array:
     return rotation @ drawer.drawer_cabinet().axis_in_cabinet
 
 
-def run_ms4(num_envs: int, device: str | None) -> Series:
+def run_ms4(
+    num_envs: int,
+    device: str | None,
+    *,
+    two_step_limit: bool = False,
+    sample_physics: bool = False,
+) -> Series:
     """Pull and push in MS4 with the M1 test's own code."""
     with tempfile.TemporaryDirectory() as tmp:
-        result = drawer.run_pull_and_push(Path(tmp), num_envs, device)
+        result = drawer.run_pull_and_push(
+            Path(tmp),
+            num_envs,
+            device,
+            two_step_limit=two_step_limit,
+            sample_physics=sample_physics,
+        )
     q, handle, slide = result["qpos"], result["handle"], result["axis"]
     offset = handle - handle[:, :1]
     along = offset @ slide
     off_axis = np.linalg.norm(offset - along[..., None] * slide, axis=2).max(axis=0)
-    return Series(qpos=q[0], off_axis=off_axis, spread=float(np.abs(q - q[:1]).max()))
+    return Series(
+        qpos=q[0],
+        off_axis=off_axis,
+        spread=float(np.abs(q - q[:1]).max()),
+        physics_qpos=result.get("physics_qpos"),
+        solref=result.get("solref"),
+    )
+
+
+@dataclass(frozen=True)
+class LimitImpact:
+    opening: float
+    closing: float
+    all_reached: bool
+
+    @property
+    def passes(self) -> bool:
+        return (
+            self.all_reached
+            and max(self.opening, self.closing) <= LIMIT["overshoot"].value
+        )
+
+
+def physical_impact(qpos: Array) -> LimitImpact:
+    """Peak penetration over every world and physics step of each force phase."""
+    expected_frames = 2 * round(drawer.PHASE_SECONDS * 240) + 1
+    if qpos.ndim != 2 or not qpos.shape[0] or qpos.shape[1] != expected_frames:
+        raise ValueError(
+            f"expected {expected_frames} drawer physics frames per world, got {qpos.shape}"
+        )
+    if not np.isfinite(qpos).all():
+        raise ValueError("non-finite drawer physics trace")
+    middle = (qpos.shape[1] - 1) // 2
+    highest = qpos[:, : middle + 1].max(axis=1)
+    lowest = qpos[:, middle:].min(axis=1)
+    return LimitImpact(
+        opening=max(float(highest.max()) - drawer.STROKE, 0.0),
+        closing=max(-float(lowest.min()), 0.0),
+        all_reached=bool(
+            np.all(highest >= drawer.STROKE - drawer.LIMIT_TOLERANCE)
+            and np.all(lowest <= drawer.LIMIT_TOLERANCE)
+        ),
+    )
 
 
 def run_ms3(context: Context, backend: str, variant: str) -> Series:
@@ -174,6 +231,7 @@ def metrics(series: Series) -> dict[str, float]:
 def run(context: Context) -> Section:
     from benchmarks.report import Check, Section
 
+    full = context.suite == "full"
     series = {
         "ms4_cpu": run_ms4(1, None),
         "ms4_gpu": run_ms4(GPU_WORLDS, "cuda:0"),
@@ -237,4 +295,53 @@ def run(context: Context) -> Section:
         ),
         "",
     ]
+    if full:
+        asset_hash = hashlib.sha256(
+            drawer.drawer_cabinet().urdf.encode("utf-8")
+        ).hexdigest()
+        lines.extend(
+            [
+                "**Drawer slide limit at each 240 Hz physics step**",
+                "",
+                "One +10 N pull and one −10 N push, each lasting 1.5 s at 60 Hz control. "
+                "The optional slide profile uses solref (2/240 s, 1.5). Each row uses the "
+                "maximum over all worlds, with a 2 mm criterion on both ends. Every world "
+                "must reach both stops within 1 mm. Sampling disables CUDA graph capture "
+                "and reads 721 frames per world. Every fourth frame is checked against "
+                "the articulation's 60 Hz control trace.",
+                "",
+                f"Generated drawer URDF SHA-256: {asset_hash}. "
+                f"Scene source SHA-256: {sha256(Path(drawer.__file__))}. "
+                f"Report layer source SHA-256: {sha256(Path(__file__))}.",
+                "",
+                "| Slide profile | Device and worlds | Compiled solref (s, damping ratio) "
+                "| Opening overshoot (mm) | Closing overshoot (mm) | All reached both stops |",
+                "|---|---|---|---:|---:|---|",
+            ]
+        )
+        for worlds, device in ((1, None), (GPU_WORLDS, "cuda:0")):
+            side = f"{'CPU' if device is None else 'GPU'} × {worlds}"
+            for name, trace in (
+                ("native", run_ms4(worlds, device, sample_physics=True)),
+                (
+                    "two-step",
+                    run_ms4(worlds, device, two_step_limit=True, sample_physics=True),
+                ),
+            ):
+                assert trace.physics_qpos is not None and trace.solref is not None
+                impact = physical_impact(trace.physics_qpos)
+                lines.append(
+                    f"| {name} | {side} | {trace.solref[0]:.8g}, {trace.solref[1]:.8g} "
+                    f"| {1000 * impact.opening:.4f} | "
+                    f"{1000 * impact.closing:.4f} | {'yes' if impact.all_reached else 'no'} |"
+                )
+                checks.append(
+                    Check(
+                        f"Drawer {name} limit at physics steps, {side}",
+                        "pass" if impact.passes else "exceeds",
+                        f"opening {1000 * impact.opening:.4f} mm, "
+                        f"closing {1000 * impact.closing:.4f} mm; "
+                        f"both stops reached in every world: {impact.all_reached}",
+                    )
+                )
     return Section(title="M1 drawer", checks=checks, markdown="\n".join(lines))
