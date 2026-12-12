@@ -67,6 +67,10 @@ class ReferenceRenderer:
     ) -> None:
         """Check primitive coverage, devices and unambiguous mounts."""
         validate_request(cameras, channels)
+        if scene.surfaces:
+            raise NotImplementedError(
+                "reference renderer does not handle dynamic surfaces"
+            )
         for visual in scene.visuals:
             if visual.kind not in ("box", "sphere", "plane"):
                 raise NotImplementedError(

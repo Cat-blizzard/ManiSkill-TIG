@@ -12,3 +12,4 @@ from .scene import Scene as Scene
 from .scene import SceneFrame as SceneFrame
 from .scene import Sensor as Sensor
 from .scene import SensorSuite as SensorSuite
+from .scene import Surface as Surface

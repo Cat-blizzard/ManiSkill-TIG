@@ -85,10 +85,32 @@ def _compile(scene: Scene, device: wp.Device) -> tuple[newton.Model, list[Visual
     for item in scene.visuals:
         groups[item.world].append(item)  # The last group holds world -1.
     meshes: dict[Mesh, newton.Mesh] = {}
+    surfaces = {s.world: s for s in scene.surfaces}
     ordered: list[Visual] = []
     for world, items in enumerate(groups):
         if world < scene.worlds:
             builder.begin_world()
+            if not items and world not in surfaces:
+                # Newton infers world membership from entities. Keep empty rows
+                # with a shapeless visual anchor when only shared geometry is visible.
+                builder.add_body(is_kinematic=True, label="__empty_view__")
+            if world in surfaces:
+                surface = surfaces[world]
+                offset = builder.particle_count
+                count = len(surface.rest)
+                # Render-only vertices. No mass, integrator or contact pipeline.
+                builder.add_particles(
+                    pos=[wp.vec3(*row) for row in surface.rest],
+                    vel=[wp.vec3(0.0)] * count,
+                    mass=[0.0] * count,
+                )
+                triangles = surface.faces + offset
+                builder.add_triangles(
+                    triangles[:, 0],
+                    triangles[:, 1],
+                    triangles[:, 2],
+                    color=surface.color,
+                )
         for item in items:
             mesh = None
             if item.mesh is not None:
@@ -170,6 +192,7 @@ class _View:
         state: newton.State,
         bodies: Any,
         labels: Any,
+        surface_labels: Any,
         time: float,
         copy: bool,
     ) -> CameraFrame:
@@ -187,6 +210,7 @@ class _View:
             color_image=self.color,
             forward_depth_image=self.z,
             shape_index_image=self.ids,
+            sync_deformables=False,
         )
         cal = self.camera.intrinsics
         _warp.launch(
@@ -198,6 +222,7 @@ class _View:
                 self.z,
                 self.ids,
                 labels,
+                surface_labels,
                 self.rays,
                 self.poses,
                 cal.near,
@@ -234,7 +259,7 @@ class NewtonRenderer:
         validate_request(cameras, channels)
         if appearance is None:
             appearance = Appearance()
-        if not scene.visuals:
+        if not scene.visuals and not scene.surfaces:
             raise ValueError("the scene has no visible geometry")
         self.device = wp.get_device(device)
         self.scene = scene
@@ -255,6 +280,12 @@ class NewtonRenderer:
             ids = scene.labels
             self._labels = _warp.array(
                 [ids[v.name] for v in ordered], dtype=wp.int32, device=self.device
+            )
+            surface_ids = np.zeros(scene.worlds, np.int32)
+            for surface in scene.surfaces:
+                surface_ids[surface.world] = ids[surface.name]
+            self._surface_labels = _warp.array(
+                surface_ids, dtype=wp.int32, device=self.device
             )
             textures = appearance.textures and "rgb" in channels
             config = SensorCamera.RenderConfig(
@@ -307,24 +338,37 @@ class NewtonRenderer:
             wp.synchronize_device(source.device)
         bodies = self._poses("bodies", frame.body_poses)
         shapes = self._poses("shapes", frame.shape_poses)
+        if frame.vertices is not None:
+            state: Any = self._state
+            _warp.copy(state.particle_q, frame.vertices)
         if source.device != self.device and self.device.is_cuda:
             wp.synchronize_device(self.device)
-        _warp.launch(
-            _kernels.place_visuals,
-            dim=len(self.scene.visuals),
-            device=self.device,
-            inputs=[
-                bodies,
-                shapes,
-                self._parents,
-                self._indices,
-                self._model.shape_transform,
-            ],
-        )
-        self._model.bvh_refit_shapes(self._state)
+        if self.scene.visuals:
+            _warp.launch(
+                _kernels.place_visuals,
+                dim=len(self.scene.visuals),
+                device=self.device,
+                inputs=[
+                    bodies,
+                    shapes,
+                    self._parents,
+                    self._indices,
+                    self._model.shape_transform,
+                ],
+            )
+            self._model.bvh_refit_shapes(self._state)
+        if frame.vertices is not None:
+            self._model.bvh_refit_particles(self._state)
+            self._sensor.sync_deformable_meshes(self._state)
         return {
             name: self._views[name].render(
-                self._sensor, self._state, bodies, self._labels, frame.time, copy
+                self._sensor,
+                self._state,
+                bodies,
+                self._labels,
+                self._surface_labels,
+                frame.time,
+                copy,
             )
             for name in selected
         }
@@ -332,7 +376,7 @@ class NewtonRenderer:
     def close(self) -> None:
         """Release owned resources. Previously detached image arrays stay usable."""
         self._sensor = self._state = self._model = None
-        self._labels = self._indices = self._parents = None
+        self._labels = self._surface_labels = self._indices = self._parents = None
         self._views.clear()
         self._staging.clear()
 

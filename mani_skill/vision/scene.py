@@ -58,6 +58,42 @@ class Visual:
 
 
 @dataclass(frozen=True, slots=True, eq=False)
+class Surface:
+    """Immutable display topology, independent of particle, tet and rigid solver state."""
+
+    world: int
+    name: str
+    rest: NDArray[np.float32]
+    faces: NDArray[np.int32]
+    color: Vec3
+
+    def __post_init__(self) -> None:
+        """Require finite rest coordinates and nondegenerate local triangles."""
+        points = np.array(self.rest, np.float32, copy=True)
+        faces = np.array(self.faces, copy=True)
+        if (
+            points.ndim != 2
+            or points.shape[1] != 3
+            or not np.isfinite(points).all()
+            or faces.ndim != 2
+            or faces.shape[1] != 3
+            or not len(faces)
+            or faces.dtype.kind not in "iu"
+            or faces.min() < 0
+            or faces.max() >= len(points)
+        ):
+            raise ValueError("invalid surface vertices or local triangle indices")
+        faces = faces.astype(np.int32)
+        a, b, c = points[faces].transpose(1, 0, 2)
+        if np.any(np.linalg.norm(np.cross(b - a, c - a), axis=-1) <= 1e-12):
+            raise ValueError("degenerate rest triangle")
+        points.setflags(write=False)
+        faces.setflags(write=False)
+        object.__setattr__(self, "rest", points)
+        object.__setattr__(self, "faces", faces)
+
+
+@dataclass(frozen=True, slots=True, eq=False)
 class Scene:
     """Immutable topology and identity of one compiled scene, including ragged worlds."""
 
@@ -65,11 +101,19 @@ class Scene:
     bodies: tuple[Body, ...]
     visuals: tuple[Visual, ...]
     pose_count: int
+    surfaces: tuple[Surface, ...] = ()
 
     def __post_init__(self) -> None:
         """Reject invalid packed references before a device kernel sees them."""
         if type(self.worlds) is not int or self.worlds < 1 or self.pose_count < 0:
             raise ValueError("invalid world or pose count")
+        previous = -1
+        for surface in self.surfaces:
+            if not previous < surface.world < self.worlds or not surface.name:
+                raise ValueError(
+                    "use at most one named surface per world in world order"
+                )
+            previous = surface.world
         for body in self.bodies:
             if not 0 <= body.world < self.worlds or not body.name:
                 raise ValueError("invalid body world or name")
@@ -88,9 +132,8 @@ class Scene:
     @property
     def labels(self) -> dict[str, int]:
         """Map instance names to positive IDs shared across replicas. Zero is background."""
-        return {
-            name: i + 1 for i, name in enumerate(sorted({v.name for v in self.visuals}))
-        }
+        names = {v.name for v in self.visuals} | {v.name for v in self.surfaces}
+        return {name: i + 1 for i, name in enumerate(sorted(names))}
 
     def mounts(self, name: str | None) -> NDArray[np.int32]:
         """Find one parent row per world or return -1 for a fixed camera."""
@@ -120,6 +163,8 @@ class SceneFrame:
     body_poses: wp.array[wp.transformf]
     shape_poses: wp.array[wp.transformf]
     time: float
+    vertices: wp.array[wp.vec3f] | None = None
+    """Packed world coordinates in surface order, required whenever surfaces exist."""
 
     def __post_init__(self) -> None:
         """Check device and size before using the frame's packed indices."""
@@ -128,6 +173,20 @@ class SceneFrame:
         # Warp stubs omit the device and dimensions of runtime arrays.
         bodies: Any = self.body_poses
         shapes: Any = self.shape_poses
+        vertices: Any = self.vertices
+        if self.scene.surfaces:
+            count = sum(len(surface.rest) for surface in self.scene.surfaces)
+            if (
+                vertices is None
+                or vertices.shape != (count,)
+                or vertices.dtype != wp.vec3f
+                or vertices.device != bodies.device
+            ):
+                raise ValueError(
+                    "expected packed world-space surface vertices on the pose device"
+                )
+        elif vertices is not None:
+            raise ValueError("surface vertices need matching topology")
         if (
             bodies.shape != (len(self.scene.bodies),)
             or shapes.shape != (self.scene.pose_count,)

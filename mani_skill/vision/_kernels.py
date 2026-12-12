@@ -49,6 +49,7 @@ def unpack(
     forward_depth: wp.array3d[wp.float32],
     shape: wp.array3d[wp.uint32],
     labels: wp.array[wp.int32],
+    surface_labels: wp.array[wp.int32],
     rays_gl: wp.array4d[wp.vec3f],
     poses_gl: wp.array[wp.transformf],
     near: float,
@@ -78,6 +79,9 @@ def unpack(
             index = shape[w, y, x]
             if index < wp.uint32(labels.shape[0]):
                 instance = labels[int(index)]
+            elif index == wp.uint32(0xFFFFFFFD):
+                # Newton 1.8 uses one sentinel for all triangle surfaces in a view.
+                instance = surface_labels[w]
         segmentation[w, y, x, 0] = instance
     if (flags & 8) != 0:
         xyz = wp.vec3(0.0)

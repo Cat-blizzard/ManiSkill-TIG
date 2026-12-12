@@ -72,3 +72,30 @@ local version. Fixed and reran formatting, lint, production types and tests.
 Warp kernels use the same restricted type-checking convention as the existing
 Newton kernels because their scalar indexing is supplied by the Warp compiler.
 `logs/03_render_probe.cpu` also records a two-camera PickCube smoke test.
+
+## 2026-12-12 · 4. Timing, restoration and moving vertices
+
+An initial static-subset test failed because Newton inferred a gap in its world
+indices when only worlds 0 and 2 contained local visuals. The private renderer
+now creates a shapeless anchor in an otherwise empty row. No physical shape was
+added. Retested a moved static landmark without advancing time.
+
+`logs/04_sync_all.cpu` reported 21 CPU passes. Covered constructor/reset parity,
+explicit equal per-world seeds, wrist transforms against the public hand link,
+single ticks, reset of [2,0], full snapshot restore and exact unchanged images.
+The episode timeline passed on Newton MuJoCo Warp and Steel. The separate MuJoCo
+Warp test compared snapshot buffers before and after capture, four action steps
+with and without rendering, their rewards, flags and info and the next random reset.
+
+`artifacts/geometry-cpu.json` used seed 42, three worlds, 320 × 240 and two views
+at steps 0 and 3. Across 14,415 visible cube interior pixels, max errors were
+3.142e-7 m in axial depth, 4.382e-7 m in world XYZ and 1.030e-4 px in reprojection.
+The camera transforms came from public poses. This test excludes a one-pixel
+silhouette band and does not assume the wrist never occludes the object.
+
+The separate surface fixture exercised three and four vertices in different
+worlds with and without a shared floor. A single displaced vertex changed depth
+and shading, left the other world untouched and restored exactly on replay.
+One display surface per world is supported by the prototype because Newton 1.8
+uses a common triangle mask ID. The rigid MS4 source rejects particle models.
+A production deformable adapter still needs explicit solver-to-display binding.
