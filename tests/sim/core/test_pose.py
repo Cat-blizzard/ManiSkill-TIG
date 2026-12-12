@@ -239,3 +239,22 @@ def test_pose_operators_require_equal_batch_sizes() -> None:
         _ = batched * singleton
     with pytest.raises(ValueError, match="subtraction requires equal batch sizes"):
         _ = batched - singleton
+
+
+@pytest.mark.parametrize("quat", [[0, 0, 0, 0], [2, 0, 0, 0], [np.nan, 0, 0, 1]])
+def test_invalid_pose_data(quat: list[float]) -> None:
+    with pytest.raises(ValueError):
+        Pose(q=quat)
+    with pytest.raises(ValueError):
+        Pose.create([1, 2, 3, *quat])
+    pose = Pose()
+    with pytest.raises(ValueError):
+        pose.q = quat
+    pose.validate()
+    with pytest.raises(ValueError):
+        pose.p = [0, 0, np.inf]
+    alias = Pose.create(
+        wp.array([[1, 2, 3, *quat]], dtype=wp.transformf, device="cpu"), copy=False
+    )
+    with pytest.raises(ValueError):
+        alias.validate()

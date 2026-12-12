@@ -105,6 +105,15 @@ def _transformation_matrix_kernel(
     output[index] = wp.transform_to_matrix(transforms[index])
 
 
+def _validate_coordinates(a: np.ndarray, rotation: bool) -> None:
+    if not np.isfinite(a).all():
+        raise ValueError("pose coordinates must be finite")
+    if rotation and not np.allclose(
+        np.linalg.norm(a[:, -4:], axis=1), 1, rtol=0, atol=1e-4
+    ):
+        raise ValueError("orientation must be a unit quaternion in xyzw order")
+
+
 def _coerce_component(
     value: ArrayLike,
     *,
@@ -144,6 +153,7 @@ def _coerce_component(
         )
     if array.shape[0] == 0:
         raise ValueError(f"{name} must contain at least one value")
+    _validate_coordinates(array, rotation=width == 4)
     return wp.array(array, dtype=dtype, device=device)
 
 
@@ -377,7 +387,16 @@ class Pose:
                 "packed pose data must have shape (7,), (N, 7), (3,), or "
                 f"(N, 3); got {array.shape}"
             )
+        _validate_coordinates(array, rotation=True)
         return cls._from_raw_pose(wp.array(array, dtype=wp.transform, device=device))
+
+    def validate(self) -> None:
+        """Check finite coordinates and unit xyzw quaternions, synchronizing device inputs.
+
+        NumPy and sequence inputs are checked at construction. A raw Warp view
+        can change through another owner, so validate it at the point of use.
+        """
+        _validate_coordinates(self.numpy(), rotation=True)
 
     def __len__(self) -> int:
         """Return the number of poses in the batch."""
