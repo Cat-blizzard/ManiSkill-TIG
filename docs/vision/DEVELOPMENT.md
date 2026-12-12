@@ -22,3 +22,16 @@ environments or generated images.
   explicit segmentation in subsequent tests.
 * The [audit](AUDIT.md) records prior art and dependencies. The optional entry
   point keeps the public state factory independent of vision.
+
+## 2026-12-12 · 1. Scene and sensor contracts
+
+The Newton source reads only visible shapes, exports each distinct mesh once
+and reads packed body and shape poses at each capture. Static actors require one
+private shape-index lookup at bind time. The source weakly references the model
+so that a closed scene cannot be kept alive by an observer. An ordinary
+`mani_skill.envs` import in a fresh interpreter left vision unloaded.
+
+Linux CPU, `logs/01_scene_fix.cpu` and `logs/01_scene_fix.types` recorded 3 tests
+passing, clean Ruff and no production Pyright errors. Two PickCube worlds had 27
+visible shapes, 14 named IDs and distinct wrist rows. This checks binding, state
+readback and closure. Render device selection belongs to the renderer milestone.

@@ -1,0 +1,216 @@
+"""Separate the renderable scene and committed pose stream from the physics backend."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Generic, Literal, Protocol, Self, TypeVar
+
+import numpy as np
+from numpy.typing import NDArray
+
+if TYPE_CHECKING:
+    import warp as wp
+
+Vec3 = tuple[float, float, float]
+Kind = Literal["box", "sphere", "capsule", "cylinder", "plane", "mesh"]
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Mesh:
+    """Shared object-space triangles and optional appearance. Treat arrays as read-only."""
+
+    vertices: NDArray[np.float32]
+    indices: NDArray[np.int32]
+    normals: NDArray[np.float32] | None = None
+    uvs: NDArray[np.float32] | None = None
+    texture: str | NDArray[Any] | None = None
+    texture_transform: NDArray[np.float32] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Body:
+    """Name and world of a row in the packed rigid transform array."""
+
+    world: int
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class Visual:
+    """One visible primitive with a local pose row and optional rigid parent.
+
+    World -1 is shared. Parent -1 means the pose is already in world space.
+    Scale is half-extents for boxes, radius and half-length for z-axis round
+    solids, width and length for planes (zero means infinite), or mesh scale.
+    Colour is sRGB. Multiple shapes may belong to one named instance.
+    """
+
+    world: int
+    name: str
+    kind: Kind
+    scale: Vec3
+    color: Vec3
+    pose_index: int
+    parent: int = -1
+    mesh: Mesh | None = None
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Scene:
+    """Immutable topology and identity of one compiled scene, including ragged worlds."""
+
+    worlds: int
+    bodies: tuple[Body, ...]
+    visuals: tuple[Visual, ...]
+    pose_count: int
+
+    def __post_init__(self) -> None:
+        """Reject invalid packed references before a device kernel sees them."""
+        if type(self.worlds) is not int or self.worlds < 1 or self.pose_count < 0:
+            raise ValueError("invalid world or pose count")
+        for body in self.bodies:
+            if not 0 <= body.world < self.worlds or not body.name:
+                raise ValueError("invalid body world or name")
+        for item in self.visuals:
+            if not -1 <= item.world < self.worlds or not item.name:
+                raise ValueError("invalid visual world or name")
+            if not 0 <= item.pose_index < self.pose_count:
+                raise ValueError("invalid visual pose index")
+            if not -1 <= item.parent < len(self.bodies):
+                raise ValueError("invalid visual parent")
+            if item.parent >= 0 and self.bodies[item.parent].world != item.world:
+                raise ValueError("a visual cannot follow a body in a different world")
+            if (item.kind == "mesh") != (item.mesh is not None):
+                raise ValueError("only mesh visuals require triangle data")
+
+    @property
+    def labels(self) -> dict[str, int]:
+        """Map instance names to positive IDs shared across replicas. Zero is background."""
+        return {
+            name: i + 1 for i, name in enumerate(sorted({v.name for v in self.visuals}))
+        }
+
+    def mounts(self, name: str | None) -> NDArray[np.int32]:
+        """Find one parent row per world or return -1 for a fixed camera."""
+        rows = np.full(self.worlds, -1, dtype=np.int32)
+        if name is not None:
+            for i, body in enumerate(self.bodies):
+                if body.name == name:
+                    if rows[body.world] != -1:
+                        raise ValueError(
+                            f"ambiguous mount {name!r} in world {body.world}"
+                        )
+                    rows[body.world] = i
+            if (rows < 0).any():
+                raise ValueError(f"mount {name!r} must exist once in every world")
+        return rows
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class SceneFrame:
+    """Borrowed xyzw pose buffers valid until the next physics or scene mutation.
+
+    Shape poses include world-attached statics. Read the current arrays on
+    every sample, including when a reset does not advance simulation time.
+    """
+
+    scene: Scene
+    body_poses: wp.array[wp.transformf]
+    shape_poses: wp.array[wp.transformf]
+    time: float
+
+    def __post_init__(self) -> None:
+        """Check device and size before using the frame's packed indices."""
+        import warp as wp
+
+        # Warp stubs omit the device and dimensions of runtime arrays.
+        bodies: Any = self.body_poses
+        shapes: Any = self.shape_poses
+        if (
+            bodies.shape != (len(self.scene.bodies),)
+            or shapes.shape != (self.scene.pose_count,)
+            or self.body_poses.dtype != wp.transformf
+            or self.shape_poses.dtype != wp.transformf
+            or bodies.device != shapes.device
+        ):
+            raise ValueError(
+                "expected matching packed transform arrays on one source device"
+            )
+
+
+class SceneSource(Protocol):
+    """A binding to one compiled scene. The source retains all physics ownership."""
+
+    @property
+    def scene(self) -> Scene:
+        """Return the topology used by every frame from this binding."""
+        ...
+
+    def read(self) -> SceneFrame:
+        """Borrow the current committed state, without stepping."""
+        ...
+
+
+T_co = TypeVar("T_co", covariant=True)
+T = TypeVar("T")
+
+
+class Sensor(Protocol[T_co]):
+    """Synchronous pull interface shared by cameras and future snapshot sensors."""
+
+    def capture(self, frame: SceneFrame) -> T_co:
+        """Evaluate the sensor against a single committed scene state."""
+        ...
+
+    def close(self) -> None:
+        """Release device resources without closing the scene."""
+        ...
+
+
+class SensorSuite(Generic[T]):
+    """Sample named sensors at one boundary. The suite owns the sensors only."""
+
+    def __init__(self, source: SceneSource, sensors: Mapping[str, Sensor[T]]) -> None:
+        """Take ownership of distinct sensors after validation."""
+        if (
+            not sensors
+            or not all(sensors)
+            or len(set(map(id, sensors.values()))) != len(sensors)
+        ):
+            raise ValueError("use distinct sensors with non-empty names")
+        self.source = source
+        self.sensors = MappingProxyType(dict(sensors))
+        self._closed = False
+
+    def capture(self) -> dict[str, T]:
+        """Read the source once so all sensors see the same state."""
+        if self._closed:
+            raise RuntimeError("sensor suite is closed")
+        frame = self.source.read()
+        return {name: sensor.capture(frame) for name, sensor in self.sensors.items()}
+
+    def close(self) -> None:
+        """Close all sensors once, including when one of the close methods fails."""
+        if self._closed:
+            return
+        self._closed = True
+        failures: list[Exception] = []
+        for sensor in reversed(tuple(self.sensors.values())):
+            try:
+                sensor.close()
+            except Exception as error:
+                failures.append(error)
+        if failures:
+            raise ExceptionGroup("failed to close sensors", failures)
+
+    def __enter__(self) -> Self:
+        """Enter the resource scope."""
+        if self._closed:
+            raise RuntimeError("sensor suite is closed")
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        """Release the suite at scope exit."""
+        self.close()
