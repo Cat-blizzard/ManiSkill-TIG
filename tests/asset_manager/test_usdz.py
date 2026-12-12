@@ -84,7 +84,9 @@ def test_parse_and_verify_real_package(tmp_path: Path):
         ("child.usdz[part.usda]", ResourceError, "packaged"),
     ],
 )
-def test_no_external_search(tmp_path: Path, ref: str, error, message: str):
+def test_no_external_search(
+    tmp_path: Path, ref: str, error: type[ResourceError], message: str
+):
     (tmp_path / "neighbor.usda").write_text("#usda 1.0\n")
     path = package(
         tmp_path,

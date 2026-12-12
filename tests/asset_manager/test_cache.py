@@ -15,6 +15,7 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -34,6 +35,9 @@ from mani_skill.asset_manager import (
     VersionError,
     ZipSource,
 )
+
+if TYPE_CHECKING:
+    from .conftest import Origin, Responder
 
 DATA = b"pinned model data\n" * 2000
 
@@ -58,7 +62,7 @@ def remote(url: str, *mirrors: str, content: bytes = DATA) -> AssetSpec:
     )
 
 
-def cache(tmp_path: Path, **policy) -> AssetCache:
+def cache(tmp_path: Path, **policy: int) -> AssetCache:
     return AssetCache(
         tmp_path / "cache", offline=False, policy=DownloadPolicy(**policy)
     )
@@ -90,7 +94,9 @@ def bad_range(handler: BaseHTTPRequestHandler) -> None:
 
 
 @pytest.mark.parametrize("answer", [partial, DATA, bad_range, 416])
-def test_interrupted_range_restart_and_recovery(origin, tmp_path: Path, answer):
+def test_interrupted_range_restart_and_recovery(
+    origin: Origin, tmp_path: Path, answer: Responder | int | bytes
+):
     spec = remote(origin.route("/asset", truncated, answer, DATA))
     store = cache(tmp_path, attempts=1)
     with pytest.raises(DownloadError, match="interrupted"):
@@ -107,7 +113,7 @@ def test_interrupted_range_restart_and_recovery(origin, tmp_path: Path, answer):
     assert not list(store.root.rglob("*.part"))
 
 
-def test_no_publish_until_all_files_are_verified(origin, tmp_path: Path):
+def test_no_publish_until_all_files_are_verified(origin: Origin, tmp_path: Path):
     spec = remote(origin.route("/a", DATA))
     extra = AssetFile(
         "textures/base.png", sha(b"image"), (origin.route("/b", b"bad", b"image"),)
@@ -124,7 +130,7 @@ def test_no_publish_until_all_files_are_verified(origin, tmp_path: Path):
 
 
 def test_offline_hit_miss_and_provenance(
-    origin, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    origin: Origin, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     url = origin.route("/item?access=secret", DATA)
     spec = remote(url)
@@ -141,9 +147,11 @@ def test_offline_hit_miss_and_provenance(
     obj = json.loads(receipt)
     for k in ("license", "revision", "source", "redistribution", "version"):
         assert obj[k] == getattr(spec, k)
-    monkeypatch.setattr(
-        socket, "getaddrinfo", lambda *a: pytest.fail("network attempt")
-    )
+
+    def unexpected_network(*args: object, **kwargs: object) -> None:
+        pytest.fail("network attempt")
+
+    monkeypatch.setattr(socket, "getaddrinfo", unexpected_network)
     assert store.fetch(spec) == store.check(spec) == path
     with pytest.raises(OfflineError):
         store.fetch(replace(spec, version="2026.2"))
@@ -157,7 +165,7 @@ def test_offline_hit_miss_and_provenance(
     "damage", ["bytes", "missing", "receipt", "extra", "symlink", "directory"]
 )
 def test_corruption_offline_diagnosis_online_repair(
-    origin, tmp_path: Path, damage: str
+    origin: Origin, tmp_path: Path, damage: str
 ):
     spec = remote(origin.route("/item", DATA))
     store = cache(tmp_path)
@@ -189,7 +197,7 @@ def test_corruption_offline_diagnosis_online_repair(
     assert len(origin.requests) == 2
 
 
-def test_conflicting_pin_is_never_silently_reused(origin, tmp_path: Path):
+def test_conflicting_pin_is_never_silently_reused(origin: Origin, tmp_path: Path):
     first = remote(origin.route("/original", DATA))
     next_spec = remote(origin.route("/next", b"next"), content=b"next")
     store = cache(tmp_path)
@@ -208,7 +216,7 @@ def test_conflicting_pin_is_never_silently_reused(origin, tmp_path: Path):
         store.evict(AssetRegistry.builtin().get("table"))
 
 
-def test_retry_fallback_and_limits(origin, tmp_path: Path):
+def test_retry_fallback_and_limits(origin: Origin, tmp_path: Path):
     spec = remote(origin.route("/a", 404), origin.route("/b", 503, DATA))
     store = cache(tmp_path, attempts=2)
     assert store.fetch(spec).read_bytes() == DATA
@@ -222,7 +230,7 @@ def test_retry_fallback_and_limits(origin, tmp_path: Path):
         DownloadPolicy(attempts=0)
 
 
-def test_cache_symlink_parent_is_rejected(origin, tmp_path: Path):
+def test_cache_symlink_parent_is_rejected(origin: Origin, tmp_path: Path):
     spec = remote(origin.route("/item", DATA))
     store = cache(tmp_path)
     external = tmp_path / "external"
@@ -234,7 +242,9 @@ def test_cache_symlink_parent_is_rejected(origin, tmp_path: Path):
     assert not list(external.iterdir()) and not origin.requests
 
 
-def test_dependency_acquisition_orders_local_before_network(origin, tmp_path: Path):
+def test_dependency_acquisition_orders_local_before_network(
+    origin: Origin, tmp_path: Path
+):
     spec = remote(origin.route("/item", DATA))
     local = AssetSpec(
         "scene", "x", "scene", "scene", "table.glb", dependencies=(spec.ref,)
@@ -253,7 +263,7 @@ def test_dependency_acquisition_orders_local_before_network(origin, tmp_path: Pa
     assert len(origin.requests) == 1
 
 
-def test_atomic_publication_multiple_processes(origin, tmp_path: Path):
+def test_atomic_publication_multiple_processes(origin: Origin, tmp_path: Path):
     started = threading.Event()
     release = threading.Event()
 
@@ -283,7 +293,7 @@ def test_atomic_publication_multiple_processes(origin, tmp_path: Path):
     assert store.check(spec).read_bytes() == DATA
 
 
-def test_shared_readers_guard_eviction(origin, tmp_path: Path):
+def test_shared_readers_guard_eviction(origin: Origin, tmp_path: Path):
     spec = remote(origin.route("/item", DATA))
     store = cache(tmp_path)
     entered = threading.Event()
@@ -306,7 +316,13 @@ def test_shared_readers_guard_eviction(origin, tmp_path: Path):
     assert not store.path(spec).exists()
 
 
-def zipped(origin, members, *, archive_digest=None, member_digest=None):
+def zipped(
+    origin: Origin,
+    members: list[tuple[str | zipfile.ZipInfo, bytes]],
+    *,
+    archive_digest: str | None = None,
+    member_digest: str | None = None,
+) -> AssetSpec:
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as z:
         for name, content in members:
@@ -320,7 +336,7 @@ def zipped(origin, members, *, archive_digest=None, member_digest=None):
     )
 
 
-def test_zip_extract_only_declared_subset(origin, tmp_path: Path):
+def test_zip_extract_only_declared_subset(origin: Origin, tmp_path: Path):
     spec = zipped(
         origin, [("package/robot.urdf", DATA), ("other/license.txt", b"extra")]
     )
@@ -348,9 +364,9 @@ def test_zip_extract_only_declared_subset(origin, tmp_path: Path):
         "count",
     ],
 )
-def test_zip_rejection(origin, tmp_path: Path, case: str):
-    items = [("package/robot.urdf", DATA)]
-    kwargs = {}
+def test_zip_rejection(origin: Origin, tmp_path: Path, case: str):
+    items: list[tuple[str | zipfile.ZipInfo, bytes]] = [("package/robot.urdf", DATA)]
+    kwargs: dict[str, str] = {}
     policy = {"attempts": 1}
     if case == "link":
         link = zipfile.ZipInfo("package/bad")
@@ -384,7 +400,7 @@ def test_zip_rejection(origin, tmp_path: Path, case: str):
 
 
 def test_failure_at_commit_preserves_only_verified_partials(
-    origin, tmp_path: Path, monkeypatch
+    origin: Origin, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     import os
 
@@ -392,7 +408,7 @@ def test_failure_at_commit_preserves_only_verified_partials(
     store = cache(tmp_path)
     original = os.replace
 
-    def interrupt(src, dst):
+    def interrupt(src: Path, dst: Path) -> None:
         if Path(src).name == "stage":
             raise OSError("simulated failure at rename")
         original(src, dst)
@@ -408,7 +424,7 @@ def test_failure_at_commit_preserves_only_verified_partials(
 
 
 def test_crash_before_publication_leaves_no_lock_or_visible_partial(
-    origin, tmp_path: Path
+    origin: Origin, tmp_path: Path
 ):
     import subprocess
     import sys
@@ -418,6 +434,7 @@ def test_crash_before_publication_leaves_no_lock_or_visible_partial(
     child = """
 import os, sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 from mani_skill.asset_manager import AssetRegistry, AssetCache
 spec=AssetRegistry.loads(sys.stdin.read()).list()[0]
 original=os.replace
@@ -450,6 +467,7 @@ def test_downloaded_xarm_catalog_pins_match_provenance():
     )
     text = (PACKAGE_ASSET_DIR / "robots/xarm6/PROVENANCE.md").read_text()
     assert example.archive and example.archive.sha256 in text
+    assert example.revision is not None
     assert example.revision in text and example.version in text
     assert len(example.files) == 18 and all(
         f.sha256[:16] in text for f in example.files
@@ -460,10 +478,14 @@ def test_downloaded_xarm_catalog_pins_match_provenance():
     )
 
 
-def test_offline_seed_verifies_both_layers_without_network(origin, tmp_path: Path):
+def test_offline_seed_verifies_both_layers_without_network(
+    origin: Origin, tmp_path: Path
+):
     spec = zipped(origin, [("package/robot.urdf", DATA)])
     archive = tmp_path / "transferred.zip"
-    archive.write_bytes(origin.routes["/archive.zip"][0])
+    payload = origin.routes["/archive.zip"][0]
+    assert isinstance(payload, bytes)
+    archive.write_bytes(payload)
     store = AssetCache(tmp_path / "cold", offline=True)
     result = store.seed(spec, archive)
     assert store.fetch(spec) == result and result.read_bytes() == DATA
@@ -477,7 +499,9 @@ def test_offline_seed_verifies_both_layers_without_network(origin, tmp_path: Pat
     assert not origin.requests
 
 
-def test_offline_and_checks_are_read_only(origin, tmp_path: Path, monkeypatch):
+def test_offline_and_checks_are_read_only(
+    origin: Origin, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     spec = remote(origin.route("/item", DATA))
     target = tmp_path / "absent"
     cold = AssetCache(target, offline=True)
@@ -489,7 +513,7 @@ def test_offline_and_checks_are_read_only(origin, tmp_path: Path, monkeypatch):
     entry = AssetCache(target, offline=False).fetch(spec)
     with monkeypatch.context() as mp:
 
-        def fail(*args, **kwargs):
+        def fail(*args: object, **kwargs: object) -> None:
             pytest.fail("cache hit must not need mkdir")
 
         mp.setattr(Path, "mkdir", fail)
@@ -497,7 +521,7 @@ def test_offline_and_checks_are_read_only(origin, tmp_path: Path, monkeypatch):
         assert cold.fetch(spec) == entry
 
 
-def test_repair_nonfinite_receipt(origin, tmp_path: Path):
+def test_repair_nonfinite_receipt(origin: Origin, tmp_path: Path):
     spec = remote(origin.route("/item", DATA))
     store = cache(tmp_path)
     path = store.fetch(spec)
@@ -509,7 +533,7 @@ def test_repair_nonfinite_receipt(origin, tmp_path: Path):
     assert len(origin.requests) == 2
 
 
-def test_metadata_conflict_and_mirror_change(origin, tmp_path: Path):
+def test_metadata_conflict_and_mirror_change(origin: Origin, tmp_path: Path):
     from mani_skill.asset_manager import AssetRef
 
     spec = remote(origin.route("/first", DATA))
@@ -540,9 +564,9 @@ def test_metadata_conflict_and_mirror_change(origin, tmp_path: Path):
     ],
 )
 def test_malformed_http_rejected_before_commit(
-    origin, tmp_path: Path, code, headers, message
+    origin: Origin, tmp_path: Path, code: int, headers: dict[str, str], message: str
 ):
-    def response(h):
+    def response(h: BaseHTTPRequestHandler) -> None:
         h.send_response(code)
         for key, value in headers.items():
             h.send_header(key, value)
@@ -557,12 +581,12 @@ def test_malformed_http_rejected_before_commit(
     assert not store.path(spec).exists()
 
 
-def test_redirect_mirror_and_downgrade(origin, tmp_path: Path):
+def test_redirect_mirror_and_downgrade(origin: Origin, tmp_path: Path):
     from urllib.request import Request
 
     from mani_skill.asset_manager._download import _Redirect
 
-    def redirect(h):
+    def redirect(h: BaseHTTPRequestHandler) -> None:
         h.send_response(302)
         h.send_header("Location", "/ok")
         h.end_headers()
@@ -582,7 +606,7 @@ def test_redirect_mirror_and_downgrade(origin, tmp_path: Path):
             )
 
 
-def test_invalid_deflate_reports_asset_error(origin, tmp_path: Path):
+def test_invalid_deflate_reports_asset_error(origin: Origin, tmp_path: Path):
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr("robot.urdf", DATA)

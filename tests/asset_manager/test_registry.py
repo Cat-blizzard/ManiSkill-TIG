@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 from dataclasses import replace
+from io import BufferedReader
 from pathlib import Path
 
 import pytest
@@ -154,15 +155,16 @@ def test_catalog_extension_is_transactional(tmp_path: Path):
     r = AssetRegistry([model("already")])
     path = tmp_path / "catalog.json"
     new = model("new", "a", "already@one")
+    entries = [new.to_dict(), model("already").to_dict()]
     data = {
         "schema": CATALOG_SCHEMA,
-        "assets": [new.to_dict(), model("already").to_dict()],
+        "assets": entries,
     }
     path.write_text(json.dumps(data))
     with pytest.raises(CatalogError, match="duplicate asset"):
         r.include(path)
     assert len(r.list()) == 1
-    data["assets"].pop()
+    entries.pop()
     path.write_text(json.dumps(data))
     r.include(path, local_root=tmp_path)
     assert r.plan("new") == (r.get("already"), new)
@@ -288,7 +290,9 @@ def test_catalog_validation_distinguishes_separate_roots_and_hidden_cycles():
         restored.validate()
 
 
-def test_hash_rejects_swapped_file_and_fifo(tmp_path: Path, monkeypatch):
+def test_hash_rejects_swapped_file_and_fifo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     from mani_skill.asset_manager import sha256_file
 
     fifo = tmp_path / "not-regular"
@@ -299,8 +303,8 @@ def test_hash_rejects_swapped_file_and_fifo(tmp_path: Path, monkeypatch):
     path.write_bytes(b"before")
     original = hashlib.file_digest
 
-    def changed(*args, **kwargs):
-        result = original(*args, **kwargs)
+    def changed(stream: BufferedReader, digest: str):
+        result = original(stream, digest)
         replacement = tmp_path / "next"
         replacement.write_bytes(b"after!")
         os.replace(replacement, path)

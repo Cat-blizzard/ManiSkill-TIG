@@ -57,6 +57,7 @@ def test_robot_files_match_real_loaders(uid: str, links: int, dof: int):
     klass = next(c for c in (Panda, SO100, XArm6NoGripper) if c.uid == uid)
     (graph,) = m.inspect(uid)
     with m.acquire(uid) as (asset,):
+        assert klass.urdf_path is not None
         assert asset.path == Path(klass.urdf_path)
         model = parse_model(asset)
         assert model.source_sha256 == {

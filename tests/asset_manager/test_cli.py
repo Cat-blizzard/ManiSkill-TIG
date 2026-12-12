@@ -10,6 +10,7 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -21,6 +22,9 @@ from mani_skill.asset_manager import (
     CatalogError,
     ZipSource,
 )
+
+if TYPE_CHECKING:
+    from .conftest import Origin
 
 ROOT = Path(__file__).parents[2]
 
@@ -114,7 +118,7 @@ def test_pin_and_move_local_tree(tmp_path: Path):
     )
 
 
-def test_external_catalog_cache_lifecycle(tmp_path: Path, origin):
+def test_external_catalog_cache_lifecycle(tmp_path: Path, origin: Origin):
     content = b"remote example"
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w") as z:
@@ -219,7 +223,9 @@ def test_examples_from_repository(tmp_path: Path):
             assert runtime["asset_manifest_sha256"] == doc["manifest_sha256"]
 
 
-def test_protect_manifest_and_catalog_inputs(tmp_path: Path, capsys):
+def test_protect_manifest_and_catalog_inputs(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     from mani_skill.asset_manager import AssetRecorder, ManifestError
     from mani_skill.asset_manager.__main__ import main
 
@@ -255,7 +261,9 @@ def test_protect_manifest_and_catalog_inputs(tmp_path: Path, capsys):
     assert json.loads(capsys.readouterr().out)["ok"]
 
 
-def test_preflight_requires_neither_cache_nor_model_files(tmp_path: Path, capsys):
+def test_preflight_requires_neither_cache_nor_model_files(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     from mani_skill.asset_manager.__main__ import main
 
     catalog = ROOT / "examples/assets/xarm6.json"
@@ -292,6 +300,7 @@ def test_preflight_requires_neither_cache_nor_model_files(tmp_path: Path, capsys
     )
     output = capsys.readouterr().out
     assert "private" not in output
+    assert remote.archive is not None
     child, main_asset = json.loads(output)
     assert child["asset"] == str(remote.ref) and child["pinned_files"] == 18
     assert (

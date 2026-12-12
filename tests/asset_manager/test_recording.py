@@ -6,9 +6,11 @@ import hashlib
 import json
 import os
 import shutil
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -23,12 +25,18 @@ from mani_skill.asset_manager import (
     AssetSpec,
     IntegrityError,
     ManifestError,
+    ResolvedAsset,
     VersionError,
     verify_manifest,
 )
 
+if TYPE_CHECKING:
+    from .conftest import Origin
 
-def laboratory(root: Path, *, version="v2", license="test terms") -> AssetManager:
+
+def laboratory(
+    root: Path, *, version: str = "v2", license: str = "test terms"
+) -> AssetManager:
     spec = AssetSpec(
         "arm",
         version,
@@ -70,7 +78,7 @@ def capture(lab: Path, target: Path) -> AssetRecorder:
     return recorder
 
 
-def reseal(data: dict, path: Path):
+def reseal(data: dict[str, Any], path: Path) -> None:
     data.pop("manifest_sha256", None)
     raw = json.dumps(data, sort_keys=True, separators=(",", ":")).encode()
     data["manifest_sha256"] = hashlib.sha256(raw).hexdigest()
@@ -158,13 +166,13 @@ def test_version_and_provenance_policy(tmp_path: Path, lab: Path):
 def test_failed_callback_and_mutation_are_not_recorded(tmp_path: Path, lab: Path):
     r = AssetRecorder(laboratory(lab))
 
-    def fail(_):
+    def fail(_: ResolvedAsset) -> None:
         raise RuntimeError("import failed")
 
     with pytest.raises(RuntimeError, match="import failed"):
         r.load("arm", fail)
 
-    def change(_):
+    def change(_: ResolvedAsset) -> None:
         (lab / "finish.png").write_bytes(b"changed")
 
     with pytest.raises(IntegrityError, match="during load"):
@@ -203,7 +211,7 @@ def test_recording_is_safe_for_concurrent_loads_and_atomic_writes(
     out = tmp_path / "manifest.json"
     r = capture(lab, out)
 
-    def repeat(i):
+    def repeat(i: int) -> None:
         r.load("arm" if i % 2 else "control", lambda a: a.path.read_bytes())
         r.save(out)
         verify_manifest(out, r.manager).require_match()
@@ -215,13 +223,13 @@ def test_recording_is_safe_for_concurrent_loads_and_atomic_writes(
 
 
 def test_failed_rename_preserves_previous_document(
-    tmp_path: Path, lab: Path, monkeypatch
+    tmp_path: Path, lab: Path, monkeypatch: pytest.MonkeyPatch
 ):
     out = tmp_path / "manifest.json"
     r = capture(lab, out)
     original = out.read_bytes()
 
-    def fail(*args):
+    def fail(*args: object) -> None:
         raise OSError("simulated write failure")
 
     monkeypatch.setattr(os, "replace", fail)
@@ -237,7 +245,7 @@ def test_invalid_manifest_is_never_an_empty_success(tmp_path: Path, lab: Path):
     recorder = capture(lab, out)
     out.write_text(out.read_text().replace("Lab arm", "changed"))
     assert "SHA-256 mismatch" in str(verify_manifest(out, recorder.manager).errors)
-    for mutate in (
+    mutations: tuple[Callable[[dict[str, Any]], object], ...] = (
         lambda d: d.update(uses=[]),
         lambda d: d.update(assets=None),
         lambda d: d["assets"].pop(),
@@ -252,7 +260,8 @@ def test_invalid_manifest_is_never_an_empty_success(tmp_path: Path, lab: Path):
             builder_files=[{"path": "../x", "role": "visual_mesh"}]
         ),
         lambda d: d.update(schema="future"),
-    ):
+    )
+    for mutate in mutations:
         data = recorder.manifest()
         mutate(data)
         reseal(data, out)
@@ -264,7 +273,9 @@ def test_invalid_manifest_is_never_an_empty_success(tmp_path: Path, lab: Path):
     assert not verify_manifest(out, recorder.manager).ok
 
 
-def test_remote_verification_uses_trusted_registry_offline_only(origin, tmp_path: Path):
+def test_remote_verification_uses_trusted_registry_offline_only(
+    origin: Origin, tmp_path: Path
+):
     url = origin.route("/asset?key=private", b"pinned")
     spec = AssetSpec(
         "remote",

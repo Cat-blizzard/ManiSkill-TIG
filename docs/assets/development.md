@@ -166,3 +166,15 @@ runtime dependencies. See `logs/05-cli-final.txt` and the accompanying tree
 snapshot. Subprocess tests used the public module CLI and example entry points.
 Ruff and strict package and example Pyright checks passed. Remaining acceptance
 work covers final wheel contents, the newer core, documentation and handoff.
+
+## Stage 5 · Strict checks on the tests
+
+Extended strict Pyright beyond the default package scope. The first explicit
+test run exposed untyped fixtures, optional attributes and error-injection
+callbacks. Added concrete HTTP responder types, archive members, pytest
+fixtures, loader callbacks and optional-value assertions without disabling any
+type rule. Strict Pyright reported zero errors or warnings for the entire
+`mani_skill` package, the asset examples and all asset tests
+(`logs/05-all-runtime-type.txt`). Ruff passed for all 28 scoped Python files.
+The typed tests again passed 180 on the full runtime and 144 with 36 optional
+skips on CPython 3.11 (`logs/05-typed-tests.txt`).

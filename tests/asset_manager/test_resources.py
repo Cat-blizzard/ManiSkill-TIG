@@ -26,8 +26,24 @@ from mani_skill.asset_manager import (
 FIXTURES = Path(__file__).parents[1] / "assets"
 
 
-def local(root: Path, entry: str, **kwargs) -> AssetManager:
-    spec = AssetSpec("lab/arm", "example", "Example", "model", entry, **kwargs)
+def local(
+    root: Path,
+    entry: str,
+    *,
+    files: tuple[AssetFile, ...] = (),
+    package_dir: str | None = None,
+    srdf: str | None = None,
+) -> AssetManager:
+    spec = AssetSpec(
+        "lab/arm",
+        "example",
+        "Example",
+        "model",
+        entry,
+        files=files,
+        package_dir=package_dir,
+        srdf=srdf,
+    )
     return AssetManager(AssetRegistry((spec,), local_root=root))
 
 
@@ -344,13 +360,15 @@ def test_usd_missing_texture_layer_and_network(tmp_path: Path):
         m.inspect("lab/arm")
 
 
-def test_optional_usd_import_diagnostic(tmp_path: Path, monkeypatch):
+def test_optional_usd_import_diagnostic(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     real = importlib.import_module
 
-    def restricted(name, *args):
+    def restricted(name: str, package: str | None = None):
         if name == "pxr.UsdUtils":
             raise ModuleNotFoundError(name)
-        return real(name, *args)
+        return real(name, package)
 
     monkeypatch.setattr(importlib, "import_module", restricted)
     write(tmp_path, "a.usdc")
@@ -364,7 +382,7 @@ def test_tetrahedral_and_cloth_extensions_are_scoped(tmp_path: Path):
     write(tmp_path, "fabric.json", "{}")
     m = local(tmp_path, "sample.cloth")
 
-    def cloth(path):
+    def cloth(path: Path):
         a, b = path.read_text().splitlines()
         return [ResourceLink(a, "tetrahedra"), ResourceLink(b, "material")]
 
