@@ -7,7 +7,7 @@ does not qualify an integration.
 
 - [x] Audit construction, native limitations, MS3 conventions and official plans.
 - [x] Read-only visual export, static and moving world membership, lifetime and state-only imports.
-- [ ] Camera frames, known projections, GL matrix, distortion and inverse rays.
+- [x] Camera frames, known projections, GL matrix, distortion and inverse rays.
 - [ ] Headless RGB, axial depth, labels, cloud and independent recording view.
 - [ ] Numerical measurement on a known solid and a real task.
 - [ ] First frame, one and multiple worlds, partial reset, restore and wrist motion.

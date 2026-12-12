@@ -35,3 +35,16 @@ Linux CPU, `logs/01_scene_fix.cpu` and `logs/01_scene_fix.types` recorded 3 test
 passing, clean Ruff and no production Pyright errors. Two PickCube worlds had 27
 visible shapes, 14 named IDs and distinct wrist rows. This checks binding, state
 readback and closure. Render device selection belongs to the renderer milestone.
+
+## 2026-12-12 · 2. Camera calibration
+
+Calibrated integer pixel centres, xyz/xyzw mount composition, CV/GL conversion,
+off-centre GL projection and a lens protocol with five-coefficient Brown–Conrady
+distortion. A non-invertible iterative lens or a request for a single linear
+projection of a distorted image raises.
+
+`logs/02_camera.cpu` and `logs/02_camera.types` report 8 passes, clean lint and
+types. OpenCV 5.0 projected 512 points (seed 2026) independently. Max differences
+in pixels were 4.97e-13 (pinhole) and 4.83e-13 (distorted). Max inverse errors
+were 7.02e-16 m and 2.26e-13 m respectively. These are CPU float64 calibration
+checks. Rendered pixels are a separate test.
