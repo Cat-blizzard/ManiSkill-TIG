@@ -7,7 +7,6 @@ and its response parameters are the only deliberate changes within a case.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from importlib import metadata
 from pathlib import Path
@@ -19,6 +18,15 @@ import numpy as np
 import warp as wp
 from numpy.typing import NDArray
 
+from benchmarks.common.solver_probe import (
+    array_digest as _digest,
+)
+from benchmarks.common.solver_probe import (
+    contact_hashes as _contact_hashes,
+)
+from benchmarks.common.solver_probe import (
+    create_probe_solver as _create,
+)
 from benchmarks.loaded_box import GRAVITY, HALF, box_gap, build_table_model
 
 Array = NDArray[Any]
@@ -73,69 +81,6 @@ def _gripper(device: str, mass: float, matched_mu: float | None) -> Any:
     builder = newton.ModelBuilder()
     builder.add_world(w)
     return builder.finalize(device=device)
-
-
-def _digest(arrays: list[Array]) -> str:
-    h = hashlib.sha256()
-    for a in arrays:
-        h.update(str((a.shape, a.dtype.str)).encode())
-        h.update(np.ascontiguousarray(a).tobytes())
-    return h.hexdigest()
-
-
-def _contact_hashes(fields: list[Array]) -> tuple[str, str]:
-    """Check the raw solver input and diagnose permutations of whole contact rows.
-
-    Keep duplicate rows. Sorting each column separately would detach witnesses
-    and normals from their shape pair.
-    """
-    n = len(fields[0])
-    if any(len(a) != n for a in fields):
-        raise ValueError("inconsistent contact array lengths")
-    order = sorted(range(n), key=lambda i: tuple(a[i].tobytes() for a in fields))
-    return _digest(fields), _digest([a[order] for a in fields])
-
-
-def _create(
-    name: str,
-    model: Any,
-    capacity: int,
-    iterations: int,
-    beta: float,
-    *,
-    solver_tolerance: float | None = None,
-    line_search_iterations: int | None = None,
-) -> Any:
-    if name == "steel":
-        if solver_tolerance is not None or line_search_iterations is not None:
-            raise ValueError("Steel does not take MuJoCo solver options")
-        return newton.solvers.SolverSteel(
-            model,
-            iterations=iterations,
-            enable_joint_limits=True,
-            enable_joint_velocity_limits=True,
-            drive_mode="rows",
-            friction_anchor_beta=beta,
-            articulation_constraint_max=128,
-            free_body_constraint_max=128,
-            row_watermark=True,
-            contact_warmstart=False,
-        )
-    if name not in ("discrete", "implicitfast"):
-        raise ValueError(name)
-    return newton.solvers.SolverMuJoCo(
-        model,
-        solver="newton",
-        integrator=name,
-        iterations=iterations,
-        ls_iterations=10 if line_search_iterations is None else line_search_iterations,
-        tolerance=solver_tolerance,
-        nconmax=capacity,
-        cone="elliptic",
-        impratio=50.0,
-        use_mujoco_cpu=False,
-        use_mujoco_contacts=False,
-    )
 
 
 def _inputs(
