@@ -1,0 +1,104 @@
+"""Describe calibrated image batches independently of how rays intersect a scene."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal, Protocol, cast
+
+import numpy as np
+from numpy.typing import NDArray
+
+from .camera import Camera
+from .scene import SceneFrame
+
+Channel = Literal["rgb", "depth", "segmentation", "pointcloud"]
+CHANNELS: tuple[Channel, ...] = ("rgb", "depth", "segmentation", "pointcloud")
+
+
+def validate_request(cameras: Sequence[Camera], channels: Sequence[Channel]) -> None:
+    """Reject empty, duplicate or unavailable channels and duplicate view names."""
+    if not cameras or len({c.name for c in cameras}) != len(cameras):
+        raise ValueError("require at least one camera and unique camera names")
+    if (
+        not channels
+        or len(set(channels)) != len(channels)
+        or not set(channels) <= set(CHANNELS)
+    ):
+        raise ValueError(f"choose distinct channels from {CHANNELS}")
+
+
+def select_names(
+    cameras: Mapping[str, Any], names: Sequence[str] | None
+) -> tuple[str, ...]:
+    """Resolve a validated list of camera names before updating any frame."""
+    selected = tuple(cameras) if names is None else tuple(names)
+    if (
+        not selected
+        or len(set(selected)) != len(selected)
+        or not set(selected) <= cameras.keys()
+    ):
+        raise ValueError("choose distinct, configured camera names")
+    return selected
+
+
+def _host(array: Any) -> NDArray[Any]:
+    """Detach an array, using the device download itself as the copy when possible."""
+    if isinstance(array, np.ndarray):
+        return cast(NDArray[Any], array.copy())
+    values: NDArray[Any] = array.numpy()
+    return values.copy() if array.device.is_cpu else values
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class CameraFrame:
+    """A calibrated batch. Buffers are Warp device arrays or NumPy host arrays.
+
+    Each requested channel is (N,H,W,C). camera_to_world is (N,4,4) with CV
+    axes. A borrowed batch expires on the next capture into the same camera.
+    """
+
+    camera: Camera
+    time: float
+    camera_to_world: Any
+    data: Mapping[Channel, Any]
+
+    def numpy(self) -> dict[str, NDArray[Any]]:
+        """Return independent host images, synchronizing device work if needed."""
+        return {key: _host(value) for key, value in self.data.items()}
+
+    def parameters(self) -> dict[str, NDArray[Any]]:
+        """Return batched K, world-to-CV and GL-to-world matrices in host memory."""
+        poses = _host(self.camera_to_world).astype(np.float64)
+        k = self.camera.intrinsics.matrix
+        return {
+            "intrinsic_cv": np.broadcast_to(k, (len(poses), 3, 3)).copy(),
+            "extrinsic_cv": np.linalg.inv(poses),
+            "cam2world_gl": poses * np.array([1.0, -1.0, -1.0, 1.0]),
+        }
+
+
+class Renderer(Protocol):
+    """Compiled camera sensor. One renderer owns the resources for multiple cameras."""
+
+    def capture(
+        self,
+        frame: SceneFrame,
+        *,
+        copy: bool = True,
+        names: Sequence[str] | None = None,
+    ) -> dict[str, CameraFrame]:
+        """Capture requested cameras at one state, returning owned images by default."""
+        ...
+
+    def close(self) -> None:
+        """Release buffers and acceleration data without closing the source."""
+        ...
+
+
+def rgb_array(renderer: Renderer, frame: SceneFrame, name: str) -> NDArray[np.uint8]:
+    """Record a detached NHWC RGB batch from a named view without starting a viewer."""
+    sample = renderer.capture(frame, copy=False, names=(name,))[name]
+    if "rgb" not in sample.data:
+        raise ValueError("recording requires an RGB channel")
+    return _host(sample.data["rgb"])
