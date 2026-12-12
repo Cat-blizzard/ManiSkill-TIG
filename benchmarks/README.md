@@ -551,8 +551,21 @@ there is no MuJoCo enum. For larger scenes call `tasks.run_ms4` with a
 `SteelSimConfig` matching the recording clock and adequate row budgets.
 The MuJoCo finger presets and stiff table overrides are unavailable on this path.
 
+For MuJoCo Warp, `--mj-solver-tolerance` and `--mj-line-search-iterations`
+apply to the selected MuJoCo integrators. The probe refuses a silent
+tolerance clamp. It logs the actual termination settings, solver flags and
+iteration counts, and checks capacity on every tick. Compare the vertical
+force on the cube with `constraint_z_n` from the free joint. The
+`vertical_residual_n` trace subtracts the force inferred from momentum
+and known external loads. `solver_residual_n` measures constraint plus
+smooth force minus mass times acceleration. These are fixture-specific
+checks. A solver can end an iteration without setting a limit flag even
+when the residual matters for a small body.
+
 For a frozen PickCube input, add `--solver steel` to
-`python -m benchmarks.replay_commands` and omit `--integrator`. Optional
+`python -m benchmarks.replay_commands` and omit `--integrator`. Set
+`--steel-rows 512` for the high-load replay and inspect the reported
+articulated row watermark. Optional
 `--deterministic-solve` requests both contact sorting and row ordering.
 `--steel-angular-damping 0` and `--disable-steel-velocity-limits` are
 separate ablations. On Steel, `rows` counts contacts carrying positive

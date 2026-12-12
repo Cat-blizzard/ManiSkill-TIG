@@ -200,6 +200,11 @@ and `final_runtime.json` after a successful Newton run for capacity and
 solver readback. Hardware, material friction mixing, drive discretization,
 velocity limits and angular damping can affect transfer.
 
+In a 1024-world PickCube run, one world requested 265 articulated rows
+with a capacity of 256 during the first million samples.
+Use `--steel-rows 512` for that experiment. Discard runs containing dropped constraints
+and check the watermarks for each new scene or policy.
+
 For a short Linux CPU check, use a fresh output path.
 
 ```sh

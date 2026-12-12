@@ -13,6 +13,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any
 
+import mujoco_warp as mjw  # pyright: ignore[reportMissingTypeStubs]
 import newton
 import numpy as np
 import warp as wp
@@ -82,8 +83,19 @@ def _digest(arrays: list[Array]) -> str:
     return h.hexdigest()
 
 
-def _create(name: str, model: Any, capacity: int, iterations: int, beta: float) -> Any:
+def _create(
+    name: str,
+    model: Any,
+    capacity: int,
+    iterations: int,
+    beta: float,
+    *,
+    solver_tolerance: float | None = None,
+    line_search_iterations: int | None = None,
+) -> Any:
     if name == "steel":
+        if solver_tolerance is not None or line_search_iterations is not None:
+            raise ValueError("Steel does not take MuJoCo solver options")
         return newton.solvers.SolverSteel(
             model,
             iterations=iterations,
@@ -103,7 +115,8 @@ def _create(name: str, model: Any, capacity: int, iterations: int, beta: float) 
         solver="newton",
         integrator=name,
         iterations=iterations,
-        ls_iterations=10,
+        ls_iterations=10 if line_search_iterations is None else line_search_iterations,
+        tolerance=solver_tolerance,
         nconmax=capacity,
         cone="elliptic",
         impratio=50.0,
@@ -172,10 +185,28 @@ def trace(
     load: float = 50.0,
     iterations: int = 30,
     beta: float = 0.2,
+    solver_tolerance: float | None = None,
+    line_search_iterations: int | None = None,
     matched_mu: float | None = None,
 ) -> tuple[dict[str, Any], dict[str, Array]]:
-    if hz <= 0 or hz % 8 != 0 or min(mass, iterations) <= 0 or load < 0:
+    if (
+        hz <= 0
+        or hz % 8 != 0
+        or min(mass, iterations) <= 0
+        or load < 0
+        or not np.isfinite([mass, load, beta]).all()
+        or not 0 <= beta <= 1
+    ):
         raise ValueError("invalid probe conditions")
+    if case != "pinch" and mass != 0.064:
+        raise ValueError("only pinch supports variable payload mass")
+    if line_search_iterations is not None and line_search_iterations < 0:
+        raise ValueError("line_search_iterations must be non-negative")
+    if solver_tolerance is not None and (
+        not 0 <= solver_tolerance <= float(np.finfo(np.float32).max)
+        or (solver_tolerance > 0 and np.float32(solver_tolerance) == 0)
+    ):
+        raise ValueError("solver_tolerance must be a finite non-negative float32")
     if matched_mu is not None and (
         case != "pinch" or not np.isfinite(matched_mu) or matched_mu < 0
     ):
@@ -189,8 +220,27 @@ def trace(
         m, broad_phase="nxn", reduce_contacts=True, rigid_contact_max=cap
     )
     c: Any = pipeline.contacts()
-    s = _create(solver_name, m, cap, iterations, beta)
-    obs = s.observables([s.ObservableKind.CONTACT_F], contacts=c)
+    s = _create(
+        solver_name,
+        m,
+        cap,
+        iterations,
+        beta,
+        solver_tolerance=solver_tolerance,
+        line_search_iterations=line_search_iterations,
+    )
+    kinds = [s.ObservableKind.CONTACT_F]
+    if solver_name != "steel":
+        kinds.append(s.ObservableKind.OVERFLOW)
+        actual = s.mjw_model.opt.tolerance.numpy()
+        if solver_tolerance is not None and not np.all(
+            actual == np.float32(solver_tolerance)
+        ):
+            raise ValueError(
+                f"Requested solver_tolerance={solver_tolerance:g} "
+                f"but MuJoCo Warp compiled {actual.flat[0]:g}"
+            )
+    obs = s.observables(kinds, contacts=c)
     a, b = m.state(), m.state()
     newton.eval_fk(m, m.joint_q, m.joint_qd, a)
     control = m.control()
@@ -262,6 +312,19 @@ def trace(
             )
         s.step(a, b, control, c, 1 / hz, observables=obs)
         a, b = b, a
+        if solver_name != "steel":
+            flags = int(obs.overflow.numpy()[0])
+            if flags & ~int(
+                mjw.OverflowType.ITERATIONS | mjw.OverflowType.LS_ITERATIONS
+            ):
+                raise RuntimeError(f"Newton overflow flags {flags} at step {k + 1}")
+            add("solver_flags", flags)
+            add("solver_niter", s.mjw_data.solver_niter.numpy()[0])
+            # Cube is the final free body. Its generalized z coordinate
+            # is followed by the three rotational degrees of freedom.
+            add("constraint_z_n", s.mjw_data.qfrc_constraint.numpy()[0, -4])
+            add("smooth_z_n", s.mjw_data.qfrc_smooth.numpy()[0, -4])
+            add("mass_acc_z_n", kg * float(s.mjw_data.qacc.numpy()[0, -4]))
         q = a.body_q.numpy()
         v = a.body_qd.numpy()
         f = _forces(m, c, obs, i)
@@ -297,6 +360,12 @@ def trace(
             iterations=int(s.mjw_model.opt.iterations),
             ls_iterations=int(s.mjw_model.opt.ls_iterations),
             cone=int(s.mjw_model.opt.cone),
+            tolerance=float(s.mjw_model.opt.tolerance.numpy().flat[0]),
+            mujoco_model_tolerance=float(s.mj_model.opt.tolerance),
+            ls_tolerance=float(s.mjw_model.opt.ls_tolerance.numpy().flat[0]),
+            warmstart_enabled=not bool(
+                s.mjw_model.opt.disableflags & mjw.DisableBit.WARMSTART
+            ),
         )
     data = {k: np.stack(v) for k, v in series.items()}
     data["command"] = cmd
@@ -314,7 +383,7 @@ def trace(
         ix = np.flatnonzero(mask)
         return int(ix[0]) + 1 if len(ix) else None
 
-    info = dict(
+    info: dict[str, Any] = dict(
         solver=type(s).__name__,
         hz=hz,
         device=str(m.device),
@@ -326,8 +395,22 @@ def trace(
         commands_sha=_digest([cmd]),
         initial_contacts_sha=first,
         peak_balance_error_n=float(abs(data["vertical_residual_n"]).max()),
+        peak_balance_tick=int(np.argmax(abs(data["vertical_residual_n"]))) + 1,
         peak_candidates=int(data["candidate_count"].max()),
     )
+    if solver_name != "steel":
+        info["flagged_steps"] = {
+            str(flag.name): int(np.count_nonzero(data["solver_flags"] & int(flag)))
+            for flag in (mjw.OverflowType.ITERATIONS, mjw.OverflowType.LS_ITERATIONS)
+        }
+        info["peak_export_error_n"] = float(
+            np.max(
+                np.abs(data["force_on_cube"][:, :, 2].sum(1) - data["constraint_z_n"])
+            )
+        )
+        data["solver_residual_n"] = (
+            data["constraint_z_n"] + data["smooth_z_n"] - data["mass_acc_z_n"]
+        )
     if case == "pinch":
         normal = data["force_on_cube"][:, :, 0] * np.array([1.0, -1.0])
         info.update(
@@ -368,6 +451,8 @@ def main() -> None:
     p.add_argument("--masses", type=float, nargs="+", default=[0.064, 0.2, 0.5])
     p.add_argument("--pull", type=float, nargs="+", default=[0.0, 12.0])
     p.add_argument("--iterations", type=int, default=30)
+    p.add_argument("--mj-solver-tolerance", type=float)
+    p.add_argument("--mj-line-search-iterations", type=int)
     p.add_argument(
         "--matched-mu",
         type=float,
@@ -375,6 +460,13 @@ def main() -> None:
     )
     p.add_argument("--beta", type=float, default=0.2)
     args = p.parse_args()
+    if set(args.solvers) == {"steel"} and (
+        args.mj_solver_tolerance is not None
+        or args.mj_line_search_iterations is not None
+    ):
+        p.error("--mj-* options require at least one MuJoCo integrator")
+    if "steel" not in args.solvers and args.beta != 0.2:
+        p.error("--beta needs Steel")
     args.out.mkdir(parents=True, exist_ok=False)
     summary: dict[str, dict[str, Any]] = {}
     for case in args.cases:
@@ -392,7 +484,13 @@ def main() -> None:
                         mass=mass,
                         load=load,
                         iterations=args.iterations,
-                        beta=args.beta,
+                        beta=args.beta if name == "steel" else 0.2,
+                        solver_tolerance=args.mj_solver_tolerance
+                        if name != "steel"
+                        else None,
+                        line_search_iterations=args.mj_line_search_iterations
+                        if name != "steel"
+                        else None,
                         matched_mu=args.matched_mu,
                     )
                     if row:

@@ -126,8 +126,8 @@ comparing runs. The default factory still selects MuJoCo Warp.
 | Capacity | The contact buffer is pooled. Articulated and free-body row budgets are per world. Checks default to on. Check `constraint_row_watermarks` after stepping. Dense contacts, velocity limits and drive rows all use space. |
 | Replay | The snapshot includes last-step contact forces and carried friction anchors for Newton 1.8. Contact warm starts and sleeping are off. Discard invalid transitions after an overflow. Rebuild with larger capacities if needed. |
 
-For example, the two-cube Stack replay exhausted 256 articulated rows on
-one of the tested inputs. Use `articulation_constraint_max=512` to reproduce
+In tests, the two-cube Stack replay, a fixed-command PickCube replay
+and a 1024-world PickCube training run each exhausted 256 articulated rows. Use `articulation_constraint_max=512` to reproduce
 that comparison, and verify the resulting high-water marks on the target
 scene. Increasing contact capacity alone cannot recover dropped joint rows.
 A reset clears per-world error flags. Inside a deferred checking context
@@ -174,6 +174,23 @@ single tick. It advances simulation time without incrementing the task's
 episode counter. `check_capacity=True` checks contact and constraint workspace
 overflow. For MuJoCo Warp, `MANISKILL_NEWTON_CHECK_CAPACITY=1` enables
 checking if omitted. Steel enables checking by default.
+
+With MuJoCo Warp, `simulation.compiled.mujoco_model_tolerance` describes
+the intermediate MuJoCo model. `solver_tolerance_range` and
+`line_search_tolerance_range` are the minimum and maximum values on the
+executing Warp model. In the pinned 3.17 build an unset solver tolerance
+can read `1e-8` in MuJoCo and `1e-6` in Warp. Explicit `solver_tolerance`
+and `line_search_tolerance` requests are checked against the compiled
+arrays. A request below the solver's floor raises at creation.
+
+With checking enabled, `simulation.iteration_flags_since_compile` reports
+world-step counts and first hits for the solver and line search limits.
+Each world contributes once per physics tick per flag. Counters include
+previous episodes and replayed steps. With checking off the field is
+`null`. A limit flag does not measure force error. Contact forces reflect
+the solved constraints and can differ from forces inferred from a velocity
+change. Inspect the [independent probe](benchmarks/README.md#comparing-newton-solvers)
+when a load or impulse matters.
 A line-search iteration warning is a separate solver diagnostic.
 
 ### Input, target and physical limit

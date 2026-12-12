@@ -87,6 +87,11 @@ class NewtonSimConfig(BaseSimConfig):
 
     integrator: MUJOCO_INTEGRATORS = "implicitfast"
     """Time integration method forwarded to Newton's MuJoCo Warp solver."""
+    solver_tolerance: float | None = None
+    """Solver tolerance. None preserves the backend default. MuJoCo Warp 3.17
+    clamps requests below 1e-6, so explicit incompatible requests are rejected."""
+    line_search_tolerance: float | None = None
+    """MuJoCo line search termination tolerance. None keeps the Newton default."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -121,6 +126,16 @@ class NewtonSimConfig(BaseSimConfig):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError(f"{name} must be a non-negative integer")
+        for name in ("solver_tolerance", "line_search_tolerance"):
+            value = getattr(self, name)
+            if value is not None and (
+                type(value) not in (int, float)
+                or not 0 <= value <= float(np.finfo(np.float32).max)
+                or (value > 0 and np.float32(value) == 0)
+            ):
+                raise ValueError(
+                    f"{name} must be a finite non-negative float32 or None"
+                )
 
 
 def _collide(first: tuple[int, int], second: tuple[int, int]) -> bool:
@@ -773,6 +788,8 @@ class NewtonSim(BaseSim):
                     integrator=params.integrator,
                     iterations=params.solver_iterations,
                     ls_iterations=params.line_search_iterations,
+                    tolerance=params.solver_tolerance,
+                    ls_tolerance=params.line_search_tolerance,
                     nconmax=contact_max,
                     # Let Newton size constraint rows from contact dimensions, joint
                     # constraints and the busiest world's collision topology by default.
@@ -782,6 +799,25 @@ class NewtonSim(BaseSim):
                     use_mujoco_cpu=False,
                     use_mujoco_contacts=False,
                 )
+                # put_model() may change an option after the MuJoCo source model
+                # has accepted it. Read the arrays used by the actual Warp solver.
+                opt: Any = self._solver.mjw_model.opt
+                for name, requested, array in (
+                    ("solver_tolerance", params.solver_tolerance, opt.tolerance),
+                    (
+                        "line_search_tolerance",
+                        params.line_search_tolerance,
+                        opt.ls_tolerance,
+                    ),
+                ):
+                    if requested is not None:
+                        actual = array.numpy()
+                        if not np.all(actual == np.float32(requested)):
+                            raise ValueError(
+                                f"Requested {name}={requested:g} but MuJoCo Warp compiled "
+                                f"[{actual.min():g}, {actual.max():g}]. Omit the setting "
+                                "to keep the backend default or choose a supported value."
+                            )
                 if params.correct_static_surface_slip:
                     from mani_skill.sim.newton.surface_contact import (
                         install_surface_slip_correction,
@@ -1021,6 +1057,13 @@ class NewtonSim(BaseSim):
         opt: Any = self._solver.mjw_model.opt
         data: Any = self._solver.mjw_data
         mj: Any = mujoco
+        monitor = self._capacity_monitor
+        assert not isinstance(monitor, SteelAdapter)
+
+        def limits(array: Any) -> list[float]:
+            values = array.numpy()
+            return [float(values.min()), float(values.max())]
+
         # The Warp model's opt.timestep can hold its construction default until
         # the first step. The timestep passed to step() is self.timestep.
         result.update(
@@ -1050,10 +1093,19 @@ class NewtonSim(BaseSim):
                 "integrator": self.effective_integrator,
                 "solver_iterations": int(opt.iterations),
                 "line_search_iterations": int(opt.ls_iterations),
+                "mujoco_model_tolerance": float(self._solver.mj_model.opt.tolerance),
+                "solver_tolerance_range": limits(opt.tolerance),
+                "line_search_tolerance_range": limits(opt.ls_tolerance),
+                "warmstart_enabled": not bool(
+                    int(opt.disableflags) & int(mj.mjtDisableBit.mjDSBL_WARMSTART)
+                ),
                 "rigid_contact_capacity_total": int(self._contacts.rigid_contact_max),
                 "solver_contact_capacity_total": int(data.naconmax),
                 "constraint_rows_per_world": int(data.njmax),
             },
+            iteration_flags_since_compile=monitor.iteration_stats()
+            if monitor is not None
+            else None,
             limitations=[
                 "Joint velocity limits are not enforced by SolverMuJoCo.",
                 "Material patch radii are not mapped to Newton.",

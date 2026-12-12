@@ -1,4 +1,4 @@
-"""Detect discarded contacts and constraints in Newton simulation runs."""
+"""Track workspace failures and non-fatal solver iteration flags separately."""
 
 # Warp's kernel compiler supplies scalar indexing and scalar types in device code.
 # pyright: basic, reportIndexIssue=false, reportOperatorIssue=false
@@ -21,11 +21,22 @@ def _remember_overflow(
     step_counts: wp.array[wp.int64],
     first_steps: wp.array2d[wp.int64],
     detected: wp.array[wp.int32],
+    iteration_flags: wp.array[wp.int32],
+    limit_counts: wp.array2d[wp.int64],
+    first_limits: wp.array2d[wp.int64],
 ):
     world = wp.tid()
     step = step_counts[world] + wp.int64(1)
     step_counts[world] = step
-    flags = latest[world] & monitored_flags
+    raw = latest[world]
+    if raw == 0:
+        return
+    for i in range(iteration_flags.shape[0]):
+        if raw & iteration_flags[i] != 0:
+            if limit_counts[i, world] == 0:
+                first_limits[i, world] = step
+            limit_counts[i, world] += wp.int64(1)
+    flags = raw & monitored_flags
     if flags != 0:
         wp.atomic_or(detected, 0, flags)  # pyright: ignore[reportArgumentType]
         for kind in range(kinds.shape[0]):
@@ -49,6 +60,16 @@ class CapacityMonitor:
         iteration_flags = (
             mujoco_warp.OverflowType.ITERATIONS | mujoco_warp.OverflowType.LS_ITERATIONS
         )
+        self._limit_kinds = (
+            mujoco_warp.OverflowType.ITERATIONS,
+            mujoco_warp.OverflowType.LS_ITERATIONS,
+        )
+        self._limit_flags = wp.array(
+            [int(x) for x in self._limit_kinds], dtype=wp.int32, device=self._device
+        )
+        shape = (len(self._limit_kinds), num_envs)
+        self._limit_counts = wp.zeros(shape, dtype=wp.int64, device=self._device)
+        self._first_limits = wp.zeros(shape, dtype=wp.int64, device=self._device)
         self._kinds = (
             *self._contact_kinds,
             *(kind for kind in mujoco_warp.OverflowType if not kind & iteration_flags),
@@ -79,9 +100,38 @@ class CapacityMonitor:
                 self._step_counts,
                 self._first_steps,
                 self._detected,
+                self._limit_flags,
+                self._limit_counts,
+                self._first_limits,
             ],
             device=self._device,
         )
+
+    def iteration_stats(self) -> dict[str, object]:
+        """Report MJWarp flags since compilation, independent of episode resets.
+
+        Each flagged world and physics step counts once per flag. A flag is
+        neither a measure of the residual nor evidence of discarded rows.
+        """
+        stats: dict[str, object] = {"world_steps": int(self._step_counts.numpy().sum())}
+        for kind, counts, first in zip(
+            self._limit_kinds,
+            self._limit_counts.numpy(),
+            self._first_limits.numpy(),
+            strict=True,
+        ):
+            worlds = np.flatnonzero(counts)
+            hit = None
+            if len(worlds):
+                world = int(worlds[first[worlds].argmin()])
+                hit = {"world": world, "physics_step": int(first[world])}
+            assert kind.name is not None
+            stats[kind.name] = {
+                "world_steps": int(counts.sum()),
+                "worlds": len(worlds),
+                "first": hit,
+            }
+        return stats
 
     def check(self) -> None:
         """Read the combined status at a host boundary and report the first hits."""

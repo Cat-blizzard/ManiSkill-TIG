@@ -2,6 +2,8 @@
 
 from typing import Any, cast
 
+import mujoco_warp
+import numpy as np
 import pytest
 import warp as wp
 
@@ -89,6 +91,10 @@ def test_capacity_accumulates_a_transient_overflow(
         monitor = cast(Any, sim._capacity_monitor)
         assert monitor.observables.overflow.numpy().tolist() == [0, 0]
         assert sim.sim_time == pytest.approx(8 / 240)
+        assert (
+            sim.get_runtime_config()["iteration_flags_since_compile"]["world_steps"]
+            == 16
+        )
     finally:
         sim.close()
 
@@ -105,3 +111,42 @@ def test_capacity_options_keep_the_previous_positional_config() -> None:
     assert config.use_cuda_graph is False
     assert config.constraint_rows_per_world is None
     assert config.check_capacity is None
+
+
+@pytest.mark.parametrize(
+    "value", [-1, True, float("nan"), float("inf"), 1e39, 1e-50, "bad"]
+)
+def test_invalid_solver_tolerances(value: Any) -> None:
+    with pytest.raises(ValueError, match="solver_tolerance"):
+        NewtonSimConfig(solver_tolerance=value)
+    with pytest.raises(ValueError, match="line_search_tolerance"):
+        NewtonSimConfig(line_search_tolerance=value)
+
+
+def test_iteration_flags_are_distinct_from_capacity_failures() -> None:
+    sim, _ = _platform("cpu", False, 128, None)
+    try:
+        monitor = cast(Any, sim._capacity_monitor)
+        iters = int(mujoco_warp.OverflowType.ITERATIONS)
+        search = int(mujoco_warp.OverflowType.LS_ITERATIONS)
+        for flags in ([0, search], [iters | search, iters], [0, 0]):
+            monitor.observables.overflow.assign(np.array(flags, np.int32))
+            monitor.sample()
+            monitor.check()
+        stats = sim.get_runtime_config()["iteration_flags_since_compile"]
+        assert stats == {
+            "world_steps": 6,
+            "ITERATIONS": {
+                "world_steps": 2,
+                "worlds": 2,
+                "first": {"world": 0, "physics_step": 2},
+            },
+            "LS_ITERATIONS": {
+                "world_steps": 2,
+                "worlds": 2,
+                "first": {"world": 1, "physics_step": 1},
+            },
+        }
+        assert sim.get_runtime_config()["iteration_flags_since_compile"] == stats
+    finally:
+        sim.close()

@@ -30,6 +30,13 @@ def test_live_config(device: str) -> None:
         assert mapping["target_unit"][-2:] == ["m", "m"]
         sim = cfg["simulation"]
         assert sim["compiled"]["integrator"] == "implicitfast"
+        assert sim["compiled"]["solver_tolerance_range"] == pytest.approx([1e-6] * 2)
+        assert sim["compiled"]["line_search_tolerance_range"] == pytest.approx(
+            [1e-2] * 2
+        )
+        assert sim["compiled"]["warmstart_enabled"]
+        if not sim["compiled"]["capacity_check"]:
+            assert sim["iteration_flags_since_compile"] is None
         assert sim["compiled"]["model_device"] == device
         assert sim["compiled"]["cuda_graph"] == device.startswith("cuda")
         assert sim["compiled"]["render_device"] is None
@@ -57,6 +64,8 @@ def test_configured_clock_and_solver(monkeypatch: pytest.MonkeyPatch) -> None:
         collide_every_substep=True,
         solver_iterations=17,
         line_search_iterations=7,
+        solver_tolerance=1e-5,
+        line_search_tolerance=1e-4,
         contacts_per_world=128,
         constraint_rows_per_world=512,
     )
@@ -79,6 +88,11 @@ def test_configured_clock_and_solver(monkeypatch: pytest.MonkeyPatch) -> None:
         sim = report["simulation"]
         assert sim["collision_refresh_hz"] == 240
         assert sim["config"]["check_capacity"] is None
+        assert sim["compiled"]["solver_tolerance_range"] == pytest.approx([1e-5] * 2)
+        assert sim["compiled"]["line_search_tolerance_range"] == pytest.approx(
+            [1e-4] * 2
+        )
+        assert sim["iteration_flags_since_compile"]["world_steps"] == 8
         for key, value in {
             "solver_iterations": 17,
             "line_search_iterations": 7,
@@ -124,3 +138,14 @@ def test_live_drive_settings_and_horizon() -> None:
 def test_bad_episode_limit(steps: int) -> None:
     with pytest.raises(ValueError, match="max_episode_steps"):
         make("PickCube-v1", max_episode_steps=steps)
+
+
+def test_reject_silent_solver_tolerance_clamp() -> None:
+    with pytest.raises(
+        ValueError, match="solver_tolerance=1e-09 but MuJoCo Warp compiled"
+    ):
+        make(
+            "PickCube-v1",
+            physics_backend="newton.mj_warp:cpu",
+            sim_config=NewtonSimConfig(solver_tolerance=1e-9),
+        )
