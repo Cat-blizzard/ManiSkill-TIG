@@ -69,6 +69,7 @@ class BaseEnv:
         robot_uids: str | None = None,
         control_mode: str | None = None,
         sim_config: BaseSimConfig | None = None,
+        max_episode_steps: int | None = None,
     ):
         """Initialize a ManiSkill environment.
 
@@ -86,6 +87,7 @@ class BaseEnv:
                 planned for milestone M3.
             control_mode: The robot's control mode. Defaults to the robot's first one.
             sim_config: Complete simulation configuration overriding the task default.
+            max_episode_steps: Positive control-step horizon for an episodic task.
         """
         self._requested = {
             "physics_backend": physics_backend,
@@ -98,7 +100,14 @@ class BaseEnv:
             "num_envs": num_envs,
             "sim_config": asdict(sim_config) if sim_config is not None else None,
             "initial_max_episode_steps": self.max_episode_steps,
+            "max_episode_steps": max_episode_steps,
         }
+        if max_episode_steps is not None:
+            if self.max_episode_steps is None:
+                raise ValueError("max_episode_steps requires an episodic task")
+            if type(max_episode_steps) is not int or max_episode_steps < 1:
+                raise ValueError("max_episode_steps must be a positive integer")
+            self.max_episode_steps = max_episode_steps
         self.obs_mode = obs_mode
         self.reward_mode = reward_mode
         self.render_mode = render_mode
@@ -167,6 +176,10 @@ class BaseEnv:
             getattr(self, name)[:] = value
         self._elapsed_steps[:] = snapshot.elapsed
         self._batched_episode_rng = deepcopy(snapshot.rngs)
+
+    def get_task_config(self) -> dict[str, Any]:
+        """Task-defined success, observation and reward settings, if available."""
+        return {}
 
     def get_runtime_config(self) -> dict[str, Any]:
         """Return a detached configuration report, including the compiled solver.

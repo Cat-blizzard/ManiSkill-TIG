@@ -31,6 +31,9 @@ class PickCube(BaseEnv):
     cube_spawn_half_size = 0.1
     max_goal_height = 0.3
     goal_thresh = 0.025
+    static_thresh = 0.2
+    grasp_min_force = 0.5
+    grasp_max_angle = 85.0
     robot_init_qpos_noise = 0.02
 
     @property
@@ -135,6 +138,23 @@ class PickCube(BaseEnv):
             agent.robot.set_root_pose(self._robot_start, worlds)
         agent.reset(qpos, worlds)
 
+    def get_task_config(self) -> dict[str, Any]:
+        return {
+            "success": {
+                "goal_distance_le_m": self.goal_thresh,
+                "max_abs_arm_velocity_le_rad_s": self.static_thresh,
+                "requires_grasp": False,
+            },
+            "grasp": {
+                "min_force_per_finger_n": self.grasp_min_force,
+                "max_opening_angle_deg": self.grasp_max_angle,
+            },
+            "cube_half_size_m": self.cube_half_size,
+            "cube_spawn_half_size_m": self.cube_spawn_half_size,
+            "max_goal_height_above_cube_center_m": self.max_goal_height,
+            "robot_init_qpos_noise_rad": self.robot_init_qpos_noise,
+        }
+
     def evaluate(self) -> EpisodeInfo:
         agent = cast(Panda, self.agent)
         cube = self.cube.pose.numpy()[:, :3]
@@ -142,12 +162,16 @@ class PickCube(BaseEnv):
         qvel = cast(NDArray[np.float32], agent.robot.get_qvel().numpy())[
             :, : len(agent.arm_joint_names)
         ]
-        is_robot_static = np.max(np.abs(qvel), axis=1) <= 0.2
+        is_robot_static = np.max(np.abs(qvel), axis=1) <= self.static_thresh
         return {
             "success": is_obj_placed & is_robot_static,
             "is_obj_placed": is_obj_placed,
             "is_robot_static": is_robot_static,
-            "is_grasped": agent.is_grasping(self.cube),
+            "is_grasped": agent.is_grasping(
+                self.cube,
+                min_force=self.grasp_min_force,
+                max_angle=self.grasp_max_angle,
+            ),
         }
 
     def _get_obs_extra(self, info: EpisodeInfo) -> dict[str, NDArray[Any]]:

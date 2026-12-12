@@ -90,3 +90,37 @@ def test_configured_clock_and_solver(monkeypatch: pytest.MonkeyPatch) -> None:
             assert sim["compiled"][key] == value
     finally:
         env.close()
+
+
+def test_live_drive_settings_and_horizon() -> None:
+    env = make(
+        "PickCube-v1",
+        num_envs=2,
+        max_episode_steps=3,
+        physics_backend="newton.mj_warp:cpu",
+        control_mode="pd_joint_delta_pos",
+    )
+    try:
+        assert env.agent is not None
+        joint = env.agent.robot.find_joint_by_name("panda_joint1")
+        joint.set_drive_properties(501.0, 17.0, 37.0, env_idx=[1])
+        config = env.get_runtime_config()
+        assert config["episode"]["seconds"] == pytest.approx(0.05)
+        assert config["requested"]["max_episode_steps"] == 3
+        assert config["task"]["success"]["goal_distance_le_m"] == 0.025
+        drive = config["single_action"]["articulation_drives"][0]
+        assert drive["joint"] == "panda_joint1"
+        assert drive["world_0"]["force_limit"] == 100.0
+        assert drive["overrides"]["1"]["force_limit"] == 37.0
+        assert drive["overrides"]["1"]["damping"] == 17.0
+        assert json.loads(json.dumps(config, allow_nan=False)) == config
+        for i in range(3):
+            np.testing.assert_array_equal(env.step(None)[3], [i == 2] * 2)
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("steps", [0, -1, True, 1.25])
+def test_bad_episode_limit(steps: int) -> None:
+    with pytest.raises(ValueError, match="max_episode_steps"):
+        make("PickCube-v1", max_episode_steps=steps)

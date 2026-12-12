@@ -1,10 +1,16 @@
 # Provides a typed ManiSkill wrapper around Gymnasium style environment construction.
 
 import importlib
+from typing import TypedDict
 
 from mani_skill.envs import BaseEnv
 from mani_skill.envs.registry import REGISTERED_ENVS
 from mani_skill.sim.core.base_sim import RENDER_MODES, BaseSimConfig
+
+
+class _Overrides(TypedDict, total=False):
+    sim_config: BaseSimConfig
+    max_episode_steps: int
 
 
 def make(
@@ -19,6 +25,7 @@ def make(
     robot_uids: str | None = None,
     control_mode: str | None = None,
     sim_config: BaseSimConfig | None = None,
+    max_episode_steps: int | None = None,
 ) -> BaseEnv:
     """Create a registered ManiSkill environment.
 
@@ -39,6 +46,7 @@ def make(
             for milestone M3.
         control_mode: The robot's control mode. Defaults to the robot's first one.
         sim_config: Complete simulation configuration overriding the task default.
+        max_episode_steps: Positive control-step horizon for an episodic task.
 
     Returns:
         The environment.
@@ -53,6 +61,11 @@ def make(
             f"no environment is registered as {env_id!r}; registered: "
             f"{sorted(REGISTERED_ENVS)}"
         )
+    overrides: _Overrides = {}
+    if sim_config is not None:
+        overrides["sim_config"] = sim_config
+    if max_episode_steps is not None:
+        overrides["max_episode_steps"] = max_episode_steps
     return env_cls(
         obs_mode=obs_mode,
         reward_mode=reward_mode,
@@ -62,5 +75,5 @@ def make(
         render_backend=render_backend,
         robot_uids=robot_uids,
         control_mode=control_mode,
-        **({"sim_config": sim_config} if sim_config is not None else {}),
+        **overrides,
     )

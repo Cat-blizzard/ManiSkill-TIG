@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Annotated, Literal
 
 import numpy as np
@@ -24,6 +25,8 @@ class Args:
     render_mode: Literal["human"] | None = None
     pause: Annotated[bool, tyro.conf.arg(aliases=["-p"])] = False
     quiet: bool = False
+    config_out: Path | None = None
+    """Also write a standalone JSON report, separate from backend logs."""
     steps: int = 100
     """Number of control steps. Set to zero for the configuration only."""
     seed: Annotated[int | list[int] | None, tyro.conf.arg(aliases=["-s"])] = None
@@ -44,8 +47,12 @@ def main(args: Args) -> None:
     )
     try:
         env.reset(seed=args.seed)
-        if not args.quiet:
-            print(json.dumps(env.get_runtime_config(), indent=2, allow_nan=False))
+        if not args.quiet or args.config_out is not None:
+            config = json.dumps(env.get_runtime_config(), indent=2, allow_nan=False)
+            if args.config_out is not None:
+                args.config_out.write_text(config + "\n", encoding="utf-8")
+            if not args.quiet:
+                print(config)
         if args.pause and args.render_mode == "human":
             env.render()
             input("Press Enter to start stepping")
