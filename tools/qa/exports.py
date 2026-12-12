@@ -12,7 +12,12 @@ CORE = "75836858103141831531d8afb41df695d1e749a7"
 BASE = "6a595cf7ccd0f50500bfd7a7dec791bdb22b82b1"
 ASSETS = "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
 VISION = "abcf45a594769a29a1dd887e49390dbc622032e3"
-SOURCES = {"A": [CORE], "B": [CORE, ASSETS], "C": [CORE, VISION], "D": [CORE, ASSETS, VISION]}
+SOURCES = {
+    "A": [CORE],
+    "B": [CORE, ASSETS],
+    "C": [CORE, VISION],
+    "D": [CORE, ASSETS, VISION],
+}
 
 
 def git(*args: str) -> str:
@@ -54,7 +59,9 @@ def export(out: Path) -> dict:
                 cwd=ROOT,
                 stdout=subprocess.PIPE,
             ) as archive:
-                subprocess.run(["tar", "-xf", "-"], stdin=archive.stdout, cwd=dest, check=True)
+                subprocess.run(
+                    ["tar", "-xf", "-"], stdin=archive.stdout, cwd=dest, check=True
+                )
                 if archive.wait():
                     raise RuntimeError(f"git archive failed for {rev}")
         (dest / probe).parent.mkdir(parents=True)
