@@ -117,3 +117,23 @@ heterogeneous and empty-local-world cases. Pyright and Ruff cover the vision
 module, benchmarks and tests. GPU timing does not include policy training.
 Multiple physical GPUs, GPU deformable meshes and captured shape changes remain
 outside the validated set.
+
+## 2026-12-12 · 6. Visual tasks, recording and policy updates
+
+Added an optional environment wrapper with native batched NumPy or Warp output,
+plus an unregistered single-world Gymnasium adapter. The recording camera owns
+a separate lazy renderer. Rebuilds replace the binding. The wrapper consumes
+neither the state observation nor hidden goal coordinates as policy inputs.
+
+`logs/06_regression.cpu` recorded 29 passes and the four expected Gymnasium
+warnings described in [results](RESULTS.md). `logs/06_regression.gpu` recorded
+7 passes including owned graph-backed image batches, partial reset, replay and
+recording. Ruff and Pyright passed across code, tests, examples and benchmarks.
+The initial test used a zero action outside the original absolute joint limits.
+It now uses their midpoint, preserving the task's control contract.
+
+`artifacts/training_v2/` contains weights, held features and both three-update
+reports. `artifacts/pickcube_v2/` contains the three calibrated views, ID maps,
+coloured point clouds and a 48-frame recording. An initial narrow wrist preview
+cropped the cube. The export alone widens this view and adds an overview. The
+policy cameras, geometry benchmark and task remain unchanged.

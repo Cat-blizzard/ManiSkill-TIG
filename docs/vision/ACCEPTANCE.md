@@ -15,7 +15,7 @@ does not qualify an integration.
 - [x] Demonstrate vertex updates without moving a rigid root and mark scope.
 - [x] Device-resident images, separate device selection, isolated worlds and graph checks.
 - [x] Measure throughput, memory and end-to-end latency at stated resolutions.
-- [ ] Gymnasium observation_space and a real visual policy update.
-- [ ] Export reproducible PNG, raw arrays and a coloured PLY.
+- [x] Gymnasium observation_space and a real visual policy update.
+- [x] Export reproducible PNG, raw arrays and a coloured PLY.
 - [ ] Test integration against the current main-thread revision without merging.
 - [ ] Document limitations, optional dependencies and proposed integration points.

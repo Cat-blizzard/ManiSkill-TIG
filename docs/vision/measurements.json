@@ -1452,5 +1452,99 @@
       },
       "run": "bench-cuda-64x2-opt-graph-full"
     }
-  ]
+  ],
+  "training": [
+    {
+      "mode": "rgb",
+      "seed": 42,
+      "worlds": 4,
+      "horizon": 8,
+      "transitions": 96,
+      "feature_count": 144,
+      "between_world_feature_std": 0.006179042160511017,
+      "max_held_action_change": 0.11287260055541992,
+      "physics": "newton.mj_warp:cpu",
+      "render": "cpu",
+      "updates": [
+        {
+          "mean_reward": 0.07092095911502838,
+          "gradient_norm": 7.4506326511961625,
+          "parameter_change_l2": 0.01999999941017117
+        },
+        {
+          "mean_reward": 0.06358088552951813,
+          "gradient_norm": 3.5579424454756885,
+          "parameter_change_l2": 0.034752195791396295
+        },
+        {
+          "mean_reward": 0.06400091201066971,
+          "gradient_norm": 3.938336033890925,
+          "parameter_change_l2": 0.048225031264192426
+        }
+      ]
+    },
+    {
+      "mode": "rgbd",
+      "seed": 42,
+      "worlds": 4,
+      "horizon": 8,
+      "transitions": 96,
+      "feature_count": 192,
+      "between_world_feature_std": 0.005043548997491598,
+      "max_held_action_change": 0.07681992650032043,
+      "physics": "newton.mj_warp:cpu",
+      "render": "cpu",
+      "updates": [
+        {
+          "mean_reward": 0.06905321776866913,
+          "gradient_norm": 4.070312679578193,
+          "parameter_change_l2": 0.020000001602968966
+        },
+        {
+          "mean_reward": 0.0691201388835907,
+          "gradient_norm": 7.2473184264795805,
+          "parameter_change_l2": 0.029904284359054886
+        },
+        {
+          "mean_reward": 0.06034071743488312,
+          "gradient_norm": 4.829829249233145,
+          "parameter_change_l2": 0.03254523926579713
+        }
+      ]
+    }
+  ],
+  "export": {
+    "seed": 42,
+    "resolution": [
+      640,
+      480
+    ],
+    "physics": "newton.mj_warp:cuda:0",
+    "device": "cuda:0",
+    "check": {
+      "front": {
+        "n": 247319,
+        "cube_pixels": 1343,
+        "max_depth_diff": 2.917224346532521e-07,
+        "max_reprojection": 0.0001201697853652206
+      },
+      "wrist": {
+        "n": 307200,
+        "cube_pixels": 6074,
+        "max_depth_diff": 2.942041523734673e-07,
+        "max_reprojection": 0.00044899632341532936
+      },
+      "overview": {
+        "n": 149808,
+        "cube_pixels": 345,
+        "max_depth_diff": 3.6344065357241107e-07,
+        "max_reprojection": 0.00011466482749256102
+      },
+      "video": {
+        "frames": 48,
+        "fps": 60.0,
+        "first_last_mad": 0.8764409722222222
+      }
+    }
+  }
 }

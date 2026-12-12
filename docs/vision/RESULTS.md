@@ -88,3 +88,28 @@ steps per process. Median ms/step by process were 21.00, 21.36, 21.59 and
 21.03. The small timing difference is subject to shared-host variation.
 No vision code, Gymnasium, Torch, OpenCV, pyglet, Viser, OVRTX or SAPIEN was
 imported by those state-only processes. The state execution files were unchanged.
+
+## Policy input and recording
+
+The single-world Gymnasium checker ran on both RGB and RGB-D with the fixed
+and wrist views. Its action-space recommendation refers to the task's absolute
+Panda limits. Its other warning concerns the missing global registration. The
+adapter leaves both intact. Tests check the video shape explicitly.
+
+The minimal NumPy policy received **only** the front camera at 64 × 48. Each
+run used 4 CPU worlds, seed 42 and 3 updates with 8 steps each. The mean of
+each 8 × 8 cell produced 144 features for RGB and 192 for RGB-D. The largest
+absolute changes in deterministic action on the original images were 0.112873
+and 0.076820 respectively. Both runs had finite nonzero gradients. This checks
+the observation, action, reward and update loop. It does not measure grasp
+success or convergence. The current goal is task data without a visible target
+marker, so this image-only policy also lacks goal information.
+
+The 640 × 480 GPU export has 247,319 valid front points, 307,200 wrist points
+and 149,808 overview points at reset. The export uses a wider wrist lens
+(1.52 rad vertical FOV) than the accuracy experiment (1.14 rad). All 704,327
+PLY records matched their corresponding raw XYZ, RGB and instance values
+exactly. Reprojection of all valid points through the saved extrinsics and K
+had a maximum coordinate error of 4.49e-4 px. This is a file consistency test,
+separate from the independent geometric ground truth above. A decoder read
+all 48 640 × 480 frames of the 60 Hz recording.

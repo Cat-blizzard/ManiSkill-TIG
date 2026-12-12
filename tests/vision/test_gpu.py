@@ -8,6 +8,7 @@ import warp as wp
 
 from mani_skill.envs import make
 from mani_skill.sim.newton.sim import NewtonSimConfig
+from mani_skill.vision.env import make_vision
 from mani_skill.vision.newton_renderer import NewtonRenderer
 from mani_skill.vision.newton_source import NewtonSource
 from mani_skill.vision.pick_cube import pick_cube_cameras
@@ -198,3 +199,37 @@ def test_repeated_worlds_and_large_batch() -> None:
                     assert not np.array_equal(a["depth"][row], b["depth"][row])
     finally:
         env.close()
+
+
+def test_policy_and_recording_cuda() -> None:
+    """Check graph-backed owned Warp policy observations alongside a host recording."""
+    with make_vision(
+        num_envs=4,
+        physics_backend="newton.mj_warp:cuda:0",
+        cameras=pick_cube_cameras(96, 64),
+        record_camera=pick_cube_cameras(120, 94)[0],
+        render_mode="rgb_array",
+        obs_mode="rgbd",
+        output="warp",
+        use_cuda_graph=True,
+    ) as env:
+        first, _ = env.reset(seed=42)
+        snapshot = env.capture_episode()
+        orig = first["sensor_data"]["wrist"]
+        assert all(a.device.is_cuda for a in orig.values())
+        images = {k: v.numpy() for k, v in orig.items()}
+        recording = env.render()
+        assert recording is not None and recording.shape == (4, 94, 120, 3)
+        later = env.reset(seed=37, env_idx=[1, 3])[0]["sensor_data"]["wrist"]
+        for key, image in images.items():
+            assert orig[key].ptr != later[key].ptr
+            np.testing.assert_array_equal(image, orig[key].numpy())
+            after = later[key].numpy()
+            np.testing.assert_array_equal(image[::2], after[::2])
+            assert not np.array_equal(image[1::2], after[1::2])
+        env.step(None)
+        env.restore_episode(snapshot)
+        restored = env.get_obs()["sensor_data"]["wrist"]
+        for key, image in images.items():
+            np.testing.assert_array_equal(image, restored[key].numpy())
+        np.testing.assert_array_equal(env.render(), recording)
