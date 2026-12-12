@@ -223,6 +223,7 @@ class _View:
                 surface_labels,
                 self.rays,
                 self.poses,
+                self.matrices,
                 cal.near,
                 cal.far,
                 self.flags,

@@ -56,6 +56,8 @@ class CameraFrame:
 
     Each requested channel is (N,H,W,C). camera_to_world is (N,4,4) with CV
     axes. A borrowed batch expires on the next capture into the same camera.
+    Newton marks invalid optical poses with a non-finite matrix on the device.
+    Checking parameters explicitly reports the error at host readback.
     """
 
     camera: Camera
@@ -83,6 +85,8 @@ class CameraFrame:
     def parameters(self) -> dict[str, NDArray[Any]]:
         """Return batched K, world-to-CV and GL-to-world matrices in host memory."""
         poses = _host(self.camera_to_world).astype(np.float64)
+        if not np.isfinite(poses).all():
+            raise ValueError(f"invalid optical pose for camera {self.camera.name!r}")
         k = self.camera.intrinsics.matrix
         return {
             "intrinsic_cv": np.broadcast_to(k, (len(poses), 3, 3)).copy(),
