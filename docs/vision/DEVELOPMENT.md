@@ -233,3 +233,23 @@ The no-cache Linux formatter identified a long function-local SciPy import
 that passed on the newer local Ruff. Shortening the import fixed it for
 both versions and the strict type checker. The four CPU Python snippets in
 the usage guide were executed directly from Markdown in `logs/10_docs.cpu`.
+
+## 2026-12-13 · Delivery verification
+
+Code revision `8d73938f` passed 41 vision CPU tests with the Gymnasium and
+OSMesa extras, 10 CUDA tests and all five executable Python examples in the
+usage guide. All 27 Python files passed no-cache Ruff checks, formatting and
+Pyright. Repeated camera exports, the CPU geometry report and the training
+weights matched the earlier runs. The verified exports are in
+`artifacts/verified-8d73938f/`. The GPU recording decoded to 48 frames at
+60 Hz. See `logs/10_final.cpu`, `10_actual.gpu`, `10_docs.*` and `10_final.types`.
+
+Independent source overlay on `1b48a58b` passed 425 tests in the base process
+(5 skips, 1 existing expected failure), 68 tests in the Gymnasium process and
+10 CUDA tests. During handoff the main branch moved to `31d901be`.
+A fresh overlay on that commit passed all 69 selected CPU tests in vision,
+runtime configuration and Newton capacity plus the 10 separate GPU vision
+tests. These sets overlap. See `logs/10_compat*` and
+`logs/11_handoff_31d.{cpu,gpu}`. No public task, solver, dependencies or
+main-thread checkout were changed. The [handoff](DELIVERY.zh-CN.md)
+summarizes measured scope and unsupported capabilities.

@@ -10,7 +10,7 @@ solver, task, dependency declarations and viewer are unchanged. Use
 `make_vision` for image observations. The base factory on this revision
 still rejects native `obs_mode="rgb"` and `render_mode="rgb_array"`.
 
-[Plan](PLAN.md) · [Audit and selection](AUDIT.md) · [Integration](INTEGRATION.md) ·
+[中文交付说明](DELIVERY.zh-CN.md) · [Plan](PLAN.md) · [Audit and selection](AUDIT.md) · [Integration](INTEGRATION.md) ·
 [Measured results](RESULTS.md) · [Acceptance](ACCEPTANCE.md) ·
 [Development log](DEVELOPMENT.md) · [Machine-readable results](measurements.json)
 

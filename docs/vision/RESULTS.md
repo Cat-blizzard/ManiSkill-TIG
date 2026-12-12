@@ -33,6 +33,8 @@ An additional analytic fixture checked a cylinder, a capsule and a finite
 plane from axial, lateral and oblique directions. At 119 × 101 on CPU, all
 labels matched the reference. Across 11,491 interior pixels the maximum
 absolute axial error was 2.742e-6 m and Euclidean XYZ error was 2.743e-6 m.
+CUDA matched all labels in the same three views. Its maximum axial and XYZ
+errors were 2.862e-6 m and 3.110e-6 m respectively.
 
 ## Timing and memory
 
