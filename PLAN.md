@@ -5,6 +5,13 @@ Linux is the target. See the [usage guide](docs/assets/README.md) and
 [中文使用和交接](docs/assets/quickstart.zh-CN.md). The [audit](docs/assets/audit.md), [development log](docs/assets/development.md)
 and [acceptance checklist](docs/assets/acceptance.md) accompany this plan.
 
+## Phase 2
+
+Continue from archived asset commit `61362a95`. The [phase 2 plan](docs/assets/phase2-plan.md)
+and [acceptance gates](docs/assets/phase2-acceptance.md) cover core `75836858`,
+vision `abcf45a5`, run evidence, lifecycle, relocation and reliability.
+The completed initial delivery plan remains below.
+
 ## Boundaries
 
 Use the independent Python package `mani_skill.asset_manager`, dedicated tests,

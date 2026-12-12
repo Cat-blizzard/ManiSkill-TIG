@@ -231,3 +231,18 @@ limited CPU evidence. The solver-specific rejections in stage 3 remain documente
 
 All local Markdown references and the scoped file list were checked. See the
 [usage guide](README.md), [API contracts](api.md) and [integration sequence](migration.md#suggested-merge-sequence).
+
+## 2026-12-13 · Phase 2 checkpoint review
+
+Read the pinned core and vision commits without changing their refs or working
+trees. Reused the original private Linux stack and created `phase2` under the
+existing experiment directory. All 182 archived tests passed on `75836858`
+with two Newton inertia warnings. See `phase2/logs/00-archived.txt`.
+
+In the disjoint three-way source copy, recorded native PickCube before binding
+VisionEnv on CPU with MuJoCo Warp. Two worlds returned 40 by 30 RGB, depth,
+segmentation and point clouds. Full and partial resets kept the native scene.
+Reconfiguration replaced it. Closing the wrapper closed its task. One Panda
+finger file is used by two different links in each world. A deduplicated list
+of filenames cannot encode these instances. See `00-vision.txt` and the
+[phase 2 plan](phase2-plan.md).
