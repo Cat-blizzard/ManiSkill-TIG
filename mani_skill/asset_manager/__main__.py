@@ -105,6 +105,10 @@ def _parser() -> argparse.ArgumentParser:
         sub.add_argument(
             "identity", metavar="ID@VERSION" if name == "evict" else "ID[@VERSION]"
         )
+        if name == "evict":
+            sub.add_argument(
+                "--no-wait", action="store_true", help="fail when currently leased"
+            )
         if name == "seed":
             sub.add_argument("archive", type=Path)
     return parser
@@ -229,7 +233,10 @@ def _run(args: argparse.Namespace) -> tuple[bool, object]:
         ]
     if cmd == "evict":
         spec = registry.get(AssetRef.parse(args.identity))
-        return True, {"asset": str(spec.ref), "removed": cache.evict(spec)}
+        return True, {
+            "asset": str(spec.ref),
+            "removed": cache.evict(spec, wait=not args.no_wait),
+        }
     spec = registry.get(args.identity)
     entry = cache.seed(spec, args.archive) if cmd == "seed" else cache.check(spec)
     return True, {

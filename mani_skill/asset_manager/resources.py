@@ -21,7 +21,7 @@ from ._formats import (
     usd,
     xml_root,
 )
-from ._io import require_file, sha256_file, tree_digest
+from ._io import hash_and_size, real_path, require_file, tree_digest
 from ._usdz import validate_usdz
 from .errors import IntegrityError, MissingResourceError, ResourceError
 from .model import AssetRef
@@ -108,7 +108,7 @@ class ResourceScanner:
 
 class _Scan:
     def __init__(self, asset: ResolvedAsset, readers: Mapping[str, Resolver]) -> None:
-        self.root = asset.root.resolve()
+        self.root = real_path(asset.root)
         self.spec = asset.spec
         self.readers = readers
         self.pins = {self.root / f.path: f for f in self.spec.files}
@@ -121,11 +121,15 @@ class _Scan:
         return path.relative_to(self.root).as_posix()
 
     def _require(self, path: Path) -> Path:
-        normalized = Path(os.path.abspath(path))
+        normalized = (
+            Path(os.path.abspath(path))
+            if ".." in path.parts or not path.is_absolute()
+            else path
+        )
         if not normalized.is_relative_to(self.root):
             raise ResourceError(f"{path} escapes asset root {self.root}")
-        target = require_file(self.root, path)
-        if target != normalized.resolve():
+        target = require_file(self.root, path, resolved_root=True)
+        if path != normalized and target != real_path(normalized):
             raise ResourceError(f"ambiguous symlink and parent traversal: {path}")
         if self.pins and normalized not in self.pins:
             raise IntegrityError(
@@ -190,21 +194,21 @@ class _Scan:
                 ) from exc
 
         for path, pin in self.pins.items():
-            self.roles[self._require(path)].add(pin.role)
+            # Catalog file names are normalized. Recheck every target below,
+            # including declaration-only pins and paths reached through aliases.
+            self.roles[path].add(pin.role)
         resources: list[Resource] = []
         for path, roles in sorted(
             self.roles.items(), key=lambda item: self._name(item[0])
         ):
-            actual = sha256_file(path)
+            actual, size = hash_and_size(path, resolved_root=self.root)
             pin = self.pins.get(path)
             if pin and pin.sha256 != actual:
                 raise IntegrityError(
                     f"{self.spec.ref} {pin.path}: expected SHA-256 {pin.sha256}, got {actual}"
                 )
             resources.append(
-                Resource(
-                    self._name(path), actual, path.stat().st_size, tuple(sorted(roles))
-                )
+                Resource(self._name(path), actual, size, tuple(sorted(roles)))
             )
         return ResourceGraph(
             self.spec.ref,

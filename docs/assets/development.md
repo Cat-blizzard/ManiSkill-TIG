@@ -367,3 +367,28 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
   recording tests passed 3 CPU cases with 2 GPU cases deselected. Ruff
   and Pyright passed. This is same-host relocation. No second host or GPU
   portability is claimed. See [the reproduction guide](reproduce.md).
+
+### Phase 2 · Cache lifecycle and measured cost
+
+* Concurrent ZIP, repair and abrupt exit tests use real spawned clients,
+  loopback HTTP, 33 files and a cold read-only cache. The new optional
+  `wait=False` on exact-version eviction reports `CacheBusyError` instead of
+  waiting on the caller's lease. Cache and CLI suite `07-process` passed 56
+  tests. `07-interleave` covered 9,036 verified file comparisons in three
+  rounds. An initial external stress driver exceeded the Linux socket name
+  limit in a long TMPDIR. It passed with the existing shorter private path.
+* Profiling motivated one resolved root per scan and same-handle size and
+  digest checks. Alias swaps remain detectable. The `07-paired-final`
+  1,002-file comparison against `e5f78bb` found identical records and median
+  recording time changed from 895.73 to 526.02 ms. Standalone probes for
+  4,098 files and 12-cycle native, manifest and history process peaks are
+  in [the reliability report](phase2-reliability.md).
+* Added a portable local assembly test with a surface OBJ and MTL,
+  tetrahedral sidecar and physical parameter JSON. A missing custom resolver
+  or a parameter change fails verification after relocation. Only actual
+  reads are marked verified. No numerical solver support is implied.
+* Ruff and strict Pyright passed. No public configuration or dependencies
+  changed. All probes used private files and CPU only.
+* Core `75836858` and archived vision `abcf45a5` with the asset additions
+  passed 260 cases in `07-combined`. One optional provenance API was
+  absent and two known xArm inertia correction warnings were retained.

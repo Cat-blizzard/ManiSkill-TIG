@@ -18,6 +18,7 @@ from mani_skill import ASSET_DIR
 from ._download import DownloadPolicy, copy_stream, materialize
 from ._io import digest, read_json, sha256_file
 from .errors import (
+    CacheBusyError,
     CatalogError,
     DownloadError,
     IntegrityError,
@@ -182,7 +183,7 @@ class AssetCache:
 
     @contextmanager
     def _lock(
-        self, spec: AssetSpec, *, write: bool, readonly: bool = False
+        self, spec: AssetSpec, *, write: bool, readonly: bool = False, wait: bool = True
     ) -> Generator[Path, None, None]:
         key = self._key(spec)
         try:
@@ -207,7 +208,11 @@ class AssetCache:
             try:
                 if not stat.S_ISREG(os.fstat(fd).st_mode):
                     raise IntegrityError(f"bad lock file {lock}")
-                fcntl.flock(fd, fcntl.LOCK_EX if write else fcntl.LOCK_SH)
+                mode = fcntl.LOCK_EX if write else fcntl.LOCK_SH
+                try:
+                    fcntl.flock(fd, mode if wait else mode | fcntl.LOCK_NB)
+                except BlockingIOError as exc:
+                    raise CacheBusyError(f"{spec.ref}: cache version in use") from exc
             except BaseException:
                 os.close(fd)
                 raise
@@ -318,10 +323,10 @@ class AssetCache:
                 raise OfflineError(f"{spec.ref} is absent from {self.root}")
             return _check_tree(spec, tree) / spec.entrypoint
 
-    def evict(self, spec: AssetSpec) -> bool:
-        """Remove just this remote ID/version and its partials. Wait for readers."""
+    def evict(self, spec: AssetSpec, *, wait: bool = True) -> bool:
+        """Remove one version. wait=False reports a busy lease without blocking."""
         key = self._key(spec)
-        with self._lock(spec, write=True) as tree:
+        with self._lock(spec, write=True, wait=wait) as tree:
             work = _directory(self.root / "work") / key
             present = any(p.exists() or p.is_symlink() for p in (tree, work))
             _discard(tree)

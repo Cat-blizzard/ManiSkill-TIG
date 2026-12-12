@@ -301,3 +301,60 @@ def test_parser_does_not_imply_mesh_reads(uid: str, tmp_path: Path):
     assert sum(bool(f["parser_report_at"]) for f in files) == 2
     assert any(f["builder_at"] for f in files)
     assert all(f["read"] == "unknown" for f in files if f["builder_at"])
+
+
+def test_private_surface_volume_and_parameters_stay_distinct(tmp_path: Path):
+    """A small custom dataset. No assumption about a simulated material or solver."""
+    from mani_skill.asset_manager import ResourceLink, ResourceScanner
+
+    source = tmp_path / "input"
+    source.mkdir()
+    (source / "assembly.bundle").write_text(
+        "surface surface.obj\nvolume volume.tet\nparameters material.json\n"
+    )
+    (source / "surface.obj").write_text(
+        "mtllib paint.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"
+    )
+    (source / "volume.tet").write_text("0 1 2 3\n")
+    (source / "material.json").write_text('{"parameter_source":"test fixture"}')
+    (source / "paint.mtl").write_text("newmtl paint\nKd 1 0 0\n")
+
+    def read_bundle(path: Path):
+        for line in path.read_text().splitlines():
+            role, child = line.split()
+            yield ResourceLink(child, role)
+
+    scanner = ResourceScanner({".bundle": read_bundle})
+    base = AssetSpec(
+        "private/assembly", "dataset-release", "Sample", "assembly", "assembly.bundle"
+    )
+    m = AssetManager(AssetRegistry([base], local_root=source), scanner=scanner)
+    pinned = m.pin_local(base.ref)
+    assert len(pinned.files) == 5
+    catalog = AssetRegistry([pinned]).dumps()
+    recorder = AssetRecorder(
+        AssetManager(
+            AssetRegistry.loads(catalog, local_root=source),
+            scanner=scanner,
+        ),
+        history=True,
+    )
+    recorder.read(
+        base.ref, lambda v: (v.read_bytes("surface.obj"), v.read_bytes("paint.mtl"))
+    )
+    files = {r["path"]: r for r in recorder.run_record()["resources"]}
+    assert files["volume.tet"]["read"] == files["material.json"]["read"] == "unknown"
+    assert (
+        files["surface.obj"]["read"] == files["paint.mtl"]["read"] == "verified_bytes"
+    )
+    output = tmp_path / "custom.json"
+    recorder.save_run(output)
+    new = tmp_path / "other"
+    shutil.copytree(source, new)
+    bound = AssetRegistry.loads(catalog, local_root=new)
+    # Missing the custom reference reader changes the graph, even for matching bytes.
+    assert not verify_run(output, AssetManager(bound)).ok
+    restored = AssetManager(bound, scanner=scanner)
+    verify_run(output, restored).require_match()
+    (new / "material.json").write_text("{}")
+    assert "material.json: expected SHA-256" in str(verify_run(output, restored).errors)

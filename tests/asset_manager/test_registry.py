@@ -313,3 +313,30 @@ def test_hash_rejects_swapped_file_and_fifo(
     monkeypatch.setattr(hashlib, "file_digest", changed)
     with pytest.raises(ResourceError, match="changed while hashing"):
         sha256_file(path)
+
+
+def test_alias_target_swap_detected_while_hashing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from mani_skill.asset_manager import AssetManager
+
+    # Keep the original target and bytes intact, changing only the logical alias.
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    first.write_bytes(b"same")
+    second.write_bytes(b"same")
+    alias = tmp_path / "current"
+    alias.symlink_to(first)
+    spec = AssetSpec("alias", "v1", "Alias", "data", alias.name)
+    manager = AssetManager(AssetRegistry([spec], local_root=tmp_path))
+    original = hashlib.file_digest
+
+    def swap(stream: BufferedReader, digest: str):
+        result = original(stream, digest)
+        alias.unlink()
+        alias.symlink_to(second)
+        return result
+
+    monkeypatch.setattr(hashlib, "file_digest", swap)
+    with pytest.raises(ResourceError, match="changed while hashing.*current"):
+        manager.inspect(spec.ref)

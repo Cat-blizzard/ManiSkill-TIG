@@ -8,6 +8,7 @@ from ._snapshot import MANIFEST_SCHEMA
 from .cache import AssetCache
 from .errors import (
     AssetError,
+    CacheBusyError,
     CatalogError,
     DownloadError,
     IntegrityError,
@@ -42,6 +43,7 @@ __all__ = [
     "AssetRegistry",
     "AssetSpec",
     "BackendCheck",
+    "CacheBusyError",
     "CATALOG_SCHEMA",
     "CatalogError",
     "check_backend",
