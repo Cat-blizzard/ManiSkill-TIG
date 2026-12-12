@@ -195,3 +195,19 @@ Add a three-substep schedule (240 Hz physics, 80 Hz control) with both CPU
 solvers. Test the configured clock, live link transform, detached step images,
 recording, reconfiguration and snapshot restore. `logs/08_clock.cpu` reports
 12 passes in the synchronization and OSMesa files. Static checks passed.
+
+## 2026-12-12 · 9. Appearance and noise extension
+
+A colour override identifies one world and one visible rigid instance. Both
+renderers compile the changed description without editing physics or source
+buffers. The example seeds a private light sampler and applies repeatable RGB
+noise to a detached array keyed by world, episode and step. It leaves captured
+observations and video clean. This simple Gaussian example has no hardware
+noise calibration. Changing colours or lights requires rebinding the renderer.
+
+`logs/09_examples.cpu` reports 40 passes with the optional Gymnasium and
+OSMesa paths enabled. In `artifacts/random-newton.json` and
+`artifacts/random-osmesa.json`, the two worlds share an initial state. Red
+and blue cube means differed as requested. Depth, labels, cloud and state
+matched the original exactly, and a second capture from the unmodified
+renderer reproduced its initial RGB. Static checks passed.

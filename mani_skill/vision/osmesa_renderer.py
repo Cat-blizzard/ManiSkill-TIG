@@ -251,7 +251,7 @@ class OSMesaRenderer:
         cache: dict[object, _Draw] = {}
         self._draws: list[tuple[Visual, _Draw]] = []
         self._labels = self.scene.labels
-        for item in self.scene.visuals:
+        for item in self._appearance.apply(self.scene).visuals:
             key = item.mesh or item.kind
             if key not in cache:
                 cache[key] = self._upload(item)

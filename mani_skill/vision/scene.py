@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Generic, Literal, Protocol, Self, TypeVar
 
@@ -19,6 +19,25 @@ Kind = Literal["box", "sphere", "capsule", "cylinder", "plane", "mesh"]
 
 
 @dataclass(frozen=True, slots=True)
+class ColorOverride:
+    """Replace the display colour of one untextured rigid instance at bind time.
+
+    Use the exact world number, including -1 for shared geometry. Repeated
+    visuals with the same name in that world are one instance.
+    """
+
+    world: int
+    name: str
+    color: Vec3
+
+    def __post_init__(self) -> None:
+        """Validate the key and sRGB components independently of the scene."""
+        if type(self.world) is not int or self.world < -1 or not self.name:
+            raise ValueError("expected a world and non-empty instance name")
+        _check_color(self.color)
+
+
+@dataclass(frozen=True, slots=True)
 class Appearance:
     """Renderer-only sRGB textures, directional illumination and shadows."""
 
@@ -26,6 +45,7 @@ class Appearance:
     shadows: bool = False
     light_direction: tuple[float, float, float] | None = None
     light_color: tuple[float, float, float] | None = None
+    colors: tuple[ColorOverride, ...] = ()
 
     def __post_init__(self) -> None:
         """Reject nonfinite light settings before launching a rendering kernel."""
@@ -45,6 +65,31 @@ class Appearance:
             object.__setattr__(self, "light_direction", unit)
         if self.light_color is not None and min(self.light_color) < 0:
             raise ValueError("light radiance must be nonnegative")
+        if len({(c.world, c.name) for c in self.colors}) != len(self.colors):
+            raise ValueError("duplicate instance colour override")
+
+    def apply(self, scene: Scene) -> Scene:
+        """Vary albedo without touching physics, mesh storage, pose rows or identity."""
+        if not self.colors:
+            return scene
+        overrides = {(c.world, c.name): c.color for c in self.colors}
+        missing = set(overrides)
+        visuals: list[Visual] = []
+        for item in scene.visuals:
+            key = (item.world, item.name)
+            if key in overrides:
+                if (
+                    self.textures
+                    and item.mesh is not None
+                    and item.mesh.texture is not None
+                ):
+                    raise ValueError("disable textures to override a textured instance")
+                item = replace(item, color=overrides[key])
+                missing.discard(key)
+            visuals.append(item)
+        if missing:
+            raise ValueError(f"unknown visual instances {sorted(missing)}")
+        return replace(scene, visuals=tuple(visuals))
 
 
 def host_poses(buffer: Any) -> NDArray[np.float64]:

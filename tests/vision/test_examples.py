@@ -1,13 +1,17 @@
 """Read exported PickCube images and clouds back and verify the pixel policy learns."""
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 
+from examples.vision.randomization import noisy_rgb, run
 from examples.vision.train_pixels import train
+from mani_skill.vision import Appearance, ColorOverride, Scene
+from mani_skill.vision.rendering import Backend
 
 
 def test_round_trip(tmp_path: Path) -> None:
@@ -69,3 +73,41 @@ def test_pixel_gradients(tmp_path: Path, mode: str, features: int) -> None:
         b = np.tanh(x @ saved["trained"])
         change = report["max_held_action_change"]
         assert change > 0 and np.max(np.abs(a - b)) == pytest.approx(change)
+
+
+@pytest.mark.parametrize(
+    "backend",
+    [
+        "newton",
+        pytest.param(
+            "osmesa",
+            marks=pytest.mark.skipif(
+                os.environ.get("PYOPENGL_PLATFORM") != "osmesa",
+                reason="optional OSMesa process required",
+            ),
+        ),
+    ],
+)
+def test_instance_colours_leave_geometry_unchanged(backend: Backend) -> None:
+    """Change red and blue albedos independently without perturbing geometry or state."""
+    report = run(backend)
+    assert report["identical_geometry_and_state"]
+    assert report["noise_mean_absolute_difference"] > 0
+    json.dumps(report, allow_nan=False)
+
+
+def test_repeatable_noise_and_material_errors() -> None:
+    """Caller-controlled per-world noise can be replayed without global random state."""
+    rgb = np.full((18, 24, 3), 128, np.uint8)
+    first = noisy_rgb(rgb, seed=0, world=1, episode=5, step=3)
+    other = noisy_rgb(rgb, seed=0, world=0, episode=6, step=0)
+    assert not np.array_equal(first, other)
+    np.testing.assert_array_equal(
+        first, noisy_rgb(rgb, seed=0, world=1, episode=5, step=3)
+    )
+    assert (rgb == 128).all()
+    tint = ColorOverride(0, "cube", (1, 0, 0))
+    with pytest.raises(ValueError, match="duplicate"):
+        Appearance(colors=(tint, tint))
+    with pytest.raises(ValueError, match="unknown visual"):
+        Appearance(colors=(tint,)).apply(Scene(1, (), (), 0))

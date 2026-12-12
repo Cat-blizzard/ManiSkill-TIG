@@ -264,6 +264,7 @@ class NewtonRenderer:
             appearance = Appearance()
         if not scene.visuals and not scene.surfaces:
             raise ValueError("the scene has no visible geometry")
+        display = appearance.apply(scene)
         self.device = wp.get_device(device)
         if use_cuda_graph and (not self.device.is_cuda or scene.surfaces):
             raise ValueError("visual graph replay requires a rigid CUDA scene")
@@ -276,7 +277,7 @@ class NewtonRenderer:
             self._views = {
                 c.name: _View(scene, c, self.device, channels) for c in cameras
             }
-            model, ordered = _compile(scene, self.device)
+            model, ordered = _compile(display, self.device)
             self._model: newton.Model | None = model
             self._state: newton.State | None = model.state()
             self._parents = _warp.array(
