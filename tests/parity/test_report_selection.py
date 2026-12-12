@@ -1,8 +1,10 @@
 """Check section selection before running costly simulations."""
 
+import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -32,11 +34,38 @@ def test_report_checks_capacity_in_workers_and_fails_on_error(
     monkeypatch.setattr(
         report, "git_info", lambda: {"commit": "test", "branch": "test", "dirty": False}
     )
-    monkeypatch.setattr(report, "gpu_info", lambda gpu: {})
+    monkeypatch.setattr(report, "gpu_info", Mock(return_value={}))
     monkeypatch.setattr(
-        report.importlib, "import_module", lambda name: SimpleNamespace(run=run)
+        report.importlib, "import_module", Mock(return_value=SimpleNamespace(run=run))
     )
     out = tmp_path / "report.md"
     assert main(["--only", "basic", "--out", str(out)]) == 1
     assert "Newton overflow checks: on" in out.read_text(encoding="utf-8")
     assert "MANISKILL_NEWTON_CHECK_CAPACITY" not in os.environ
+
+
+@pytest.mark.parametrize("fault", ["empty", "nonfinite", "none"])
+def test_selected_sections_preserve_scope_and_sanitize_invalid_evidence(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fault: str
+) -> None:
+    """An invalid section must be identified without poisoning the JSON file."""
+    section = report.Section(
+        "Test basic",
+        checks=[] if fault == "empty" else [report.Check("check", "pass")],
+        measurements={"distance": float("nan") if fault == "nonfinite" else 0.1},
+    )
+    layer = SimpleNamespace(run=Mock(return_value=section))
+    monkeypatch.setattr(report, "gpu_info", Mock(return_value={}))
+    monkeypatch.setattr(report, "package_versions", Mock(return_value={}))
+    monkeypatch.setattr(report.importlib, "import_module", Mock(return_value=layer))
+    out = tmp_path / "subset.md"
+    assert main(["--only", "basic", "--out", str(out)]) == int(fault != "none")
+    assert "(quick, partial)" in out.read_text(encoding="utf-8")
+    data = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
+    json.dumps(data, allow_nan=False)
+    assert data["selection"] == {"basic": data["checks"][0]["section"]}
+    if fault != "none":
+        assert data["checks"][0]["status"] == "error"
+        assert data["measurements"] == {}
+    else:
+        assert data["measurements"] == {"Test basic": {"distance": 0.1}}

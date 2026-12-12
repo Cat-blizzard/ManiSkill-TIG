@@ -61,6 +61,11 @@ SECTIONS: list[tuple[str, tuple[Suite, ...]]] = [
 ]
 
 
+def suite_modules(suite: str) -> list[str]:
+    """Return the complete planned module sequence, independent of CLI filters."""
+    return [name for name, suites in SECTIONS if suite in suites]
+
+
 @dataclass
 class Check:
     """One line of the summary table."""
@@ -126,12 +131,22 @@ def _status_cell(check: Check) -> str:
 
 
 def render(
-    sections: list[Section], header: dict[str, Any], seconds: float, suite: Suite
+    sections: list[Section],
+    header: dict[str, Any],
+    seconds: float,
+    suite: Suite,
+    *,
+    selected: list[str] | None = None,
 ) -> str:
     """Return the Markdown report."""
     git = header["git"]
+    scope = (
+        suite
+        if selected is None or selected == suite_modules(suite)
+        else f"{suite}, partial"
+    )
     lines = [
-        f"# MS4 parity report ({suite})",
+        f"# MS4 parity report ({scope})",
         "",
         f"- Commit: `{git['commit']}` on `{git['branch']}`"
         + (" with uncommitted changes" if git["dirty"] else ""),
@@ -156,6 +171,8 @@ def render(
         "| Section | Check | Result | Detail |",
         "|---|---|---|---|",
     ]
+    if selected is not None:
+        lines.insert(2, "- Selected modules: " + ", ".join(selected))
     for section in sections:
         for check in section.checks:
             lines.append(
@@ -237,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
         help="disable Newton overflow checks for comparison measurements",
     )
     args = parser.parse_args(argv)
-    available = [name for name, suites in SECTIONS if args.suite in suites]
+    available = suite_modules(args.suite)
     if args.only is not None:
         invalid = sorted(set(args.only) - set(available))
         if invalid:
@@ -267,6 +284,7 @@ def main(argv: list[str] | None = None) -> int:
         "manifest_sha256": manifest_sha256(REFERENCE_DIR),
         "newton_capacity_check": "off" if args.no_capacity_check else "on",
     }
+    selected = [name for name in available if args.only is None or name in args.only]
     sections: list[Section] = []
     with (
         _capacity_check_env(not args.no_capacity_check),
@@ -282,13 +300,16 @@ def main(argv: list[str] | None = None) -> int:
             second_gpu=args.second_gpu,
             ms3_plan_python=args.ms3_plan_python,
         )
-        for module_name, suites in SECTIONS:
-            if args.suite not in suites or (args.only and module_name not in args.only):
-                continue
+        for module_name in selected:
             section_start = time.perf_counter()
             try:
                 module = importlib.import_module(f"benchmarks.layers.{module_name}")
                 section: Section = module.run(context)
+                if not section.checks:
+                    raise ValueError(f"{module_name} returned no checks")
+                # Fail only this section and retain a traceback for an invalid
+                # measurement, instead of writing a non-standard NaN/Infinity.
+                json.dumps(section.measurements, allow_nan=False)
             except Exception:  # one broken section must not hide the others
                 section = Section(
                     title=module_name,
@@ -304,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
                 flush=True,
             )
     seconds = time.perf_counter() - start
-    text = render(sections, header, seconds, args.suite)
+    text = render(sections, header, seconds, args.suite, selected=selected)
     out = args.out or default_out_path(header["git"]["commit"])
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
@@ -313,6 +334,10 @@ def main(argv: list[str] | None = None) -> int:
             {
                 "header": header,
                 "suite": args.suite,
+                "selection": {
+                    name: section.title
+                    for name, section in zip(selected, sections, strict=True)
+                },
                 "measurements": {
                     s.title: s.measurements for s in sections if s.measurements
                 },
@@ -324,6 +349,7 @@ def main(argv: list[str] | None = None) -> int:
                 ],
             },
             indent=1,
+            allow_nan=False,
         ),
         encoding="utf-8",
     )

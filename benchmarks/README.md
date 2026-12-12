@@ -448,18 +448,34 @@ inputs. Use the JSON companions written by `benchmarks.report`.
 python -m benchmarks.compare_reports baseline.json candidate.json --out changes.json
 ```
 
+The Markdown heading identifies a partial run and lists the selected modules.
+The JSON `selection` maps those modules to the section titles in `checks`.
+The suite comparator rejects a partial selection even if both inputs used
+the same `--only` filter. A legacy baseline must cover the expected number
+of distinct sections. Its original selection and any samples discarded
+before aggregation cannot be recovered. Use a reviewed hash for old inputs.
+
 The comparison exits 1 for a missing row, execution error, new tolerance
 violation, removed tolerance or lost explanation on a persistent violation.
 It exits 2 for malformed or incompatible reports, including duplicate check
 names within a section, different suites, different reference MANIFEST
-hashes, or a baseline with execution errors. Reports without the `suite`
+hashes, a missing measurement from an otherwise successful run, non-finite
+JSON values or a baseline with execution errors. Reports without the `suite`
 field need a separately verified baseline. No baseline is updated in place.
 
 Exit 0 still requires inspecting `persistent_violations` and `changes`.
 A larger numerical error in an already failing row or a slower throughput
 measurement can leave the status unchanged. `recorded` rows have no pass
 criterion. The JSON diff includes input SHA-256 hashes and commit metadata.
-Inspect per-seed and per-task results before revising any default.
+Inspect `raw_measurement_changes` for added and changed runs. The list
+includes changes to embedded commit IDs. Review per-seed and per-task
+results before revising any default.
+
+The joint limit experiment validates positions and velocities in every
+world before summarizing world zero. Invalid samples make the section fail
+and the report process exit 1. A finite trace that never settles has
+`settled=false` and `settle_s=null`. Each run records validated world and
+sample counts, overshoot, rebound, retreat and the available position spread.
 
 ## Normal load and support geometry
 
