@@ -355,3 +355,16 @@ summarizes measured scope and unsupported capabilities.
 - Packed all 42 frame/camera/world combinations into an offline inspector.
   Linux byte comparison and rejection of a foreign recording passed. Sampled
   browser readings against the original tensors matched within display rounding.
+
+## Phase 2 · 2026-12-13 · transfer audit
+
+- Five Nsight Systems repeats with nine disjoint host ranges each. The borrowed
+  policy draw, normalization and forward pass had no attributed host transfers
+  or named synchronize calls. The native host action required a stream sync.
+  The step itself issued 12 D2H operations per repeat. The separate image
+  download accounted for exactly 458,752 bytes per repeat at 16 × 64² RGB-D.
+  The trace does not expose all CUDA graph internals or every kind of blocking.
+- The trace parser includes positive controls for byte volume and explicit
+  synchronization. Offline SQL and matrix tests passed. Strict Pyright passed.
+  Only the summary is distributed. The local capture remains in
+  `phase2/artifacts/bench-v2/events.nsys-rep`.
