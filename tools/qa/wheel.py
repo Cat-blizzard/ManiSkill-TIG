@@ -91,10 +91,10 @@ def probe_install(extras: bool) -> None:
     Path("install.json").write_text(json.dumps(evidence, allow_nan=False))
 
 
-def check_wheel(out: Path) -> None:
+def check_wheel(out: Path, locked_deps: bool = False) -> None:
     """Keep logs and wheel evidence while discarding both temporary environments."""
     out.mkdir(parents=True, exist_ok=True)
-    report: dict[str, Any] = {"status": "failed"}
+    report: dict[str, Any] = {"status": "failed", "locked_deps": locked_deps}
     with (out / "wheel.log").open("x") as log, TemporaryDirectory() as temp:
         work = Path(temp).resolve()
         if work.is_relative_to(ROOT):
@@ -152,6 +152,26 @@ def check_wheel(out: Path) -> None:
             for mode, extra in (("base", ""), ("extras", "[newton,gymnasium]")):
                 python = work / mode / "bin/python"
                 run("uv", "venv", "--python", sys.executable, work / mode)
+                if locked_deps:
+                    # An offline uv cache can have the locked wheels but lack index metadata.
+                    env["UV_PROJECT_ENVIRONMENT"] = str(work / mode)
+                    run(
+                        "uv",
+                        "sync",
+                        "--project",
+                        ROOT,
+                        "--frozen",
+                        "--no-dev",
+                        "--no-install-project",
+                        "--python",
+                        sys.executable,
+                        *(
+                            ["--extra", "newton", "--extra", "gymnasium"]
+                            if extra
+                            else []
+                        ),
+                    )
+                    del env["UV_PROJECT_ENVIRONMENT"]
                 requirement = f"mani-skill{extra} @ {wheel.as_uri()}"
                 run("uv", "pip", "install", "--python", python, requirement)
                 run("uv", "pip", "check", "--python", python)
@@ -192,6 +212,7 @@ def check_wheel(out: Path) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--locked-deps", action="store_true")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument(
         "--out", type=Path, help="Fresh output directory for wheel, JSON and log"
@@ -201,4 +222,4 @@ if __name__ == "__main__":
     if args.probe:
         probe_install(args.probe == "extras")
     else:
-        check_wheel(args.out.resolve())
+        check_wheel(args.out.resolve(), args.locked_deps)
