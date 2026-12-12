@@ -123,11 +123,11 @@ def test_first_velocity_failure_preserves_joint_and_contact_evidence(
     real_get = NewtonArticulation.get_qvel
 
     def read_with_invalid_velocity(robot: NewtonArticulation) -> wp.array[Any]:
-        """Inject one invalid component into a detached sample on the original device."""
+        """Inject one invalid component into a detached sample of this CPU run."""
         value = real_get(robot)
         qd = cast(np.ndarray[Any, Any], value.numpy()).copy()
         qd[1, 2] = np.nan
-        return wp.array(qd, dtype=value.dtype, device=cast("wp.Device", value.device))
+        return wp.array(qd, dtype=value.dtype, device="cpu")
 
     monkeypatch.setattr(determinism, "STEPS", 1)
     monkeypatch.setattr(NewtonArticulation, "get_qvel", read_with_invalid_velocity)
