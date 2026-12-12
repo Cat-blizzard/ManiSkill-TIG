@@ -13,6 +13,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from examples.assets.linux_reads import LinuxReads
+from examples.assets.qa_snapshot import INDEX, source_context
 from mani_skill import PACKAGE_DIR
 from mani_skill.asset_manager import (
     AssetCache,
@@ -111,10 +112,14 @@ def capture(
     manager = AssetManager(cache=AssetCache(offline=True))
     if reference is not None:
         verify_run(reference, manager).require_match()
+    index = Path(__file__).resolve().parents[2] / INDEX
+    source = source_context(PACKAGE_DIR, index)
     metadata = _preflight(manager, out)
     metadata.update(
         {
             "seed": seed,
+            "source_context": source,
+            "requested_backend": backend,
             "vision": vision,
             "io_observer": "strace" if traced else None,
             "verified_original_before_build": reference is not None,
@@ -197,6 +202,8 @@ def capture(
             raise
     else:
         raise RuntimeError("environment remained open after session exit")
+    if source_context(PACKAGE_DIR, index) != source:
+        raise RuntimeError("package Python files changed during capture")
     np.savez_compressed(out / "samples.npz", allow_pickle=False, **arrays)
     metadata.update(
         {

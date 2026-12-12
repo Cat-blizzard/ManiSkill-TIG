@@ -48,6 +48,7 @@ def test_relocated_pickcube_and_negative_control(tmp_path: Path):
     run()
     summaries = json.loads((out / "comparison.json").read_text())
     assert summaries["compiled_solver"] == "SolverMuJoCo"
+    assert len(summaries["source_context"]["package_python_sha256"]) == 64
     assert summaries["worlds"] == 2 and not summaries["vision"]
     assert summaries["max_abs_state_error"] <= 2e-5
     assert summaries["negative_control"]["path"] == "table.glb"

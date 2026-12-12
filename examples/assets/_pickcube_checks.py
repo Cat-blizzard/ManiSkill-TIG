@@ -121,6 +121,14 @@ def _case(folder: Path, second: bool) -> tuple[Record, Arrays]:
         "preflight tree mismatch",
     )
     events = run["events"]
+    require(
+        all(
+            run["runtime_configs"][e["runtime_sha256"]]["backend"]["physics_backend"]
+            == meta["requested_backend"]
+            for e in events
+        ),
+        "requested and observed physics backend differ",
+    )
     bindings = [e["details"]["visual"] for e in events if "visual" in e["details"]]
     require(
         len(bindings) == (2 if meta["visual_parts"] else 0), "missing visual bindings"
@@ -166,6 +174,11 @@ def compare(out: Path) -> Record:
     """Recheck portable file, runtime, evidence and numerical contracts."""
     original, a = _case(out / "original", False)
     relocated, b = _case(out / "relocated", True)
+    require(
+        original["metadata"]["source_context"]
+        == relocated["metadata"]["source_context"],
+        "relocated Python code or source revisions changed",
+    )
     for key in ("uses", "assets"):
         require(
             original["manifest"][key] == relocated["manifest"][key],
@@ -188,6 +201,7 @@ def compare(out: Path) -> Record:
     return {
         "schema": "ms4.assets.pickcube-replay/v1",
         "backend": config["backend"]["physics_backend"],
+        "source_context": meta["source_context"],
         "compiled_solver": config["simulation"]["compiled"]["solver_implementation"],
         "worlds": config["num_envs"],
         "vision": meta["vision"],

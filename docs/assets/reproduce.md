@@ -23,6 +23,36 @@ python -m examples.assets.reproduce_pickcube --out "$base/visual" \
 python -m examples.assets.reproduce_pickcube --verify --out "$base/visual"
 ```
 
+## Assemble an independent source tree
+
+Start in the asset worktree. Use locally available trusted Git commits and
+a fresh path outside any worktree. No fetch, merge, worktree modification
+or package installation is performed. The default base is the requested
+core `75836858`. Without `--vision` the base's own vision files are retained,
+if present. `--assets` defaults to HEAD. Replacing components removes stale
+files **only from the archive selection**. The four asset directories and,
+when selected, five vision directories are read from committed objects.
+
+```bash
+qa=$(mktemp -d)
+python -m examples.assets.qa_snapshot --out "$qa/src" \
+  --vision abcf45a594769a29a1dd887e49390dbc622032e3
+cd "$qa/src"
+export PYTHONPATH="$PWD" CUDA_VISIBLE_DEVICES=""
+python -m pytest -q -m 'not gpu_sim and not menagerie' tests/asset_manager
+python -m examples.assets.reproduce_pickcube --out "$qa/result" --vision
+python -m examples.assets.reproduce_pickcube --out "$qa/result" --verify
+```
+
+For a coordinator revision, use `--base COMMIT`. The completed tree has
+an `ms4-asset-snapshot.json` index. Both captures check the package Python
+file digest before and after construction and export it alongside the three
+revision fields in `metadata.source_context`. The hash uses sorted relative
+paths, a NUL separator and binary file SHA-256 digests, excluding the package
+assets directory. This is a separate check of source code. It establishes
+neither the authorship of the index nor which modules ran. Unindexed runs
+still compare their package Python digests and leave `revisions` null.
+
 ## What runs
 
 1. Inspect Panda and table and save a separate preflight record. This reports

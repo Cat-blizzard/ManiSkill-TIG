@@ -392,3 +392,21 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
 * Core `75836858` and archived vision `abcf45a5` with the asset additions
   passed 260 cases in `07-combined`. One optional provenance API was
   absent and two known xArm inertia correction warnings were retained.
+
+### Phase 2 · Independent QA sources and runtime binding
+
+* The new QA archive helper uses trusted local commits, prevents writes
+  under existing worktrees and exports the effective source revisions.
+  Test fixtures include dirty files and stale paths in the base. Git 2.34
+  here lacks `worktree list -z`. The helper reads its supported porcelain
+  listing. A changed package source fails before or after capture.
+* `08-qa-script` passed the archive and standalone relocation tests.
+  After tightening the JSON types, `08-type2` passed the archive test
+  and strict Pyright. Ruff passed.
+* `08-matrix` on core `75836858` exercised 26 combinations with 12 raw
+  compiles, 4 controlled steps and 10 explicit backend failures. A new
+  private cache reused the pinned xArm6 v0.1.1 ZIP offline. Six saved v1
+  manifests verified with expected framework provenance warnings.
+* `08-coordinator` on `e1d83c8` passed 49 CPU cases including component
+  isolation. The optional newer visual origin API was absent. Four GPU
+  cases were deselected. No branch merges were made.
