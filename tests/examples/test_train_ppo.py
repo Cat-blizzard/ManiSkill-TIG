@@ -357,6 +357,33 @@ def test_terminal_objective_and_timeout_overlap(
     torch.testing.assert_close(a[0], torch.tensor([expected, expected, 0.5]))
 
 
+def test_ppo_summary_reports_training_and_evaluation_limits(tmp_path: Path) -> None:
+    pytest.importorskip("torch")
+    from examples.baselines.ppo.ppo import Args, train
+
+    args = Args(
+        output_dir=tmp_path / "summary",
+        device="cpu",
+        iteration_warnings="summary",
+        num_envs=2,
+        rollout_steps=2,
+        update_epochs=1,
+        num_minibatches=1,
+        updates=1,
+        max_episode_steps=2,
+        eval_num_envs=1,
+        control_mode="pd_joint_delta_pos",
+    )
+    train(args)
+    final = json.loads((args.output_dir / "final_runtime.json").read_text())
+    for name in ("runtime", "eval_runtime"):
+        sim = final[name]["simulation"]
+        assert sim["config"]["iteration_warnings"] == "summary"
+        assert sim["compiled"]["capacity_check"]
+        assert not any(sim["compiled"]["iteration_warning_prints"].values())
+        assert sim["iteration_flags_since_compile"]["world_steps"] == 16
+
+
 def test_steel_ppo_records_actual_solver_and_rejects_mujoco_options(
     tmp_path: Path,
 ) -> None:
@@ -380,6 +407,8 @@ def test_steel_ppo_records_actual_solver_and_rejects_mujoco_options(
     )
     with pytest.raises(ValueError, match="integrator"):
         train(replace(args, integrator="discrete"))
+    with pytest.raises(ValueError, match="iteration-warnings"):
+        train(replace(args, iteration_warnings="summary"))
     with pytest.raises(ValueError, match="solver steel"):
         train(replace(args, solver="mj_warp"))
     for value in (0, -0.1, float("inf"), float("nan")):

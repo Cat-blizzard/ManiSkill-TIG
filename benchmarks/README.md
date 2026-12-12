@@ -606,3 +606,10 @@ graph replay. Compare `commands_sha256` before interpreting timing.
 `simulated_seconds_per_s` sums the simulated duration over all worlds.
 Memory and contact counts are samples at group boundaries, which can miss
 transient peaks. Check the complete runtime record and solver warnings.
+
+With `--solver mj_warp`, the optional `--iteration-warnings summary`
+replaces per-hit iteration messages with a final count from the device
+monitor. The report includes the affected world-steps and first hit for
+each limit under `runtime.simulation.iteration_flags_since_compile`.
+Workspace overflow still raises. Compare timings under the same warning
+setting because device printing adds overhead in contact-heavy workloads.

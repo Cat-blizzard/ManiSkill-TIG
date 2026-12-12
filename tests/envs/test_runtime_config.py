@@ -42,6 +42,10 @@ def test_live_config(device: str) -> None:
             [1e-2] * 2
         )
         assert sim["compiled"]["warmstart_enabled"]
+        assert sim["compiled"]["iteration_warning_prints"] == {
+            "ITERATIONS": True,
+            "LS_ITERATIONS": True,
+        }
         if not sim["compiled"]["capacity_check"]:
             assert sim["iteration_flags_since_compile"] is None
         assert sim["compiled"]["model_device"] == device
@@ -109,6 +113,25 @@ def test_configured_clock_and_solver(monkeypatch: pytest.MonkeyPatch) -> None:
             "capacity_check": True,
         }.items():
             assert sim["compiled"][key] == value
+    finally:
+        env.close()
+
+
+def test_iteration_summary_requires_an_active_monitor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cfg = NewtonSimConfig(iteration_warnings="summary")
+    monkeypatch.setenv("MANISKILL_NEWTON_CHECK_CAPACITY", "0")
+    with pytest.raises(ValueError, match="check_capacity"):
+        make("PickCube-v1", physics_backend="newton.mj_warp:cpu", sim_config=cfg)
+    monkeypatch.setenv("MANISKILL_NEWTON_CHECK_CAPACITY", "1")
+    env = make("PickCube-v1", physics_backend="newton.mj_warp:cpu", sim_config=cfg)
+    try:
+        env.step(None)
+        sim = env.get_runtime_config()["simulation"]
+        assert sim["compiled"]["capacity_check"]
+        assert not any(sim["compiled"]["iteration_warning_prints"].values())
+        assert sim["iteration_flags_since_compile"]["world_steps"] == 4
     finally:
         env.close()
 

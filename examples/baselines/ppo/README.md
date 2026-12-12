@@ -157,6 +157,13 @@ For example, check `runtime.simulation.compiled.integrator`,
 `runtime.simulation.collision_refresh_hz` and `runtime.episode.seconds`.
 The paired summary keeps the reports and identifies the source revision.
 
+In standalone MuJoCo Warp runs, `--iteration-warnings summary` enables
+capacity checking and collects iteration-limit flags without individual
+device prints. Training and evaluation each report their own totals in
+`final_runtime.json` under `simulation.iteration_flags_since_compile`.
+Contact and constraint overflows still raise. Omit the flag for the
+backend's usual warnings. Steel and PhysX reject this option.
+
 The sample count is `num_envs * rollout_steps * updates`. Log the exact
 arguments when reproducing a historical run. The comparison accepts
 `--update-epochs`, `--num-minibatches`, `--learning-rate`, `--gamma` and

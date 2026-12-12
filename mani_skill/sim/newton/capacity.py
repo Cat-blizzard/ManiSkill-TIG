@@ -8,6 +8,17 @@ import numpy as np
 import warp as wp
 from newton.solvers import SolverMuJoCo
 
+_ITERATION_FLAGS = (
+    mujoco_warp.OverflowType.ITERATIONS,
+    mujoco_warp.OverflowType.LS_ITERATIONS,
+)
+_ITERATION_MASK = sum(int(flag) for flag in _ITERATION_FLAGS)
+
+
+def iteration_warning_prints(mask: int) -> dict[str, bool]:
+    """Decode the two MJWarp printf switches independently of device counters."""
+    return {str(flag.name): bool(mask & int(flag)) for flag in _ITERATION_FLAGS}
+
 
 class NewtonCapacityError(RuntimeError):
     """The simulation exceeded a contact or solver workspace capacity."""
@@ -48,7 +59,12 @@ class CapacityMonitor:
     """Keep the first overflowing physical step by world and kind on the device."""
 
     def __init__(
-        self, solver: SolverMuJoCo, num_envs: int, rigid_contact_max: int
+        self,
+        solver: SolverMuJoCo,
+        num_envs: int,
+        rigid_contact_max: int,
+        *,
+        summarize_iterations: bool = False,
     ) -> None:
         self.observables = solver.observables({solver.ObservableKind.OVERFLOW})
         self._latest = self.observables.overflow
@@ -57,13 +73,12 @@ class CapacityMonitor:
         self._num_envs = num_envs
         self._contact_kinds = tuple(solver.OverflowBits)
         # Reaching a solver's iteration limit is separate from exhausting a buffer.
-        iteration_flags = (
-            mujoco_warp.OverflowType.ITERATIONS | mujoco_warp.OverflowType.LS_ITERATIONS
-        )
-        self._limit_kinds = (
-            mujoco_warp.OverflowType.ITERATIONS,
-            mujoco_warp.OverflowType.LS_ITERATIONS,
-        )
+        self._limit_kinds = _ITERATION_FLAGS
+        if summarize_iterations:
+            # MJWarp specializes the printf branches at kernel generation, before
+            # graph capture. These bits do not mask the overflow observable.
+            opt = solver.mjw_model.opt
+            opt.warn_overflow = int(opt.warn_overflow) & ~_ITERATION_MASK
         self._limit_flags = wp.array(
             [int(x) for x in self._limit_kinds], dtype=wp.int32, device=self._device
         )
@@ -72,7 +87,11 @@ class CapacityMonitor:
         self._first_limits = wp.zeros(shape, dtype=wp.int64, device=self._device)
         self._kinds = (
             *self._contact_kinds,
-            *(kind for kind in mujoco_warp.OverflowType if not kind & iteration_flags),
+            *(
+                kind
+                for kind in mujoco_warp.OverflowType
+                if not int(kind) & _ITERATION_MASK
+            ),
         )
         kind_values = [int(kind) for kind in self._kinds]
         self._monitored_flags = sum(kind_values)

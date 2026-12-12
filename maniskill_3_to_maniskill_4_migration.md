@@ -197,7 +197,16 @@ previous episodes and replayed steps. With checking off the field is
 the solved constraints and can differ from forces inferred from a velocity
 change. Inspect the [independent probe](benchmarks/README.md#comparing-newton-solvers)
 when a load or impulse matters.
-A line-search iteration warning is a separate solver diagnostic.
+
+By default MuJoCo Warp prints individual iteration warnings. For large
+batches, use `NewtonSimConfig(check_capacity=True, iteration_warnings="summary")`
+and read `simulation.iteration_flags_since_compile` after stepping.
+This keeps the device counters and workspace errors active while disabling
+only the solver and line-search iteration prints. Check the two switches in
+`simulation.compiled.iteration_warning_prints`. Summary mode requires an
+active monitor, either enabled explicitly or through the environment above.
+Multiple line searches can reach their limit in one physics step, so counting
+printed messages and counting affected world-steps can give different totals.
 
 ### Input, target and physical limit
 

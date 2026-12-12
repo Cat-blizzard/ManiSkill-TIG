@@ -109,6 +109,7 @@ def main() -> None:
     parser.add_argument("--num-envs", type=int, default=1024)
     parser.add_argument("--solver", choices=("mj_warp", "steel"), required=True)
     parser.add_argument("--integrator", choices=("implicitfast", "discrete"))
+    parser.add_argument("--iteration-warnings", choices=("backend", "summary"))
     parser.add_argument("--steel-rows", type=int)
     parser.add_argument("--deterministic-solve", action="store_true")
     parser.add_argument("--eager", action="store_true")
@@ -119,6 +120,8 @@ def main() -> None:
         parser.error("use a fresh output path")
     cfg: SteelSimConfig | NewtonSimConfig
     if args.solver == "steel":
+        if args.iteration_warnings is not None:
+            parser.error("--iteration-warnings is specific to MuJoCo Warp")
         if args.integrator is not None:
             parser.error("Steel has a fixed integration scheme")
         cfg = SteelSimConfig(
@@ -134,6 +137,7 @@ def main() -> None:
             parser.error("--steel-rows and --deterministic-solve require Steel")
         cfg = NewtonSimConfig(
             integrator=args.integrator or "implicitfast",
+            iteration_warnings=args.iteration_warnings or "backend",
             collide_every_substep=args.collide_every_substep,
             use_cuda_graph=not args.eager,
             check_capacity=True,
@@ -142,6 +146,9 @@ def main() -> None:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x", encoding="utf-8") as f:
         json.dump(report, f, indent=2, allow_nan=False)
+    if args.iteration_warnings == "summary":
+        flags = report["runtime"]["simulation"]["iteration_flags_since_compile"]
+        print("MJWarp iteration limits", json.dumps(flags))
     print(
         f"{report['env_steps_per_s']:.1f} env steps/s, "
         f"{report['simulated_seconds_per_s']:.1f} simulated seconds/s"

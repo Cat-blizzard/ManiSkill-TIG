@@ -92,6 +92,9 @@ class NewtonSimConfig(BaseSimConfig):
     clamps requests below 1e-6, so explicit incompatible requests are rejected."""
     line_search_tolerance: float | None = None
     """MuJoCo line search termination tolerance. None keeps the Newton default."""
+    iteration_warnings: Literal["backend", "summary"] = "backend"
+    """Keep MJWarp's prints or collect iteration-limit flags in the runtime report
+    without per-hit printing. Summary mode requires capacity monitoring."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -113,6 +116,12 @@ class NewtonSimConfig(BaseSimConfig):
         if self.correct_static_surface_slip and not self.collide_every_substep:
             raise ValueError(
                 "correct_static_surface_slip requires collide_every_substep=True"
+            )
+        if self.iteration_warnings not in ("backend", "summary"):
+            raise ValueError("iteration_warnings must be 'backend' or 'summary'")
+        if self.iteration_warnings == "summary" and self.check_capacity is False:
+            raise ValueError(
+                "iteration_warnings='summary' requires check_capacity=True"
             )
         integrators = get_args(MUJOCO_INTEGRATORS)
         if self.integrator not in integrators:
@@ -825,11 +834,18 @@ class NewtonSim(BaseSim):
                             "MANISKILL_NEWTON_CHECK_CAPACITY must be 0 or 1"
                         )
                     check_capacity = raw == "1"
+                if params.iteration_warnings == "summary" and not check_capacity:
+                    raise ValueError(
+                        "iteration_warnings='summary' requires check_capacity=True"
+                    )
                 if check_capacity:
                     from mani_skill.sim.newton.capacity import CapacityMonitor
 
                     self._capacity_monitor = CapacityMonitor(
-                        self._solver, self.num_envs, self._contacts.rigid_contact_max
+                        self._solver,
+                        self.num_envs,
+                        self._contacts.rigid_contact_max,
+                        summarize_iterations=params.iteration_warnings == "summary",
                     )
         newton.eval_fk(
             self.model,
@@ -1044,6 +1060,8 @@ class NewtonSim(BaseSim):
             return result
         import mujoco  # pyright: ignore[reportMissingTypeStubs]
 
+        from mani_skill.sim.newton.capacity import iteration_warning_prints
+
         cfg = self.cfg
         assert isinstance(cfg, NewtonSimConfig)
         result = super().get_runtime_config()
@@ -1086,6 +1104,9 @@ class NewtonSim(BaseSim):
                 "integrator": self.effective_integrator,
                 "solver_iterations": int(opt.iterations),
                 "line_search_iterations": int(opt.ls_iterations),
+                "iteration_warning_prints": iteration_warning_prints(
+                    int(opt.warn_overflow)
+                ),
                 "mujoco_model_tolerance": float(self._solver.mj_model.opt.tolerance),
                 "solver_tolerance_range": limits(opt.tolerance),
                 "line_search_tolerance_range": limits(opt.ls_tolerance),

@@ -106,6 +106,8 @@ class Args:
     """Newton integrator. None uses the standard task configuration."""
     collide_every_substep: bool = False
     """Refresh contacts at the physics frequency in Newton (experimental)."""
+    iteration_warnings: Literal["backend", "summary"] | None = None
+    """MJWarp only. Summary collects device counters with capacity checking on."""
 
 
 def _linear(in_size: int, out_size: int, gain: float = 2**0.5) -> nn.Linear:
@@ -219,6 +221,10 @@ def train(
         raise ValueError("unsupported Newton solver")
     if args.solver == "steel" and args.integrator is not None:
         raise ValueError("Steel uses a fixed integration scheme. Omit --integrator.")
+    if args.iteration_warnings is not None and (
+        args.solver == "steel" or env_factory is not None
+    ):
+        raise ValueError("--iteration-warnings is specific to MuJoCo Warp")
     if args.solver != "steel" and (
         args.steel_rows is not None or args.steel_deterministic_solve
     ):
@@ -368,6 +374,11 @@ def train(
             (args.output_dir / "final_runtime.json").write_text(
                 json.dumps(final, indent=2, allow_nan=False) + "\n", encoding="utf-8"
             )
+            if args.iteration_warnings == "summary":
+                for name, runtime in final.items():
+                    if runtime is not None:
+                        flags = runtime["simulation"]["iteration_flags_since_compile"]
+                        print(name, "MJWarp iteration limits", json.dumps(flags))
 
 
 def _environment_timing(env: TrainingEnv, args: Args) -> dict[str, int | float | None]:
@@ -415,9 +426,12 @@ def _make_newton_env(args: Args, num_envs: int) -> TrainingEnv:
         (args.sim_freq, args.control_freq) != (240, 60)
         or args.integrator is not None
         or args.collide_every_substep
+        or args.iteration_warnings is not None
     ):
         sim_config = NewtonSimConfig(
             viewer_backend="viser",
+            iteration_warnings=args.iteration_warnings or "backend",
+            check_capacity=True if args.iteration_warnings == "summary" else None,
             collide_every_substep=args.collide_every_substep,
             sim_freq=args.sim_freq,
             control_freq=args.control_freq,

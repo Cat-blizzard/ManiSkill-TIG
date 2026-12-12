@@ -1,6 +1,6 @@
 """Exercise real buffer exhaustion with and without a CUDA graph."""
 
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import mujoco_warp  # pyright: ignore[reportMissingTypeStubs]
 import numpy as np
@@ -21,7 +21,13 @@ DEVICES = [
 
 
 def _platform(
-    device: str, graph: bool, contacts_per_world: int, constraint_rows: int | None
+    device: str,
+    graph: bool,
+    contacts_per_world: int,
+    constraint_rows: int | None,
+    *,
+    warnings: Literal["backend", "summary"] = "backend",
+    iterations: int = 30,
 ) -> tuple[NewtonSim, Actor]:
     sim = NewtonSim(
         num_envs=2,
@@ -34,6 +40,8 @@ def _platform(
             contacts_per_world=contacts_per_world,
             constraint_rows_per_world=constraint_rows,
             check_capacity=True,
+            iteration_warnings=warnings,
+            solver_iterations=iterations,
         ),
         physics_device=device,
     )
@@ -50,7 +58,7 @@ def _platform(
 
 
 @pytest.mark.parametrize("device,graph", DEVICES)
-@pytest.mark.parametrize("budget", ["contacts", "rows", "normal"])
+@pytest.mark.parametrize("budget", ["contacts", "rows", "normal", "summary_rows"])
 def test_capacity_accumulates_a_transient_overflow(
     device: str, graph: bool, budget: str
 ) -> None:
@@ -62,7 +70,8 @@ def test_capacity_accumulates_a_transient_overflow(
         contacts_per_world=1
         if budget == "contacts"
         else NewtonSimConfig.contacts_per_world,
-        constraint_rows=1 if budget == "rows" else None,
+        constraint_rows=1 if budget in ("rows", "summary_rows") else None,
+        warnings="summary" if budget == "summary_rows" else "backend",
     )
     try:
         assert (sim._control_step_graph is not None) == graph
@@ -111,6 +120,56 @@ def test_capacity_options_keep_the_previous_positional_config() -> None:
     assert config.use_cuda_graph is False
     assert config.constraint_rows_per_world is None
     assert config.check_capacity is None
+    assert config.iteration_warnings == "backend"
+
+
+def test_summary_cannot_hide_solver_limits() -> None:
+    with pytest.raises(ValueError, match="check_capacity"):
+        NewtonSimConfig(iteration_warnings="summary", check_capacity=False)
+    with pytest.raises(ValueError, match="iteration_warnings"):
+        NewtonSimConfig(iteration_warnings=cast(Any, "off"))
+
+
+@pytest.mark.parametrize("device,graph", DEVICES)
+def test_summary_collects_real_iteration_limits(device: str, graph: bool) -> None:
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    # An impact can converge on its first tick. Compare the summary with
+    # MJWarp's per-step flags in the unmodified run, including the first hit.
+    hits: list[int] = []
+    modes: tuple[Literal["backend", "summary"], ...] = ("backend", "summary")
+    for mode in modes:
+        sim, cube = _platform(device, graph, 128, None, warnings=mode, iterations=1)
+        try:
+            cube.set_pose(Pose((0.0, 0.0, 0.024)), env_idx=[1])
+            cube.set_linear_velocity(
+                wp.array([[0.0, 0.0, -1.0]], dtype=wp.vec3, device=device), env_idx=[1]
+            )
+            if mode == "backend":
+                monitor = cast(Any, sim._capacity_monitor)
+                for tick in range(1, 5):
+                    sim.physics_step()
+                    raw = monitor.observables.overflow.numpy()
+                    if int(raw[1]) & int(mujoco_warp.OverflowType.ITERATIONS):
+                        hits.append(tick)
+                assert hits
+            else:
+                sim.control_step()
+            report = sim.get_runtime_config()
+            assert report["compiled"]["iteration_warning_prints"] == {
+                "ITERATIONS": mode == "backend",
+                "LS_ITERATIONS": mode == "backend",
+            }
+            assert report["compiled"]["capacity_check"]
+            flags = report["iteration_flags_since_compile"]
+            assert flags["world_steps"] == 8
+            assert flags["ITERATIONS"] == {
+                "worlds": 1,
+                "world_steps": len(hits),
+                "first": {"world": 1, "physics_step": hits[0]},
+            }
+        finally:
+            sim.close()
 
 
 @pytest.mark.parametrize(
