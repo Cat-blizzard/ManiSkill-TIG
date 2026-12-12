@@ -175,6 +175,13 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--num-envs", type=int)
     parser.add_argument("--updates", type=int, default=64)
+    parser.add_argument("--rollout-steps", type=int, default=50)
+    parser.add_argument("--num-minibatches", type=int)
+    parser.add_argument("--update-epochs", type=int, default=4)
+    parser.add_argument("--gamma", type=float, default=0.8)
+    parser.add_argument("--gae-lambda", type=float, default=0.9)
+    parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--newton-collide-every-substep", action="store_true")
     parser.add_argument("--eval-every", type=int, default=8)
     parser.add_argument("--eval-num-envs", type=int)
     parser.add_argument(
@@ -229,10 +236,35 @@ def main() -> None:
     )
     if eval_num_envs < 1:
         parser.error("--eval-num-envs must be positive for a paired comparison")
-    if num_envs < 1 or (gpu and num_envs % 2):
-        parser.error(
-            "--num-envs must be positive and even on CUDA for four minibatches"
+    batches = (
+        args.num_minibatches if args.num_minibatches is not None else (4 if gpu else 2)
+    )
+    if (
+        min(
+            num_envs,
+            args.rollout_steps,
+            args.updates,
+            args.update_epochs,
+            args.eval_every,
+            batches,
         )
+        < 1
+    ):
+        parser.error(
+            "environment, rollout, update, epoch, evaluation and minibatch counts must be positive"
+        )
+    if num_envs * args.rollout_steps % batches:
+        parser.error("--num-minibatches must divide --num-envs * --rollout-steps")
+    if not (
+        0 < args.learning_rate < math.inf
+        and 0 <= args.gamma <= 1
+        and 0 <= args.gae_lambda <= 1
+    ):
+        parser.error(
+            "expected a positive finite learning rate and gamma/GAE lambda in [0, 1]"
+        )
+    if args.seed == 10000:
+        parser.error("evaluation uses seed 10000, choose a different training seed")
     if not gpu and (num_envs != 1 or eval_num_envs != 1):
         parser.error("CPU PhysX supports one training world and one evaluation world")
     pair_dir = args.output_dir.resolve()
@@ -246,9 +278,17 @@ def main() -> None:
         "--num-envs",
         str(num_envs),
         "--rollout-steps",
-        "50",
+        str(args.rollout_steps),
         "--num-minibatches",
-        "4" if gpu else "2",
+        str(batches),
+        "--update-epochs",
+        str(args.update_epochs),
+        "--gamma",
+        str(args.gamma),
+        "--gae-lambda",
+        str(args.gae_lambda),
+        "--learning-rate",
+        str(args.learning_rate),
         "--updates",
         str(args.updates),
         "--control-mode",
@@ -278,6 +318,8 @@ def main() -> None:
     }
     if args.newton_integrator is not None:
         commands["newton"].extend(["--integrator", args.newton_integrator])
+    if args.newton_collide_every_substep:
+        commands["newton"].append("--collide-every-substep")
     revision = record_revision(pair_dir)
     order = list(commands) if args.seed % 2 else list(reversed(commands))
     configs: dict[str, dict[str, Any]] = {}

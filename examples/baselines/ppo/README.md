@@ -113,3 +113,41 @@ for seed in 7 8 9; do
         --control-freq 60 --episode-seconds 2.5 --newton-integrator discrete
 done
 ```
+
+
+## Reproducible comparisons
+
+The Newton entries `runtime` and `eval_runtime` in `config.json` are live
+[environment reports](../../../maniskill_3_to_maniskill_4_migration.md).
+For example, check `runtime.simulation.compiled.integrator`,
+`runtime.simulation.collision_refresh_hz` and `runtime.episode.seconds`.
+The paired summary keeps the reports and identifies the source revision.
+
+To run the 1,024,000-transition protocol with three separate seeds on a
+single visible GPU, start with unused output paths and an MS3 Python
+launcher as described above.
+
+```sh
+for seed in 7 8 9; do
+    CUDA_VISIBLE_DEVICES=0 python -m examples.baselines.ppo.compare \
+        --ms3-python "$MS3_PYTHON" --output-dir "runs/discrete-$seed" \
+        --seed "$seed" --control-mode pd_joint_delta_pos \
+        --num-envs 128 --rollout-steps 50 --updates 160 \
+        --sim-freq 240 --control-freq 60 --episode-seconds 2.5 \
+        --eval-num-envs 32 --eval-every 16 --newton-integrator discrete
+done
+```
+
+The sample count is `num_envs * rollout_steps * updates`. Log the exact
+arguments when reproducing a historical run. The comparison accepts
+`--update-epochs`, `--num-minibatches`, `--learning-rate`, `--gamma` and
+`--gae-lambda` for both backends. The experiment flag
+`--newton-collide-every-substep` changes only the Newton collision schedule.
+The standalone Newton trainer uses `--collide-every-substep`. Use separate
+output directories for each condition.
+
+`transitions_to_threshold` is the first single evaluation at the threshold.
+`transitions_to_sustained_threshold` is the confirming sample count after
+two successive qualifying evaluations. A missing result is `null`.
+Reusing a fixed evaluation set helps compare checkpoints. Assess the final
+policy independently on new initial states before reporting generalization.

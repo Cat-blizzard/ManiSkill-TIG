@@ -26,6 +26,10 @@ class PickCubePhysX:
     def __init__(self, args: Args, num_envs: int):
         if args.integrator is not None:
             raise ValueError("integrator is only supported by the Newton backend")
+        if args.collide_every_substep:
+            raise ValueError(
+                "collide_every_substep is only supported by the Newton backend"
+            )
         self.num_envs = num_envs
         self._env = gym.make(
             "PickCube-v1",

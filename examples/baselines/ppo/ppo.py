@@ -7,6 +7,7 @@ The actor-critic and clipped objective follow the ManiSkill 3 state PPO example.
 from __future__ import annotations
 
 import json
+import math
 import os
 import random
 import time
@@ -91,6 +92,8 @@ class Args:
     """Override the task time limit in control steps for this run."""
     integrator: str | None = None
     """Newton integrator. None uses the standard task configuration."""
+    collide_every_substep: bool = False
+    """Refresh contacts at the physics frequency in Newton (experimental)."""
 
 
 def _linear(in_size: int, out_size: int, gain: float = 2**0.5) -> nn.Linear:
@@ -181,7 +184,7 @@ def train(
     batch_size = args.num_envs * args.rollout_steps
     if args.num_minibatches < 1 or batch_size % args.num_minibatches:
         raise ValueError("num_minibatches must divide num_envs * rollout_steps")
-    if args.learning_rate <= 0 or not (
+    if not (0 < args.learning_rate < math.inf) or not (
         0 <= args.gamma <= 1 and 0 <= args.gae_lambda <= 1
     ):
         raise ValueError("use a positive learning rate and gamma/GAE lambda in [0, 1]")
@@ -251,6 +254,13 @@ def train(
                 raise ValueError(
                     "compiled Newton integrator differs from the requested integrator"
                 )
+            if (
+                simulation["config"]["collide_every_substep"]
+                != args.collide_every_substep
+            ):
+                raise ValueError(
+                    "Newton collision refresh differs from the requested schedule"
+                )
             config.update(
                 runtime=report,
                 eval_runtime=cast(BaseEnv, eval_env).get_runtime_config()
@@ -310,9 +320,14 @@ def _make_newton_env(args: Args, num_envs: int) -> TrainingEnv:
     from mani_skill.sim.newton.sim import MUJOCO_INTEGRATORS, NewtonSimConfig
 
     sim_config = None
-    if (args.sim_freq, args.control_freq) != (240, 60) or args.integrator is not None:
+    if (
+        (args.sim_freq, args.control_freq) != (240, 60)
+        or args.integrator is not None
+        or args.collide_every_substep
+    ):
         sim_config = NewtonSimConfig(
             viewer_backend="viser",
+            collide_every_substep=args.collide_every_substep,
             sim_freq=args.sim_freq,
             control_freq=args.control_freq,
             integrator=(
@@ -331,9 +346,8 @@ def _make_newton_env(args: Args, num_envs: int) -> TrainingEnv:
         physics_backend=f"newton.mj_warp:{args.device}",
         render_backend=f"newton.warp:{args.device}",
         sim_config=sim_config,
+        max_episode_steps=args.max_episode_steps,
     )
-    if args.max_episode_steps is not None:
-        env.max_episode_steps = args.max_episode_steps
     return env
 
 
@@ -451,11 +465,17 @@ def _train_loop(
     start = time.perf_counter()
     initial_obs, _ = env.reset(seed=args.seed)
     obs = _observation(initial_obs, obs_shape)
-    first_threshold_steps = None
+    first_threshold_steps: int | None = None
+    sustained_steps: int | None = None
+    previous_hit = False
     total_eval_seconds = 0.0
 
     def evaluate(update: int, steps: int) -> None:
-        nonlocal first_threshold_steps, total_eval_seconds
+        nonlocal \
+            first_threshold_steps, \
+            total_eval_seconds, \
+            sustained_steps, \
+            previous_hit
         assert eval_env is not None
         eval_start = time.perf_counter()
         successes, mean_episode_return, grasped_episodes = _evaluate_policy(
@@ -464,8 +484,12 @@ def _train_loop(
         eval_seconds = time.perf_counter() - eval_start
         total_eval_seconds += eval_seconds
         rate = successes / args.eval_num_envs
-        if first_threshold_steps is None and rate >= args.success_threshold:
+        hit = rate >= args.success_threshold
+        if first_threshold_steps is None and hit:
             first_threshold_steps = steps
+        if sustained_steps is None and hit and previous_hit:
+            sustained_steps = steps
+        previous_hit = hit
         record = {
             "update": update,
             "environment_steps": steps,
@@ -476,6 +500,7 @@ def _train_loop(
             "mean_episode_return": mean_episode_return,
             "success_threshold": args.success_threshold,
             "transitions_to_threshold": first_threshold_steps,
+            "transitions_to_sustained_threshold": sustained_steps,
             "evaluation_seconds": eval_seconds,
         }
         line = json.dumps(record, allow_nan=False)

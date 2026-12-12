@@ -132,6 +132,7 @@ def test_held_out_eval_counts_first_episodes_without_changing_training(
             (first.sum(dtype=np.float64) + second[2, 0]) / 3
         )
         assert record["transitions_to_threshold"] == 0
+        assert record["transitions_to_sustained_threshold"] == (None if i == 0 else 8)
     config = json.loads((args.output_dir / "config.json").read_text())
     assert config["action_low"] == [-2]
     assert config["action_high"] == [3]
@@ -264,3 +265,42 @@ def test_pair_revision_includes_staged_and_untracked_code(tmp_path, monkeypatch)
     assert changed["untracked_python_sha256"] == {
         "mani_skill/extra.py": hashlib.sha256(extra.read_bytes()).hexdigest()
     }
+
+
+@pytest.mark.parametrize(
+    ("flag", "value"),
+    [
+        ("--learning-rate", "nan"),
+        ("--learning-rate", "inf"),
+        ("--gamma", "1.1"),
+        ("--gae-lambda", "-1"),
+        ("--rollout-steps", "0"),
+        ("--num-minibatches", "3"),
+        ("--update-epochs", "0"),
+        ("--eval-every", "0"),
+        ("--seed", "10000"),
+    ],
+)
+def test_invalid_pair_schedule_does_not_create_run(tmp_path, monkeypatch, flag, value):
+    from examples.baselines.ppo import compare
+
+    output = tmp_path / "pair"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "compare",
+            "--ms3-python",
+            "unused",
+            "--output-dir",
+            str(output),
+            "--device",
+            "cpu",
+            flag,
+            value,
+        ],
+    )
+    with pytest.raises(SystemExit) as exc:
+        compare.main()
+    assert exc.value.code == 2
+    assert not output.exists()
