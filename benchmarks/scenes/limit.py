@@ -130,6 +130,19 @@ def build_rig(
     return sim, articulation
 
 
+def _require_finite(values: Array, name: str) -> None:
+    """Identify the first bad sample before reducing over time or worlds."""
+    if values.dtype.kind not in "fiu":
+        raise ValueError(f"expected real {name} samples, got {values.dtype}")
+    invalid = ~np.isfinite(values)
+    if invalid.any():
+        first = np.unravel_index(invalid.argmax(), values.shape)
+        location = f"step {first[0]}"
+        if values.ndim == 2:
+            location += f", world {first[1]}"
+        raise ValueError(f"non-finite {name} at {location}")
+
+
 def run_ms4(
     case: LimitCase, gains: LimitGains, num_envs: int, device: str | None
 ) -> tuple[Array, Array, float]:
@@ -139,24 +152,34 @@ def run_ms4(
         World 0's joint position and speed per physics step (STEPS + 1 rows), and the
         largest difference of any world's position from world 0's.
     """
+    q = np.empty((STEPS + 1, num_envs), dtype=np.float64)
+    v = np.empty_like(q)
     sim, articulation = build_rig(case.mass, gains, num_envs, device)
-    articulation.set_qpos(np.zeros((num_envs, 1), np.float32))
-    articulation.set_qvel(np.full((num_envs, 1), case.speed, np.float32))
-    qs: list[Array] = []
-    vs: list[Array] = []
-
-    def record() -> None:
-        qs.append(cast(Array, articulation.get_qpos().numpy())[:, 0].copy())
-        vs.append(cast(Array, articulation.get_qvel().numpy())[:, 0].copy())
-
-    record()
-    for _ in range(STEPS):
-        sim.control_step()
-        record()
-    sim.close()
-    q = np.stack(qs).astype(np.float64)
+    try:
+        articulation.set_qpos(np.zeros((num_envs, 1), np.float32))
+        articulation.set_qvel(np.full((num_envs, 1), case.speed, np.float32))
+        for tick in range(STEPS + 1):
+            if tick:
+                sim.control_step()
+            for target, name, source in (
+                (q, "position", articulation.get_qpos()),
+                (v, "velocity", articulation.get_qvel()),
+            ):
+                sample = cast(Array, source.numpy())
+                if sample.shape != (num_envs, 1) or sample.dtype.kind not in "fiu":
+                    raise ValueError(
+                        f"expected real {name} shape ({num_envs}, 1) at step {tick}, "
+                        f"got {sample.shape} {sample.dtype}"
+                    )
+                target[tick] = sample[:, 0]
+    finally:
+        sim.close()
+    # Both coordinates must be valid in every world, including worlds that
+    # only contribute to the position spread.
+    _require_finite(q, "position")
+    _require_finite(v, "velocity")
     spread = float(np.abs(q - q[:, :1]).max())
-    return q[:, 0], np.stack(vs)[:, 0].astype(np.float64), spread
+    return q[:, 0].copy(), v[:, 0].copy(), spread
 
 
 def ms3_task() -> dict[str, Any]:
@@ -165,9 +188,21 @@ def ms3_task() -> dict[str, Any]:
 
 
 def metrics(q: Array, v: Array, speed: float) -> dict[str, float]:
-    """Overshoot past the limit, time from the first touch until the joint stays within
-    1 mm of the limit and below 1 cm/s, the largest speed away from the limit after
-    touching it (a fraction of the impact speed), and how far it moved back."""
+    """Measure overshoot, settle time, rebound fraction and retreat on one trace.
+
+    Inputs must be finite, aligned, nonempty position and velocity vectors
+    with positive impact speed. A valid trace that never settles returns an
+    infinite settle time. Invalid samples raise ValueError before any scoring.
+    """
+    if q.ndim != 1 or not q.size or q.shape != v.shape:
+        raise ValueError("expected matching nonempty position and velocity vectors")
+    if not math.isfinite(speed) or speed <= 0.0:
+        raise ValueError("expected a finite positive impact speed")
+    _require_finite(q, "position")
+    _require_finite(v, "velocity")
+    # Do arithmetic on real-valued data even for integer reference traces.
+    q = q.astype(np.float64, copy=False)
+    v = v.astype(np.float64, copy=False)
     touched = np.flatnonzero(q >= UPPER - TOUCH)
     overshoot = float(np.maximum(q.max() - UPPER, 0.0))
     if len(touched) == 0:

@@ -15,7 +15,7 @@ impact speed. Retreat: how far the joint moves back from the limit (recorded onl
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -53,12 +53,20 @@ def run_ms3(
         f"ManiSkill 3 PhysX {side.upper()} joint limit impact, {mass:g} kg: world 0 "
         "joint position and speed per physics step, one row per speed",
     )
-    data = np.load(path)
     out: dict[float, dict[str, float]] = {}
-    for k, speed in enumerate(data["speeds"].tolist()):
-        q = data["q"][k].astype(np.float64)
-        v = data["v"][k].astype(np.float64)
-        out[round(float(speed), 6)] = limit.metrics(q, v, float(speed))
+    with np.load(path, allow_pickle=False) as data:
+        speeds, q, v = data["speeds"], data["q"], data["v"]
+    expected = (len(limit.SPEEDS), limit.STEPS + 1)
+    if q.shape != expected or v.shape != expected:
+        raise ValueError(f"expected reference position and velocity shape {expected}")
+    if (
+        speeds.shape != (len(limit.SPEEDS),)
+        or speeds.dtype.kind != "f"
+        or not np.array_equal(speeds, np.asarray(limit.SPEEDS, dtype=speeds.dtype))
+    ):
+        raise ValueError("reference speeds do not match the limit cases")
+    for k, speed in enumerate(speeds.tolist()):
+        out[limit.SPEEDS[k]] = limit.metrics(q[k], v[k], float(speed))
     return out
 
 
@@ -77,6 +85,7 @@ def _ok(number: str, value: float) -> bool:
 
 
 def run(context: Context) -> Section:
+    """Score all requested rigs and preserve their numerical results for comparison."""
     from benchmarks.report import Check, Section
 
     full = context.suite == "full"
@@ -94,13 +103,35 @@ def run(context: Context) -> Section:
     }
     rows: list[tuple[str, str, dict[str, float]]] = []
     spreads: list[float] = []
+    measurements: dict[str, Any] = {}
+
+    def record(
+        case: limit.LimitCase,
+        label: str,
+        values: dict[str, float],
+        worlds: int,
+        spread: float | None = None,
+    ) -> None:
+        """Keep validated world counts and distinguish an unsettled trace in JSON."""
+        rows.append((case.name, label, values))
+        measurements[f"{case.name} / {label}"] = {
+            "validated_worlds": worlds,
+            "samples_per_world": limit.STEPS + 1,
+            "max_position_spread_m": spread,
+            "overshoot_m": values["overshoot"],
+            "settled": math.isfinite(values["settle"]),
+            "settle_s": values["settle"] if math.isfinite(values["settle"]) else None,
+            "rebound": values["rebound"],
+            "retreat_m": values["retreat"],
+        }
+
     over: dict[str, list[str]] = {limit.DEFAULT.name: [], limit.STIFF.name: []}
     for case in cases:
         for gains in (limit.DEFAULT, limit.STIFF):
             for label, worlds, device in ms4_runs:
                 q, v, spread = limit.run_ms4(case, gains, worlds, device)
                 values = limit.metrics(q, v, case.speed)
-                rows.append((case.name, f"MS4 {label}, {gains.name}", values))
+                record(case, f"MS4 {label}, {gains.name}", values, worlds, spread)
                 if worlds > 1:
                     spreads.append(spread)
                 over[gains.name] += [
@@ -109,9 +140,7 @@ def run(context: Context) -> Section:
                     if not _ok(number, values[number])
                 ]
         for backend, label in (("physx_cpu", "PhysX CPU"), ("physx_cuda", "PhysX GPU")):
-            rows.append(
-                (case.name, label, physx[(case.mass, backend)][round(case.speed, 6)])
-            )
+            record(case, label, physx[(case.mass, backend)][case.speed], 1)
     checks: list[Check] = []
     for gains in (limit.DEFAULT, limit.STIFF):
         failed = over[gains.name]
@@ -166,5 +195,8 @@ def run(context: Context) -> Section:
             f"0: {max(spreads):.3g} m."
         )
     return Section(
-        title="Layer 2: joint limit impact", checks=checks, markdown="\n".join(lines)
+        title="Layer 2: joint limit impact",
+        checks=checks,
+        markdown="\n".join(lines),
+        measurements=measurements,
     )
