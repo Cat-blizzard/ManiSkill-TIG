@@ -45,7 +45,7 @@ class BaseEnv:
         render_mode: RENDER_MODES | None = None,
         num_envs: int = 1,
         physics_backend: str = "newton.mj_warp:cuda",
-        render_backend: str = "newton.warp:cuda",
+        render_backend: str | None = None,
         robot_uids: str | None = None,
         control_mode: str | None = None,
         sim_config: BaseSimConfig | None = None,
@@ -59,7 +59,7 @@ class BaseEnv:
                 Note this rendering is purely for qualitative/visualization purposes.
             num_envs: The number of environments to run.
             physics_backend: The backend to use for physics simulation.
-            render_backend: The backend to use for rendering. This determines what is used for
+            render_backend: Defaults to newton.warp on the physics device. Used for
                 rendering images for both qualitative/visualization as well as for the observation.
             robot_uids: The uid of the registered robot to load. None loads the task's
                 default robot, if it has one. Several robots (multi-agent tasks) are
@@ -70,7 +70,7 @@ class BaseEnv:
         self.obs_mode = obs_mode
         self.reward_mode = reward_mode
         self.render_mode = render_mode
-        if num_envs < 1:
+        if type(num_envs) is not int or num_envs < 1:
             raise ValueError("num_envs must be positive")
         self.num_envs = num_envs
         self._closed = False
@@ -310,8 +310,11 @@ class BaseEnv:
         info = self.get_info()
         return self.get_obs(info), info
 
-    def render(self) -> None:
-        pass
+    def render(self) -> Any:
+        """Render the selected mode. Headless environments produce no image."""
+        if self.render_mode == "human":
+            return self.render_human()
+        return None
 
     def close(self) -> None:
         """Release the shared scene and its backend resources once."""
@@ -339,48 +342,21 @@ class BaseEnv:
     # ------------------------------------------------------------
 
     def _reconfigure(self) -> None:
-        # TODO (stao): add a sim backend registry?
         if self.scene is not None and not self._closed:  # pyright: ignore[reportUnnecessaryComparison]
             self.scene.close()
             self.scene = None  # type: ignore
 
-        if self.backend.physics_backend_package == "newton":
-            from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
+        # parse_sim_and_render_backend validates the pair before any scene is built.
+        from mani_skill.sim.newton.sim import NewtonSim
 
-            self._physics_sim = NewtonSim(
-                num_envs=self.num_envs,
-                cfg=cast(NewtonSimConfig, self.sim_config),
-                physics_device=self.backend.physics_device_id,
-                render_device=self.backend.render_device_id,
-                render_mode=self.render_mode,
-            )
-        else:
-            raise ValueError(
-                f"Unrecognized physics backend package: {self.backend.physics_backend_package}"
-            )
-
-        if self.backend.render_backend_package == "newton":
-            from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
-
-            if (
-                self.backend.render_backend_package
-                == self.backend.physics_backend_package
-            ):
-                self._render_sim = self._physics_sim
-            else:
-                from mani_skill.sim.newton.sim import NewtonSim
-
-                self._render_sim = NewtonSim(
-                    num_envs=self.num_envs,
-                    cfg=cast(NewtonSimConfig, self.sim_config),
-                    physics_device=self.backend.physics_device_id,
-                    render_device=self.backend.render_device_id,
-                    render_mode=self.render_mode,
-                )
-        else:
-            raise ValueError(
-                f"Unrecognized render backend package: {self.backend.render_backend_package}"
-            )
+        self._physics_sim = NewtonSim(
+            num_envs=self.num_envs,
+            cfg=self.sim_config,
+            physics_device=self.backend.physics_device_id,
+            render_device=self.backend.render_device_id,
+            render_mode=self.render_mode,
+        )
+        self._render_sim = self._physics_sim
         self.scene = ManiSkillScene(
             physics_sim=self._physics_sim,
             render_sim=self._render_sim,

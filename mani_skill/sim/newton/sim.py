@@ -83,6 +83,25 @@ class NewtonSimConfig(BaseSimConfig):
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        if self.viewer_backend not in get_args(VIEWER_BACKENDS):
+            raise ValueError(f"Invalid viewer backend: {self.viewer_backend}")
+        if type(self.contacts_per_world) is not int or self.contacts_per_world <= 0:
+            raise ValueError("contacts_per_world must be a positive integer")
+        for key in (
+            "use_cuda_graph",
+            "collide_every_substep",
+            "correct_static_surface_slip",
+            "check_capacity",
+        ):
+            flag = getattr(self, key)
+            if key == "check_capacity" and flag is None:
+                continue
+            if type(flag) is not bool:
+                raise ValueError(f"{key} must be a boolean")
+        if self.correct_static_surface_slip and not self.collide_every_substep:
+            raise ValueError(
+                "correct_static_surface_slip requires collide_every_substep=True"
+            )
         integrators = get_args(MUJOCO_INTEGRATORS)
         if self.integrator not in integrators:
             raise ValueError(f"integrator must be one of {', '.join(integrators)}")
@@ -218,7 +237,15 @@ class NewtonSim(BaseSim):
         physics_device: str | None = None,
         render_device: str | None = None,
     ) -> None:
+        if render_mode == "rgb_array":
+            raise NotImplementedError(
+                "Newton does not provide rgb_array rendering. Use render_mode=None or 'human'."
+            )
+        if render_mode not in (None, "human"):
+            raise ValueError(f"Unsupported render_mode {render_mode!r}")
         if cfg is not None and not isinstance(cfg, NewtonSimConfig):
+            if type(cfg) is not BaseSimConfig:
+                raise TypeError("Newton requires a NewtonSimConfig or BaseSimConfig")
             cfg = NewtonSimConfig(
                 spacing=cfg.spacing,
                 sim_freq=cfg.sim_freq,
@@ -229,8 +256,15 @@ class NewtonSim(BaseSim):
             cfg or NewtonSimConfig(),
             render_mode,
             physics_device,
-            render_device,
+            render_device if render_device is not None else physics_device,
         )
+        if self.physics_device != self.render_device:
+            raise ValueError("Newton physics and rendering must use the same device")
+        if self.physics_device is not None and self.physics_device.startswith("cuda:"):
+            if int(self.physics_device.split(":")[1]) >= wp.get_cuda_device_count():
+                raise ValueError(
+                    f"Requested device {self.physics_device} is unavailable"
+                )
 
         self.scene_mb = newton.ModelBuilder()
         # NOTE (stao): following dummy root is necessary for Newton to work with Mujoco
@@ -724,9 +758,10 @@ class NewtonSim(BaseSim):
             self._contacts = self._collision_pipeline.contacts()
             check_capacity = params.check_capacity
             if check_capacity is None:
-                check_capacity = (
-                    os.environ.get("MANISKILL_NEWTON_CHECK_CAPACITY") == "1"
-                )
+                raw = os.environ.get("MANISKILL_NEWTON_CHECK_CAPACITY", "0")
+                if raw not in ("0", "1"):
+                    raise ValueError("MANISKILL_NEWTON_CHECK_CAPACITY must be 0 or 1")
+                check_capacity = raw == "1"
             if check_capacity:
                 from mani_skill.sim.newton.capacity import CapacityMonitor
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from functools import cached_property
@@ -29,9 +30,7 @@ class BaseSimConfig:
     """
 
     spacing: float = 2.0
-    """Controls the spacing between parallel environments when simulating on GPU in meters.
-    Increase this value if you expect objects in one parallel environment to impact objects
-    within this spacing distance."""
+    """Viewer spacing in meters. Newton keeps independent simulation worlds at the origin."""
     sim_freq: int = 240
     """simulation frequency (Hz)."""
     control_freq: int = 60
@@ -41,7 +40,15 @@ class BaseSimConfig:
     def __post_init__(self) -> None:
         """Require a whole, positive number of physics steps per control interval."""
         if (
-            self.sim_freq <= 0
+            type(self.spacing) not in (int, float)
+            or not math.isfinite(self.spacing)
+            or self.spacing < 0
+        ):
+            raise ValueError("spacing must be finite and non-negative")
+        if (
+            type(self.sim_freq) is not int
+            or type(self.control_freq) is not int
+            or self.sim_freq <= 0
             or self.control_freq <= 0
             or self.sim_freq % self.control_freq
         ):
@@ -101,6 +108,8 @@ class BaseSim(ABC):
         physics_device: Any = None,
         render_device: Any = None,
     ):
+        if type(num_envs) is not int or num_envs <= 0:
+            raise ValueError("num_envs must be a positive integer")
         if physics_device is None:
             physics_device = "cpu"
         if render_device is None:

@@ -1,90 +1,58 @@
+"""Resolve names and devices before constructing the shared Newton scene."""
+
+import re
+import warnings
 from dataclasses import dataclass
 
-from mani_skill.utils.logging import logger
 
-
-@dataclass
+@dataclass(frozen=True)
 class BackendInfo:
     physics_backend_package: str
-    """the package name of the physics simulation backend"""
     physics_backend: str
-    """the full backend name of the physics simulation"""
-    physics_device_id: str | None
-    """the device id of the physics simulation"""
+    physics_device_id: str
     render_backend_package: str
-    """the package name of the renderer"""
     render_backend: str
-    """the full backend name of the renderer"""
-    render_device_id: str | None
-    """the device id of the renderer"""
+    render_device_id: str
 
 
-def _parse_backend_device_id(
-    backend: str, physics_backend: bool = True
-) -> tuple[str, str, str | None]:
-    if "." in backend:
-        package_name, backend_name = backend.split(".")
-        parts = backend_name.split(":")
-        if len(parts) >= 2:
-            if parts[1] == "cpu":
-                return package_name, parts[0], parts[1]
-            if parts[1] == "cuda":
-                device_id = "0"
-                if len(parts) == 3:
-                    device_id = parts[2]
-                return package_name, parts[0], f"cuda:{device_id}"
-        return package_name, backend_name, None
-    else:
-        # Backward compatability for old backend format
-        logger.warning(
-            f"Using legacy backend naming: {backend}. Please use the new format "
-            "<package_name.backend_name> instead."
+def _resolve(value: object, *, physics: bool) -> tuple[str, str]:
+    name = "newton.mj_warp" if physics else "newton.warp"
+    option = "physics_backend" if physics else "render_backend"
+    if not isinstance(value, str):
+        raise TypeError(f"{option} must be a string")
+    backend, separator, device = value.partition(":")
+    if physics and backend == "newton.mujoco_warp":
+        warnings.warn(
+            "newton.mujoco_warp is a legacy alias. Use newton.mj_warp.",
+            FutureWarning,
+            stacklevel=4,
         )
-
-        if physics_backend:
-            if backend == "physx_cpu":
-                return "sapien", "physx_cpu", None
-            elif backend == "physx_cuda":
-                return "sapien", "physx_cuda", None
-            elif backend == "gpu":
-                return "sapien", "physx_cuda", None
-            elif backend == "cuda":
-                return "sapien", "physx_cuda", None
-            elif backend == "cpu":
-                return "sapien", "physx_cpu", None
-        else:
-            if backend == "sapien_cpu":
-                return "sapien", "sapien_cpu", None
-            elif backend == "sapien_cuda":
-                return "sapien", "sapien_cuda", None
-            elif backend == "cuda":
-                return "sapien", "sapien_cuda", None
-            elif backend == "gpu":
-                return "sapien", "sapien_cuda", None
-            elif backend == "cpu":
-                return "sapien", "sapien_cpu", None
-    raise ValueError(
-        f"Invalid backend: {backend}. Should be in the format "
-        "<package_name.backend_name> or <package_name.backend_name:cpu> or "
-        "<package_name.backend_name:cuda:<device_id>>."
-    )
+        backend = name
+    if backend != name or (
+        separator and not re.fullmatch(r"cpu|cuda(?::[0-9]+)?", device)
+    ):
+        raise ValueError(
+            f"Invalid {option} {value!r}. Supported forms are {name}, "
+            f"{name}:cpu, {name}:cuda and {name}:cuda:<index>."
+        )
+    if not separator or device == "cpu":
+        return name, "cpu"
+    index = device.partition(":")[2]
+    return name, f"cuda:{int(index or '0')}"
 
 
 def parse_sim_and_render_backend(
-    physics_backend: str, render_backend: str
+    physics_backend: str, render_backend: str | None
 ) -> BackendInfo:
-    # Parse sim_backend string to check for CUDA device specification
-    package_name, physics_backend, sim_device_id = _parse_backend_device_id(
-        physics_backend, physics_backend=True
-    )
-    render_package_name, render_backend, render_device_id = _parse_backend_device_id(
-        render_backend, physics_backend=False
-    )
-    return BackendInfo(
-        physics_backend_package=package_name,
-        physics_backend=f"{package_name}.{physics_backend}",
-        physics_device_id=sim_device_id,
-        render_backend_package=render_package_name,
-        render_backend=f"{render_package_name}.{render_backend}",
-        render_device_id=render_device_id,
-    )
+    """An omitted renderer follows the model device. Bare names select CPU."""
+    physics, device = _resolve(physics_backend, physics=True)
+    if render_backend is None:
+        renderer, render_device = "newton.warp", device
+    else:
+        renderer, render_device = _resolve(render_backend, physics=False)
+    if device != render_device:
+        raise ValueError(
+            f"Newton shares one model. physics_backend and render_backend must use "
+            f"the same device, got {device} and {render_device}."
+        )
+    return BackendInfo("newton", physics, device, "newton", renderer, render_device)

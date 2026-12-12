@@ -15,7 +15,7 @@ def make(
     render_mode: RENDER_MODES | None = None,
     num_envs: int = 1,
     physics_backend: str = "newton.mj_warp:cuda",
-    render_backend: str = "newton.warp:cuda",
+    render_backend: str | None = None,
     robot_uids: str | None = None,
     control_mode: str | None = None,
     sim_config: BaseSimConfig | None = None,
@@ -31,7 +31,7 @@ def make(
             purposes.
         num_envs: The number of environments to run.
         physics_backend: The backend to use for physics simulation.
-        render_backend: The backend to use for rendering. This determines what is used
+        render_backend: Defaults to newton.warp on the physics device. Used
             for rendering images for both qualitative/visualization as well as for the
             observation.
         robot_uids: The uid of the registered robot to load. None loads the task's
