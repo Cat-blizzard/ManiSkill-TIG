@@ -290,3 +290,33 @@ def test_steel_ordering_is_local_to_one_environment(device: str) -> None:
         env.close()
     assert wp.config.deterministic == default
     assert not SteelSimConfig().deterministic_solve
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_passive_slider_uses_steel_limit_rows_without_mujoco_attributes(
+    device: str,
+) -> None:
+    from mani_skill.sim.core.builders.records import PrismaticJointRecord
+
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    sim = NewtonSim(num_envs=2, cfg=SteelSimConfig(), physics_device=device)
+    try:
+        scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+        b = scene.create_articulation_builder()
+        base = b.create_link_builder()
+        base.set_name("base").add_box_collision(half_size=(0.05,) * 3)
+        link = b.create_link_builder(base)
+        link.set_name("slider").set_mass_and_inertia(1.0, inertia=(0.01,) * 3)
+        link.set_joint_properties(
+            PrismaticJointRecord(name="slide", limits=(-1.0, 0.1))
+        )
+        robot = b.build("slider_rig", fix_root_link=True)
+        sim.compile_physical_scene()
+        robot.set_qvel(np.ones((2, 1), np.float32))
+        for _ in range(10):
+            sim.control_step()
+        np.testing.assert_allclose(robot.get_qpos().numpy(), 0.1, atol=1e-3)
+        np.testing.assert_allclose(robot.get_qvel().numpy(), 0.0, atol=1e-2)
+    finally:
+        sim.close()

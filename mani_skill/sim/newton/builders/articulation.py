@@ -370,7 +370,9 @@ def compile_articulation(
                 parent_xform=pose_record_to_transform(record.pose_in_parent),
                 child_xform=pose_record_to_transform(record.pose_in_child),
                 label=joint_label,
-                custom_attributes=_joint_engine_params(joint_label, record.axes),
+                custom_attributes=None
+                if steel
+                else _joint_engine_params(joint_label, record.axes),
             )
             for offset, axis in enumerate(record.axes):
                 active_joints.append(len(joints))
@@ -404,7 +406,11 @@ def compile_articulation(
                 **_drive_kwargs(record.drive),
                 **_spring_kwargs(record),
             }
-            custom_attributes = _joint_engine_params(joint_label, [record])
+            # The passive-axis fallback also synthesizes MuJoCo attributes,
+            # even when no engine parameter was provided.
+            custom_attributes = (
+                None if steel else _joint_engine_params(joint_label, [record])
+            )
             if custom_attributes is not None:
                 common["custom_attributes"] = custom_attributes
             if record.limit_response is not None:
