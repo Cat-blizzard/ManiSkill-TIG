@@ -60,6 +60,8 @@ def record(
             pick_cube_cameras(96, 72),
             obs_mode="rgb+depth+segmentation+pointcloud",
             use_cuda_graph=camera_graph,
+            # The caller owns the task until both camera setup and binding succeed.
+            close_on_init_error=False,
         )
     except BaseException:
         task.close()
@@ -74,6 +76,7 @@ def record(
         def sample(
             event: str, *, inputs: dict[str, Any] | None = None, **arrays: NDArray[Any]
         ) -> None:
+            """Save one committed task state with its images and calibration."""
             clock = view.get_observation_clock()
             state = task.get_obs()
             if not isinstance(state, np.ndarray):

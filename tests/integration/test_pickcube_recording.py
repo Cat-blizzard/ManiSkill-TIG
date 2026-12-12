@@ -98,20 +98,41 @@ def test_pickcube_recording(
         pickcube.record(folder)
 
 
+@pytest.mark.parametrize("stage", ["cameras", "binding"])
 def test_binding_failure_closes_the_verified_task(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stage: str
 ) -> None:
+    """Exactly one owner closes the native task on either setup failure."""
     tasks: list[BaseEnv] = []
+    closes: list[BaseEnv] = []
 
     def track(*args: Any, **kwargs: Any) -> BaseEnv:
+        """Monitor public close calls independently of idempotent scene cleanup."""
         task = make(*args, **kwargs)
         tasks.append(task)
+        close = task.close
+
+        def count_close() -> None:
+            """Record every attempt to release this task."""
+            closes.append(task)
+            close()
+
+        monkeypatch.setattr(task, "close", count_close)
         return task
 
+    def reject_cameras(*args: Any) -> None:
+        """Fail before the wrapper acquires any resources."""
+        raise ValueError("camera setup failed")
+
     monkeypatch.setattr(pickcube, "make", track)
-    with pytest.raises(ValueError, match="CUDA"):
+    if stage == "cameras":
+        monkeypatch.setattr(pickcube, "pick_cube_cameras", reject_cameras)
+    with pytest.raises(
+        ValueError, match="camera setup failed" if stage == "cameras" else "CUDA"
+    ):
         pickcube.record(tmp_path / "failed", camera_graph=True, worlds=1)
     assert not (tmp_path / "failed" / "run.json").exists()
     assert len(tasks) == 1
+    assert closes == tasks
     with pytest.raises(RuntimeError, match="closed"):
         tasks[0].get_observation_clock()

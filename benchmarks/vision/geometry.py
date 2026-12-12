@@ -91,10 +91,11 @@ def measure(
         points = images["pointcloud"][w, y, x]
         delta_xyz = np.asarray(points - expected_xyz, dtype=np.float64)
         pe = np.linalg.norm(delta_xyz, axis=-1)
-        cv = (points - pose[:3, 3]) @ pose[:3, :3]
+        cv = np.asarray((points - pose[:3, 3]) @ pose[:3, :3], dtype=np.float64)
         projected = cv[:, :2] / cv[:, 2:] * [k.fx, k.fy] + [k.cx, k.cy]
         uv = np.max(np.abs(projected - np.column_stack((x, y))), axis=-1)
-        ce = np.linalg.norm(local[w, y, x] - ray * z[:, None], axis=-1)
+        delta_cv = np.asarray(local[w, y, x] - ray * z[:, None], dtype=np.float64)
+        ce = np.linalg.norm(delta_cv, axis=-1)
         errors.append(np.column_stack((de, pe, uv, ce)))
     if not errors:
         raise AssertionError(f"no visible cube interior in {camera.name}")
