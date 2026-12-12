@@ -65,6 +65,7 @@ def test_restore_after_incomplete_step(
         assert sim.physics_steps == clock["physics_steps"]
         for read in (
             env.get_observation_clock,
+            sim.get_geometry_sources,
             source.read,
             env.get_obs,
             env.get_info,

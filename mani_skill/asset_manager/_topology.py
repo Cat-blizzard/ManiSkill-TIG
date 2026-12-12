@@ -1,4 +1,4 @@
-"""Compact world membership and file references on retained builder parts."""
+"""Join compiled geometry inputs to portable asset names and world membership."""
 
 from __future__ import annotations
 
@@ -32,51 +32,83 @@ def builder_topology(
             physical[path.resolve(), role].append(source)
     parts: list[Record] = []
 
-    def add(
-        instance: str, link: str | None, builder: Any, scope: str | list[int] | None
+    def append(
+        instance: str,
+        link: str | None,
+        scope: str | list[int] | None,
+        role: str,
+        index: int,
+        record_type: str,
+        filename: str | None,
     ) -> None:
-        for role, items in (
-            ("visual", builder.visual_records),
-            ("collision", builder.collision_records),
-        ):
-            for index, item in enumerate(items):
-                filename = getattr(item, "filename", None)
-                sources: list[Record] = []
-                if filename:
-                    path = Path(os.path.abspath(filename))
-                    kind = role + "_mesh"
-                    sources = (
-                        logical.get((path, kind)) or physical[path.resolve(), kind]
-                    )
-                    if not sources:
-                        raise IntegrityError(
-                            f"unaccounted {role} on {instance}: {path}"
-                        )
-                parts.append(
-                    {
-                        "instance": instance,
-                        "link": link,
-                        "worlds": scope,
-                        "role": role,
-                        "part": index,
-                        "record_type": type(item).__name__,
-                        "sources": sources,
-                    }
-                )
+        """Join a single local declaration to portable resource identities."""
+        sources: list[Record] = []
+        if filename:
+            path = Path(os.path.abspath(filename))
+            kind = role + "_mesh"
+            sources = logical.get((path, kind)) or physical[path.resolve(), kind]
+            if not sources:
+                raise IntegrityError(f"unaccounted {role} on {instance}: {path}")
+        parts.append(
+            {
+                "instance": instance,
+                "link": link,
+                "worlds": scope,
+                "role": role,
+                "part": index,
+                "record_type": record_type,
+                "sources": sources,
+            }
+        )
 
-    for name, actor in sorted(sim.actors.items()):
-        scope: str | list[int] | None = None
-        if getattr(actor, "is_shared", False):
-            scope = "shared"
-        elif hasattr(actor, "worlds"):
-            scope = "all" if actor.worlds is None else [int(w) for w in actor.worlds]
-        add(name, None, actor.builder, scope)
-    for name, robot in sorted(sim.articulations.items()):
-        # The public matrix has one row per world. No copy from the device.
-        matrix = getattr(robot, "link_body_indices", None)
-        scope = "all" if matrix is not None and matrix.shape[0] == worlds else None
-        for link in robot.builder.link_builders:
-            add(name, link.link_name, link, scope)
+    geometry = getattr(sim, "get_geometry_sources", None)
+    if geometry is not None:
+        for source in geometry():
+            membership = source.worlds
+            append(
+                source.instance,
+                source.link,
+                membership if isinstance(membership, str) else list(membership),
+                source.role,
+                source.part,
+                source.record_type,
+                source.filename,
+            )
+    else:
+        # Legacy archives and third-party probes can only expose retained builders.
+        def legacy(
+            instance: str, link: str | None, builder: Any, scope: str | list[int] | None
+        ) -> None:
+            """Convert older builder records into the same portable fields."""
+            for role, items in (
+                ("visual", builder.visual_records),
+                ("collision", builder.collision_records),
+            ):
+                for index, item in enumerate(items):
+                    append(
+                        instance,
+                        link,
+                        scope,
+                        role,
+                        index,
+                        type(item).__name__,
+                        getattr(item, "filename", None),
+                    )
+
+        for name, actor in sorted(sim.actors.items()):
+            scope: str | list[int] | None = None
+            if getattr(actor, "is_shared", False):
+                scope = "shared"
+            elif hasattr(actor, "worlds"):
+                scope = (
+                    "all" if actor.worlds is None else [int(w) for w in actor.worlds]
+                )
+            legacy(name, None, actor.builder, scope)
+        for name, robot in sorted(sim.articulations.items()):
+            matrix = getattr(robot, "link_body_indices", None)
+            scope = "all" if matrix is not None and matrix.shape[0] == worlds else None
+            for link in robot.builder.link_builders:
+                legacy(name, link.link_name, link, scope)
     return {"worlds": worlds, "parts": parts}
 
 

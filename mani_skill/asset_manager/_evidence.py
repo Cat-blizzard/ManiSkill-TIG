@@ -1,4 +1,4 @@
-"""Opt-in readback of loader and Newton builder records. Never patches the simulator."""
+"""Match source declarations and actually observed reads to selected resources."""
 
 from __future__ import annotations
 
@@ -121,16 +121,25 @@ def from_environment(
     existing: bool,
     info: dict[str, Any],
 ) -> tuple[Evidence, ...]:
-    """Use retained builders plus the actual XML hashes reported by BaseAgent."""
+    """Match geometry inputs separately from the actual XML hashes reported by BaseAgent."""
     sim = env.scene.physics_sim
     backend = info["backend"]["physics_backend"]
     if not backend.startswith("newton.") or sim is not env.scene.render_sim:
         raise ResourceError("environment readback requires the shared Newton scene")
-    observed = _filenames(
-        entity.builder
-        for group in (sim.actors, sim.articulations)
-        for entity in group.values()
-    )
+    geometry = getattr(sim, "get_geometry_sources", None)
+    if geometry is None:
+        # Older source archives predate the immutable compilation snapshot.
+        observed = _filenames(
+            entity.builder
+            for group in (sim.actors, sim.articulations)
+            for entity in group.values()
+        )
+    else:
+        observed = {
+            (Path(part.filename), part.role + "_mesh")
+            for part in geometry()
+            if part.filename
+        }
     robot = env.agent
     model: Path | None = None
     if robot is not None:

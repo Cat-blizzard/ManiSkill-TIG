@@ -11,7 +11,12 @@ import warp as wp
 from newton.viewer import ViewerBase
 from numpy.typing import NDArray
 
-from mani_skill.sim.core.base_sim import RENDER_MODES, BaseSim, BaseSimConfig
+from mani_skill.sim.core.base_sim import (
+    RENDER_MODES,
+    BaseSim,
+    BaseSimConfig,
+    GeometrySource,
+)
 from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.articulation import ArticulationBuilder
 from mani_skill.sim.core.builders.records import DEFAULT_COLLISION_BITS
@@ -316,6 +321,7 @@ class NewtonSim(BaseSim):
         self._steel: SteelAdapter | None = None
         self._capacity_monitor: CapacityMonitor | SteelAdapter | None = None
         self._check_capacity_after_control_step = True
+        self._geometry_sources: dict[str, tuple[GeometrySource, ...]] = {}
 
     def close(self) -> None:
         """
@@ -341,7 +347,56 @@ class NewtonSim(BaseSim):
                 delattr(self, name)
         self.actors.clear()
         self.articulations.clear()
+        self._geometry_sources.clear()
         self._compiled = False
+
+    @staticmethod
+    def _geometry_inputs(
+        builder: ActorBuilder,
+        instance: str,
+        link: str | None,
+        worlds: Literal["shared", "all"] | tuple[int, ...],
+        *,
+        build_physics: bool,
+        build_render: bool,
+    ) -> tuple[GeometrySource, ...]:
+        """Freeze only the records consumed by this build, before builder reuse."""
+        parts: list[GeometrySource] = []
+        roles: tuple[Literal["visual", "collision"], ...] = ("visual", "collision")
+        for role in roles:
+            if role == "visual":
+                if not build_render:
+                    continue
+                records = builder.visual_records
+            else:
+                if not build_physics:
+                    continue
+                records = builder.collision_records
+            for index, record in enumerate(records):
+                path = getattr(record, "filename", None)
+                parts.append(
+                    GeometrySource(
+                        instance=instance,
+                        link=link,
+                        worlds=worlds,
+                        role=role,
+                        part=index,
+                        record_type=type(record).__name__,
+                        name=record.name or None,
+                        filename=os.path.abspath(path) if path else None,
+                    )
+                )
+        return tuple(parts)
+
+    def get_geometry_sources(self) -> tuple[GeometrySource, ...]:
+        """Return source order within each owner without reading device buffers."""
+        self.check_observation_boundary()
+        return tuple(
+            part
+            for group in (self.actors, self.articulations)
+            for key in sorted(group)
+            for part in self._geometry_sources[key]
+        )
 
     def add_actor_builder(
         self,
@@ -402,6 +457,16 @@ class NewtonSim(BaseSim):
 
         actor = NewtonActor(self, actor_model_builder, builder, body_index)
         actor.collision_bits = collision_bits
+        self._geometry_sources[builder.name] = self._geometry_inputs(
+            builder,
+            builder.name,
+            None,
+            "shared"
+            if actor.is_shared
+            else ("all" if actor.worlds is None else actor.worlds),
+            build_physics=build_physics,
+            build_render=build_render,
+        )
         self.actors[builder.name] = actor
         return actor
 
@@ -455,6 +520,18 @@ class NewtonSim(BaseSim):
             build_render=build_render,
         )
         articulation = NewtonArticulation(self, builder, compiled)
+        self._geometry_sources[builder.name] = tuple(
+            part
+            for link in builder.link_builders
+            for part in self._geometry_inputs(
+                link,
+                builder.name,
+                link.link_name,
+                "all",
+                build_physics=build_physics,
+                build_render=build_render,
+            )
+        )
         self.articulations[builder.name] = articulation
         return articulation
 

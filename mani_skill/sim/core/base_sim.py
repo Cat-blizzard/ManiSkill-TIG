@@ -22,6 +22,27 @@ RENDER_MODES = Literal["human", "rgb_array"]
 """The modes of rendering to use that are available."""
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GeometrySource:
+    """One geometry input as accepted by the scene compiler.
+
+    Identify a part by instance, optional link, role and ordinal within that
+    role, scoped to this scene. World membership is either shared, replicated
+    in all worlds, or an ordered subset. An input may yield several shapes.
+    A filename is local join information only. It does not prove that bytes
+    were read or identify which primitives survived conversion.
+    """
+
+    instance: str
+    link: str | None
+    worlds: Literal["all", "shared"] | tuple[int, ...]
+    role: Literal["visual", "collision"]
+    part: int
+    record_type: str
+    name: str | None
+    filename: str | None
+
+
 @dataclass(frozen=True)
 class BaseSimConfig:
     """
@@ -153,6 +174,15 @@ class BaseSim(ABC):
         needs no additional guard. This does not synchronize device streams.
         """
         return None
+
+    def get_geometry_sources(self) -> tuple[GeometrySource, ...]:
+        """Read immutable input identities for the current compiled scene.
+
+        Re-read after a rebuild. Backends without this correspondence raise
+        NotImplementedError. This interface describes neither live vertex
+        buffers nor a universal mapping to solver or renderer indices.
+        """
+        raise NotImplementedError("this backend does not expose geometry sources")
 
     def get_runtime_config(self) -> dict[str, Any]:
         """Describe resolved settings separately from backend-specific readback."""

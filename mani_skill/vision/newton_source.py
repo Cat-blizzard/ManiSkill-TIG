@@ -43,33 +43,19 @@ def _vector(row: NDArray[Any]) -> Vec3:
     return float(row[0]), float(row[1]), float(row[2])
 
 
-def _part_records(sim: Any) -> dict[str, tuple[tuple[str, PartOrigin], ...]]:
-    """Mirror the compiler's visible-record order within one actor or link."""
-    records: dict[str, tuple[tuple[str, PartOrigin], ...]] = {}
-
-    def add(instance: str, link: str | None, builder: Any) -> None:
+def _part_records(sim: Any) -> dict[str, list[tuple[str, PartOrigin]]]:
+    """Join model labels to compiled visual inputs without revisiting mutable builders."""
+    records: dict[str, list[tuple[str, PartOrigin]]] = {}
+    for source in sim.get_geometry_sources():
+        if source.role != "visual":
+            continue
+        instance, link = source.instance, source.link
         owner = instance if link is None else f"{instance}/{link}"
-        if owner in records:
-            raise ValueError(f"ambiguous visual owner {owner!r}")
-        records[owner] = tuple(
-            (
-                type(record).__name__,
-                PartOrigin(
-                    instance,
-                    link,
-                    i,
-                    record.name or None,
-                    getattr(record, "filename", None) or None,
-                ),
-            )
-            for i, record in enumerate(builder.visual_records)
-        )
-
-    for key, actor in sim.actors.items():
-        add(key, None, actor.builder)
-    for key, articulation in sim.articulations.items():
-        for link in articulation.builder.link_builders:
-            add(key, link.link_name, link)
+        parts = records.setdefault(owner, [])
+        if source.part != len(parts):
+            raise ValueError(f"ambiguous or missing visual part for {owner!r}")
+        origin = PartOrigin(instance, link, source.part, source.name, source.filename)
+        parts.append((source.record_type, origin))
     return records
 
 
