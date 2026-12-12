@@ -437,3 +437,26 @@ same order, `normal_impulse` sums active elliptic normal rows times the tick
 duration, `rows` counts those contacts and `solver_dist` stores their minimum
 input distance (+infinity for no row). Solver inputs precede the measured
 post-step poses. Lengths are in meters, forces in newtons, impulses in N s.
+
+## Check for new regressions
+
+Keep a reviewed, complete JSON report and run the same suite against the
+candidate, on the same device with the same dependencies and reference
+inputs. Use the JSON companions written by `benchmarks.report`.
+
+```sh
+python -m benchmarks.compare_reports baseline.json candidate.json --out changes.json
+```
+
+The comparison exits 1 for a missing row, execution error, new tolerance
+violation, removed tolerance or lost explanation on a persistent violation.
+It exits 2 for malformed or incompatible reports, including duplicate check
+names within a section, different suites, different reference MANIFEST
+hashes, or a baseline with execution errors. Reports without the `suite`
+field need a separately verified baseline. No baseline is updated in place.
+
+Exit 0 still requires inspecting `persistent_violations` and `changes`.
+A larger numerical error in an already failing row or a slower throughput
+measurement can leave the status unchanged. `recorded` rows have no pass
+criterion. The JSON diff includes input SHA-256 hashes and commit metadata.
+Inspect per-seed and per-task results before revising any default.
