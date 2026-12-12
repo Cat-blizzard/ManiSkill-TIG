@@ -116,6 +116,8 @@ def _sample(
     raw: Any = view.env
     episode = raw.elapsed_steps.copy()
     time = raw.scene.physics_sim.sim_time
+    if callable(getattr(raw, "get_observation_clock", None)):
+        details["native_clock"] = view.get_observation_clock()
     frames = view.capture(copy=False)
     ordinal = len(run["samples"])
     stamp = {
@@ -146,6 +148,11 @@ def _sample(
     if raw.scene.physics_sim.sim_time != time:
         raise RuntimeError("capture advanced physics")
     np.testing.assert_array_equal(episode, raw.elapsed_steps)
+    if (
+        "native_clock" in stamp
+        and view.get_observation_clock() != stamp["native_clock"]
+    ):
+        raise RuntimeError("native clock changed during capture")
     path = out / f"frame-{ordinal}.npz"
     np.savez_compressed(path, **arrays)
     run["samples"].append({**stamp, "frame_sha256": _hash(path)})
@@ -300,6 +307,7 @@ def verify(out: Path) -> Record:
     dt = timing["physics_dt_seconds"]
     period = timing["physics_steps_per_control"] * dt
     times = (0.0, 0.0, period, period + dt, 0.0, 0.0, 0.0)
+    has_clock = "native_clock" in run["samples"][0]
     with np.load(out / "frame-1.npz", allow_pickle=False) as reset:
         for i, sample in enumerate(run["samples"]):
             path = out / f"frame-{i}.npz"
@@ -317,6 +325,17 @@ def verify(out: Path) -> Record:
                     or any(stamp[k] != v for k, v in binding_info.items())
                 ):
                     raise ValueError("image and experiment metadata do not match")
+                if has_clock != ("native_clock" in stamp) or (
+                    has_clock
+                    and stamp["native_clock"]
+                    != {
+                        "scene_generation": 2 if i == 6 else 1,
+                        "physics_steps": round(times[i] / dt),
+                        "sim_time_seconds": stamp["time_s"],
+                        "elapsed_steps": stamp["elapsed"],
+                    }
+                ):
+                    raise ValueError("inconsistent native clock")
                 if i in (4, 5, 6):
                     for key in reset.files:
                         if key != "stamp":

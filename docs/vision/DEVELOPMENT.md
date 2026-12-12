@@ -330,3 +330,15 @@ summarizes measured scope and unsupported capabilities.
   Added action-space and artifact checks for the final archive rerun.
 - Keep the native action transfer and host reward/flag interface visible.
   This exercise measures the data path. It does not establish task convergence.
+
+## Phase 2 · 2026-12-13 · forward integration check
+
+- Read the new integrated core at `e2f6a1cf` and asset extensions at
+  `e5f78bb0` without changing either checkout. Added capability checks for the
+  read boundary and static actor IDs, optional clock delegation, graph status
+  and recording-time clock checks. Preserved the pinned compatibility path.
+- Added explicit Git archive exclusions for integrated sources. The isolated
+  test confirms component replacement, no stale files, refusal to overwrite
+  and exclusion of unrelated uncommitted changes. Pinned lifecycle and
+  recorder group passed 15, skipped 2 optional session cases. Strict Pyright
+  passed. These counts precede the joint forward run.

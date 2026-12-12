@@ -44,16 +44,24 @@ def _export(out: Path, revision: str, *paths: str) -> None:
 
 
 def assemble(
-    out: Path, *, core: str = CORE, assets: str | None = ASSETS, vision: str = "HEAD"
+    out: Path,
+    *,
+    core: str = CORE,
+    assets: str | None = ASSETS,
+    vision: str = "HEAD",
+    replace_components: bool = False,
 ) -> dict[str, str]:
-    """Read commits only. Abort on any path already supplied by the core."""
+    """Read commits only. Optionally exclude components already present in core.
+
+    Replacement filters the incoming Git archive. It never overwrites an
+    existing destination and cannot leave stale files from earlier versions.
+    """
     refs = {"core": _commit(core), "vision": _commit(vision)}
-    additions = VISION_PATHS
+    additions = VISION_PATHS + ASSET_PATHS
     if assets:
         refs["assets"] = _commit(assets)
-        additions += ASSET_PATHS
     conflicts = _git("ls-tree", "--name-only", refs["core"], "--", *additions)
-    if conflicts:
+    if conflicts and not replace_components:
         raise ValueError(f"overlay already present in the core archive: {conflicts}")
     out.mkdir(parents=True, exist_ok=False)
     _export(
@@ -64,7 +72,10 @@ def assemble(
         "tests",
         "examples",
         "benchmarks",
+        *(f":(exclude){p}" for p in additions if replace_components),
     )
+    if any((out / p).exists() for p in additions):
+        raise ValueError("Git archive did not exclude all replaced components")
     if assets:
         _export(out, refs["assets"], *ASSET_PATHS)
     _export(out, refs["vision"], *VISION_PATHS)
@@ -80,12 +91,18 @@ def main() -> None:
     parser.add_argument("--assets", default=ASSETS)
     parser.add_argument("--without-assets", action="store_true")
     parser.add_argument("--vision", default="HEAD")
+    parser.add_argument(
+        "--replace-components",
+        action="store_true",
+        help="exclude integrated vision and asset directories before applying selected commits",
+    )
     args = parser.parse_args()
     refs = assemble(
         args.out,
         core=args.core,
         assets=None if args.without_assets else args.assets,
         vision=args.vision,
+        replace_components=args.replace_components,
     )
     print(json.dumps(refs, sort_keys=True))
 

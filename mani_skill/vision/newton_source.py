@@ -85,12 +85,18 @@ def _describe(sim: Any, reserved_labels: tuple[tuple[str, int], ...]) -> Scene:
         Body(int(world), str(name))
         for world, name in zip(model.body_world.numpy(), model.body_label, strict=True)
     )
-    # Static actors lack body IDs. MS4 currently exposes these rows only on
-    # the backend binding. Query them once, never from the capture hot path.
+    # Query static owner rows once per compiled topology. Older MS4 snapshots
+    # predate the read-only accessor. Keep that fallback inside this adapter.
     static: dict[int, str] = {}
     for name, actor in sim.actors.items():
         if actor.is_static:
-            for index in actor._shape_indices.numpy().ravel():
+            accessor = getattr(actor, "static_shape_indices", None)
+            rows = (
+                accessor()
+                if accessor is not None
+                else actor._shape_indices.numpy().ravel()
+            )
+            for index in rows:
                 static[int(index)] = str(name)
     flags = model.shape_flags.numpy()
     parents = model.shape_body.numpy()
@@ -194,7 +200,10 @@ class NewtonSource:
         model: Any = self._model()
         if model is None or getattr(self._sim, "model", None) is not model:
             raise RuntimeError("scene closed or reconfigured, bind sensors again")
-        if self._sim._inside_control_step:
+        boundary = getattr(self._sim, "check_observation_boundary", None)
+        if boundary is not None:
+            boundary()
+        elif self._sim._inside_control_step:
             raise RuntimeError("capture requires a committed physics boundary")
         return SceneFrame(
             self.scene,

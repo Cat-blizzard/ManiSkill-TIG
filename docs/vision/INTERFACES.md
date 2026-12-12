@@ -94,3 +94,27 @@ semantics, including final images before reset and selected-row reset flags.
 Retain the NumPy path and test action bounds, timeout bootstrap, simultaneous
 success and timeout, and equality of episode counters. No changes to the core
 PPO implementation are needed for this experiment.
+
+## Additional integration snapshot
+
+The separate integration line introduced public accessors in `30ed8752`.
+The vision adapter feature-detects `NewtonActor.static_shape_indices()`
+at bind time and `NewtonSim.check_observation_boundary()` per capture.
+Exceptions propagate. It only consults the two legacy fields when the public
+accessors are absent. The older core's private control flag does not cover
+the entire collision or manual integration interval. Capture there must be
+serialized after the native call returns.
+
+`VisionEnv.get_observation_clock()` delegates to the native task and raises
+`NotImplementedError` when the core does not supply the clock. Camera sampling
+does not call this method. An explicit recording includes and cross-checks
+the native generation, tick count, time and elapsed steps when available.
+An image is always sampled from current poses, including after a direct write
+that leaves the entire clock unchanged. The runtime descriptor distinguishes
+visual binding generation, requested graph replay and actual captured graph.
+The latter covers the policy rig only. It becomes false after rebind until a
+full capture, without changing the simulator's own graph setting.
+
+The core and asset reviews therefore still need scoped owner and part
+correspondence for arbitrary new compilers, plus documented read lifetimes.
+No further clock or static-row API is needed for the tested integration path.

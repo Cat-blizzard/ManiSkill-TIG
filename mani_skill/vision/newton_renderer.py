@@ -424,6 +424,11 @@ class NewtonRenderer:
             for name in selected
         }
 
+    @property
+    def cuda_graph_captured(self) -> bool:
+        """Report the live policy graph, including invalidation on close."""
+        return self._graph is not None
+
     def close(self) -> None:
         """Release owned resources. Previously detached image arrays stay usable."""
         self._graph = None

@@ -270,6 +270,17 @@ class VisionEnv:
         """Restore native state. The next observation always samples the restored poses."""
         self.env.restore_episode(snapshot)
 
+    def get_observation_clock(self) -> dict[str, int | float | list[int]]:
+        """Read the optional native clock without sampling or caching a frame.
+
+        A visual rebind after a failed draw is independent of the native scene
+        generation. Older cores have no authoritative generation counter.
+        """
+        clock = getattr(self.env, "get_observation_clock", None)
+        if clock is None:
+            raise NotImplementedError("the native task has no observation clock")
+        return clock()
+
     def get_runtime_config(self) -> dict[str, Any]:
         """Keep native runtime readback separate from the optical device and modes."""
         source, rig = self._bind()
@@ -277,6 +288,7 @@ class VisionEnv:
         config["vision"] = {
             "binding_generation": self._generation,
             "renderer": self.renderer,
+            "obs_mode": self.obs_mode,
             "implementation": type(rig).__name__,
             "driver": getattr(rig, "driver", None),
             "render_device": str(rig.device),
@@ -286,6 +298,7 @@ class VisionEnv:
             "channels": list(self.channels),
             "render_mode": self.render_mode,
             "visual_cuda_graph_requested": self._use_graph,
+            "visual_cuda_graph_captured": getattr(rig, "cuda_graph_captured", False),
             "appearance": asdict(self._appearance),
             "cameras": [_describe_camera(cam) for cam in self.cameras],
             "record_camera": _describe_camera(self.record_camera)

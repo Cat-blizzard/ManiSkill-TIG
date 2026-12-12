@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import closing
 from typing import Any
 from unittest.mock import Mock
 
@@ -34,7 +35,20 @@ def _check_clock(solver: str, renderer: Backend, device: str) -> None:
         control_mode="pd_joint_delta_pos",
     ) as view:
         raw: Any = view.env
+        initial = view.get_runtime_config()["vision"]
+        assert initial["obs_mode"] == CHANNELS
+        assert initial["visual_cuda_graph_requested"] is device.startswith("cuda")
+        assert initial["visual_cuda_graph_captured"] is False
+        clock = getattr(raw, "get_observation_clock", None)
+        if clock is None:
+            with pytest.raises(NotImplementedError, match="observation clock"):
+                view.get_observation_clock()
+        else:
+            assert view.get_observation_clock() == clock()
         first = view.capture()
+        assert view.get_runtime_config()["vision"][
+            "visual_cuda_graph_captured"
+        ] is device.startswith("cuda")
         assert first["front"].time == 0
         assert view.binding_generation == 1
         source = NewtonSource(view.env)
@@ -47,6 +61,9 @@ def _check_clock(solver: str, renderer: Backend, device: str) -> None:
         recording = view.render()
         raw.cube.set_pose(Pose((0.12, 0.08, 0.065), device=device), [2])
         edited = view.capture()
+        if clock is not None:
+            assert view.get_observation_clock() == clock()
+            assert clock()["physics_steps"] == 0
         assert edited["front"].time == first["front"].time == 0
         for name, camera in first.items():
             values = edited[name].numpy()
@@ -91,6 +108,12 @@ def _check_clock(solver: str, renderer: Backend, device: str) -> None:
         with pytest.raises(RuntimeError, match="reconfigured"):
             source.read()
         assert view.visual_scene is not original and view.binding_generation == 2
+        assert (
+            view.get_runtime_config()["vision"]["visual_cuda_graph_captured"] is False
+        )
+        if clock is not None:
+            assert view.get_observation_clock() == clock()
+            assert clock()["scene_generation"] == 2
         np.testing.assert_array_equal(view.render(), recording)
         assert view.labels == original.labels
         view.close()
@@ -290,3 +313,24 @@ def test_persistent_label_history() -> None:
         ids = obs["sensor_data"]["front"]["segmentation"]
         assert set(np.unique(ids[0]).tolist()) == {0, 1, 2, 3}
         np.testing.assert_array_equal(ids[0], ids[1])
+
+
+def test_public_capabilities_take_precedence(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exercise both optional accessors even on the original pinned core."""
+    raw: Any = make(
+        "PickCube-v1", physics_backend="newton.mj_warp:cpu", obs_mode="none"
+    )
+    with closing(raw):
+        sim = raw.scene.physics_sim
+        static = next(a for a in sim.actors.values() if a.is_static)
+        current = getattr(static, "static_shape_indices", None)
+        indices = current() if current else tuple(static._shape_indices.numpy().ravel())
+        accessor = Mock(return_value=indices)
+        monkeypatch.setattr(static, "static_shape_indices", accessor, raising=False)
+        source = NewtonSource(raw)
+        accessor.assert_called_once()
+        boundary = Mock(side_effect=RuntimeError("rejected by native boundary"))
+        monkeypatch.setattr(sim, "check_observation_boundary", boundary, raising=False)
+        with pytest.raises(RuntimeError, match="native boundary"):
+            source.read()
+        boundary.assert_called_once()
