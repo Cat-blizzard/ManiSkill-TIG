@@ -23,8 +23,8 @@ class LiveSource(SceneSource, Protocol):
         ...
 
 
-def bind_source(env: BaseEnv) -> LiveSource:
+def bind_source(env: BaseEnv, reservations: tuple[tuple[str, int], ...]) -> LiveSource:
     """Keep the source choice out of both image renderers and the task wrapper."""
     from .newton_source import NewtonSource
 
-    return NewtonSource(env)
+    return NewtonSource(env, reserved_labels=reservations)

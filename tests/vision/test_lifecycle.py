@@ -254,3 +254,39 @@ def test_failed_osmesa_setup(monkeypatch: pytest.MonkeyPatch) -> None:
     destroy.assert_called_once()
     with pytest.raises(RuntimeError, match="closed"):
         raw.step(None)
+
+
+def test_persistent_label_history() -> None:
+    """Adding an alphabetically earlier name or removing an instance cannot recycle its ID."""
+    from mani_skill.envs import BaseEnv
+
+    class Markers(BaseEnv):
+        objects: tuple[str, ...] = ("middle", "right")
+
+        def _load_scene(self) -> None:
+            for i, key in enumerate(self.objects):
+                actor = self.scene.create_actor_builder()
+                actor.add_box_visual(half_size=(0.05, 0.05, 0.05))
+                actor.set_initial_pose(Pose((i * 0.18, 0, 0.1)))
+                actor.build_static(key)
+
+    from mani_skill.vision import Camera, Intrinsics, look_at
+
+    raw = Markers(num_envs=2, physics_backend="newton.mj_warp:cpu")
+    top = Camera(
+        "front",
+        Intrinsics.from_fov(80, 64, 1.0),
+        look_at((0.18, 0, 1), (0.18, 0, 0), (0, 1, 0)),
+    )
+    with VisionEnv(raw, [top], obs_mode="segmentation") as view:
+        baseline = view.labels
+        assert baseline == {"middle": 1, "right": 2}
+        raw.objects = ("alpha", "middle")
+        view.reset(reconfigure=True)
+        assert view.labels == {"alpha": 3, "middle": 1}
+        raw.objects = ("right", "alpha", "middle")
+        obs = view.reset(reconfigure=True)[0]
+        assert view.labels == {"alpha": 3, "middle": 1, "right": 2}
+        ids = obs["sensor_data"]["front"]["segmentation"]
+        assert set(np.unique(ids[0]).tolist()) == {0, 1, 2, 3}
+        np.testing.assert_array_equal(ids[0], ids[1])

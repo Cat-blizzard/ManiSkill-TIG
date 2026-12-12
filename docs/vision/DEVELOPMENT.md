@@ -271,3 +271,19 @@ summarizes measured scope and unsupported capabilities.
   `v1-cpu.log`, `lifecycle-1.log` (fixture error) and `lifecycle-2.log`.
 - [Interface inventory](INTERFACES.md) lists remaining dependencies and proposals.
   Kept physical integration, task semantics, configuration and asset code intact.
+
+## Phase 2 · 2026-12-13 · asset integration and stable segmentation
+
+- Added a pinned archive assembler, an opt-in visual part manifest, appearance
+  replay and an end-to-end checked PickCube recording. No asset-manager import
+  occurs during normal visual use. The live Newton adapter maps compiler-order
+  records to scoped parts. Reserved IDs survive topology changes in one wrapper.
+- CPU joint tests passed the repeated OBJ/MTL texture case, role checks, changed
+  texture rejection, recorder and wrapper ownership, appearance replay, rejection
+  of mixed-run frames and changed actor sets. A first Newton MJ record and a
+  second Steel OSMesa record each verified seven dual-view samples across two
+  bindings. The Panda's finger file supplies two distinct link labels.
+- Shared RTX 5090, existing device 1 lock, three prelaunch readings at 0% and
+  527 MiB including an idle resident context. The lifecycle and GPU test group
+  passed 9 tests, 10 deselected. See `phase2/logs/cuda-lifecycle-1.log`.
+- [Asset workflow and interpretation](ASSETS.md) describes this evidence.

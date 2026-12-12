@@ -102,6 +102,7 @@ class VisionEnv:
             self._use_graph = use_cuda_graph
             self._closed = False
             self._generation = 0
+            self._label_history: dict[str, int] = {}
             self._source: LiveSource | None = None
             self._policy: NewtonRenderer | OSMesaRenderer | None = None
             self._recording: NewtonRenderer | OSMesaRenderer | None = None
@@ -114,7 +115,7 @@ class VisionEnv:
             raise RuntimeError("visual environment closed, call reset() first")
         if self._source is None or not self._source.is_current(self.env):
             self._release()
-            source = bind_source(self.env)
+            source = bind_source(self.env, tuple(self._label_history.items()))
             device = resolve_device(
                 self.renderer, self._device, source.device, self._use_graph
             )
@@ -128,6 +129,7 @@ class VisionEnv:
                 use_cuda_graph=self._use_graph,
             )
             self._source = source
+            self._label_history.update(source.scene.labels)
             self._generation += 1
         assert self._policy is not None
         return self._source, self._policy

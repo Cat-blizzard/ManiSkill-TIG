@@ -174,6 +174,27 @@ class Body:
 
 
 @dataclass(frozen=True, slots=True)
+class PartOrigin:
+    """Source correspondence within an owner. Filename is local join data only."""
+
+    instance: str
+    link: str | None
+    part: int
+    name: str | None = None
+    filename: str | None = None
+
+    def __post_init__(self) -> None:
+        """Require a scoped part even when its source carries no authored name."""
+        if (
+            not self.instance
+            or self.link == ""
+            or type(self.part) is not int
+            or self.part < 0
+        ):
+            raise ValueError("invalid visual part identity")
+
+
+@dataclass(frozen=True, slots=True)
 class Visual:
     """One visible primitive with a local pose row and optional rigid parent.
 
@@ -191,6 +212,7 @@ class Visual:
     pose_index: int
     parent: int = -1
     mesh: Mesh | None = None
+    origin: PartOrigin | None = None
 
     def __post_init__(self) -> None:
         """Reject invalid shapes without imposing equal topology across worlds."""
@@ -258,6 +280,7 @@ class Scene:
     visuals: tuple[Visual, ...]
     pose_count: int
     surfaces: tuple[Surface, ...] = ()
+    reserved_labels: tuple[tuple[str, int], ...] = ()
 
     def __post_init__(self) -> None:
         """Reject invalid packed references before a device kernel sees them."""
@@ -268,6 +291,16 @@ class Scene:
             or self.pose_count < 0
         ):
             raise ValueError("invalid world or pose count")
+        reserved = dict(self.reserved_labels)
+        if (
+            len(reserved) != len(self.reserved_labels)
+            or len(set(reserved.values())) != len(reserved)
+            or any(
+                not name or type(value) is not int or not 0 < value < 2**31
+                for name, value in self.reserved_labels
+            )
+        ):
+            raise ValueError("expected unique positive int32 label reservations")
         previous = -1
         for surface in self.surfaces:
             if not previous < surface.world < self.worlds or not surface.name:
@@ -292,7 +325,14 @@ class Scene:
     def labels(self) -> dict[str, int]:
         """Map instance names to positive IDs shared across replicas. Zero is background."""
         names = {v.name for v in self.visuals} | {v.name for v in self.surfaces}
-        return {name: i + 1 for i, name in enumerate(sorted(names))}
+        table = dict(self.reserved_labels)
+        next_id = max(table.values(), default=0) + 1
+        for name in sorted(names - table.keys()):
+            if next_id >= 2**31:
+                raise ValueError("instance label overflow")
+            table[name] = next_id
+            next_id += 1
+        return {name: table[name] for name in sorted(names)}
 
     def mounts(self, name: str | None) -> NDArray[np.int32]:
         """Find one parent row per world or return -1 for a fixed camera."""
