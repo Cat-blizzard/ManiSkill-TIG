@@ -122,6 +122,7 @@ def test_part_scopes_and_procedural_coverage():
                 "part": 0,
                 "role": "visual",
                 "worlds": "all",
+                "record_type": "MeshVisualRecord",
                 "sources": source,
             },
             {
@@ -130,6 +131,7 @@ def test_part_scopes_and_procedural_coverage():
                 "part": 1,
                 "role": "visual",
                 "worlds": [0],
+                "record_type": "MeshVisualRecord",
                 "sources": source,
             },
             {
@@ -138,11 +140,17 @@ def test_part_scopes_and_procedural_coverage():
                 "part": 0,
                 "role": "visual",
                 "worlds": "shared",
+                "record_type": "PlaneVisualRecord",
                 "sources": [],
             },
         ],
     }
     match_parts(topology, data)
+    mislabeled = deepcopy(data)
+    mislabeled["parts"][-1]["kind"] = "box"
+    validate_visual(mislabeled, manifest, config)
+    with pytest.raises(ManifestError, match="visual kind"):
+        match_parts(topology, mislabeled)
     missing = deepcopy(data)
     missing["parts"].pop(2)
     with pytest.raises(ManifestError, match="world coverage"):
@@ -276,6 +284,19 @@ def test_optional_live_visual_checkpoint(tmp_path: Path):
     r.save_run(output)
     verify_run(output).require_match()
     assert r.manifest()["manifest_sha256"] != run["manifest_sha256"]
+    # Even a valid segmentation pair and unchanged file digest can identify
+    # the wrong owner. Recompute the outer hash to exercise the semantic check.
+    left, right = [p for p in fingers if p["world"] == 1]
+    assert left["resource"] == right["resource"] and left["link"] != right["link"]
+    for key in ("label", "segmentation_id"):
+        left[key], right[key] = right[key], left[key]
+    run.pop("run_sha256")
+    run["run_sha256"] = digest(run)
+    output.write_text(json.dumps(run))
+    assert "visual label does not match native owner" in str(verify_run(output).errors)
+    for key in ("label", "segmentation_id"):
+        left[key], right[key] = right[key], left[key]
+
     fingers[0]["resource"]["role"] = "collision_mesh"
     run.pop("run_sha256")
     run["run_sha256"] = digest(run)
