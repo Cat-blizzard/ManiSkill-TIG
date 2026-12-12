@@ -108,6 +108,9 @@ def test_replay_uses_local_config_and_reports_compiled_values(tmp_path: Path):
         assert runtime["simulation"]["config"]["integrator"] == name
         assert result["compiled_integrator"] == replay.INTEGRATORS[name]
         assert runtime["simulation"]["collision_refresh_hz"] == 60
+        assert (
+            runtime["simulation"]["iteration_flags_since_compile"]["world_steps"] == 8
+        )
     json.dumps(report, allow_nan=False)
     with pytest.raises(ValueError, match="integrator"):
         replay.replay_commands(path, "cpu", integrators=["discrete", "discrete"])
@@ -131,3 +134,22 @@ def test_replay_rejects_malformed_commands(tmp_path: Path):
         np.savez(path, **{**saved, key: value})
         with pytest.raises(ValueError, match="Malformed"):
             replay.read_commands(path)
+
+
+def test_replayed_steel_row_override_is_explicit_and_verified(tmp_path: Path):
+    rec, base, digest = replay.recording_inputs("PushCube-v1", seeds=[2])
+    path = tmp_path / "actions.npz"
+    replay.write_commands(path, rec, digest, base.seeds, [base.actions[0][:2]])
+    with pytest.raises(ValueError, match="requires include_steel"):
+        replay.replay_commands(path, "cpu", steel_rows=512)
+    with pytest.raises(ValueError, match="positive integer"):
+        replay.replay_commands(path, "cpu", include_steel=True, steel_rows=0)
+    report = replay.replay_commands(
+        path, "cpu", integrators=["discrete"], include_steel=True, steel_rows=512
+    )
+    result = report["runs"]["steel"]["revised"]
+    assert result["compiled_integrator"] is None
+    assert (
+        result["runtime"]["simulation"]["compiled"]["articulation_constraint_max"]
+        == 512
+    )

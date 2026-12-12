@@ -238,8 +238,14 @@ def replay_commands(
     integrators: Sequence[str] = ("implicitfast", "discrete"),
     include_original: bool = False,
     include_steel: bool = False,
+    steel_rows: int | None = None,
 ) -> dict[str, Any]:
-    """Score exactly the same frozen commands under each integrator."""
+    """Score the same frozen commands under the selected solvers."""
+    if steel_rows is not None:
+        if not include_steel:
+            raise ValueError("steel_rows requires include_steel")
+        if type(steel_rows) is not int or steel_rows <= 0:
+            raise ValueError("steel_rows must be a positive integer")
     if (
         not integrators
         or len(set(integrators)) != len(integrators)
@@ -267,6 +273,9 @@ def replay_commands(
     for name in [*integrators, *(["steel"] if include_steel else [])]:
         if name == "steel":
             config = SteelSimConfig(
+                articulation_constraint_max=SteelSimConfig.articulation_constraint_max
+                if steel_rows is None
+                else steel_rows,
                 sim_freq=recording.sim_freq,
                 control_freq=recording.control_freq,
                 use_cuda_graph=device != "cpu",
@@ -285,7 +294,14 @@ def replay_commands(
                 sim_config=config,
             )
             runtime = result.runtime_groups[0]["runtime"]
-            compiled = runtime["simulation"]["compiled"]["integrator"]
+            settings = runtime["simulation"]["compiled"]
+            compiled = settings["integrator"]
+            if (
+                name == "steel"
+                and steel_rows is not None
+                and settings["articulation_constraint_max"] != steel_rows
+            ):
+                raise RuntimeError("unexpected Steel articulation constraint capacity")
             if compiled != expected:
                 raise RuntimeError(
                     f"Requested integrator {expected} compiled as {compiled}"
@@ -314,6 +330,9 @@ def main() -> None:
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--include-original", action="store_true")
     parser.add_argument(
+        "--steel-rows", type=int, help="Articulated rows per world with --include-steel"
+    )
+    parser.add_argument(
         "--include-steel",
         action="store_true",
         help="also replay with experimental Newton Steel",
@@ -340,6 +359,7 @@ def main() -> None:
         args.source,
         include_original=args.include_original,
         include_steel=args.include_steel,
+        steel_rows=args.steel_rows,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

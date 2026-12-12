@@ -547,8 +547,10 @@ drives, material mixing, limits and free-body damping.
 For task commands, `python -m benchmarks.scenes.physical_replay` accepts
 `--include-steel`. Its additional `runs.steel` entries use
 `integrator_name="symplectic_euler"` and `compiled_integrator=null` since
-there is no MuJoCo enum. For larger scenes call `tasks.run_ms4` with a
-`SteelSimConfig` matching the recording clock and adequate row budgets.
+there is no MuJoCo enum. Pass `--include-steel --steel-rows 512` for
+recordings that exceed 256 articulated rows. When calling `tasks.run_ms4`
+directly, use a `SteelSimConfig` matching the recording clock and adequate
+row budgets. Runtime metadata covers the whole replay group.
 The MuJoCo finger presets and stiff table overrides are unavailable on this path.
 
 For MuJoCo Warp, `--mj-solver-tolerance` and `--mj-line-search-iterations`

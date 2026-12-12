@@ -643,10 +643,9 @@ def run_ms4(
                 arrays[f"{run.name}__pose_steps"] = np.asarray(
                     [f[0] for seed in frames for f in seed], np.int32
                 )
-        if steel:
-            # Steel has cumulative row watermarks. Report actual occupancy
-            # after all replays along with the initial configuration checks.
-            runtime = env.get_runtime_config()
+        # Include the completed group's iteration counters (MuJoCo Warp)
+        # or constraint row watermarks (Steel), after all runs and resets.
+        runtime = env.get_runtime_config()
     finally:
         env.close()
     assert runtime is not None
