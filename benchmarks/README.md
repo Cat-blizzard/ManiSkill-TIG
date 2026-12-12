@@ -181,6 +181,67 @@ CUDA_VISIBLE_DEVICES=3 python -m benchmarks.scenes.stackcube_limits \
     --out benchmark_results/m2-stack/reproduce
 ```
 
+### Newton integrator selection
+
+Pass the integrator in the simulation configuration when creating a task.
+
+```python
+from mani_skill.envs import make
+from mani_skill.sim.newton.sim import NewtonSimConfig
+
+env = make(
+    "PickCube-v1",
+    sim_config=NewtonSimConfig(viewer_backend="viser", integrator="discrete"),
+)
+```
+
+The default is `implicitfast`. The configuration accepts the MuJoCo Warp integrator
+names `euler`, `rk4`, `implicit`, `implicitfast`, and `discrete`.
+
+### Physically constrained task replays
+
+Generate new absolute Panda commands from the archived starts and evaluate the same frozen
+commands with each integrator. The source recordings and standard task evaluator remain
+available for the archived replay. StackCube preserves the recorded approach and grasp,
+lowers the carried cube until the lower cube supplies stable support, and then opens.
+PushCube aligns the push to the cube side from the URDF collision geometry and checks the
+finger-to-table clearance of each command.
+
+```sh
+python -m benchmarks.scenes.stackcube_motion --out benchmark_results/stack-motion
+python -m benchmarks.scenes.pushcube_motion --output benchmark_results/push-motion.npz
+python -m benchmarks.scenes.physical_replay \
+    --commands benchmark_results/stack-motion/actions.npz \
+    --include-original --output benchmark_results/stack-motion/paired.json
+python -m benchmarks.scenes.physical_replay \
+    --commands benchmark_results/push-motion.npz \
+    --include-original --output benchmark_results/push-motion-paired.json
+```
+
+Both generators accept `--seeds` for an ordered subset. Replay uses 240 Hz physics and
+60 Hz control and collision refresh. Both generation and replay verify the recording
+against the task's 240/60 Hz SHA-256 in `reference/ms3-3.0.1/MANIFEST.json`. The command
+bundle also records the source hash, ordered seed selection and clock. Keep the generated
+commands and JSON report separate from each other and the input files.
+
+To use a separate initial-state fixture, pass the same `--source` during generation and
+replay. Keep the fixture's `manifest.json` alongside the NPZ. For example, a PushCube
+fixture derived from the 240/60 Hz recording uses the following layout.
+
+```json
+{
+  "pushcube": {
+    "template_sha256": "<SHA-256 of tasks/pushcube_240hz.npz>",
+    "fixture_sha256": "<SHA-256 of the fixture NPZ>",
+    "seeds": [6, 8, 12]
+  }
+}
+```
+
+Use `stackcube` and its matching template for StackCube. Store the full seed order in
+the manifest before applying any `--seeds` subset. Existing holdout manifests containing
+these fields work unchanged.
+
 Layer 4 (`scenes/determinism.py`) has three scenes: D3, the Panda tracking M1's S3
 targets with a cube held at its fingers, which close at 0.2 s (S3 itself keeps the
 gripper open); D1, an undriven Panda swinging from a fixed root with no contact; D2,
