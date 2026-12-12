@@ -24,6 +24,7 @@ from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.records import PhysicalMaterialRecord
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.newton.sim import NewtonSimConfig
+from mani_skill.sim.newton.steel import SteelSimConfig
 
 Array = np.ndarray[Any, Any]
 Kind = Literal["fall", "rest", "incline", "stack"]
@@ -268,7 +269,7 @@ def run_ms4(
     case: BasicCase,
     num_envs: int,
     device: str,
-    sim_config: NewtonSimConfig | None = None,
+    sim_config: NewtonSimConfig | SteelSimConfig | None = None,
 ) -> Trajectory:
     """Run a case in MS4 (``device``: cpu or cuda), every world from the same start;
     ``sim_config`` replaces the scene's 240/60 Hz configuration."""
