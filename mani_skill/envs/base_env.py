@@ -114,6 +114,7 @@ class BaseEnv:
             raise ValueError("num_envs must be positive")
         self.num_envs = num_envs
         self._closed = False
+        self._scene_generation = 0
         self._elapsed_steps = np.zeros(num_envs, dtype=np.int64)
         self._batched_episode_rng: list[np.random.Generator] = []
         if self.max_episode_steps is not None:
@@ -191,6 +192,24 @@ class BaseEnv:
     def get_task_config(self) -> dict[str, Any]:
         """Task-defined success, observation and reward settings, if available."""
         return {}
+
+    def get_observation_clock(self) -> dict[str, int | float | list[int]]:
+        """Return detached timing metadata at an observation boundary.
+
+        Scene generations are local to this environment and start at 1.
+        Resetting selected worlds changes their episode clocks only. An
+        episode restore can rewind time. Direct pose writes need not advance
+        any clock, so never use these values alone to cache observations.
+        """
+        self._require_open()
+        sim = self.scene.physics_sim
+        sim.check_observation_boundary()
+        return {
+            "scene_generation": self._scene_generation,
+            "physics_steps": sim.physics_steps,
+            "sim_time_seconds": sim.sim_time,
+            "elapsed_steps": self._elapsed_steps.tolist(),
+        }
 
     def get_runtime_config(self) -> dict[str, Any]:
         """Return a detached configuration report, including the compiled solver.
@@ -413,6 +432,7 @@ class BaseEnv:
                     self.scene.close()
                 self._closed = True
                 raise
+            self._scene_generation += 1
             self._closed = False
         try:
             if selected:

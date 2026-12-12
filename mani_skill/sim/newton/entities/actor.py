@@ -182,6 +182,16 @@ class NewtonActor:
         """
         self._body_indices = body_indices
 
+    def static_shape_indices(self) -> tuple[int, ...]:
+        """Return this static actor's compiled Newton shape IDs for adapter binding.
+
+        The IDs have no meaning across scene rebuilds. The copy does not
+        expose the writable buffer used for indexed pose updates.
+        """
+        if not self.is_static or not hasattr(self, "_shape_indices"):
+            raise RuntimeError("expected a compiled static actor")
+        return tuple(int(i) for i in self._shape_indices.numpy().ravel())
+
     @property
     def body_indices(self) -> wp.array[wp.int32]:
         """Global Newton body indices of the replicated actor."""

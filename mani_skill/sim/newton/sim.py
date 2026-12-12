@@ -1008,6 +1008,13 @@ class NewtonSim(BaseSim):
                 device=device,
             )
 
+    def check_observation_boundary(self) -> None:
+        """Only the complete control interval has a committed clock and state."""
+        if not self._compiled:
+            raise RuntimeError("observation requires a compiled scene")
+        if self._inside_control_step:
+            raise RuntimeError("capture requires a committed physics boundary")
+
     def capture_state(self) -> NewtonSnapshot:
         """Copy all worlds at a control boundary without retaining the scene."""
         if not self._compiled or self._inside_control_step:
@@ -1174,23 +1181,16 @@ class NewtonSim(BaseSim):
         finally:
             self._check_capacity_after_control_step = check_after_step
 
-    def _control_step(self) -> None:
-        self._collision_pipeline.collide(self.state, self._contacts)
-        self._advance_from_contacts()
-
-    def _advance_from_contacts(self) -> None:
-        """Capture-safe tail of a control step, including any later collisions.
-
-        The throughput profiler times the first collision separately. Both
-        paths must use the same buffer swaps, capacity samples and tick hooks.
-        Only the outer control_step() advances the clock and reads the device.
-        """
+    def _control_step(self, *, contacts_ready: bool = False) -> None:
+        """Capture-safe control interval, also used by the split profiler."""
         # Keep public substep hooks working for instrumented simulations. Only
         # the outer operation accounts time, including during CUDA capture.
         self._inside_control_step = True
         try:
             steps = self.cfg.sim_freq // self.cfg.control_freq
             assert isinstance(self.cfg, (NewtonSimConfig, SteelSimConfig))
+            if not contacts_ready:
+                self._collision_pipeline.collide(self.state, self._contacts)
             for i in range(steps):
                 if i > 0 and self.cfg.collide_every_substep:
                     self._collision_pipeline.collide(self.state, self._contacts)
@@ -1200,6 +1200,10 @@ class NewtonSim(BaseSim):
         finally:
             self._inside_control_step = False
 
+    def _advance_from_contacts(self) -> None:
+        """Profile the same control interval with the first collision already timed."""
+        self._control_step(contacts_ready=True)
+
     def _restore_buffer_order(self) -> None:
         # Captured graphs resume from the original state buffer. Copy back
         # after an odd number of swaps, including a single manual step.
@@ -1208,8 +1212,22 @@ class NewtonSim(BaseSim):
 
     def physics_step(self) -> None:
         """Advance one physics tick, with fresh contacts for a standalone call."""
-        if not self._inside_control_step:
+        if self._inside_control_step:
+            self._integrate_tick()
+            return
+        self._inside_control_step = True
+        try:
             self._collision_pipeline.collide(self.state, self._contacts)
+            self._integrate_tick()
+            self._restore_buffer_order()
+            self._physics_steps += 1
+        finally:
+            self._inside_control_step = False
+        if self._check_capacity_after_control_step:
+            self.check_capacity()
+
+    def _integrate_tick(self) -> None:
+        """Solve using the current contacts. The caller commits the clock."""
         self.state.clear_forces()
         if self._steel is not None:
             self._steel.prepare(self.state)
@@ -1230,11 +1248,6 @@ class NewtonSim(BaseSim):
             monitor.sample()
 
         self.state, self._next_state = self._next_state, self.state
-        if not self._inside_control_step:
-            self._restore_buffer_order()
-            self._physics_steps += 1
-            if self._check_capacity_after_control_step:
-                self.check_capacity()
 
     def can_physics(self) -> bool:
         """Return whether the Newton physics scaffold can simulate."""

@@ -417,6 +417,11 @@ class NewtonRenderer:
             for name in selected
         }
 
+    @property
+    def cuda_graph_captured(self) -> bool:
+        """Whether this renderer currently owns a captured visual graph."""
+        return self._graph is not None
+
     def close(self) -> None:
         """Release owned resources. Previously detached image arrays stay usable."""
         self._graph = None

@@ -141,6 +141,19 @@ class BaseSim(ABC):
         """The total simulation time passed in seconds. Equal to physics_steps * timestep."""
         return self._physics_steps * self.timestep
 
+    @property
+    def physics_steps(self) -> int:
+        """Completed ticks on this scene's clock, including standalone physics steps."""
+        return self._physics_steps
+
+    def check_observation_boundary(self) -> None:
+        """Reject reads of an unfinished step before sampling a sensor or clock.
+
+        A synchronous backend with no externally visible intermediate state
+        needs no additional guard. This does not synchronize device streams.
+        """
+        return None
+
     def get_runtime_config(self) -> dict[str, Any]:
         """Describe resolved settings separately from backend-specific readback."""
         return {
