@@ -1,5 +1,6 @@
 """Cross-check the optional software OpenGL path against rays and live Newton poses."""
 
+import importlib
 import os
 from dataclasses import replace
 from typing import Any
@@ -185,3 +186,16 @@ def test_software_pickcube_timeline() -> None:
         reloaded, _ = env.reset(seed=42, reconfigure=True)
         np.testing.assert_array_equal(original, reloaded["sensor_data"]["wrist"]["rgb"])
         np.testing.assert_array_equal(video, env.render())
+
+
+@requires_gl
+def test_rebinding_releases_client_pointer_references() -> None:
+    """A vertex buffer offset must never be retained as a client-memory pointer."""
+    context = importlib.import_module("OpenGL.contextdata")
+    frame = _frame(Visual(0, "item", "box", (0.08, 0.11, 0.055), (1, 0, 0), 1))
+    start = len(context.storedPointers)
+    for _ in range(4):
+        with make_renderer(frame.scene, [_camera()], renderer="osmesa") as renderer:
+            sample = renderer.capture(frame)["eye"]
+        assert len(context.storedPointers) == start
+        assert sample.numpy()["depth"].max() > 0.0

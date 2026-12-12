@@ -8,7 +8,9 @@ from scipy.spatial.transform import Rotation  # pyright: ignore[reportMissingTyp
 
 from mani_skill.envs import BaseEnv, make
 from mani_skill.sim.core import Pose
+from mani_skill.sim.core.base_sim import BaseSimConfig
 from mani_skill.vision import Camera, CameraFrame, Intrinsics, look_at
+from mani_skill.vision.env import make_vision
 from mani_skill.vision.newton_renderer import NewtonRenderer
 from mani_skill.vision.newton_source import NewtonSource
 from mani_skill.vision.pick_cube import pick_cube_cameras
@@ -203,3 +205,36 @@ def test_static_subset_moves_at_same_time() -> None:
             )
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("solver", ["mj_warp", "steel"])
+def test_reconfigured_three_tick_clock(solver: str) -> None:
+    """An odd tick count must preserve wrist pose ownership and the configured clock."""
+    with make_vision(
+        physics_backend=f"newton.{solver}:cpu",
+        sim_config=BaseSimConfig(sim_freq=240, control_freq=80),
+        cameras=pick_cube_cameras(70, 52),
+        num_envs=2,
+        render_mode="rgb_array",
+    ) as view:
+        for rebuild in (False, True):
+            view.reset(seed=22, reconfigure=rebuild)
+            assert view.env.sim_config.control_freq == 80
+            assert view.env.backend.physics_backend == f"newton.{solver}"
+            start = view.capture()
+            assert start["wrist"].time == 0.0
+            snapshot = view.capture_episode()
+            for tick in (1, 2, 3):
+                images, *_ = view.step(None)
+                sample = view.capture()["wrist"]
+                assert sample.time == pytest.approx(tick / 80)
+                assert_wrist(view.env, sample)
+                np.testing.assert_array_equal(
+                    images["sensor_data"]["wrist"]["rgb"], sample.numpy()["rgb"]
+                )
+            view.render()
+            view.restore_episode(snapshot)
+            replay = view.capture()
+            assert replay["front"].time == 0.0
+            assert_same(start, replay, 0, 0)
+            assert_same(start, replay, 1, 1)

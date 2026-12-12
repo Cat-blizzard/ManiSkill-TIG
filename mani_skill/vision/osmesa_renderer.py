@@ -263,6 +263,12 @@ class OSMesaRenderer:
         vertices, indices = _triangles(item)
         vao = gl.glGenVertexArrays(1)
         gl.glBindVertexArray(vao)
+        # VBO offsets are integers, never client-memory pointers. PyOpenGL's
+        # high-level wrapper keeps them alive under fresh OSMesa pointer keys
+        # that do not compare equal at cleanup, leaking every attribute on rebind.
+        attrib_pointer = importlib.import_module(
+            "OpenGL.raw.GL.VERSION.GL_2_0"
+        ).glVertexAttribPointer
         for target, data in (
             (gl.GL_ARRAY_BUFFER, vertices),
             (gl.GL_ELEMENT_ARRAY_BUFFER, indices),
@@ -271,7 +277,7 @@ class OSMesaRenderer:
             gl.glBufferData(target, data.nbytes, data, gl.GL_STATIC_DRAW)
         for index, size, offset in ((0, 3, 0), (1, 3, 12), (2, 2, 24)):
             gl.glEnableVertexAttribArray(index)
-            gl.glVertexAttribPointer(
+            attrib_pointer(
                 index, size, gl.GL_FLOAT, gl.GL_FALSE, 32, ctypes.c_void_p(offset)
             )
         texture = 0
@@ -427,14 +433,13 @@ class OSMesaRenderer:
         }
 
     def close(self) -> None:
-        """Destroy the complete private context, including cached PyOpenGL pointer data."""
+        """Destroy the private context and release its buffers and textures."""
         if self._context is None:
             return
         if threading.get_ident() != self._thread:
             raise RuntimeError("close OSMesa on its creating thread")
         try:
             self._current()
-            importlib.import_module("OpenGL.contextdata").cleanupContext()
             self._mesa.OSMesaMakeCurrent(None, None, self._gl.GL_UNSIGNED_BYTE, 0, 0)
         finally:
             self._mesa.OSMesaDestroyContext(self._context)

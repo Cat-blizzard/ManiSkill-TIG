@@ -178,3 +178,20 @@ surface vertices across unequal topologies with and without a shared floor.
 They verify device display synchronization in eager mode. A real deformable
 physics binding, topology changes during capture and surface graph replay
 remain outside this evidence.
+
+## 2026-12-12 · 8. Rebuilding the sensor rig
+
+An initial 120-cycle OSMesa experiment showed 126 more tracked Python objects
+per iteration. Allocation traces identified the client-pointer cache of
+PyOpenGL. The renderer now calls the raw attribute binding for GPU-style buffer
+offsets. These offsets do not point to client memory. A regression test checks
+the cache across four fresh contexts. In the repeated 120-cycle run, every
+sample from cycle 10 through 120 reported 1,050,119 Python objects, and the
+process RSS was unchanged at 803,500 KiB from cycle 40 through 120. These
+counts include the physics process. Compare `logs/07_gl_long.cpu` and
+`logs/07_gl_long_fixed.cpu`. This is a bounded trial.
+
+Add a three-substep schedule (240 Hz physics, 80 Hz control) with both CPU
+solvers. Test the configured clock, live link transform, detached step images,
+recording, reconfiguration and snapshot restore. `logs/08_clock.cpu` reports
+12 passes in the synchronization and OSMesa files. Static checks passed.
