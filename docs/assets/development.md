@@ -346,3 +346,24 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
 * 39 tests passed for resource graphs and materials, including malformed
   buffers, unambiguous paths, external images, multithreaded reuse and
   bounded eviction. Strict Pyright and Ruff passed.
+
+### Phase 2 · PickCube replay and negative control
+
+* `examples.assets.reproduce_pickcube` creates separate Python processes,
+  output roots, private cache locations and physically independent package
+  files. The second process verifies the first experiment offline before
+  building. The parent compares runtime, action, state, channels, resource
+  coverage and both manifests. A private duplicate of `table.glb` gets a
+  last-byte flip. Both the expected and actual hashes must appear in the
+  diagnostic. Verification of saved results is read-only.
+* `06-native-test` on core `75836858` passed with no vision dependency,
+  including duplicate output and altered sample rejection. `06-joint`
+  (MJWarp plus `d7fd0eb`) and `06-archived-steel` (Steel plus `abcf45a5`)
+  each reproduced all 45 arrays exactly with tracing. Both runs observed
+  positive reads of 22 files on build and rebuild. Preflight inspection is
+  separate. Unavailable archived part evidence remains null.
+* `06-integration` used coordinator `0adc296` with only the four asset
+  directories overlaid. Steel vision replay passed and the coordinator's
+  recording tests passed 3 CPU cases with 2 GPU cases deselected. Ruff
+  and Pyright passed. This is same-host relocation. No second host or GPU
+  portability is claimed. See [the reproduction guide](reproduce.md).

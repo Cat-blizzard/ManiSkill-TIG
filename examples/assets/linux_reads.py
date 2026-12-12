@@ -14,7 +14,7 @@ import sys
 import tempfile
 import threading
 from collections import Counter
-from collections.abc import Generator, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -25,7 +25,12 @@ _RESULT = re.compile(rb"\s+=\s+(\d+)$")
 _MAX_WINDOW = 64 << 20
 
 
-def trace_python(args: Sequence[str]) -> int:
+def trace_python(
+    args: Sequence[str],
+    *,
+    cwd: Path | None = None,
+    env: Mapping[str, str] | None = None,
+) -> int:
     """Run one child under strace, returning its status. args omit the interpreter."""
     tool = shutil.which("strace")
     if not tool:
@@ -49,7 +54,8 @@ def trace_python(args: Sequence[str]) -> int:
                 sys.executable,
                 *args,
             ],
-            env={**os.environ, _LOG: str(log)},
+            env={**(os.environ if env is None else env), _LOG: str(log)},
+            cwd=cwd,
             check=False,
         )
         return result.returncode
