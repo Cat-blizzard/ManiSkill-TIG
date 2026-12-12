@@ -1,0 +1,627 @@
+{
+  "schema": 1,
+  "date": "2026-12-13",
+  "status": "attention",
+  "branch": "codex/ms4-qa",
+  "scope": "First Linux qualification. Overlapping selections, different QA commits. No release approval.",
+  "evidence_root": "ms4-qa-experiments",
+  "archive_sha256": {
+    "phase1.tgz": "38d5dda4916105c0ee4f8b391b4f8d20fe94a3d06dc42fe5d6e283c603c60d58",
+    "phase2.tgz": "610be6cf68e54def7a4b49fc029467d07ab3a63dd3e035af30373a6d879b970a",
+    "phase3.tgz": "2dfe20b52e3978c205facd82b3efbba24abb22167014a9402caa97568f49fc03"
+  },
+  "hardware": {
+    "cpu": "Intel(R) Xeon(R) Platinum 8481C",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "system": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35"
+  },
+  "python": "3.13.5",
+  "ppo_python": "3.12.11",
+  "packages": {
+    "newton": "1.8.0",
+    "warp-lang": "1.19.0",
+    "mujoco": "3.17.0",
+    "mujoco-warp": "3.17.0",
+    "numpy": "2.5.1",
+    "gymnasium": "1.3.0",
+    "pytest": "9.1.1"
+  },
+  "pickcube": {
+    "device_backend": {
+      "cpu": {
+        "physics_backend_package": "newton",
+        "physics_backend": "newton.mj_warp",
+        "physics_device_id": "cpu",
+        "render_backend_package": "newton",
+        "render_backend": "newton.warp",
+        "render_device_id": "cpu"
+      },
+      "cuda": {
+        "physics_backend_package": "newton",
+        "physics_backend": "newton.mj_warp",
+        "physics_device_id": "cuda:0",
+        "render_backend_package": "newton",
+        "render_backend": "newton.warp",
+        "render_device_id": "cuda:0"
+      }
+    },
+    "seeds": [
+      2800,
+      45
+    ],
+    "action_seed": 36,
+    "assets": {
+      "panda": "sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c",
+      "table": "sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+    },
+    "channels": [
+      "rgb",
+      "depth",
+      "segmentation",
+      "pointcloud"
+    ],
+    "config": {
+      "env_id": "PickCube-v1",
+      "control_mode": "pd_joint_delta_pos",
+      "num_envs": 2,
+      "episode": {
+        "max_steps": 3,
+        "seconds": 0.05,
+        "termination": "success or fail",
+        "truncation": "elapsed_steps >= max_steps",
+        "auto_reset": false
+      },
+      "robot_uid": "panda"
+    },
+    "simulation": {
+      "spacing": 2.0,
+      "sim_freq": 240,
+      "control_freq": 60,
+      "viewer_backend": "viser",
+      "contacts_per_world": 1024,
+      "use_cuda_graph": true,
+      "collide_every_substep": false,
+      "correct_static_surface_slip": false,
+      "solver_iterations": 30,
+      "line_search_iterations": 10,
+      "constraint_rows_per_world": null,
+      "check_capacity": null,
+      "integrator": "implicitfast",
+      "solver_tolerance": null,
+      "line_search_tolerance": null,
+      "iteration_warnings": "backend"
+    }
+  },
+  "runs": {
+    "fast5": {
+      "profile": "fast",
+      "status": "pass",
+      "started": "2026-12-12T17:45:57.453085+00:00",
+      "commit": "5acaebc9f22c655855cee76bd2643e25f5e7c920",
+      "changes": "",
+      "path": "fast5/report.json",
+      "sha256": "ead70fb386f733044a7af433fe571f30b02d66c857ef2eecc11f4898a1cab8e4",
+      "pytest": {
+        "cpu": {
+          "counts": {
+            "pass": 93
+          },
+          "warnings": 2,
+          "deselected": 6,
+          "missing": []
+        }
+      },
+      "stages": {
+        "cpu": "pass",
+        "physics": "pass"
+      }
+    },
+    "standard1": {
+      "profile": "standard",
+      "status": "pass",
+      "started": "2026-12-12T17:25:22.468423+00:00",
+      "commit": "62979adab1171fc72177e3edd4dc8f79647bfcd4",
+      "changes": "",
+      "path": "standard1/report.json",
+      "sha256": "142ec9c3ed9c6910f562f6ef5fcf53c9623cd43efbab15a2daf4e5c2e4223789",
+      "pytest": {
+        "cpu": {
+          "counts": {
+            "pass": 701,
+            "xfail": 1
+          },
+          "warnings": 8,
+          "deselected": 82,
+          "missing": []
+        },
+        "ppo": {
+          "counts": {
+            "pass": 32
+          },
+          "warnings": 2,
+          "deselected": 0,
+          "missing": []
+        }
+      },
+      "stages": {
+        "cpu": "pass",
+        "ppo": "pass",
+        "wheel": "pass",
+        "stability-cpu": "pass",
+        "physics": "pass"
+      }
+    },
+    "full1": {
+      "profile": "full",
+      "status": "attention",
+      "started": "2026-12-12T17:22:22.192960+00:00",
+      "commit": "fec50df9f61d33bbeb71d2301d8f63ed91a1870c",
+      "changes": "",
+      "path": "full1/report.json",
+      "sha256": "a0e2994d075fbb33a3e43024bb3d4429269110e9cb7c32001344a7ece3581047",
+      "pytest": {
+        "cpu": {
+          "counts": {
+            "pass": 703,
+            "xfail": 1
+          },
+          "warnings": 8,
+          "deselected": 75,
+          "missing": []
+        },
+        "ppo": {
+          "counts": {
+            "pass": 32
+          },
+          "warnings": 2,
+          "deselected": 0,
+          "missing": []
+        },
+        "modules-cpu": {
+          "counts": {
+            "pass": 223
+          },
+          "warnings": 6,
+          "deselected": 10,
+          "missing": []
+        },
+        "modules-cuda": {
+          "counts": {
+            "pass": 10
+          },
+          "warnings": 0,
+          "deselected": 41,
+          "missing": []
+        },
+        "gpu": {
+          "counts": {
+            "pass": 75
+          },
+          "warnings": 4,
+          "deselected": 704,
+          "missing": []
+        }
+      },
+      "stages": {
+        "cpu": "pass",
+        "ppo": "pass",
+        "wheel": "pass",
+        "stability-cpu": "pass",
+        "exports": "pass",
+        "modules-cpu": "pass",
+        "cpu-A": "pass",
+        "cpu-B": "pass",
+        "cpu-C": "fail",
+        "cpu-D": "fail",
+        "cpu-compare": "fail",
+        "modules-cuda": "pass",
+        "cuda-A": "pass",
+        "cuda-B": "pass",
+        "cuda-C": "fail",
+        "cuda-D": "fail",
+        "cuda-compare": "fail",
+        "gpu": "pass",
+        "stability-cuda": "pass",
+        "physics": "review"
+      },
+      "probe_sha256": "6b76dc28ba6c7a828c1f64d16ea8b19f5d4d2b1e08ee3f5b868cf1bf897fc914",
+      "sources": {
+        "A": [
+          "75836858103141831531d8afb41df695d1e749a7"
+        ],
+        "B": [
+          "75836858103141831531d8afb41df695d1e749a7",
+          "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
+        ],
+        "C": [
+          "75836858103141831531d8afb41df695d1e749a7",
+          "abcf45a594769a29a1dd887e49390dbc622032e3"
+        ],
+        "D": [
+          "75836858103141831531d8afb41df695d1e749a7",
+          "61362a95e965c4ee87d7ddb5190ef964b4d9ab88",
+          "abcf45a594769a29a1dd887e49390dbc622032e3"
+        ]
+      },
+      "cpu": {
+        "status": "fail",
+        "trajectory_status": "pass",
+        "camera_errors": {
+          "C": 9,
+          "D": 9
+        },
+        "paired_max": {
+          "state": 0.0,
+          "body_q": 0.0,
+          "body_qd": 0.0,
+          "joint_q": 0.0,
+          "joint_qd": 0.0,
+          "reward": 0.0,
+          "clock": 0.0,
+          "elapsed": 0.0,
+          "success": 0.0,
+          "terminated": 0.0,
+          "truncated": 0.0
+        }
+      },
+      "cuda": {
+        "status": "fail",
+        "trajectory_status": "review",
+        "camera_errors": {
+          "C": 4,
+          "D": 4
+        },
+        "paired_max": {
+          "state": 2.3096799850463867e-07,
+          "body_q": 2.3457744635635436e-09,
+          "body_qd": 4.424508688316564e-07,
+          "joint_q": 2.7939677238464355e-09,
+          "joint_qd": 4.424508688316564e-07,
+          "reward": 0.0,
+          "clock": 0.0,
+          "elapsed": 0.0,
+          "success": 0.0,
+          "terminated": 0.0,
+          "truncated": 0.0
+        }
+      }
+    },
+    "integration1": {
+      "profile": "integration",
+      "status": "attention",
+      "started": "2026-12-12T17:37:12.358982+00:00",
+      "commit": "989eda64152b4eb4bbc219ad2215ac126088178b",
+      "changes": "",
+      "integration_commit": "0adc296df4469bc6db2aeac1f5854e4d71bfa95c",
+      "path": "integration1/report.json",
+      "sha256": "8b71ae5ac22aa5786c5aea3249f199ecbf9c263ae14c0150a166486611c35fb4",
+      "pytest": {
+        "modules-cpu": {
+          "counts": {
+            "pass": 334
+          },
+          "warnings": 8,
+          "deselected": 41,
+          "missing": []
+        }
+      },
+      "stages": {
+        "exports": "pass",
+        "modules-cpu": "pass",
+        "cpu-A": "pass",
+        "cpu-B": "pass",
+        "cpu-C": "fail",
+        "cpu-D": "fail",
+        "cpu-compare": "fail",
+        "modules-cuda": "blocked",
+        "cuda-A": "blocked",
+        "cuda-B": "blocked",
+        "cuda-C": "blocked",
+        "cuda-D": "blocked",
+        "cuda-compare": "fail",
+        "devices": "fail",
+        "physics": "pass"
+      },
+      "probe_sha256": "213c5ca71330a16ada2d23d634734046c961507fdc4c9bc12d37912affb8a30b",
+      "cpu": {
+        "status": "fail",
+        "trajectory_status": "pass",
+        "camera_errors": {
+          "C": 9,
+          "D": 9
+        },
+        "paired_max": {
+          "state": 0.0,
+          "body_q": 0.0,
+          "body_qd": 0.0,
+          "joint_q": 0.0,
+          "joint_qd": 0.0,
+          "reward": 0.0,
+          "clock": 0.0,
+          "elapsed": 0.0,
+          "success": 0.0,
+          "terminated": 0.0,
+          "truncated": 0.0
+        }
+      },
+      "cuda": {
+        "status": "incomplete"
+      }
+    },
+    "integration-gpu": {
+      "profile": "integration",
+      "status": "attention",
+      "started": "2026-12-12T17:41:31.540180+00:00",
+      "commit": "989eda64152b4eb4bbc219ad2215ac126088178b",
+      "changes": "",
+      "integration_commit": "0adc296df4469bc6db2aeac1f5854e4d71bfa95c",
+      "path": "integration-gpu/report.json",
+      "sha256": "cef22d39e9f0346051bab1a509aaecdaf37a3dba48ecf6b646520842b7f8599c",
+      "pytest": {
+        "modules-cuda": {
+          "counts": {
+            "pass": 41
+          },
+          "warnings": 0,
+          "deselected": 152,
+          "missing": []
+        }
+      },
+      "stages": {
+        "modules-cuda": "pass",
+        "cuda-A": "pass",
+        "cuda-B": "pass",
+        "cuda-C": "fail",
+        "cuda-D": "fail",
+        "cuda-compare": "fail",
+        "devices": "pass"
+      },
+      "probe_sha256": "213c5ca71330a16ada2d23d634734046c961507fdc4c9bc12d37912affb8a30b",
+      "cuda": {
+        "status": "fail",
+        "trajectory_status": "review",
+        "camera_errors": {
+          "C": 4,
+          "D": 4
+        },
+        "paired_max": {
+          "state": 3.739260137081146e-07,
+          "body_q": 2.339661964168016e-09,
+          "body_qd": 4.2174139025519253e-07,
+          "joint_q": 2.339661964168016e-09,
+          "joint_qd": 4.2174139025519253e-07,
+          "reward": 0.0,
+          "clock": 0.0,
+          "elapsed": 0.0,
+          "success": 0.0,
+          "terminated": 0.0,
+          "truncated": 0.0
+        }
+      }
+    }
+  },
+  "retry": "integration-gpu repeats only blocked CUDA stages from integration1 with unchanged CPU records. Source manifests match.",
+  "device_comparison": [
+    {
+      "path": "devices.json",
+      "events_and_clock": "pass",
+      "max_abs": {
+        "state": 2.205371856689453e-06,
+        "body_q": 3.5762786865234375e-07,
+        "body_qd": 1.6987323760986328e-06,
+        "joint_q": 9.313225746154785e-09,
+        "joint_qd": 2.205371856689453e-06,
+        "reward": 9.685754776000977e-08,
+        "success": 0.0,
+        "terminated": 0.0,
+        "truncated": 0.0,
+        "elapsed": 0.0,
+        "clock": 0.0
+      }
+    },
+    {
+      "path": "integration-gpu/devices.json",
+      "events_and_clock": "pass",
+      "max_abs": {
+        "state": 2.205371856689453e-06,
+        "body_q": 3.5762786865234375e-07,
+        "body_qd": 1.6987323760986328e-06,
+        "joint_q": 9.313225746154785e-09,
+        "joint_qd": 2.205371856689453e-06,
+        "reward": 9.685754776000977e-08,
+        "success": 0.0,
+        "terminated": 0.0,
+        "truncated": 0.0,
+        "elapsed": 0.0,
+        "clock": 0.0
+      }
+    }
+  ],
+  "quick": {
+    "path": "verified-quick.json",
+    "status": "no_new_regressions",
+    "counts": {
+      "pass": 27,
+      "exceeds": 22,
+      "recorded": 19,
+      "error": 0
+    },
+    "baseline": {
+      "sha256": "921d3f222b8c1b3e40b3facf21b2a857f3728bf700cfe8cc4dcd0d6b30d436e3",
+      "git": {
+        "commit": "31d901be7654",
+        "branch": "codex/ms4-m3-pickcube",
+        "dirty": false
+      }
+    },
+    "candidate": {
+      "sha256": "1d27dbedd645fe43f12ec9545aedfbe69c6c7e2560685dc7580378c98befd1a8",
+      "git": {
+        "commit": "1d3df0c2a29e",
+        "branch": "codex/ms4-qa",
+        "dirty": false
+      }
+    },
+    "unexplained": [
+      [
+        "M1 three-way tracking",
+        "MS4 vs PhysX CPU, revolute trajectory"
+      ],
+      [
+        "M1 three-way tracking",
+        "MS4 vs PhysX CPU, prismatic trajectory"
+      ],
+      [
+        "M1 drawer",
+        "MS4 drawer overshoot"
+      ],
+      [
+        "Layer 2: joint limit impact",
+        "MS4 limit, native solref (0.02 s, 1)"
+      ],
+      [
+        "Layer 2: grasp",
+        "MS4 grasp, B, armature 0.1"
+      ]
+    ],
+    "counts_by_change": {
+      "failures": 0,
+      "changes": 0,
+      "persistent_violations": 22,
+      "fixed": 0,
+      "review": 0,
+      "measurement_changes": 0,
+      "provenance_changes": 4
+    },
+    "initial_review": "full1 marked embedded Git identifier changes for review. Rechecked separately with 7a12a262."
+  },
+  "wheels_with_constraints": {
+    "wheel-6": {
+      "status": "passed",
+      "sha256": "4d450847a1ade7cc4d71c2a935cda4db9b1d8a24765a86820d1294325eeccc9b",
+      "package_files": 137,
+      "assets": 65
+    },
+    "integration-wheel": {
+      "status": "passed",
+      "sha256": "cc13772ae1354075e220c75fa52eaa13a56b16d98862518d8b8d6940507c25a8",
+      "package_files": 169,
+      "assets": 65
+    }
+  },
+  "lifetime_samples": {
+    "full1/stability-cuda": {
+      "median_env_steps_per_s": 576.8823135126706,
+      "max_sampled_rss_mib": 951.734375,
+      "closed_delta_rss_mib": 3.8828125,
+      "max_sampled_fds": 37,
+      "closed_delta_fds": 0,
+      "max_sampled_vram_mib": 630,
+      "closed_delta_vram_mib": 0
+    },
+    "retention-32": {
+      "median_env_steps_per_s": 40.581552420470544,
+      "max_sampled_rss_mib": 667.9375,
+      "closed_delta_rss_mib": 9.0859375,
+      "max_sampled_fds": 11,
+      "closed_delta_fds": 0
+    }
+  },
+  "issues": {
+    "QA-01": "fixed on QA, check duplicate fix in integration",
+    "QA-02": "fixed on QA, missing GPU marker on integration",
+    "QA-03": "high, nonfinite input can disappear in limit metrics",
+    "QA-04": "comparison guarded on QA, open physical discrepancies",
+    "QA-05": "CI and unrestricted install coverage pending",
+    "QA-06": "suite hygiene risks tracked",
+    "QA-07": "high, wrist pose rejected by public unproject",
+    "QA-08": "continuous CUDA variation under review"
+  },
+  "not_covered": [
+    "full physics suite",
+    "prolonged soak",
+    "large PPO training",
+    "unrestricted dependency resolution",
+    "complete Python matrix",
+    "remote CI"
+  ],
+  "additional_controls": {
+    "commit": "e2f6a1cf71eef7c26c22cb9788d81682b37c7b32",
+    "qa": "5acaebc9f22c655855cee76bd2643e25f5e7c920",
+    "probe_sha256": "213c5ca71330a16ada2d23d634734046c961507fdc4c9bc12d37912affb8a30b",
+    "cpu_tests": {
+      "path": "e2-cpu.log",
+      "pass": 3
+    },
+    "gpu_order": "ACCACAAC",
+    "ordinary_resets_per_mode": 8,
+    "events_rewards_clock": "pass",
+    "unprojection_errors": [
+      0,
+      4,
+      4,
+      0,
+      4,
+      0,
+      0,
+      4
+    ],
+    "continuous": {
+      "state": {
+        "disjoint": 0,
+        "gap_max": 0.0,
+        "span": [
+          2.1606683731079102e-07,
+          1.8347054719924927e-07
+        ],
+        "paired_max": 2.4400651454925537e-07
+      },
+      "body_q": {
+        "disjoint": 0,
+        "gap_max": 0.0,
+        "span": [
+          3.2205227373793832e-09,
+          2.3159843574177552e-09
+        ],
+        "paired_max": 2.2655912701452507e-09
+      },
+      "body_qd": {
+        "disjoint": 0,
+        "gap_max": 0.0,
+        "span": [
+          4.424508688316564e-07,
+          4.424508688316564e-07
+        ],
+        "paired_max": 4.424508688316564e-07
+      },
+      "joint_q": {
+        "disjoint": 0,
+        "gap_max": 0.0,
+        "span": [
+          3.2205227373793832e-09,
+          2.3159843574177552e-09
+        ],
+        "paired_max": 2.2655912701452507e-09
+      },
+      "joint_qd": {
+        "disjoint": 0,
+        "gap_max": 0.0,
+        "span": [
+          4.424508688316564e-07,
+          4.424508688316564e-07
+        ],
+        "paired_max": 4.424508688316564e-07
+      },
+      "reward": {
+        "disjoint": 0,
+        "gap_max": 0.0,
+        "span": [
+          0.0,
+          0.0
+        ],
+        "paired_max": 0.0
+      }
+    },
+    "scope": "Follow-up only. Results do not supersede the first CUDA review or the camera failures."
+  }
+}
