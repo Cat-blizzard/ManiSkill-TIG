@@ -72,7 +72,7 @@ def run_backend(
         .read_text(encoding="utf-8")
         .splitlines()
     ]
-    updates = {}
+    updates: dict[int, dict[str, Any]] = {}
     for line in (run_dir / "metrics.jsonl").read_text(encoding="utf-8").splitlines():
         row = json.loads(line)
         updates[row["update"]] = row
@@ -280,7 +280,8 @@ def main() -> None:
         commands["newton"].extend(["--integrator", args.newton_integrator])
     revision = record_revision(pair_dir)
     order = list(commands) if args.seed % 2 else list(reversed(commands))
-    configs, results = {}, {}
+    configs: dict[str, dict[str, Any]] = {}
+    results: dict[str, dict[str, Any]] = {}
     for name in order:
         print(f"Running {name} (seed {args.seed}, {args.control_mode})", flush=True)
         configs[name], results[name] = run_backend(

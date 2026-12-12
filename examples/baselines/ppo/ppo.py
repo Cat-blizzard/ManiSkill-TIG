@@ -10,7 +10,7 @@ import json
 import os
 import random
 import time
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass
 from importlib.metadata import PackageNotFoundError, version
@@ -237,16 +237,13 @@ def train(
                 "evaluation and training need matching clocks and episode limits"
             )
         if env_factory is None:
-            from mujoco import mjtIntegrator
-
             from mani_skill import __version__
             from mani_skill.envs import BaseEnv
             from mani_skill.sim.newton.sim import NewtonSim
 
             sim = cast(BaseEnv, env).scene.physics_sim
             assert isinstance(sim, NewtonSim)
-            enum = mjtIntegrator(int(sim._solver.mjw_model.opt.integrator))
-            effective_integrator = enum.name.removeprefix("mjINT_").lower()
+            effective_integrator = sim.effective_integrator
             if args.integrator is not None and effective_integrator != args.integrator:
                 raise ValueError(
                     "compiled Newton integrator differs from the requested integrator"
@@ -343,12 +340,12 @@ def _make_newton_env(args: Args, num_envs: int) -> TrainingEnv:
 
 
 @contextmanager
-def _preserve_rng(device: torch.device) -> Iterator[None]:
+def _preserve_rng(device: torch.device) -> Generator[None]:
     python_state = random.getstate()
     numpy_state = np.random.get_state()
     cuda_devices = [torch.cuda.current_device()] if device.type == "cuda" else []
     try:
-        with torch.random.fork_rng(devices=cuda_devices):
+        with torch.random.fork_rng(devices=cuda_devices):  # pyright: ignore[reportUnknownMemberType]
             yield
     finally:
         random.setstate(python_state)

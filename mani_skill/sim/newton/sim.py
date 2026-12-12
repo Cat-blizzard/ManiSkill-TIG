@@ -881,6 +881,15 @@ class NewtonSim(BaseSim):
                 device=device,
             )
 
+    @property
+    def effective_integrator(self) -> str:
+        """Read the integrator actually compiled into the MuJoCo Warp model."""
+        import mujoco  # pyright: ignore[reportMissingTypeStubs]
+
+        mj: Any = mujoco
+        value = int(self._solver.mjw_model.opt.integrator)
+        return str(mj.mjtIntegrator(value).name).removeprefix("mjINT_").lower()
+
     def control_step(self) -> None:
         """Step the simulation forward by one control step, which contains (sim_freq / control_freq)
         physics steps."""
