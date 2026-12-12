@@ -24,6 +24,7 @@ _TABLE_ORIENTATION = (0.0, 0.0, 0.70710678, 0.70710678)
 class PickCube(BaseEnv):
     """Move a small cube to a sampled 3D goal with the Panda gripper."""
 
+    _episode_arrays = ("goal_pos",)
     default_robot_uids = "panda"
     max_episode_steps = 50
     cube_half_size = 0.02

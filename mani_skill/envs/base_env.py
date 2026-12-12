@@ -3,7 +3,7 @@
 import importlib
 import inspect
 from copy import deepcopy
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, Literal, Sequence, cast
 
 import numpy as np
@@ -21,6 +21,17 @@ if TYPE_CHECKING:
 StateDict = dict[str, dict[str, NDArray[Any]]]
 StateObservation = NDArray[np.float32] | StateDict | None
 EpisodeInfo = dict[str, NDArray[Any]]
+
+
+@dataclass(frozen=True, eq=False)
+class EpisodeSnapshot:
+    """In-memory snapshot of all worlds. Treat its contents as read-only."""
+
+    physics: object
+    elapsed: NDArray[np.int64]
+    rngs: list[np.random.Generator]
+    task: dict[str, NDArray[Any]]
+    horizon: int | None
 
 
 def no_reset_options(hook: Any) -> Any:
@@ -124,6 +135,38 @@ class BaseEnv:
     # ------------------------------------------------------------
     # Gymnasium style methods for env life-cycle
     # ------------------------------------------------------------
+
+    def capture_episode(self) -> EpisodeSnapshot:
+        """Capture all worlds between steps, including drive targets and RNGs.
+
+        Tasks must opt in by listing all episode-local arrays on the concrete
+        class. This requires stateless controllers. Rebuilding or editing the
+        model invalidates the snapshot. GPU contact solves can vary on replay.
+        """
+        self._require_open()
+        fields: tuple[str, ...] | None = vars(type(self)).get("_episode_arrays")
+        if fields is None:
+            raise NotImplementedError(
+                f"{type(self).__name__} has no episode snapshot contract"
+            )
+        return EpisodeSnapshot(
+            self.scene.physics_sim.capture_state(),
+            self.elapsed_steps,
+            deepcopy(self._batched_episode_rng),
+            {name: getattr(self, name).copy() for name in fields},
+            self.max_episode_steps,
+        )
+
+    def restore_episode(self, snapshot: EpisodeSnapshot) -> None:
+        """Restore a snapshot of this environment without advancing its RNGs."""
+        self._require_open()
+        if snapshot.horizon != self.max_episode_steps:
+            raise ValueError("cannot restore after changing the episode horizon")
+        self.scene.physics_sim.restore_state(snapshot.physics)
+        for name, value in snapshot.task.items():
+            getattr(self, name)[:] = value
+        self._elapsed_steps[:] = snapshot.elapsed
+        self._batched_episode_rng = deepcopy(snapshot.rngs)
 
     def get_runtime_config(self) -> dict[str, Any]:
         """Return a detached configuration report, including the compiled solver.
