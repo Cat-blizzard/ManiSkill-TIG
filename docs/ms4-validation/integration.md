@@ -138,6 +138,9 @@ other capture, step, reset, restore or close. The example makes host copies.
    rewinds task and physics state together. Re-render the restored frame.
    Subsequent GPU trajectories can differ. After an interrupted solve, use
    a saved snapshot or `reset(reconfigure=True)` before sampling again.
+   Capacity checks are separate and can raise after the solver has advanced.
+   If capacity is exceeded, discard the affected rollout, adjust the relevant
+   setting and start again. A failed GPU context can require a process restart.
 5. After a rebuild, renew asset evidence and read new label and mount maps.
    Existing camera bindings and episode snapshots from the old model are
    invalid. For a fixed-asset experiment, put the rebuild inside the same

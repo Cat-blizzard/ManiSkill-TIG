@@ -166,9 +166,10 @@ Use `code`, `run`, workload, command hash, occupancy and retry columns together.
 at `1b48a58b`. Other GPU users affected large batches. Only 22 of 40
 confirmation cells ran before the resource guard stopped the job.
 The historical full suite hit CUDA capture error 906 in profiling.
-The corrected speed section completed separately. A clean full suite,
-remaining physics discrepancies and integrated asset and vision checks
-are still required. See the [benchmark commands](../../benchmarks/README.md).
+The corrected speed section completed separately. At that checkpoint a
+full rerun, remaining physics discrepancies and combined asset and vision
+checks were still open. See the [later integration results](integration-results.md#cross-task-checks)
+and the [benchmark commands](../../benchmarks/README.md).
 
 These tables omit machine paths, model weights, generated scenes and raw logs.
 No archived scores or tolerances were replaced by the diagnostic variants.
