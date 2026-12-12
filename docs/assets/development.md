@@ -246,3 +246,21 @@ Reconfiguration replaced it. Closing the wrapper closed its task. One Panda
 finger file is used by two different links in each world. A deduplicated list
 of filenames cannot encode these instances. See `00-vision.txt` and the
 [phase 2 plan](phase2-plan.md).
+
+### Phase 2 · Ordered experiment evidence
+
+* Retained the deterministic `maniskill.asset-experiment/v1` format and added
+  opt-in history, reader receipts, positive I/O windows, configuration linkage
+  and offline `verify-run`. Recorded paths stay logical and portable. Ambiguous
+  physical aliases receive no OS read attribution. A retained parser hash
+  describes a previous XML read without asserting a second read.
+* Linux CPU on the asset checkout, `01-legacy` passed 24 recording tests.
+  `01-run` passed 21 cases including real Panda, SO100, xArm6 descriptions,
+  offline relocation, duplicate content, concurrent transactions and changed
+  inputs. `01-live` built native PickCube in two worlds, saved two events for
+  23 files, and matched the live configuration. Ruff and strict Pyright passed.
+* Integrity is checked at endpoints. File metadata also catches many replace
+  and restore cases. History cannot reconstruct every transient write. The
+  I/O observer is optional and consumer-supplied. A positive read count cannot
+  prove full-file consumption or a renderer upload. Checksums require external
+  pins or trusted storage to establish authenticity.

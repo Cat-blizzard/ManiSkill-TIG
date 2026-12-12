@@ -2,6 +2,7 @@
 
 from ._download import DownloadPolicy
 from ._formats import ResourceLink
+from ._history import RUN_SCHEMA, ReadObserver
 from ._io import sha256_file, tree_digest
 from ._snapshot import MANIFEST_SCHEMA
 from .cache import AssetCache
@@ -20,9 +21,11 @@ from .errors import (
 from .integration import BackendCheck, ParsedModel, check_backend, parse_model
 from .manager import AssetManager, ResolvedAsset
 from .model import AssetFile, AssetRef, AssetSpec, ZipSource
+from .reader import AssetReader
 from .recording import AssetRecorder
 from .registry import CATALOG_SCHEMA, AssetRegistry
 from .resources import Reference, Resource, ResourceGraph, ResourceScanner
+from .run import verify_run
 from .verification import VerificationReport, verify_manifest
 
 __all__ = [
@@ -30,6 +33,7 @@ __all__ = [
     "AssetError",
     "AssetFile",
     "AssetManager",
+    "AssetReader",
     "AssetRecorder",
     "AssetRef",
     "AssetRegistry",
@@ -47,6 +51,7 @@ __all__ = [
     "OfflineError",
     "parse_model",
     "ParsedModel",
+    "ReadObserver",
     "Reference",
     "ResolvedAsset",
     "Resource",
@@ -54,11 +59,13 @@ __all__ = [
     "ResourceGraph",
     "ResourceLink",
     "ResourceScanner",
+    "RUN_SCHEMA",
     "sha256_file",
     "tree_digest",
     "UnknownAssetError",
     "VerificationReport",
     "verify_manifest",
+    "verify_run",
     "VersionError",
     "ZipSource",
 ]

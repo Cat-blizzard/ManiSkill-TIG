@@ -9,13 +9,16 @@ from threading import RLock
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from ._evidence import Evidence, from_environment, from_loader
+from ._history import Capture, History, ReadObserver
 from ._io import canonical
 from ._snapshot import Record, document, framework, record, write_atomic
 from .errors import IntegrityError, ManifestError, VersionError
 from .integration import ParsedModel, parse_model
 from .manager import AssetManager, ResolvedAsset
+from .reader import AssetReader
 from .registry import Selection
 from .resources import ResourceGraph
+from .verification import compare_records
 
 if TYPE_CHECKING:
     from mani_skill.envs.scene import ManiSkillScene
@@ -27,12 +30,22 @@ class AssetRecorder:
     """One experiment with one consistent version and file tree per asset ID.
 
     Merely looking up, downloading or inspecting an asset never records a use.
-    A loader callback is responsible for completing its own reads before returning.
-    Use build_environment for evidence covering deferred mesh reads in Newton.
+    Enable history for chronological events, file guards and runtime linkage.
+    No observer is installed implicitly. Callbacks must finish before returning.
     """
 
-    def __init__(self, manager: AssetManager | None = None) -> None:
+    def __init__(
+        self,
+        manager: AssetManager | None = None,
+        *,
+        history: bool = False,
+        read_observer: ReadObserver | None = None,
+    ) -> None:
+        if read_observer is not None and not history:
+            raise ValueError("a read observer requires history=True")
         self.manager = manager if manager is not None else AssetManager()
+        self._history = History() if history else None
+        self._observer = read_observer
         self._entries: dict[str, Record] = {}
         self._uses: dict[str, Record] = {}
         self._inputs: set[Path] = set()
@@ -42,43 +55,87 @@ class AssetRecorder:
     def _scan(self, assets: tuple[ResolvedAsset, ...]) -> tuple[ResourceGraph, ...]:
         return tuple(self.manager.scanner.scan(a) for a in assets)
 
+    def _capture(
+        self, assets: tuple[ResolvedAsset, ...], selections: tuple[Selection, ...]
+    ) -> Capture:
+        return Capture(
+            assets,
+            self._scan(assets),
+            selections,
+            history=self._history is not None,
+            observer=self._observer,
+        )
+
     def _commit(
         self,
-        assets: tuple[ResolvedAsset, ...],
-        before: tuple[ResourceGraph, ...],
+        capture: Capture,
         uses: tuple[Evidence, ...],
-    ) -> None:
-        after = self._scan(assets)
+        operation: str,
+        runtime: Record | None = None,
+        details: Record | None = None,
+    ) -> int | None:
+        after = self._scan(capture.assets)
         entries: dict[str, Record] = {}
         inputs: set[Path] = set()
-        for asset, first, last in zip(assets, before, after, strict=True):
+        for asset, first, last in zip(
+            capture.assets, capture.graphs, after, strict=True
+        ):
+            item = record(asset, first)
             if first != last:
-                raise IntegrityError(f"{first.asset}: resources changed during load")
-            entries[asset.spec.id] = record(asset, first)
+                reason = ", ".join(
+                    compare_records(first.asset, item, record(asset, last))
+                )
+                raise IntegrityError(f"resources changed during load: {reason}")
+            entries[asset.spec.id] = item
             inputs.update((asset.root / f.path).resolve() for f in first.files)
+        capture.check()
         evidence = [u.to_dict() for u in uses]
+        keyed = {canonical(e): e for e in evidence}
         with self._lock:
-            for key, item in entries.items():
+            for asset in capture.assets:
+                key = asset.spec.id
                 old = self._entries.get(key)
+                item = entries[key]
                 if old and old["version"] != item["version"]:
                     raise VersionError(
                         f"{key}: experiment already uses {old['version']}, got {item['version']}"
                     )
                 if old and old != item:
+                    reason = ", ".join(compare_records(asset.spec.ref, old, item))
                     raise IntegrityError(
-                        f"{key}: different contents within one experiment"
+                        f"{key}: different contents within one experiment: {reason}"
                     )
+            index = None
+            if self._history is not None:
+                index = self._history.append(capture, operation, uses, runtime, details)
             self._inputs.update(inputs)
             self._entries.update(entries)
-            self._uses.update({canonical(e): e for e in evidence})
+            self._uses.update(keyed)
+            return index
 
     def load(self, selection: Selection, loader: Callable[[ResolvedAsset], _T]) -> _T:
-        """Execute a caller-supplied reader and record its successful selection."""
+        """Execute a loader. A successful callback alone does not prove any reads."""
         with self.manager.acquire(selection) as assets:
-            before = self._scan(assets)
-            result = loader(assets[-1])
-            evidence = from_loader(assets[-1], before[-1], result)
-            self._commit(assets, before, (evidence,))
+            capture = self._capture(assets, (selection,))
+            with capture.window():
+                result = loader(assets[-1])
+            evidence = from_loader(assets[-1], capture.graphs[-1], result)
+            self._commit(capture, (evidence,), evidence.operation)
+            return result
+
+    def read(self, selection: Selection, consumer: Callable[[AssetReader], _T]) -> _T:
+        """Deliver verified bytes and retain successful per-file receipts in history."""
+        with self.manager.acquire(selection) as assets:
+            capture = self._capture(assets, (selection,))
+            reader = AssetReader(assets[-1], capture.graphs[-1])
+            try:
+                with capture.window():
+                    result = consumer(reader)
+            finally:
+                capture.reader = reader.finish()
+            self._commit(
+                capture, (Evidence(assets[-1].spec.ref, "callback", {}, ()),), "read"
+            )
             return result
 
     def parse(
@@ -87,25 +144,45 @@ class AssetRecorder:
         """Call the existing MS4 parser and compare observed XML and builder paths."""
         return self.load(selection, lambda asset: parse_model(asset, scene=scene))
 
+    def _environment_evidence(
+        self,
+        env: Any,
+        capture: Capture,
+        operation: str,
+        *,
+        existing: bool,
+        owner: Any = None,
+        details: Record | None = None,
+    ) -> int | None:
+        selected = {self.manager.registry.get(s).ref for s in capture.selections}
+        runtime = (owner if owner is not None else env).get_runtime_config()
+        uses = from_environment(
+            env,
+            capture.assets,
+            capture.graphs,
+            selected,
+            existing=existing,
+            info=runtime,
+        )
+        return self._commit(capture, uses, operation, runtime, details)
+
     def build_environment(
         self, factory: Callable[[], _T], *selections: Selection
     ) -> _T:
-        """Wrap environment construction. Return the live environment to the caller.
+        """Return a caller-owned environment. Leases cover construction only.
 
-        The requested robot and scene entry points must agree with runtime evidence.
-        On a post-construction validation error the new environment is closed.
+        The requested entries must agree with runtime evidence. On a
+        post-construction error the new environment is closed.
         """
-        selected = {self.manager.registry.get(s).ref for s in selections}
-        if not selected:
+        if not selections:
             raise ManifestError("select the robot and any file-backed scene assets")
         with self.manager.acquire(*selections) as assets:
-            before = self._scan(assets)
-            env = factory()
+            capture = self._capture(assets, selections)
+            env = None
             try:
-                evidence = from_environment(
-                    env, assets, before, selected, existing=False
-                )
-                self._commit(assets, before, evidence)
+                with capture.window():
+                    env = factory()
+                self._environment_evidence(env, capture, "build", existing=False)
             except BaseException:
                 close = getattr(env, "close", None)
                 if callable(close):
@@ -114,14 +191,13 @@ class AssetRecorder:
             return env
 
     def observe_environment(self, env: Any, *selections: Selection) -> None:
-        """Record a live environment. Mesh bytes are verified at observation time only."""
-        selected = {self.manager.registry.get(s).ref for s in selections}
-        if not selected:
+        """Observe a live environment. No claim about when its files were read."""
+        if not selections:
             raise ManifestError("select the robot and any file-backed scene assets")
         with self.manager.acquire(*selections) as assets:
-            before = self._scan(assets)
-            uses = from_environment(env, assets, before, selected, existing=True)
-            self._commit(assets, before, uses)
+            capture = self._capture(assets, selections)
+            capture.observer = None
+            self._environment_evidence(env, capture, "observe", existing=True)
 
     def manifest(self) -> Record:
         """Return a detached, deterministic JSON-compatible snapshot."""
@@ -136,12 +212,25 @@ class AssetRecorder:
                 )
             )
 
-    def save(self, path: Path) -> None:
-        """Atomically write the experiment manifest beside the user's results."""
-        target = Path(path)
+    def run_record(self, *, metadata: Record | None = None) -> Record:
+        """Return a detached ordered record with an embedded v1 asset manifest."""
         with self._lock:
-            if target.resolve() in self._inputs:
-                raise ManifestError(
-                    "the manifest output would overwrite a recorded asset"
-                )
-            write_atomic(target, self.manifest())
+            if self._history is None:
+                raise ManifestError("ordered run recording requires history=True")
+            return self._history.document(self.manifest(), metadata)
+
+    def _write(self, path: Path, data: Record) -> None:
+        target = Path(path)
+        if target.resolve() in self._inputs:
+            raise ManifestError("the manifest output would overwrite a recorded asset")
+        write_atomic(target, data)
+
+    def save(self, path: Path) -> None:
+        """Atomically write the v1 experiment manifest beside the user's results."""
+        with self._lock:
+            self._write(path, self.manifest())
+
+    def save_run(self, path: Path, *, metadata: Record | None = None) -> None:
+        """Atomically publish configuration, ordered evidence and manifest together."""
+        with self._lock:
+            self._write(path, self.run_record(metadata=metadata))

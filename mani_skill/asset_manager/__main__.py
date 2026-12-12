@@ -21,6 +21,7 @@ from .manager import AssetManager
 from .model import AssetRef, AssetSpec, public_url
 from .recording import AssetRecorder
 from .registry import AssetRegistry
+from .run import verify_run
 from .verification import verify_manifest
 
 
@@ -73,6 +74,11 @@ def _parser() -> argparse.ArgumentParser:
     verify = commands.add_parser("verify", help="check an experiment offline")
     verify.add_argument("manifest", type=Path)
     verify.add_argument("--strict-framework", action="store_true")
+    run = commands.add_parser("verify-run", help="check ordered evidence offline")
+    run.add_argument("manifest", type=Path)
+    run.add_argument("--strict-framework", action="store_true")
+    run.add_argument("--manifest-sha256")
+    run.add_argument("--run-sha256")
     pin = commands.add_parser(
         "pin", help="create a pinned catalog from a local entry point"
     )
@@ -190,6 +196,15 @@ def _run(args: argparse.Namespace) -> tuple[bool, object]:
     if cmd == "inspect":
         with manager.acquire(*args.assets) as assets:
             return True, [record(a, manager.scanner.scan(a)) for a in assets]
+    if cmd == "verify-run":
+        result = verify_run(
+            args.manifest,
+            manager,
+            strict_framework=args.strict_framework,
+            manifest_sha256=args.manifest_sha256,
+            run_sha256=args.run_sha256,
+        )
+        return result.ok, {"ok": result.ok, **asdict(result)}
     if cmd == "verify":
         result = verify_manifest(
             args.manifest, manager, strict_framework=args.strict_framework
