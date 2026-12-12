@@ -9,6 +9,18 @@ Existing tasks keep their original paths and behavior.
 [Migration and integration](migration.md) · [Audit](audit.md) ·
 [Development log](development.md) · [Acceptance](acceptance.md)
 
+## Integration and reproduction
+
+For a new recorded run start with [the PickCube example](reproduce.md).
+It runs in two processes, checks a relocated package and corrupts one private
+copy to exercise diagnosis. Use `--vision` with a joint source archive.
+No application changes are required for unrecorded runs.
+
+[Run format and evidence](experiment-evidence.md) ·
+[Vision and proposed interfaces](vision-integration.md) ·
+[Cache and performance data](phase2-reliability.md) ·
+[Phase 2 handoff in Chinese](phase2-handoff.zh-CN.md)
+
 ## First checks
 
 Run from this checkout with a Linux Python 3.11+ environment for the project.

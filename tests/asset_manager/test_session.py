@@ -559,3 +559,104 @@ def test_observation_clock_is_a_boundary_not_a_cache_key(
     assert in_progress.log == ["native.close"]
     with pytest.raises(ManifestError, match="no successful"):
         r.run_record()
+
+
+def test_explain_interleaved_builds_and_read_scope(
+    native: tuple[AssetManager, Task], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from mani_skill.asset_manager import explain_run
+
+    manager, task = native
+    task.entry.write_text("mtllib coat.mtl\n")
+    (tmp_path / "coat.mtl").write_text("newmtl green\n")
+    other = Task(task.entry)
+    # Two sessions for the same asset. Compare only each session's own builds.
+    windows = iter(
+        [{"surface.obj", "coat.mtl"}, set[str](), {"surface.obj"}, {"coat.mtl"}]
+    )
+
+    @contextmanager
+    def observe(paths: tuple[Path, ...]) -> Generator[dict[Path, int], None, None]:
+        names = next(windows)
+        yield {path: len(path.read_bytes()) for path in paths if path.name in names}
+
+    r = AssetRecorder(manager, history=True, read_observer=observe)
+    original = task.build
+
+    def with_collision():
+        scene = original()
+        actor = scene.physics_sim.actors["object"]
+        actor.builder.collision_records.append(SimpleNamespace(filename=task.entry))
+        return scene
+
+    with (
+        r.environment(lambda: task, "item") as a,
+        r.environment(lambda: other, "item@a") as b,
+    ):
+        monkeypatch.setattr(task, "build", with_collision)
+        a.reset(reconfigure=True)
+        b.reset(reconfigure=True)
+    path = tmp_path / "two.json"
+    r.save_run(path)
+    digest = r.run_record()["run_sha256"]
+    report = explain_run(path, manager, run_sha256=digest)
+    assert report["run_sha256"] == digest
+    assert report["assets"][0]["asset"] == "item@a"
+    assert len(report["resources"]) == 2
+    first, second, third, fourth = report["events"]
+    assert first["requests"] == [{"requested": "item", "resolved": "item@a"}]
+    assert (
+        second["runtime"]["solver"] == "Fixture" and second["runtime"]["device"] is None
+    )
+    assert third["rebuild"]["previous_build"] == 0
+    assert third["rebuild"]["topology_changed"] is True
+    item = {"asset": "item@a", "path": "surface.obj"}
+    side = {"asset": "item@a", "path": "coat.mtl"}
+    assert third["rebuild"]["builder_added"] == [{**item, "role": "collision_mesh"}]
+    assert third["rebuild"]["positive_io"] == {
+        "both_windows": [item],
+        "earlier_only": [side],
+        "later_only": [],
+    }
+    assert fourth["rebuild"]["previous_build"] == 1
+    assert fourth["rebuild"]["topology_changed"] is False
+    assert fourth["rebuild"]["positive_io"]["later_only"] == [side]
+    with pytest.raises(ManifestError, match="run SHA-256"):
+        explain_run(path, manager, run_sha256="0" * 64)
+    task.entry.write_text("mtllib coat.mtl\n# mutation\n")
+    with pytest.raises(ManifestError, match="surface.obj"):
+        explain_run(path, manager)
+
+
+def test_explain_without_observer_and_cli(
+    native: tuple[AssetManager, Task],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+):
+    from mani_skill.asset_manager.__main__ import main
+
+    manager, task = native
+    r = AssetRecorder(manager, history=True)
+    with r.environment(lambda: task, "item") as session:
+        session.reset(reconfigure=True)
+        session.reset(reconfigure=True)
+    record = tmp_path / "example.json"
+    r.save_run(record)
+    catalog = tmp_path / "catalog.json"
+    catalog.write_text(manager.registry.dumps())
+    args = [
+        "--catalog",
+        str(catalog),
+        "--local-root",
+        str(tmp_path),
+        "explain-run",
+        str(record),
+    ]
+    assert main(args) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["events"][-1]["rebuild"]["previous_build"] == 1
+    assert report["events"][-1]["rebuild"]["positive_io"] is None
+    assert report["events"][0]["positive_io_files"] is None
+    assert report["resources"][0]["read"] == "unknown"
+    assert main(args + ["--manifest-sha256", "f" * 64]) == 1
+    assert "manifest SHA-256 link" in capsys.readouterr().err

@@ -410,3 +410,22 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
 * `08-coordinator` on `e1d83c8` passed 49 CPU cases including component
   isolation. The optional newer visual origin API was absent. Four GPU
   cases were deselected. No branch merges were made.
+
+### Phase 2 · Auditable offline queries
+
+* `explain_run` and `explain-run` summarize only a verified document. They
+  join the actual requests, runtime summaries, roles and resource index.
+  For each replacement they compare the previous build in the same session,
+  distinguishing topology, role and positive I/O changes. Two interleaved
+  sessions correctly reported a new collision file role in one and unchanged
+  topology in the other. Rechecks on the saved `06-joint` capture matched
+  22 unique paths in both read windows and 27 visual parts per checkpoint.
+* The PickCube index now checks the compiled backend, action layout, all
+  elapsed-step arrays, stable native builder topology and exact private
+  one-byte mutation even when an edited index has a recomputed checksum.
+  The CLI, run, session and reproduction group `10-qa2` passed 56 cases
+  with one unavailable iteration-monitor case on the asset base. Strict
+  Pyright and Ruff passed. The older v1 format remains unchanged.
+* [Run evidence](experiment-evidence.md), [API](api.md), the [Chinese
+  quickstart](quickstart.zh-CN.md) and [migration notes](migration.md)
+  now cover this opt-in path.

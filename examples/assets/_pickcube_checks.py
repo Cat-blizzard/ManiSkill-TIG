@@ -9,7 +9,12 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from mani_skill.asset_manager import sha256_file, verify_manifest, verify_run
+from mani_skill.asset_manager import (
+    explain_run,
+    sha256_file,
+    verify_manifest,
+    verify_run,
+)
 from mani_skill.asset_manager._io import canonical, read_json
 
 Record = dict[str, Any]
@@ -78,10 +83,19 @@ def _samples(location: Path, run: Record) -> Arrays:
                 arrays[name + "_elapsed"], clock["elapsed_steps"]
             )
     require(set(arrays) == expected, "missing or unexpected sample arrays")
+    action = run["runtime_configs"][events[0]["runtime_sha256"]]["single_action"]
+    require(
+        list(arrays["action"].shape) == [2, *action["shape"]]
+        and arrays["action"].dtype == action["dtype"] == "float32",
+        "action differs from compiled task layout",
+    )
     np.testing.assert_array_equal(
         arrays["action"], np.full_like(arrays["action"], 0.025)
     )
-    np.testing.assert_array_equal(arrays["partial_elapsed"], [1, 0])
+    for name, elapsed in zip(
+        _PHASES, ([0, 0], [1, 1], [1, 0], [0, 0], [0, 0], [1, 1]), strict=True
+    ):
+        np.testing.assert_array_equal(arrays[name + "_elapsed"], elapsed)
     for k in fields:
         _same(
             arrays["stepped_" + k][0],
@@ -95,10 +109,15 @@ def _samples(location: Path, run: Record) -> Arrays:
     return arrays
 
 
-def _case(folder: Path, second: bool) -> tuple[Record, Arrays]:
+def _case(folder: Path, second: bool) -> tuple[Record, Arrays, Record]:
     verify_manifest(folder / "assets.json").require_match()
-    verify_run(folder / "run.json").require_match()
     run = read_json(folder / "run.json")
+    summary = explain_run(folder / "run.json", run_sha256=run["run_sha256"])
+    rebuilds = [e["rebuild"] for e in summary["events"] if e["rebuild"] is not None]
+    require(
+        len(rebuilds) == 1 and not rebuilds[0]["topology_changed"],
+        "expected one reconstruction with identical PickCube builder topology",
+    )
     meta = run["metadata"]
     require(meta["closed"] is True, "missing close evidence")
     require(meta["verified_original_before_build"] is second, "wrong replay role")
@@ -121,14 +140,21 @@ def _case(folder: Path, second: bool) -> tuple[Record, Arrays]:
         "preflight tree mismatch",
     )
     events = run["events"]
-    require(
-        all(
-            run["runtime_configs"][e["runtime_sha256"]]["backend"]["physics_backend"]
-            == meta["requested_backend"]
-            for e in events
-        ),
-        "requested and observed physics backend differ",
-    )
+    backend = meta["requested_backend"]
+    solver = {"newton.steel": "SolverSteel", "newton.mj_warp": "SolverMuJoCo"}[backend]
+    for config in run["runtime_configs"].values():
+        compiled = config["simulation"]["compiled"]
+        require(
+            config["env_id"] == "PickCube-v1"
+            and config["robot_uid"] == "panda"
+            and config["num_envs"] == 2
+            and config["control_mode"] == "pd_joint_delta_pos"
+            and config["requested"]["physics_backend"] == backend + ":cpu"
+            and config["backend"]["physics_backend"] == backend
+            and compiled["solver_implementation"] == solver
+            and compiled["model_device"] == "cpu",
+            "unexpected task, controller or compiled backend",
+        )
     bindings = [e["details"]["visual"] for e in events if "visual" in e["details"]]
     require(
         len(bindings) == (2 if meta["visual_parts"] else 0), "missing visual bindings"
@@ -152,7 +178,7 @@ def _case(folder: Path, second: bool) -> tuple[Record, Arrays]:
         and (events[1]["operation"] == "bind") == meta["vision"],
         "expected native construction before wrapper binding",
     )
-    return run, _samples(folder / "samples.npz", run)
+    return run, _samples(folder / "samples.npz", run), rebuilds[0]
 
 
 def _portable(run: Record) -> list[Record]:
@@ -172,8 +198,9 @@ def _portable(run: Record) -> list[Record]:
 
 def compare(out: Path) -> Record:
     """Recheck portable file, runtime, evidence and numerical contracts."""
-    original, a = _case(out / "original", False)
-    relocated, b = _case(out / "relocated", True)
+    original, a, delta = _case(out / "original", False)
+    relocated, b, other = _case(out / "relocated", True)
+    require(delta == other, "reconstruction evidence differs")
     require(
         original["metadata"]["source_context"]
         == relocated["metadata"]["source_context"],
@@ -220,6 +247,7 @@ def compare(out: Path) -> Record:
         "unknown_reads": [
             r["path"] for r in original["resources"] if r["read"] == "unknown"
         ],
+        "rebuild": delta,
         "resources": len(original["resources"]),
         "samples": len(a),
         "max_abs_state_error": max(

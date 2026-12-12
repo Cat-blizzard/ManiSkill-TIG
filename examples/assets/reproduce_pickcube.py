@@ -10,6 +10,7 @@ The output directory must be new. Verification is offline and read-only.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -164,11 +165,20 @@ def verify(folder: Path) -> Record:
     require(digest(record) == saved, "comparison checksum mismatch")
     control = record.pop("negative_control")
     require(canonical(record) == canonical(compare(folder)), "replay summary mismatch")
+    # Reconstruct the test mutation entirely in memory. A distinct arbitrary
+    # checksum is not sufficient evidence of this specific negative control.
+    content = bytearray(AssetManager().resolve("table").read_bytes())
+    expected = hashlib.sha256(content).hexdigest()
+    content[-1] ^= 1
+    changed = hashlib.sha256(content).hexdigest()
+    diagnostics = " ".join(control["errors"])
     require(
-        control["expected_sha256"] == sha256_file(AssetManager().resolve("table"))
-        and control["changed_sha256"] != control["expected_sha256"]
+        control["expected_sha256"] == expected
+        and control["changed_sha256"] == changed
         and control["path"] == "table.glb"
-        and bool(control["errors"]),
+        and "table.glb" in diagnostics
+        and expected in diagnostics
+        and changed in diagnostics,
         "invalid negative control",
     )
     return {**record, "negative_control": control, "comparison_sha256": saved}

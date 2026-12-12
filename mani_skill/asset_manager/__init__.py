@@ -27,7 +27,7 @@ from .reader import AssetReader
 from .recording import AssetRecorder
 from .registry import CATALOG_SCHEMA, AssetRegistry
 from .resources import Reference, Resource, ResourceGraph, ResourceScanner
-from .run import verify_run
+from .run import explain_run, verify_run
 from .session import EnvironmentSession
 from .verification import VerificationReport, verify_manifest
 from .visual import VisualExporter
@@ -50,6 +50,7 @@ __all__ = [
     "DownloadError",
     "DownloadPolicy",
     "EnvironmentSession",
+    "explain_run",
     "GltfMaterialCache",
     "GltfMaterials",
     "IntegrityError",

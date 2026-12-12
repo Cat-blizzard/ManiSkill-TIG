@@ -7,6 +7,7 @@ from typing import Any, cast
 
 from ._history import RUN_SCHEMA, resource_index, snapshot
 from ._io import canonical, digest, read_json
+from ._report import explanation
 from ._snapshot import Record
 from ._topology import match_parts, validate_topology
 from .errors import AssetError, ManifestError
@@ -361,6 +362,40 @@ def verify_run(
     runtime_config, when supplied, must exactly match the last environment
     event. The file can establish internal consistency, not authorship.
     """
+    return _read_run(
+        path, manager, strict_framework, manifest_sha256, run_sha256, runtime_config
+    )[0]
+
+
+def explain_run(
+    path: Path,
+    manager: AssetManager | None = None,
+    *,
+    strict_framework: bool = False,
+    manifest_sha256: str | None = None,
+    run_sha256: str | None = None,
+) -> Record:
+    """Return a verified offline summary, or raise ManifestError on a mismatch.
+
+    Rebuilds compare the prior native build in the same session. Positive
+    reads are scoped to the observed windows. Null means no such comparison
+    is possible. The actual resource check is identical to verify_run.
+    """
+    report, data = _read_run(
+        path, manager, strict_framework, manifest_sha256, run_sha256, None
+    )
+    report.require_match()
+    return explanation(data, report.warnings)
+
+
+def _read_run(
+    path: Path,
+    manager: AssetManager | None,
+    strict_framework: bool,
+    manifest_sha256: str | None,
+    run_sha256: str | None,
+    runtime_config: Record | None,
+) -> tuple[VerificationReport, Record]:
     try:
         data = read_json(Path(path))
         if set(data) != _RUN_KEYS or data["schema"] != RUN_SCHEMA:
@@ -380,7 +415,8 @@ def verify_run(
         report = verify_document(manifest, offline, strict_framework)
         if report.ok:
             _check_history(data, offline, runtime_config)
-        return report
+        data["run_sha256"] = checksum
+        return report, data
     except (
         AssetError,
         OSError,
@@ -391,4 +427,4 @@ def verify_run(
         RecursionError,
         OverflowError,
     ) as exc:
-        return VerificationReport(errors=(str(exc),))
+        return VerificationReport(errors=(str(exc),)), {}
