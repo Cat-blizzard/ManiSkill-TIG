@@ -498,3 +498,20 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
   26 records checked without that ZIP. Shared assets and private third-party
   archives are excluded from the evidence package. Data are for internal
   verification. Separate hardware and GPU reproducibility remain untested.
+
+## 2026-12-13 · Joint R2
+
+* The frozen `75836858` Steel rejection for the converted Panda remains in
+  the archived matrix. On joint `e849b804` the old assertion failed because
+  the actual solver compiled. `23fb3930` now requires that success.
+* `25e7275c` adds opt-in diagnostics for input digests, observed collision
+  parameters, verified description bytes and the real compile boundary.
+  Two clean processes returned 11 identical detailed probes despite distinct
+  independent USD schema observations. Both explicit Newton margins, including
+  zero, and the MJCF case still failed at the Steel builder.
+* `0974c5d2` rejects swapped visual labels and incorrect primitive kinds.
+  Eight archived PickCube runs still verified. The changes are confined to
+  the existing rigid visual join, independent of Core's work on freezing
+  provenance at compilation.
+* The joint snapshot passed 302 scoped CPU cases with two existing xArm6
+  warnings. See the [R2 report and QA commands](joint-r2.zh-CN.md).
