@@ -85,6 +85,7 @@ def test_direct_solver_and_public_control_match_on_a_frozen_prefix(
                 execution=impl,
                 sim_freq=240,
                 solver=solver,
+                steel_rows=512 if solver == "steel" else None,
                 integrator="implicitfast" if solver == "mj_warp" else None,
                 refresh=False,
                 out=out,
@@ -95,6 +96,11 @@ def test_direct_solver_and_public_control_match_on_a_frozen_prefix(
         cfg = json.loads((out / "result.json").read_text())
         records.append(cfg)
         assert cfg["steps"] == 3 and cfg["worlds"] == [1, 0]
+        if solver == "steel":
+            assert (
+                cfg["runtime"]["simulation"]["compiled"]["articulation_constraint_max"]
+                == 512
+            )
         if mode == "target":
             assert cfg["target_sha256"] == cfg["applied_target_sha256"]
     for key in (

@@ -272,6 +272,7 @@ def replay(args: argparse.Namespace) -> None:
     ordered = getattr(args, "deterministic_solve", False)
     disable_limits = getattr(args, "disable_steel_velocity_limits", False)
     damping = getattr(args, "steel_angular_damping", None)
+    rows = getattr(args, "steel_rows", None)
     if solver == "steel":
         if args.integrator is not None:
             raise ValueError("Steel does not take a MuJoCo integrator")
@@ -281,6 +282,9 @@ def replay(args: argparse.Namespace) -> None:
             control_freq=60,
             collide_every_substep=args.refresh,
             use_cuda_graph=args.execution == "graph",
+            articulation_constraint_max=SteelSimConfig.articulation_constraint_max
+            if rows is None
+            else rows,
             deterministic_solve=ordered,
             enable_joint_velocity_limits=not disable_limits,
             free_body_angular_damping=SteelSimConfig.free_body_angular_damping
@@ -288,7 +292,13 @@ def replay(args: argparse.Namespace) -> None:
             else damping,
         )
     else:
-        if solver != "mj_warp" or ordered or disable_limits or damping is not None:
+        if (
+            solver != "mj_warp"
+            or ordered
+            or disable_limits
+            or damping is not None
+            or rows is not None
+        ):
             raise ValueError(
                 "expected mj_warp or steel. Steel solver options require --solver steel"
             )
@@ -322,6 +332,8 @@ def replay(args: argparse.Namespace) -> None:
             != ("SolverSteel" if solver == "steel" else "SolverMuJoCo")
         ):
             raise RuntimeError("unexpected integrator or contact cone")
+        if rows is not None and compiled["articulation_constraint_max"] != rows:
+            raise RuntimeError("unexpected Steel articulation constraint capacity")
         if args.execution == "graph" and not compiled["cuda_graph"]:
             raise RuntimeError("graph replay requires active CUDA graph capture")
         sim: Any = env.scene.physics_sim
@@ -361,7 +373,7 @@ def replay(args: argparse.Namespace) -> None:
         central = (np.abs(arrays["cube"][..., :2]) < 0.2).all(-1)
         minimum = np.where(central, arrays["gap"], np.inf).min(axis=0)
         record = {
-            "runtime": env.get_runtime_config() if solver == "steel" else runtime,
+            "runtime": env.get_runtime_config(),
             "contact_measurement": (
                 "Positive normal load, witness separation before direct step only"
                 if solver == "steel"
@@ -403,6 +415,9 @@ def main() -> None:
     p.add_argument("--solver", choices=("mj_warp", "steel"), default="mj_warp")
     p.add_argument("--deterministic-solve", action="store_true")
     p.add_argument("--disable-steel-velocity-limits", action="store_true")
+    p.add_argument(
+        "--steel-rows", type=int, help="Articulated constraint rows per world"
+    )
     p.add_argument("--steel-angular-damping", type=float)
     p.add_argument(
         "--integrator",
