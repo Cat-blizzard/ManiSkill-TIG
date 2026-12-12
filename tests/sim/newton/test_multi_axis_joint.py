@@ -233,7 +233,9 @@ def test_multi_axis_joint_layout_and_kinematics(name: str) -> None:
     sim.close()
 
 
-@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
+)
 def test_multi_axis_joint_tracks_per_axis_targets(device: str) -> None:
     if device.startswith("cuda") and not wp.is_cuda_available():
         pytest.skip("CUDA is not available")
