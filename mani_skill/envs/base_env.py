@@ -436,10 +436,10 @@ class BaseEnv:
         if reconfigure:
             try:
                 self._reconfigure()
-            except Exception:
+            except BaseException:
+                self._closed = True
                 if self.scene is not None:  # pyright: ignore[reportUnnecessaryComparison]
                     self.scene.close()
-                self._closed = True
                 raise
             self._scene_generation += 1
             self._closed = False
@@ -456,7 +456,7 @@ class BaseEnv:
                 return None, None
             info = self.get_info()
             return self.get_obs(info), info
-        except Exception:
+        except BaseException:
             # Task hooks may have modified arbitrary state. Never continue an
             # episode after a partial initialization. A full reset can rebuild it.
             self.close()
@@ -471,8 +471,8 @@ class BaseEnv:
     def close(self) -> None:
         """Release the shared scene and its backend resources once."""
         if not self._closed:
-            self.scene.close()
             self._closed = True
+            self.scene.close()
 
     # ------------------------------------------------------------
     # Physics/stepping methods
@@ -498,9 +498,10 @@ class BaseEnv:
     # ------------------------------------------------------------
 
     def _reconfigure(self) -> None:
-        if self.scene is not None and not self._closed:  # pyright: ignore[reportUnnecessaryComparison]
-            self.scene.close()
-            self.scene = None  # type: ignore
+        """Retire the previous scene before acquiring resources for its replacement."""
+        previous, self.scene = self.scene, None  # type: ignore
+        if previous is not None and not self._closed:  # pyright: ignore[reportUnnecessaryComparison]
+            previous.close()
 
         self._physics_sim, self._render_sim = build_simulators(
             self.backend,

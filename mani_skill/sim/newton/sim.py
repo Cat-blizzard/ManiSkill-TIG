@@ -324,12 +324,17 @@ class NewtonSim(BaseSim):
         self._geometry_sources: dict[str, tuple[GeometrySource, ...]] = {}
 
     def close(self) -> None:
-        """
-        Closes the Newton simulation backend.
-        """
-        if self._viewer is not None:
-            self._viewer.close()
-        self._viewer = None
+        """Release the viewer once and detach owned resources even if it fails."""
+        viewer, self._viewer = self._viewer, None
+        try:
+            if viewer is not None:
+                viewer.close()
+        finally:
+            self._release_scene()
+
+    def _release_scene(self) -> None:
+        """Invalidate active bindings without mutating Newton's or the user's meshes."""
+        self._compiled = False
         self._control_step_graph = None
         self._capacity_monitor = None
         self._steel = None
@@ -345,10 +350,13 @@ class NewtonSim(BaseSim):
         ):
             if hasattr(self, name):
                 delattr(self, name)
+        for actor in self.actors.values():
+            actor.release_template()
+        for articulation in self.articulations.values():
+            articulation.release_template()
         self.actors.clear()
         self.articulations.clear()
         self._geometry_sources.clear()
-        self._compiled = False
 
     @staticmethod
     def _geometry_inputs(

@@ -288,8 +288,6 @@ class NewtonArticulation(ArticulationAPI):
         self.builder = builder
         self.name = builder.name
         self.compiled = compiled
-        self.mb = compiled.model_builder
-        """Newton model builder of the articulation alone."""
         self._links = [
             NewtonLink(self, index, name, parent)
             for index, (name, parent) in enumerate(
@@ -320,6 +318,19 @@ class NewtonArticulation(ArticulationAPI):
     # ------------------------------------------------------------------------ #
     # Compilation
     # ------------------------------------------------------------------------ #
+    @property
+    def mb(self) -> newton.ModelBuilder:
+        """Return the live template, which owns references to mesh storage."""
+        model_builder = self.compiled.model_builder
+        if model_builder is None:
+            raise RuntimeError("articulation belongs to a closed simulation")
+        return model_builder
+
+    def release_template(self) -> None:
+        """Detach mesh storage from the joint and link reference cycle on close."""
+        self._bound = False
+        self.compiled.model_builder = None
+
     def bind(
         self,
         link_bodies: np.ndarray,
@@ -371,6 +382,8 @@ class NewtonArticulation(ArticulationAPI):
 
     def _require_bound(self) -> None:
         if not self._bound:
+            if self.compiled.model_builder is None:
+                raise RuntimeError("articulation belongs to a closed simulation")
             raise RuntimeError(
                 f"articulation {self.name!r} is not compiled yet; compile the scene first"
             )

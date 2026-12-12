@@ -143,7 +143,7 @@ class NewtonActor:
             body_index: Body index in the unreplicated scene model builder.
         """
         self.sim = sim
-        self.mb = actor_model_builder
+        self._mb: newton.ModelBuilder | None = actor_model_builder
         """The newton model builder for the actor."""
         self.builder = builder
         """The ActorBuilder for the actor."""
@@ -174,6 +174,17 @@ class NewtonActor:
                 wp.transform_multiply(origin, local) for local in self._shape_local
             ]
 
+    @property
+    def mb(self) -> newton.ModelBuilder:
+        """Return the actor template while its owning scene remains open."""
+        if self._mb is None:
+            raise RuntimeError("actor belongs to a closed simulation")
+        return self._mb
+
+    def release_template(self) -> None:
+        """Drop the scene's template reference even if a caller retains the actor."""
+        self._mb = None
+
     def set_body_indices(self, body_indices: wp.array[wp.int32]) -> None:
         """Bind the actor to its packed body indices after scene compilation.
 
@@ -188,7 +199,11 @@ class NewtonActor:
         The IDs have no meaning across scene rebuilds. The copy does not
         expose the writable buffer used for indexed pose updates.
         """
-        if not self.is_static or not hasattr(self, "_shape_indices"):
+        if (
+            self._mb is None
+            or not self.is_static
+            or not hasattr(self, "_shape_indices")
+        ):
             raise RuntimeError("expected a compiled static actor")
         return tuple(int(i) for i in self._shape_indices.numpy().ravel())
 

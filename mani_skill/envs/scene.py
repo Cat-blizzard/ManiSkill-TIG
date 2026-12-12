@@ -27,12 +27,12 @@ class ManiSkillScene:
         self.render_sim = render_sim
 
     def close(self) -> None:
-        """
-        Closes the scene. A backend shared by physics and rendering is closed once.
-        """
-        self.physics_sim.close()
-        if self.render_sim is not self.physics_sim:
-            self.render_sim.close()
+        """Attempt both backends even if one fails, closing a shared backend once."""
+        try:
+            self.physics_sim.close()
+        finally:
+            if self.render_sim is not self.physics_sim:
+                self.render_sim.close()
 
     def get_pairwise_contact_forces(
         self, first: Actor | Link, second: Actor | Link

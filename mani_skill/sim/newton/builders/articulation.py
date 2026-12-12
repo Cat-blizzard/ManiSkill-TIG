@@ -91,7 +91,8 @@ class CompiledJoint:
 class CompiledArticulation:
     """An articulation compiled into its own Newton model builder."""
 
-    model_builder: newton.ModelBuilder
+    model_builder: newton.ModelBuilder | None
+    """The scene-owned template, released on close independently of the link layout."""
     link_names: list[str]
     link_parents: list[int]
     link_bodies: list[int]
