@@ -7,9 +7,10 @@ import hashlib
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, TypedDict
 
 import numpy as np
+from numpy.typing import NDArray
 
 ROOT = Path(__file__).resolve().parents[2]
 # One cube starts within 6 mm of its goal, the other over 20 cm away.
@@ -28,6 +29,34 @@ MODES = {
     "cuda": ["original", "reset", "restored", "rebuilt"],
 }
 
+Arrays = dict[str, NDArray[Any]]
+Verdict = Literal["pass", "fail", "review"]
+
+
+class CameraError(TypedDict):
+    """Retain each rejected public camera transform at its observation boundary."""
+
+    camera: str
+    world: int
+    time: float
+    elapsed: list[int]
+    error: str
+    camera_to_world: list[list[float]]
+    dtype: str
+    determinant: float
+    orthogonality_error: float
+
+
+class ReplayMetric(TypedDict):
+    """Describe one field in two runs and their same-configuration controls."""
+
+    status: Verdict
+    repeat_max: list[float]
+    paired_max: float
+    disjoint_count: int
+    gap_max: float
+    outside_controls: dict[str, list[int]]
+
 
 def _save(path: Path, data: dict[str, Any]) -> None:
     """Write portable readback and reject NaN or infinite summary metrics."""
@@ -41,7 +70,7 @@ def _digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _files(case: str, out: Path) -> dict[str, str]:
+def evidence_files(case: str, out: Path) -> dict[str, str]:
     """Require the complete evidence set for the requested combination."""
     paths = ["actions.npy", "trajectory.npz"]
     if case in "CD":
@@ -51,18 +80,18 @@ def _files(case: str, out: Path) -> dict[str, str]:
     return {name: _digest(out / name) for name in paths}
 
 
-def _physics(raw: Any) -> dict[str, np.ndarray]:
+def _physics(raw: Any) -> Arrays:
     """Copy all live rigid and joint poses and velocities before the next mutation."""
     state = raw.scene.physics_sim.state
     return {name: getattr(state, name).numpy().copy() for name in PHYSICS}
 
 
-def _images(env: Any, obs: Any, errors: list[dict[str, Any]]) -> dict[str, np.ndarray]:
+def _images(env: Any, obs: Any, errors: list[CameraError]) -> Arrays:
     """Check both views against live timing, label and calibrated world XYZ contracts."""
     data = obs["sensor_data"]
     assert data.keys() == {"front", "wrist"}
     frames = env.capture()
-    result = {}
+    result: Arrays = {}
     for name, images in data.items():
         frame = frames[name]
         assert frame.time == env.env.scene.physics_sim.sim_time
@@ -73,7 +102,7 @@ def _images(env: Any, obs: Any, errors: list[dict[str, Any]]) -> dict[str, np.nd
             assert np.isfinite(array).all()
             result[f"{name}_{channel}"] = array
         z = images["depth"][..., 0]
-        labels = images["segmentation"][..., 0]
+        labels: NDArray[np.int32] = images["segmentation"][..., 0]
         assert set(np.unique(labels)) <= {0, *env.labels.values()}
         np.testing.assert_array_equal(z > 0, labels > 0)
         intr = frame.camera.intrinsics
@@ -92,7 +121,7 @@ def _images(env: Any, obs: Any, errors: list[dict[str, Any]]) -> dict[str, np.nd
                 # run. Still test every pixel using the unmodified matrix.
                 rotation = pose[:3, :3].astype(np.float64)
                 errors.append(
-                    dict(
+                    CameraError(
                         camera=name,
                         world=world,
                         time=frame.time,
@@ -121,13 +150,13 @@ def _sample(
     step: int,
     elapsed: list[int],
     origin_ticks: int,
-    errors: list[dict[str, Any]],
-) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+    errors: list[CameraError],
+) -> tuple[Arrays, Arrays]:
     """Sample a committed boundary and verify that camera reads leave physics untouched."""
     state = raw.get_obs()
     assert state.shape == (2, 42) and state.dtype == np.float32
     physical = _physics(raw)
-    images = {}
+    images: Arrays = {}
     if env is raw:
         np.testing.assert_array_equal(obs, state)
     else:
@@ -154,14 +183,14 @@ def _rollout(
     env: Any,
     raw: Any,
     obs: Any,
-    actions: np.ndarray,
+    actions: NDArray[np.float32],
     origin_ticks: int,
-    errors: list[dict[str, Any]],
-) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+    errors: list[CameraError],
+) -> tuple[Arrays, Arrays]:
     """Reset only row zero after step one and drive row one to its time limit."""
     initial, images = _sample(env, raw, obs, 0, [0, 0], origin_ticks, errors)
     samples = [initial]
-    events = []
+    events: list[Arrays] = []
     for step, action in enumerate(actions, 1):
         obs, reward, done, timeout, info = env.step(action.copy())
         elapsed = [1 if step == 1 else step - 1, step]
@@ -205,6 +234,19 @@ def _rollout(
     return trace, images
 
 
+def _check_rebuild(initial: dict[str, Any], rebuilt: dict[str, Any]) -> None:
+    """Require identical readback except for one successful visual rebind."""
+    expected = initial
+    vision = initial.get("vision", {})
+    if "binding_generation" in vision:
+        first = vision["binding_generation"]
+        second = rebuilt.get("vision", {}).get("binding_generation")
+        assert type(first) is int and first == 1, "invalid initial vision binding"
+        assert type(second) is int and second == first + 1, "invalid visual rebind"
+        expected = {**initial, "vision": {**vision, "binding_generation": first + 1}}
+    assert rebuilt == expected, "unexpected runtime configuration change on rebuild"
+
+
 def _run(case: str, device: str, out: Path) -> int:
     """Record, restore, then rebuild and replay a short trajectory from disk."""
     from mani_skill import PACKAGE_DIR
@@ -229,7 +271,7 @@ def _run(case: str, device: str, out: Path) -> int:
 
     recorder = None
     if case in "BD":
-        from mani_skill.asset_manager import AssetRecorder, verify_manifest
+        from mani_skill.asset_manager import AssetRecorder
 
         recorder = AssetRecorder()
         raw = recorder.build_environment(build, "panda", "table")
@@ -237,7 +279,7 @@ def _run(case: str, device: str, out: Path) -> int:
         raw = build()
     env = raw
     evidence: dict[str, Any] = {"case": case, "device": device, "seeds": SEEDS}
-    errors: dict[str, list[dict[str, Any]]] = {}
+    errors: dict[str, list[CameraError]] = {}
     try:
         if case in "CD":
             from mani_skill.vision.env import VisionEnv
@@ -259,13 +301,14 @@ def _run(case: str, device: str, out: Path) -> int:
         )
         actions[0, 0] = [0] * 7 + [1]  # Hold still in the initially successful world.
         np.save(out / "actions.npy", actions)
-        results = []
-        initial_images = {}
+        results: list[Arrays] = []
+        initial_images: Arrays = {}
         evidence["modes"] = MODES[device]
-        evidence["clock_origin_ticks"] = []
+        clock_origins: list[int] = []
+        evidence["clock_origin_ticks"] = clock_origins
         for mode in MODES[device]:
             origin_ticks = 12 if mode == "reset" else 0
-            evidence["clock_origin_ticks"].append(origin_ticks)
+            clock_origins.append(origin_ticks)
             if mode == "reset":
                 obs, _ = env.reset(seed=SEEDS)
             if mode == "restored":
@@ -277,7 +320,9 @@ def _run(case: str, device: str, out: Path) -> int:
                 assert raw.scene is not old
                 if hasattr(raw, "get_observation_clock"):
                     assert env.get_observation_clock()["scene_generation"] == 2
-                assert env.get_runtime_config() == runtime
+                rebuilt = env.get_runtime_config()
+                _check_rebuild(runtime, rebuilt)
+                evidence["rebuilt_runtime"] = rebuilt
                 if recorder is not None:
                     recorder.observe_environment(raw, "panda", "table")
             errors[mode] = []
@@ -301,9 +346,13 @@ def _run(case: str, device: str, out: Path) -> int:
             else:
                 initial_images = images
                 if images:
-                    np.savez_compressed(out / "frames.npz", **images)
+                    np.savez_compressed(
+                        out / "frames.npz", allow_pickle=False, **images
+                    )
             results.append(trace)
         if recorder is not None:
+            from mani_skill.asset_manager import verify_manifest
+
             path = out / "assets.json"
             recorder.save(path)
             verify_manifest(path).require_match()
@@ -322,9 +371,9 @@ def _run(case: str, device: str, out: Path) -> int:
             assert "closed" in str(exc)
         else:
             raise AssertionError("environment still usable after close")
-    arrays = {k: np.stack([row[k] for row in results]) for k in results[0]}
-    np.savez_compressed(out / "trajectory.npz", **arrays)
-    evidence["sha256"] = _files(case, out)
+    arrays: Arrays = {k: np.stack([row[k] for row in results]) for k in results[0]}
+    np.savez_compressed(out / "trajectory.npz", allow_pickle=False, **arrays)
+    evidence["sha256"] = evidence_files(case, out)
     count = sum(map(len, errors.values()))
     evidence.update(camera_errors=count, status="fail" if count else "pass")
     _save(out / "runtime.json", evidence)
@@ -333,7 +382,7 @@ def _run(case: str, device: str, out: Path) -> int:
     return int(count > 0)
 
 
-def _measure(left: np.ndarray, right: np.ndarray, exact: bool) -> dict[str, Any]:
+def _measure(left: NDArray[Any], right: NDArray[Any], exact: bool) -> ReplayMetric:
     """Compare repeated observations per coordinate, retaining unmatched CUDA ranges."""
     if (
         left.shape != right.shape
@@ -345,7 +394,7 @@ def _measure(left: np.ndarray, right: np.ndarray, exact: bool) -> dict[str, Any]
     if not (np.isfinite(a).all() and np.isfinite(b).all()):
         raise ValueError("non-finite evidence")
     delta = float(np.abs(a - b).max())
-    excursions = {}
+    excursions: dict[str, list[int]] = {}
     if not exact:
         # Only two ordinary seeded resets are controls. A restore or rebuild
         # defect must never widen the interval it is evaluated against.
@@ -363,7 +412,7 @@ def _measure(left: np.ndarray, right: np.ndarray, exact: bool) -> dict[str, Any]
     hi = np.minimum(a.max(axis=0), b.max(axis=0))
     span_a = float(np.ptp(a, axis=0).max())
     span_b = float(np.ptp(b, axis=0).max())
-    status = "pass"
+    status: Verdict = "pass"
     if exact and max(span_a, span_b, delta) > 0:
         status = "fail"
     elif np.any(lo > hi) or any(any(counts) for counts in excursions.values()):
@@ -382,7 +431,9 @@ def _compare(device: str, out: Path) -> int:
     """Fail on changed CPU outputs or events. Flag disjoint CUDA ranges for review."""
     # A failed second comparison must never leave a stale success at this path.
     _save(out / "comparison.json", dict(device=device, status="incomplete"))
-    runs, configs, camera_errors = {}, {}, {}
+    runs: dict[str, Arrays] = {}
+    configs: dict[str, dict[str, Any]] = {}
+    camera_errors: dict[str, int] = {}
     for case in CASES:
         directory = out / case
         meta = json.loads((directory / "runtime.json").read_text(encoding="utf-8"))
@@ -390,7 +441,7 @@ def _compare(device: str, out: Path) -> int:
         if device == "cuda":
             assert meta["modes"] == MODES["cuda"]
             assert meta["clock_origin_ticks"] == [0, 12, 0, 0]
-        files = _files(case, directory)
+        files = evidence_files(case, directory)
         assert meta["sha256"].keys() == files.keys(), case
         for name, digest in files.items():
             assert meta["sha256"][name] == digest, (case, name)
@@ -402,6 +453,9 @@ def _compare(device: str, out: Path) -> int:
             assert meta["camera_errors"] == camera_errors[case]
             assert meta["status"] == ("fail" if camera_errors[case] else "pass")
         configs[case] = meta["runtime"]
+        vision = configs[case].get("vision", {})
+        if "rebuilt_runtime" in meta or "binding_generation" in vision:
+            _check_rebuild(configs[case], meta["rebuilt_runtime"])
         with np.load(directory / "trajectory.npz") as saved:
             runs[case] = dict(saved)
         np.testing.assert_array_equal(
@@ -412,10 +466,10 @@ def _compare(device: str, out: Path) -> int:
     assert configs["C"]["vision"] == configs["D"]["vision"]
     for filename, cases in [("assets.json", "BD"), ("frames.npz", "CD")]:
         assert _digest(out / cases[0] / filename) == _digest(out / cases[1] / filename)
-    comparisons = {}
-    statuses = set()
+    comparisons: dict[str, dict[str, ReplayMetric]] = {}
+    statuses: set[Verdict] = set()
     for left, right in ("AB", "AC", "AD", "BD", "CD"):
-        metrics = {}
+        metrics: dict[str, ReplayMetric] = {}
         for key in (
             *CONTINUOUS,
             "clock",

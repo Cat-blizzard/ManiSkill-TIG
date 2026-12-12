@@ -3,15 +3,31 @@
 import argparse
 import json
 from pathlib import Path
+from typing import Literal, TypedDict
 
 import numpy as np
 
-from tools.qa.pickcube import CASES, CONTINUOUS, SEEDS, _files
+from tools.qa.pickcube import CASES, CONTINUOUS, SEEDS, evidence_files
 
 
-def compare_devices(cpu: Path, cuda: Path) -> dict:
+class DeviceMetric(TypedDict):
+    """Record every boundary while gating only discrete outcomes and clocks."""
+
+    status: Literal["recorded", "fail", "pass"]
+    max_abs: float
+    per_boundary: list[float]
+
+
+class DeviceReport(TypedDict):
+    """Keep the cross-device verdict separate from continuous measurements."""
+
+    discrete_and_clock: Literal["fail", "pass"]
+    cases: dict[str, dict[str, DeviceMetric]]
+
+
+def compare_devices(cpu: Path, cuda: Path) -> DeviceReport:
     """Check identical inputs, events and clocks. Report continuous deltas separately."""
-    results = {}
+    results: dict[str, dict[str, DeviceMetric]] = {}
     for case in CASES:
         dirs = [cpu / case, cuda / case]
         for folder, device in zip(dirs, ("cpu", "cuda"), strict=True):
@@ -20,7 +36,7 @@ def compare_devices(cpu: Path, cuda: Path) -> dict:
                 device,
                 case,
                 SEEDS,
-                _files(case, folder),
+                evidence_files(case, folder),
             ):
                 raise ValueError(f"mismatched evidence in {folder}")
         actions = [np.load(d / "actions.npy") for d in dirs]
@@ -29,7 +45,7 @@ def compare_devices(cpu: Path, cuda: Path) -> dict:
             np.load(dirs[0] / "trajectory.npz") as a,
             np.load(dirs[1] / "trajectory.npz") as b,
         ):
-            metrics = {}
+            metrics: dict[str, DeviceMetric] = {}
             for field in (
                 *CONTINUOUS,
                 "success",
