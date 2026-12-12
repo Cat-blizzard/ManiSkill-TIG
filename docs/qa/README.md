@@ -3,7 +3,8 @@
 # MS4 Linux quality checks
 
 Use the [coverage matrix and risk register](AUDIT.md) for scope and the
-[first acceptance record](HANDOFF.zh-CN.md) for measured outcomes. The QA
+[first acceptance record](HANDOFF.zh-CN.md) and
+[R2 tool verification](R2-STAGE1.zh-CN.md) for measured outcomes. The QA
 branch carries tests and tools. Its Git history excludes the two development
 branches.
 
