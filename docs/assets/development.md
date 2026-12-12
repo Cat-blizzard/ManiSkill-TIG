@@ -429,3 +429,22 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
 * [Run evidence](experiment-evidence.md), [API](api.md), the [Chinese
   quickstart](quickstart.zh-CN.md) and [migration notes](migration.md)
   now cover this opt-in path.
+
+### Phase 2 · Guard reads after a failed solve
+
+* In `13-boundary` on coordinator `14a5eb7` and vision `6c615fd` a CPU
+  step was deliberately interrupted just after the first real solve in a
+  new private process. A configuration was still readable. Ordered history
+  rejected the observation while the v1-only path accepted it. This
+  reproduced on both MJWarp and Steel. The new clock-change test also
+  failed on the v1-only path before the fix.
+* Read the existing public observation clock for both modes whenever
+  provided. No v1 fields, core code, solver settings or default task
+  behavior changed. Document recovery before recording and retain an
+  explicit unsupported boundary on older cores.
+* `13-retry` passed 39 CPU session, interruption and observation tests
+  with four GPU deselections. Both independent fault probes rejected
+  both modes and recorded exactly one good observation following restore.
+  A second fault followed by a full rebuild also passed. Ruff, the
+  two clock-change cases and strict Pyright passed. The [vision integration
+  review](vision-integration.md) covers lifecycle and producer interfaces.

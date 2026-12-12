@@ -55,6 +55,21 @@ exceptions. Earlier successful observations remain exportable. Close success
 is recorded separately by the PickCube example after checking the native
 task. The recorder never fabricates a receipt for a failed operation.
 
+### Interrupted steps
+
+Where the native task exposes `get_observation_clock()`, **both** recorder
+modes read it before and after scene readback. A configuration may still
+be accessible after an interrupted solve. The public clock can reject the
+observation and no event is published. Recording history remains optional.
+
+Steps are issued directly on the current owner. If the step fails, restore
+a known-good episode snapshot on the owner or perform a supported full
+`session.reset(reconfigure=True)` **before** attempting a checkpoint. The
+owner must complete recovery first. A failing session checkpoint invalidates
+that session. A failed independent `observe_environment` leaves the caller's
+environment under the caller's control. Older cores without the public clock
+have no equivalent observation-boundary receipt.
+
 ## Interpret the evidence
 
 | Question | Verified fields | Scope |

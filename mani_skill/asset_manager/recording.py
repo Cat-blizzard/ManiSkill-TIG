@@ -170,7 +170,9 @@ class AssetRecorder:
     ) -> int | None:
         selected = {self.manager.registry.get(s).ref for s in capture.selections}
         read_clock = getattr(env, "get_observation_clock", None)
-        if self._history is not None and callable(read_clock):
+        # A failed solver may still report its configuration. The public clock
+        # also guards the observation boundary, including for v1-only callers.
+        if callable(read_clock):
             capture.clock = snapshot(as_record(read_clock(), "observation clock"))
         runtime = (owner if owner is not None else env).get_runtime_config()
         uses = from_environment(

@@ -535,8 +535,9 @@ def test_builder_scope_multiplicity_and_role_protection(
     assert "builder file coverage" in str(verify_run(path, manager).errors)
 
 
+@pytest.mark.parametrize("history", [False, True])
 def test_observation_clock_is_a_boundary_not_a_cache_key(
-    native: tuple[AssetManager, Task],
+    native: tuple[AssetManager, Task], history: bool
 ):
     manager, task = native
 
@@ -553,12 +554,12 @@ def test_observation_clock_is_a_boundary_not_a_cache_key(
             }
 
     in_progress = InFlight(task.entry)
-    r = AssetRecorder(manager, history=True)
+    r = AssetRecorder(manager, history=history)
     with pytest.raises(IntegrityError, match="observation clock changed"):
         r.build_environment(lambda: in_progress, "item")
     assert in_progress.log == ["native.close"]
     with pytest.raises(ManifestError, match="no successful"):
-        r.run_record()
+        r.manifest()
 
 
 def test_explain_interleaved_builds_and_read_scope(
@@ -660,3 +661,63 @@ def test_explain_without_observer_and_cli(
     assert report["resources"][0]["read"] == "unknown"
     assert main(args + ["--manifest-sha256", "f" * 64]) == 1
     assert "manifest SHA-256 link" in capsys.readouterr().err
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("backend", ["newton.mj_warp:cpu", "newton.steel:cpu"])
+def test_failure_boundary_and_snapshot_recovery(
+    backend: str, monkeypatch: pytest.MonkeyPatch
+):
+    """A failed solver has a configuration, but cannot issue a live observation."""
+    pytest.importorskip("newton")
+    pytest.importorskip("mujoco_warp")
+    from mani_skill.envs import BaseEnv, make
+
+    if not hasattr(BaseEnv, "get_observation_clock"):
+        pytest.skip("the selected core predates the public observation clock")
+    r = AssetRecorder(history=True)
+    minimal = AssetRecorder()
+
+    def factory():
+        return make("PickCube-v1", num_envs=2, physics_backend=backend)
+
+    with r.environment(factory, "panda", "table") as session:
+        raw: Any = session.native
+        sim = raw.scene.physics_sim
+        if not hasattr(sim, "_interrupted_step"):
+            pytest.skip("the selected coordinator predates interrupted-step detection")
+        session.reset(seed=137)
+        saved = raw.capture_episode()
+        state = r.run_record()
+        # The coordinator's fault-injection seam is used only in this CPU test.
+        # Always execute the real solve, then interrupt the first returning tick.
+        advance = sim._integrate_tick
+
+        def interrupt():
+            advance()
+            raise RuntimeError("injected after the first solve")
+
+        def fail():
+            with monkeypatch.context() as scope:
+                scope.setattr(sim, "_integrate_tick", interrupt)
+                with pytest.raises(RuntimeError, match="injected"):
+                    session.owner.step(None)
+
+        fail()
+        for recorder in (minimal, r):
+            with pytest.raises(RuntimeError, match="interrupted"):
+                recorder.observe_environment(raw, "panda", "table")
+        assert r.run_record() == state
+        with pytest.raises(ManifestError, match="no successful"):
+            minimal.manifest()
+        raw.restore_episode(saved)
+        minimal.observe_environment(raw, "panda", "table")
+        session.checkpoint()
+        assert (
+            r.run_record()["events"][-1]["observation_clock"]
+            == state["events"][-1]["observation_clock"]
+        )
+        fail()
+        session.reset(seed=137, reconfigure=True)
+        assert session.generation == 1
+        assert len(r.run_record()["events"]) == 4
