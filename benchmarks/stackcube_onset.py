@@ -18,19 +18,17 @@ from typing import Any, cast
 
 import mujoco_warp as mjw  # pyright: ignore[reportMissingTypeStubs]
 import numpy as np
-import warp as wp
 from numpy.typing import NDArray
 
 from benchmarks.common.solver_probe import (
     array_digest,
-    contact_hashes,
     create_probe_solver,
 )
+from benchmarks.common.stackcube import finger_contacts as _contacts
+from benchmarks.common.stackcube import set_initial_state
 from benchmarks.scenes import grasp, tasks
 from benchmarks.scenes.env import ParityEnv
 from benchmarks.scenes.physical_replay import recording_inputs, replay_config
-from mani_skill.sim.core.pose import Pose
-from mani_skill.sim.newton.contact_query import pairwise_contact_forces
 
 Array = NDArray[Any]
 ENGINES = ("implicitfast", "discrete")
@@ -70,67 +68,6 @@ def _inputs(sim: Any, contacts: Any) -> str:
         for field in ("shape0", "shape1", "point0", "point1", "normal")
     )
     return array_digest(fields)
-
-
-def _contacts(
-    sim: Any, solver: Any, cube: Any, fingers: list[Any]
-) -> tuple[tuple[str, str], dict[str, Array]]:
-    """Separate collision witnesses, active constraints and actual finger forces."""
-    d = solver.mjw_data
-    n = int(d.nacon.numpy()[0])
-    if not 0 <= n <= d.naconmax:
-        raise RuntimeError("MuJoCo Warp contact overflow")
-    fields: dict[str, Array] = {
-        key: getattr(d.contact, key).numpy()[:n]
-        for key in (
-            "worldid",
-            "geom",
-            "dist",
-            "pos",
-            "frame",
-            "includemargin",
-            "dim",
-            "friction",
-            "solref",
-            "solreffriction",
-            "solimp",
-        )
-    }
-    worlds, geom = fields["worldid"], fields["geom"]
-    mapping: Array = solver.mjc_geom_to_newton_shape.numpy()
-    if (geom < 0).any() or len(mapping) not in (1, sim.num_envs):
-        raise RuntimeError("expected rigid geometries in a replicated scene")
-    shapes = mapping[worlds[:, None] % len(mapping), geom]
-    if (shapes < 0).any():
-        raise RuntimeError("contact references a missing shape")
-    bodies = sim.model.shape_body.numpy()[shapes]
-    active = d.contact.efc_address.numpy()[:n, 0] >= 0
-    counts = np.zeros((sim.num_envs, 2), dtype=np.int32)
-    constrained = np.zeros_like(counts)
-    penetration = np.zeros_like(counts, dtype=np.float64)
-    forces: list[Array] = []
-    cube_ids = sim._contact_bodies(cube)
-    target = cube_ids[0].numpy()[worlds, cube_ids[1]]
-    for i, finger in enumerate(fingers):
-        ids = sim._contact_bodies(finger)
-        link = ids[0].numpy()[worlds, ids[1]]
-        pair = ((bodies[:, 0] == link) & (bodies[:, 1] == target)) | (
-            (bodies[:, 1] == link) & (bodies[:, 0] == target)
-        )
-        np.add.at(counts[:, i], worlds[pair], 1)
-        np.add.at(constrained[:, i], worlds[pair & active], 1)
-        np.maximum.at(penetration[:, i], worlds[pair], -fields["dist"][pair])
-        forces.append(
-            pairwise_contact_forces(
-                solver, sim.model.shape_body, ids, cube_ids, sim.num_envs
-            )
-        )
-    return contact_hashes(list(fields.values())), {
-        "witness_count": counts,
-        "active_count": constrained,
-        "penetration_m": penetration,
-        "force_on_finger_world_N": np.stack(forces, axis=1),
-    }
 
 
 def _fork(
@@ -215,18 +152,6 @@ def probe(
     n = len(steps)
     cfg = replay_config(rec, graph=False, integrator=approach)
 
-    def start(env: ParityEnv) -> None:
-        assert env.agent is not None
-        env.agent.reset(data.qpos0.astype(np.float32))
-        warp: Any = wp
-        still = warp.zeros(n, dtype=warp.vec3f, device="cpu")
-        for i, name in enumerate(tasks.OBJECTS[rec.task]):
-            pose = tasks.xyzw(data.objects0[:, i].astype(np.float64))
-            actor = env.parity_actors[name]
-            actor.set_pose(Pose(pose[:, :3], q=pose[:, 3:]))
-            actor.linear_velocity = still
-            actor.angular_velocity = still
-
     env = ParityEnv(
         tasks.replay_scene(rec),
         num_envs=n,
@@ -235,7 +160,7 @@ def probe(
         sim_config=cfg,
     )
     try:
-        env.on_episode_start = start
+        env.on_episode_start = lambda e: set_initial_state(e, data)
         env.reset()
         assert env.agent is not None
         sim: Any = env.scene.physics_sim
