@@ -404,3 +404,18 @@ def test_truncated_stack_trajectory_cannot_report_a_stable_stack() -> None:
     t.p = t.p[:1]
     with pytest.raises(ValueError, match="p has shape"):
         basic.metrics(case, t)
+
+
+@pytest.mark.parametrize("damping", [0.0, 0.05])
+def test_steel_free_body_spin_uses_the_configured_damping(damping: float) -> None:
+    from mani_skill.sim.newton.steel import SteelSimConfig
+
+    cfg = SteelSimConfig(free_body_angular_damping=damping)
+    case = basic.fall_case()
+    trace = basic.run_ms4(case, 1, "cpu", cfg)
+    ticks = cfg.sim_freq
+    final = trace.w[cfg.control_freq, 0, 2]
+    expected = basic.FALL_SPIN[2] * (1 - damping / cfg.sim_freq) ** ticks
+    assert final == pytest.approx(expected, abs=1e-4)
+    if damping == 0:
+        assert basic.metrics(case, trace)["fall_rotation"] < 1e-4

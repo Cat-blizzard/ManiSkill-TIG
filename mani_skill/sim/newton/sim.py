@@ -668,6 +668,8 @@ class NewtonSim(BaseSim):
         _filter_collision_bits(self.scene_mb, template_bits)
         template_shape_count = self.scene_mb.shape_count
         final_model_builder = newton.ModelBuilder()
+        if isinstance(self.cfg, SteelSimConfig):
+            newton.solvers.SolverSteel.register_custom_attributes(final_model_builder)
 
         # Replicate the scene template once per environment. All worlds stay at the origin:
         # Newton never collides shapes of different worlds, so environment-local poses equal

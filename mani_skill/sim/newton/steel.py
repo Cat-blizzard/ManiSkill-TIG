@@ -36,6 +36,10 @@ class SteelSimConfig(BaseSimConfig):
     articulation_constraint_max: int = 256
     free_body_constraint_max: int = 128
     friction_anchor_beta: float = 0.2
+    free_body_angular_damping: float = 0.05
+    """Free bodies and floating bases only, in inverse seconds (Steel 1.8 default)."""
+    free_body_linear_damping: float = 0.0
+    """Damping at the COM of free bodies and floating bases, in inverse seconds."""
     enable_joint_velocity_limits: bool = True
     check_capacity: bool = True
     deterministic_solve: bool = False
@@ -64,6 +68,10 @@ class SteelSimConfig(BaseSimConfig):
         ):
             if type(getattr(self, key)) is not bool:
                 raise ValueError(f"{key} must be a boolean")
+        for key in ("free_body_angular_damping", "free_body_linear_damping"):
+            value = getattr(self, key)
+            if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                raise ValueError(f"{key} must be finite and non-negative")
         beta = self.friction_anchor_beta
         if (
             type(beta) not in (int, float)
@@ -116,6 +124,8 @@ class SteelAdapter:
         # a pipeline of the same size after construction is insufficient.
         if int(model.rigid_contact_max) != int(contacts.rigid_contact_max):
             raise RuntimeError("Steel requires matching model and collision capacities")
+        model.steel.rigid_body_angular_damping.fill_(cfg.free_body_angular_damping)
+        model.steel.rigid_body_linear_damping.fill_(cfg.free_body_linear_damping)
         self.solver: Any = newton.solvers.SolverSteel(
             model,
             solve_mode="serial",
@@ -293,6 +303,12 @@ class SteelAdapter:
                 "free_body_constraint_max",
             )
         }
+        for key in ("angular", "linear"):
+            field = getattr(self.model.steel, f"rigid_body_{key}_damping").numpy()
+            settings[f"free_body_{key}_damping_range"] = [
+                float(field.min()),
+                float(field.max()),
+            ]
         limitations = [
             "Experimental Steel adapter. Force acts on the first body.",
             "Newton material patch radii and MuJoCo solver parameters are not supported.",

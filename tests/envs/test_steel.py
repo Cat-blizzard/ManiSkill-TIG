@@ -23,6 +23,8 @@ DEVICES = ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
     "option",
     [
         {"solver_iterations": 0},
+        {"free_body_angular_damping": -1},
+        {"free_body_linear_damping": float("inf")},
         {"contacts_per_world": -1},
         {"free_body_constraint_max": False},
         {"articulation_constraint_max": 1.2},
@@ -124,6 +126,10 @@ def test_steel_runtime_support_reset_and_snapshot(device: str) -> None:
         assert compiled["drive_mode"] == "rows"
         assert compiled["integrator"] == "symplectic_euler"
         assert compiled["gravity_compensated_bodies"] > 0
+        np.testing.assert_allclose(
+            compiled["free_body_angular_damping_range"], [0.05, 0.05]
+        )
+        assert compiled["free_body_linear_damping_range"] == [0.0, 0.0]
         assert compiled["rigid_contact_capacity_total"] == 3 * 1024
         high = compiled["constraint_row_watermarks"]
         assert (
