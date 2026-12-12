@@ -10,6 +10,7 @@ from pathlib import Path
 from .cache import AssetCache
 from .model import AssetRef, AssetSpec
 from .registry import AssetRegistry, Selection, verify_files
+from .resources import ResourceGraph, ResourceScanner
 
 
 @dataclass(frozen=True)
@@ -28,10 +29,20 @@ class AssetManager:
     """Resolve exact dependencies with an explicit registry and cache policy."""
 
     def __init__(
-        self, registry: AssetRegistry | None = None, *, cache: AssetCache | None = None
-    ):
+        self,
+        registry: AssetRegistry | None = None,
+        *,
+        cache: AssetCache | None = None,
+        scanner: ResourceScanner | None = None,
+    ) -> None:
         self.registry = registry if registry is not None else AssetRegistry.builtin()
         self.cache = cache if cache is not None else AssetCache()
+        self.scanner = scanner if scanner is not None else ResourceScanner()
+
+    def inspect(self, *selections: Selection) -> tuple[ResourceGraph, ...]:
+        """Check catalog pins and file dependencies for every asset in the plan."""
+        with self.acquire(*selections) as assets:
+            return tuple(self.scanner.scan(asset) for asset in assets)
 
     @contextmanager
     def acquire(

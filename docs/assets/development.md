@@ -60,3 +60,37 @@ Scope is public HTTP(S) files or ZIP archives and private Linux cache roots
 supporting flock, fsync and atomic same-filesystem rename. No credential store,
 arbitrary repository checkout, mutable refs as integrity pins or cache-wide GC.
 An explicit reader lease is needed during concurrent eviction.
+
+## Stage 3 · File dependencies and CPU compatibility
+
+Mapped URDF visuals, collisions, SRDF and explicit package roots. Handled
+MJCF include search and compiler directories, OBJ/MTL, textures, GLB/glTF,
+PLY headers, Collada images and local USD sublayers, references and payloads.
+OpenUSD enumerated the same 5/6/6 layers as the graphs for Panda/ant/humanoid.
+MuJoCo selected the same file in the nested include collision test. Added
+instance-level extension readers and left physical interpretation of cloth,
+materials and volumetric elements to future backends.
+
+Linux asset suite passed 125 tests with two Newton inertia warnings
+(`logs/03-integration.txt`). Core CPU regressions separately passed 154 tests,
+13 deselected and five warnings (`03-core-loaders.txt`). Ruff and strict
+package Pyright passed. On an isolated archive of newer core `c68f8388` with
+the asset files copied in, 287 tests passed, 14 deselected and seven warnings
+(`03-core-snapshot.txt`). No core merge or shared runtime edits.
+
+Actual default CPU probes are recorded in `03-compile.txt` and `03-agent.txt`.
+
+| Assets | Newton MuJoCo Warp | Newton Steel |
+| --- | --- | --- |
+| Panda URDF, Empty and PickCube with Panda | compiled, reset and stepped | compiled, reset and stepped |
+| SO100 | raw URDF rejects zero effort range, normal Empty agent stepped | raw compiled, Empty step reported dropped contacts or rows |
+| xArm6, shipped and external | raw compiled, shipped Empty agent stepped | rejected joint friction |
+| table GLB | static visual compiled | static visual compiled |
+| MJCF features, cartpole and all three converted USD models | raw compiled | rejected MuJoCo-specific shape parameters |
+
+These results apply to this checkout and stack. No drives, friction or physics
+defaults were changed to turn a rejection into a pass. Static and agent probes
+have different scopes. Existing negative probes may need updating if support
+improves. The graph does not compile geometry, resolve remote USD, USDZ,
+UDIM, arbitrary plugins or infer dependencies of unknown binary formats. Local
+file graphs are stricter than physics-only imports that can ignore textures.
