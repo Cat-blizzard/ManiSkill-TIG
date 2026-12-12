@@ -9,7 +9,29 @@
 - [x] Reproduce successful loads across directories and detect changes in model,
       transitive resource, dependency, provenance and version.
 - [x] Exercise Panda, SO100, xArm6 and table through real existing import/build paths.
-- [ ] Test examples, CLI failures, distribution contents and isolated installation.
-- [ ] Check formatting, lint, types, regression scope and compatibility with newer core.
-- [ ] Document migration, API, limitations and integration choices. Verify a clean,
+- [x] Test examples, CLI failures, distribution contents and isolated installation.
+- [x] Check formatting, lint, types, regression scope and compatibility with newer core.
+- [x] Document migration, API, limitations and integration choices. Verify a clean,
       self-contained series of commits and no edits outside the authorized scope.
+
+## Maintainer checks
+
+Run the [Linux regression commands](migration.md#reproduce-the-checks) in an
+isolated environment. Preserve the exact tested revision and active extras with
+the results. A missing optional dependency only justifies a skip in the
+lightweight environment. Check the full stack separately.
+
+| Contract | Repeatable evidence |
+| --- | --- |
+| Stable IDs, 65 package files, no eager downloads, graph and path failures | [Registry tests](../../tests/asset_manager/test_registry.py) |
+| Interruption, crash, competing processes, read-only access, ZIP denial, pin conflicts | [HTTP and cache tests](../../tests/asset_manager/test_cache.py) |
+| Direct and transitive file references, imports, custom reader scope | [Resource tests](../../tests/asset_manager/test_resources.py) and [USDZ cases](../../tests/asset_manager/test_usdz.py) |
+| Normal agents, raw models, compilation and measured limitations | [CPU integration](../../tests/asset_manager/test_integration.py) and [backend results](migration.md#cpu-evidence) |
+| Transactional load records, changed data, provenance, versions, relocation, real PickCube | [Experiment tests](../../tests/asset_manager/test_recording.py) |
+| Command-line use, examples, empty cache and malformed requests | [CLI tests](../../tests/asset_manager/test_cli.py) |
+| Live upstream request, two Python environments, packaging and newer core | [Development evidence](development.md) |
+
+Before integration, verify that the branch diff contains only new files under
+`mani_skill/asset_manager`, `tests/asset_manager`, `examples/assets`, `docs/assets`
+and the requested `PLAN.md`. Re-run probes after any loader, asset or solver
+change. Keep observed rejections visible in the handoff.

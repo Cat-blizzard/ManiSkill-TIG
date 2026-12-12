@@ -178,3 +178,56 @@ type rule. Strict Pyright reported zero errors or warnings for the entire
 (`logs/05-all-runtime-type.txt`). Ruff passed for all 28 scoped Python files.
 The typed tests again passed 180 on the full runtime and 144 with 36 optional
 skips on CPython 3.11 (`logs/05-typed-tests.txt`).
+
+## Stage 5 · Acceptance and core handoff
+
+The private Linux test environment added Gymnasium 1.3.0 and Torch 2.8.0+cpu
+only for regression coverage. No global dependencies, lock files, original
+runtime code or package data were changed. Verified the README command blocks,
+Python API snippets and Chinese quick start against real data. The README replay
+used the verified upstream xArm6 ZIP and the Chinese replay used a warm offline
+cache. The independent cold online run is recorded in stage 2.
+
+The built wheel matched all 65 existing asset files and all 19 management files
+byte for byte. From outside the checkout a Python 3.11.13 wheel installation with
+only defusedxml for XML inspected all built-ins, recorded and strictly verified the
+table without importing NumPy, Torch, Warp, Newton, MuJoCo or pxr. The Python 3.13
+runtime loaded the installed wheel and executed four parallel Empty worlds for four
+steps each. Panda passed both CPU backends. SO100 and xArm6 passed MuJoCo Warp.
+All four manifests verified strictly. See `05-wheel-release.txt`,
+`05-wheel-runtime.txt`, `05-readme.txt` and `05-apidoc.txt` in the experiment logs.
+
+Checked newer core with Git archives and only the package, examples and tests
+copied into each independent snapshot. No merge or change to a core worktree.
+With Gymnasium installed, one combined run on `c68f8388` yielded 856 passes and
+one failure in the existing lazy import test. The same failure occurred in a clean
+core-only archive when this test and the Gymnasium module were collected together.
+It passed alone. See [the reproduction](migration.md#reproduce-the-checks),
+`05-current-core.txt`, `05-core-control.txt` and `05-core-collection.txt`.
+
+The two-process CPU commands retained every selected case. Results before
+adding the final two paired trajectory tests were as follows.
+
+| Snapshot | Main test group | Separate Gymnasium group | Log |
+| --- | ---: | ---: | --- |
+| Assets on the requested baseline | 851 passed | 3 passed | `05-branch-cpu.txt` |
+| Core `c68f8388` plus assets | 855 passed | 3 passed | `05-final-core.txt` |
+| Core `1b48a58b` plus assets | 860 passed | 3 passed | `05-recent-core.txt` |
+
+Each main group skipped one CUDA-only case and reported the expected
+heterogeneous-world failure. GPU simulation and remote Menagerie tests were
+deselected. The new backend factory and shared geometry restrictions in
+`1b48a58b` required no changes to production asset code.
+
+Added a paired PickCube comparison across the two CPU backends with seed 137.
+After three steps, both scenes were rebuilt and checked through three further
+steps. The recorder preserved observations and rewards within `2e-5` absolute
+tolerance, and exactly preserved termination, truncation, simulation time and
+elapsed steps. The final asset suite passed 182 tests on both this branch and the
+`1b48a58b` snapshot with two Newton inertia warnings each. The lightweight stack
+passed 144 with 38 optional skips. Coverage measured 92% combined. Ruff and strict
+Pyright passed. See `05-accept-assets.txt` and `05-trajectory-core.txt`. This is
+limited CPU evidence. The solver-specific rejections in stage 3 remain documented.
+
+All local Markdown references and the scoped file list were checked. See the
+[usage guide](README.md), [API contracts](api.md) and [integration sequence](migration.md#suggested-merge-sequence).

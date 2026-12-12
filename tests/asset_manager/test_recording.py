@@ -402,3 +402,55 @@ def test_unobserved_environment_is_closed_if_owned():
         r.manifest()
     with pytest.raises(ManifestError):
         r.build_environment(lambda: env)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("backend", ["newton.mj_warp", "newton.steel"])
+def test_recording_preserves_pickcube_steps_and_rebuilds(backend: str):
+    """Compare paired CPU environments at reset, after control and after a scene rebuild."""
+    pytest.importorskip("newton")
+    pytest.importorskip("mujoco_warp")
+    from contextlib import closing
+
+    import numpy as np
+
+    from mani_skill.envs import make
+
+    def create():
+        return make(
+            "PickCube-v1",
+            physics_backend=backend + ":cpu",
+            num_envs=2,
+            control_mode="pd_joint_delta_pos",
+        )
+
+    recorder = AssetRecorder()
+    with (
+        closing(create()) as expected,
+        closing(recorder.build_environment(create, "panda", "table")) as actual,
+    ):
+        captured = recorder.manifest()
+        action = np.full(actual.action_space.shape, 0.025, dtype=np.float32)
+        for rebuild in (False, True):
+            obs, _ = expected.reset(seed=137, reconfigure=rebuild)
+            recorded, _ = actual.reset(seed=137, reconfigure=rebuild)
+            np.testing.assert_allclose(recorded, obs, rtol=0, atol=2e-5)
+            recorder.observe_environment(actual, "panda", "table")
+            report = recorder.manifest()
+            assert report["assets"] == captured["assets"]
+            assert len(report["uses"]) == 4
+            assert {u["runtime"]["backend"] for u in report["uses"]} == {backend}
+            for value in (action, None, -action):
+                control = expected.step(value)
+                measured = actual.step(value)
+                for reference, result in zip(control[:2], measured[:2], strict=True):
+                    np.testing.assert_allclose(result, reference, rtol=0, atol=2e-5)
+                for reference, result in zip(control[2:4], measured[2:4], strict=True):
+                    np.testing.assert_array_equal(result, reference)
+                assert (
+                    actual.scene.physics_sim.sim_time
+                    == expected.scene.physics_sim.sim_time
+                )
+                np.testing.assert_array_equal(
+                    actual.elapsed_steps, expected.elapsed_steps
+                )

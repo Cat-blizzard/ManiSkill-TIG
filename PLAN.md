@@ -1,7 +1,8 @@
 # MS4 asset management work plan
 
 Baseline `6a595cf7ccd0f50500bfd7a7dec791bdb22b82b1` on `codex/ms4-assets`.
-Linux is the target. The [audit](docs/assets/audit.md), [development log](docs/assets/development.md)
+Linux is the target. See the [usage guide](docs/assets/README.md) and
+[中文使用和交接](docs/assets/quickstart.zh-CN.md). The [audit](docs/assets/audit.md), [development log](docs/assets/development.md)
 and [acceptance checklist](docs/assets/acceptance.md) accompany this plan.
 
 ## Boundaries
