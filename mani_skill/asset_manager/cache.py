@@ -12,7 +12,6 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 from mani_skill import ASSET_DIR
 
@@ -26,7 +25,7 @@ from .errors import (
     ResourceError,
     VersionError,
 )
-from .model import AssetSpec
+from .model import AssetSpec, public_url
 from .registry import verify_files
 
 
@@ -72,9 +71,9 @@ def _receipt(spec: AssetSpec) -> dict[str, Any]:
         "entrypoint": spec.entrypoint,
         "tree_sha256": spec.tree_sha256,
         "archive_sha256": spec.archive.sha256 if spec.archive else None,
-        "source": spec.source,
+        "source": public_url(spec.source) if spec.source else None,
         "revision": spec.revision,
-        "locations": [urlsplit(url)._replace(query="").geturl() for url in urls],
+        "locations": [public_url(url) for url in urls],
         "license": spec.license,
         "redistribution": spec.redistribution,
     }

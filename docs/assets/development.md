@@ -94,3 +94,27 @@ have different scopes. Existing negative probes may need updating if support
 improves. The graph does not compile geometry, resolve remote USD, USDZ,
 UDIM, arbitrary plugins or infer dependencies of unknown binary formats. Local
 file graphs are stricter than physics-only imports that can ignore textures.
+
+## Stage 4 · Portable experiments
+
+Implemented explicit successful-load recording, parser and builder evidence,
+pre/post file comparisons, per-experiment conflict checks, atomic JSON snapshots
+and verification against a trusted registry. The verifier always uses an offline
+cache. Versions, content, graph edges, roles, licenses, origin and source revision
+are compared. Framework version and source state have a separate strict option.
+
+Linux passed 22 targeted recording tests and 147 tests across the asset suite
+(`logs/04-recording.txt`, `logs/04-asset-suite.txt`), plus Ruff and strict
+package Pyright. Checked repeated/concurrent saves, failed rename, relocation,
+missing files, changed textures and SRDF, version and license drift, tampered
+evidence and a cold cache with no HTTP call. Real PickCube factories on both CPU
+solvers yielded parser hashes, 19 distinct Panda mesh records, the table GLB and
+the correct solver name (`04-record-live.txt`). During development the verifier
+correctly warned that the Python package had uncommitted changes.
+
+A callback is a caller-confirmed load. Parser evidence distinguishes deferred
+mesh reads. The opt-in environment adapter observes the shared Newton builder
+records and requires explicit selections. Observing an already running environment
+can only hash its mesh files at observation time. The experiment checksum detects
+accidental edits and provides no signature. Runtime settings and inline procedural
+geometry still belong in the core runtime report.

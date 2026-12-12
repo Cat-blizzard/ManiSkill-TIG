@@ -35,3 +35,7 @@ class OfflineError(AssetError):
 
 class DownloadError(AssetError):
     """A remote source could not be materialized."""
+
+
+class ManifestError(AssetError):
+    """An experiment is invalid or cannot be reproduced."""

@@ -266,3 +266,16 @@ def _with_urls(item: dict[str, Any]) -> dict[str, Any]:
     values = item.copy()
     values["urls"] = tuple(_array(values, "urls"))
     return values
+
+
+def public_url(value: str) -> str:
+    """Omit authentication and query strings from persisted HTTP(S) provenance."""
+    if not value.lower().startswith(("https://", "http://")):
+        return value
+    try:
+        parts = urlsplit(value)
+    except ValueError as exc:
+        raise CatalogError("invalid source URL") from exc
+    return parts._replace(
+        netloc=parts.netloc.rsplit("@", 1)[-1], query="", fragment=""
+    ).geturl()
