@@ -14,6 +14,7 @@ from mani_skill.envs.base_env import BaseEnv, EpisodeInfo, StateDict, no_reset_o
 from mani_skill.envs.registry import register_env
 from mani_skill.sim.core import Pose
 from mani_skill.sim.newton.sim import NewtonSimConfig
+from mani_skill.sim.newton.steel import SteelSimConfig
 
 _TABLE_MODEL_FILE = str(PACKAGE_ASSET_DIR / "table.glb")
 _TABLE_HEIGHT = 0.9196429
@@ -37,7 +38,9 @@ class PickCube(BaseEnv):
     robot_init_qpos_noise = 0.02
 
     @property
-    def _default_sim_config(self) -> NewtonSimConfig:
+    def _default_sim_config(self) -> NewtonSimConfig | SteelSimConfig:
+        if self.backend.physics_backend == "newton.steel":
+            return SteelSimConfig()
         return NewtonSimConfig(viewer_backend="viser")
 
     def _load_agent(self, initial_agent_poses: Any = None) -> None:

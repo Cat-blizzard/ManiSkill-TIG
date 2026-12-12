@@ -257,6 +257,7 @@ def compile_articulation(
     build_mimic_joints: bool,
     build_physics: bool,
     build_render: bool,
+    steel: bool = False,
 ) -> CompiledArticulation:
     """Compile an articulation description into a standalone Newton model builder.
 
@@ -271,12 +272,14 @@ def compile_articulation(
         build_mimic_joints: Whether to compile the recorded mimic relationships.
         build_physics: Whether to compile collision and physical data.
         build_render: Whether to compile visual data.
+        steel: Use Steel's constraint rows and external gravity compensation.
 
     Returns:
         The Newton model builder and the template-local layout of the articulation.
     """
     mb = newton.ModelBuilder()
-    newton.solvers.SolverMuJoCo.register_custom_attributes(mb)
+    if not steel:
+        newton.solvers.SolverMuJoCo.register_custom_attributes(mb)
     prefix = builder.name
     link_bodies: list[int] = []
     link_poses: list[PoseRecord] = []
@@ -284,7 +287,7 @@ def compile_articulation(
     joint_indices: list[int] = []
     active_joints: list[int] = []
     collision_bits: dict[int, tuple[int, int]] = {}
-    warned_velocity_limit = False
+    warned_velocity_limit = steel
 
     for link in builder.link_builders:
         record = link.joint_record
@@ -302,7 +305,9 @@ def compile_articulation(
             xform=pose_record_to_transform(world_pose),
             label=f"{prefix}/{link.link_name}",
             custom_attributes=(
-                {GRAVCOMP_ATTRIBUTE: 1.0} if link.disable_gravity else None
+                {GRAVCOMP_ATTRIBUTE: 1.0}
+                if link.disable_gravity and not steel
+                else None
             ),
             **body_mass_kwargs(link.mass_properties if build_physics else None),
         )

@@ -33,6 +33,11 @@ from mani_skill.sim.newton.reset_kernels import (
     restore_world_rows,
 )
 from mani_skill.sim.newton.snapshot import NewtonSnapshot, episode_buffers
+from mani_skill.sim.newton.steel import (
+    SteelAdapter,
+    SteelSimConfig,
+    validate_steel_records,
+)
 from mani_skill.utils.logging import logger
 
 if TYPE_CHECKING:
@@ -245,9 +250,11 @@ class NewtonSim(BaseSim):
             )
         if render_mode not in (None, "human"):
             raise ValueError(f"Unsupported render_mode {render_mode!r}")
-        if cfg is not None and not isinstance(cfg, NewtonSimConfig):
+        if cfg is not None and not isinstance(cfg, (NewtonSimConfig, SteelSimConfig)):
             if type(cfg) is not BaseSimConfig:
-                raise TypeError("Newton requires a NewtonSimConfig or BaseSimConfig")
+                raise TypeError(
+                    "Newton requires NewtonSimConfig, SteelSimConfig or BaseSimConfig"
+                )
             cfg = NewtonSimConfig(
                 spacing=cfg.spacing,
                 sim_freq=cfg.sim_freq,
@@ -279,7 +286,8 @@ class NewtonSim(BaseSim):
         self._control_step_graph = None
         self._model_token = object()
         self._inside_control_step = False
-        self._capacity_monitor: CapacityMonitor | None = None
+        self._steel: SteelAdapter | None = None
+        self._capacity_monitor: CapacityMonitor | SteelAdapter | None = None
         self._check_capacity_after_control_step = True
 
     def close(self) -> None:
@@ -291,6 +299,7 @@ class NewtonSim(BaseSim):
         self._viewer = None
         self._control_step_graph = None
         self._capacity_monitor = None
+        self._steel = None
         for name in (
             "_solver",
             "_collision_pipeline",
@@ -365,6 +374,8 @@ class NewtonSim(BaseSim):
             body_index = -1
         collision_bits: dict[int, tuple[int, int]] = {}
         if build_physics:
+            if isinstance(self.cfg, SteelSimConfig):
+                validate_steel_records(builder)
             collision_bits = add_collision_records(
                 actor_model_builder, body_index, builder
             )
@@ -411,8 +422,13 @@ class NewtonSim(BaseSim):
                 "Articulations restricted to some environments (heterogeneous worlds) "
                 "are not implemented yet; planned for milestone M6."
             )
+        steel = isinstance(self.cfg, SteelSimConfig)
+        if steel:
+            for link in builder.link_builders:
+                validate_steel_records(link)
         compiled = compile_articulation(
             builder,
+            steel=steel,
             fix_root_link=fix_root_link,
             build_mimic_joints=build_mimic_joints,
             build_physics=build_physics,
@@ -725,9 +741,8 @@ class NewtonSim(BaseSim):
 
         self.state = self.model.state()
         if self.can_physics():
-            params = (
-                self.cfg if isinstance(self.cfg, NewtonSimConfig) else NewtonSimConfig()
-            )
+            params = self.cfg
+            assert isinstance(params, (NewtonSimConfig, SteelSimConfig))
             contact_max = params.contacts_per_world
             # The collision pipeline's budget covers all worlds; MuJoCo's nconmax is per world.
             self.model.rigid_contact_max = contact_max * self.num_envs
@@ -737,42 +752,52 @@ class NewtonSim(BaseSim):
                 rigid_contact_max=contact_max * self.num_envs,
                 broad_phase="nxn",
             )
-            self._solver = newton.solvers.SolverMuJoCo(
-                self.model,
-                solver="newton",
-                integrator=params.integrator,
-                iterations=params.solver_iterations,
-                ls_iterations=params.line_search_iterations,
-                nconmax=contact_max,
-                # Let Newton size constraint rows from contact dimensions, joint
-                # constraints and the busiest world's collision topology by default.
-                njmax=params.constraint_rows_per_world,
-                cone="elliptic",
-                impratio=50.0,
-                use_mujoco_cpu=False,
-                use_mujoco_contacts=False,
-            )
-            if params.correct_static_surface_slip:
-                from mani_skill.sim.newton.surface_contact import (
-                    install_surface_slip_correction,
-                )
-
-                install_surface_slip_correction(self._solver.mjw_model)
             self._next_state = self.model.state()
             self.control = self.model.control()
             self._contacts = self._collision_pipeline.contacts()
-            check_capacity = params.check_capacity
-            if check_capacity is None:
-                raw = os.environ.get("MANISKILL_NEWTON_CHECK_CAPACITY", "0")
-                if raw not in ("0", "1"):
-                    raise ValueError("MANISKILL_NEWTON_CHECK_CAPACITY must be 0 or 1")
-                check_capacity = raw == "1"
-            if check_capacity:
-                from mani_skill.sim.newton.capacity import CapacityMonitor
-
-                self._capacity_monitor = CapacityMonitor(
-                    self._solver, self.num_envs, self._contacts.rigid_contact_max
+            if isinstance(params, SteelSimConfig):
+                self._steel = SteelAdapter(
+                    self.model, self._contacts, self.articulations, params
                 )
+                self._solver = self._steel.solver
+                if params.check_capacity:
+                    self._capacity_monitor = self._steel
+            else:
+                self._solver = newton.solvers.SolverMuJoCo(
+                    self.model,
+                    solver="newton",
+                    integrator=params.integrator,
+                    iterations=params.solver_iterations,
+                    ls_iterations=params.line_search_iterations,
+                    nconmax=contact_max,
+                    # Let Newton size constraint rows from contact dimensions, joint
+                    # constraints and the busiest world's collision topology by default.
+                    njmax=params.constraint_rows_per_world,
+                    cone="elliptic",
+                    impratio=50.0,
+                    use_mujoco_cpu=False,
+                    use_mujoco_contacts=False,
+                )
+                if params.correct_static_surface_slip:
+                    from mani_skill.sim.newton.surface_contact import (
+                        install_surface_slip_correction,
+                    )
+
+                    install_surface_slip_correction(self._solver.mjw_model)
+                check_capacity = params.check_capacity
+                if check_capacity is None:
+                    raw = os.environ.get("MANISKILL_NEWTON_CHECK_CAPACITY", "0")
+                    if raw not in ("0", "1"):
+                        raise ValueError(
+                            "MANISKILL_NEWTON_CHECK_CAPACITY must be 0 or 1"
+                        )
+                    check_capacity = raw == "1"
+                if check_capacity:
+                    from mani_skill.sim.newton.capacity import CapacityMonitor
+
+                    self._capacity_monitor = CapacityMonitor(
+                        self._solver, self.num_envs, self._contacts.rigid_contact_max
+                    )
         newton.eval_fk(
             self.model,
             self.model.joint_q,  # pyright: ignore[reportArgumentType]
@@ -780,7 +805,9 @@ class NewtonSim(BaseSim):
             self.state,
         )
         use_cuda_graph = (
-            self.cfg.use_cuda_graph if isinstance(self.cfg, NewtonSimConfig) else True
+            self.cfg.use_cuda_graph
+            if isinstance(self.cfg, (NewtonSimConfig, SteelSimConfig))
+            else True
         )
         if self.physics_device is not None:  # equivalent to self.can_physics()
             if self.physics_device[:4] == "cuda" and use_cuda_graph:
@@ -801,7 +828,7 @@ class NewtonSim(BaseSim):
         return self.render_device is not None
 
     def _setup_viewer(self) -> None:
-        assert isinstance(self.cfg, NewtonSimConfig)
+        assert isinstance(self.cfg, (NewtonSimConfig, SteelSimConfig))
         if self.cfg.viewer_backend == "gl":
             from newton.viewer import ViewerGL
 
@@ -856,6 +883,8 @@ class NewtonSim(BaseSim):
         first_bodies = self._contact_bodies(first)
         second_bodies = self._contact_bodies(second)
         assert self.model.shape_body is not None
+        if self._steel is not None:
+            return self._steel.pairwise(first_bodies, second_bodies, self.num_envs)
         return pairwise_contact_forces(
             self._solver,
             self.model.shape_body,
@@ -878,9 +907,12 @@ class NewtonSim(BaseSim):
             selected[selected_ids] = True
             mask = warp.array(selected, dtype=wp.bool, device=device)
         # The task initializes poses and velocities after this call.
+        if self._steel is not None and not self._check_capacity_after_control_step:
+            # In a deferred batch, check before reset clears the affected
+            # worlds' status. Outside it, a failed step already raised and
+            # its caller must be able to reset those worlds to recover.
+            self.check_capacity()
         self._solver.reset(self.state, world_mask=mask, flags=0)
-        data = self._solver.mjw_data
-        assert data is not None
         controls = ("joint_f", "joint_act", "joint_target_q", "joint_target_qd")
         for field in controls:
             values = getattr(self.control, field)
@@ -897,6 +929,11 @@ class NewtonSim(BaseSim):
                     inputs=[mask, initial, values, width],
                     device=device,
                 )
+        if self._steel is not None:
+            self._steel.clear(mask)
+            return
+        data = self._solver.mjw_data
+        assert data is not None
         if mask is None:
             data.time.zero_()
             data.nacon.zero_()
@@ -960,6 +997,15 @@ class NewtonSim(BaseSim):
             raise RuntimeError(
                 "compile the Newton model before reading its configuration"
             )
+        if self._steel is not None:
+            result = super().get_runtime_config()
+            result.update(
+                self._steel.runtime(
+                    graph=self._control_step_graph is not None,
+                    viewer=self._viewer is not None,
+                )
+            )
+            return result
         import mujoco  # pyright: ignore[reportMissingTypeStubs]
 
         cfg = self.cfg
@@ -1009,7 +1055,9 @@ class NewtonSim(BaseSim):
 
     @property
     def effective_integrator(self) -> str:
-        """Read the integrator actually compiled into the MuJoCo Warp model."""
+        """Read the MuJoCo Warp enum or the fixed integration scheme of Steel."""
+        if self._steel is not None:
+            return "symplectic_euler"
         import mujoco  # pyright: ignore[reportMissingTypeStubs]
 
         mj: Any = mujoco
@@ -1031,7 +1079,9 @@ class NewtonSim(BaseSim):
             self._capacity_monitor.check()
 
     def check_capacity(self) -> None:
-        """Raise on an overflow since compilation when checking is enabled.
+        """Raise on an overflow when checking is enabled.
+
+        MuJoCo tallies since compilation. Steel tallies since each world reset.
 
         Call outside CUDA graph capture, after stepping manually or in batches.
         """
@@ -1056,7 +1106,7 @@ class NewtonSim(BaseSim):
         self._inside_control_step = True
         try:
             steps = self.cfg.sim_freq // self.cfg.control_freq
-            assert isinstance(self.cfg, NewtonSimConfig)
+            assert isinstance(self.cfg, (NewtonSimConfig, SteelSimConfig))
             for i in range(steps):
                 if i == 0 or self.cfg.collide_every_substep:
                     self._collision_pipeline.collide(self.state, self._contacts)
@@ -1077,6 +1127,8 @@ class NewtonSim(BaseSim):
         if not self._inside_control_step:
             self._collision_pipeline.collide(self.state, self._contacts)
         self.state.clear_forces()
+        if self._steel is not None:
+            self._steel.prepare(self.state)
         if self._viewer is not None:
             self._viewer.apply_forces(self.state)
         monitor = self._capacity_monitor
@@ -1086,7 +1138,9 @@ class NewtonSim(BaseSim):
             control=self.control,
             contacts=self._contacts,
             dt=self.timestep,
-            observables=monitor.observables if monitor is not None else None,
+            observables=self._steel.observables
+            if self._steel is not None
+            else (monitor.observables if monitor is not None else None),
         )
         if monitor is not None:
             monitor.sample()

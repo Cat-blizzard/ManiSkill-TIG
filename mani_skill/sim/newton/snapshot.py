@@ -1,4 +1,4 @@
-"""Device-local snapshots for the rigid-body SolverMuJoCo path."""
+"""Device-local snapshots for the Newton rigid solvers."""
 
 from dataclasses import dataclass
 from typing import Any
@@ -21,9 +21,8 @@ def episode_buffers(sim: Any) -> dict[str, wp.array[Any]]:
     still need the previous MuJoCo constraint rows. Workspace capacity monitors
     intentionally remain cumulative over the lifetime of the simulation.
     """
-    data = sim._solver.mjw_data
     state_fields = ("body_q", "body_qd", "body_f", "joint_q", "joint_qd")
-    return {
+    result = {
         f"{group}.{key}": buf
         for group, source, fields in (
             ("state", sim.state, state_fields),
@@ -33,40 +32,54 @@ def episode_buffers(sim: Any) -> dict[str, wp.array[Any]]:
                 sim.control,
                 ("joint_f", "joint_act", "joint_target_q", "joint_target_qd"),
             ),
-            (
-                "solver",
-                data,
-                (
-                    "time",
-                    "qpos",
-                    "qvel",
-                    "qacc",
-                    "qacc_warmstart",
-                    "act",
-                    "ctrl",
-                    "qfrc_applied",
-                    "xfrc_applied",
-                    "mocap_pos",
-                    "mocap_quat",
-                    "eq_active",
-                    "nacon",
-                    "nefc",
-                ),
-            ),
-            (
-                "contact",
-                data.contact,
-                (
-                    "geom",
-                    "worldid",
-                    "frame",
-                    "dim",
-                    "friction",
-                    "efc_address",
-                ),
-            ),
-            ("constraint", data.efc, ("force",)),
         )
         for key in fields
         if (buf := getattr(source, key, None)) is not None and buf.size
     }
+    if sim._steel is not None:
+        result.update(sim._steel.snapshot_buffers())
+        return result
+    data = sim._solver.mjw_data
+    result.update(
+        {
+            f"{group}.{key}": buf
+            for group, source, fields in (
+                (
+                    "solver",
+                    data,
+                    (
+                        "time",
+                        "qpos",
+                        "qvel",
+                        "qacc",
+                        "qacc_warmstart",
+                        "act",
+                        "ctrl",
+                        "qfrc_applied",
+                        "xfrc_applied",
+                        "mocap_pos",
+                        "mocap_quat",
+                        "eq_active",
+                        "nacon",
+                        "nefc",
+                    ),
+                ),
+                (
+                    "contact",
+                    data.contact,
+                    (
+                        "geom",
+                        "worldid",
+                        "frame",
+                        "dim",
+                        "friction",
+                        "efc_address",
+                    ),
+                ),
+                ("constraint", data.efc, ("force",)),
+            )
+            for key in fields
+            if (buf := getattr(source, key, None)) is not None and buf.size
+        }
+    )
+    return result

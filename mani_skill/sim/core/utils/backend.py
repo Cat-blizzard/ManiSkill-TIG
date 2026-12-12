@@ -28,17 +28,22 @@ def _resolve(value: object, *, physics: bool) -> tuple[str, str]:
             stacklevel=4,
         )
         backend = name
-    if backend != name or (
+    choices = (name, "newton.steel") if physics else (name,)
+    if backend not in choices or (
         separator and not re.fullmatch(r"cpu|cuda(?::[0-9]+)?", device)
     ):
         raise ValueError(
-            f"Invalid {option} {value!r}. Supported forms are {name}, "
-            f"{name}:cpu, {name}:cuda and {name}:cuda:<index>."
+            f"Invalid {option} {value!r}. Supported forms are "
+            + " or ".join(
+                f"{key}, {key}:cpu, {key}:cuda and {key}:cuda:<index>"
+                for key in choices
+            )
+            + "."
         )
     if not separator or device == "cpu":
-        return name, "cpu"
+        return backend, "cpu"
     index = device.partition(":")[2]
-    return name, f"cuda:{int(index or '0')}"
+    return backend, f"cuda:{int(index or '0')}"
 
 
 def parse_sim_and_render_backend(

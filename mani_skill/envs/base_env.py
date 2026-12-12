@@ -132,7 +132,20 @@ class BaseEnv:
         )
         self._control_mode = control_mode
         self.agent = None
+        from mani_skill.sim.newton.steel import SteelSimConfig
+
         self.sim_config = self._default_sim_config if sim_config is None else sim_config
+        if self.backend.physics_backend == "newton.steel":
+            if type(self.sim_config) is BaseSimConfig:
+                self.sim_config = SteelSimConfig(
+                    spacing=self.sim_config.spacing,
+                    sim_freq=self.sim_config.sim_freq,
+                    control_freq=self.sim_config.control_freq,
+                )
+            elif not isinstance(self.sim_config, SteelSimConfig):
+                raise TypeError("newton.steel requires SteelSimConfig or BaseSimConfig")
+        elif isinstance(self.sim_config, SteelSimConfig):
+            raise TypeError("SteelSimConfig requires physics_backend='newton.steel'")
         self.scene = None  # type: ignore
         self.reset(seed=2026, reconfigure=True)
 

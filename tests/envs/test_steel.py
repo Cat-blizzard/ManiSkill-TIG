@@ -1,0 +1,260 @@
+"""Contracts for the opt-in Newton SolverSteel backend."""
+
+import json
+from typing import Any, cast
+
+import numpy as np
+import pytest
+import warp as wp
+
+from mani_skill.envs import make
+from mani_skill.envs.scene import ManiSkillScene
+from mani_skill.envs.tasks.pick_cube import PickCube
+from mani_skill.sim.core import Pose
+from mani_skill.sim.core.base_sim import BaseSimConfig
+from mani_skill.sim.core.builders.records import PhysicalMaterialRecord
+from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
+from mani_skill.sim.newton.steel import SteelSimConfig
+
+DEVICES = ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
+
+
+@pytest.mark.parametrize(
+    "option",
+    [
+        {"solver_iterations": 0},
+        {"contacts_per_world": -1},
+        {"free_body_constraint_max": False},
+        {"articulation_constraint_max": 1.2},
+        {"friction_anchor_beta": float("nan")},
+        {"friction_anchor_beta": -0.1},
+        {"enable_joint_velocity_limits": 1},
+        {"check_capacity": None},
+    ],
+)
+def test_invalid_steel_options(option: dict[str, Any]) -> None:
+    with pytest.raises(ValueError, match=next(iter(option))):
+        SteelSimConfig(**option)
+
+
+def test_solver_selection_is_unambiguous() -> None:
+    with pytest.raises(TypeError, match="SteelSimConfig"):
+        make(
+            "PickCube-v1", physics_backend="newton.steel", sim_config=NewtonSimConfig()
+        )
+    with pytest.raises(TypeError, match="newton.steel"):
+        make(
+            "PickCube-v1", physics_backend="newton.mj_warp", sim_config=SteelSimConfig()
+        )
+    with pytest.raises(TypeError, match="integrator"):
+        bad: dict[str, Any] = {"integrator": "discrete"}
+        SteelSimConfig(**bad)
+    for config in (None, BaseSimConfig(sim_freq=100, control_freq=20)):
+        env = make("Empty-v1", physics_backend="newton.steel", sim_config=config)
+        try:
+            env.step(None)
+            runtime = env.get_runtime_config()
+            assert runtime["backend"]["physics_backend"] == "newton.steel"
+            assert (
+                runtime["simulation"]["compiled"]["solver_implementation"]
+                == "SolverSteel"
+            )
+            assert runtime["simulation"]["physics_steps_per_control"] == (
+                4 if config is None else 5
+            )
+        finally:
+            env.close()
+
+
+def test_reject_unsupported_materials_and_engine_settings() -> None:
+    sim = NewtonSim(cfg=SteelSimConfig(), physics_device="cpu")
+    try:
+        scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
+        builder = scene.create_actor_builder()
+        builder.add_box_collision(
+            half_size=(0.02,) * 3, engine_params={"mujoco:condim": 4}
+        )
+        with pytest.raises(ValueError, match="mujoco:condim"):
+            builder.build("a")
+        builder = scene.create_actor_builder()
+        builder.add_box_collision(
+            half_size=(0.02,) * 3,
+            material=PhysicalMaterialRecord(static_friction=1.0, dynamic_friction=0.5),
+        )
+        with pytest.raises(ValueError, match="single friction"):
+            builder.build("b")
+    finally:
+        sim.close()
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_steel_runtime_support_reset_and_snapshot(device: str) -> None:
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    env = PickCube(
+        num_envs=3,
+        physics_backend=f"newton.steel:{device}",
+        control_mode="pd_joint_delta_pos",
+        sim_config=SteelSimConfig(
+            sim_freq=100,
+            control_freq=20,
+            solver_iterations=24,
+            collide_every_substep=True,
+        ),
+    )
+    try:
+        sim = env.scene.physics_sim
+        start, _ = env.reset(seed=127)
+        action = np.zeros((3, 8), dtype=np.float32)
+        action[:, 7] = 1
+        for _ in range(5):
+            obs, *_ = env.step(action)
+        # Drive the arm to its *current* position. With gravity compensation
+        # outside the solver the arm must not start falling between ticks.
+        np.testing.assert_allclose(obs[:, :7], start[:, :7], atol=1e-5)
+        np.testing.assert_allclose(obs[:, 9:16], 0, atol=1e-5)
+        cfg = env.get_runtime_config()
+        assert json.loads(json.dumps(cfg, allow_nan=False)) == cfg
+        assert cfg["simulation"]["contact_force_sample"] == "last_physics_step"
+        assert cfg["simulation"]["collision_refresh_hz"] == 100
+        compiled = cfg["simulation"]["compiled"]
+        assert compiled["model_device"] == device
+        assert compiled["cuda_graph"] == device.startswith("cuda")
+        assert compiled["solver_iterations"] == 24
+        assert compiled["drive_mode"] == "rows"
+        assert compiled["integrator"] == "symplectic_euler"
+        assert compiled["gravity_compensated_bodies"] > 0
+        assert compiled["rigid_contact_capacity_total"] == 3 * 1024
+        high = compiled["constraint_row_watermarks"]
+        assert (
+            0
+            < high["articulation_raw_high_water"]
+            <= compiled["articulation_constraint_max"]
+        )
+        assert high["articulation_overflow_world_steps"] == 0
+        forces = sim.get_pairwise_contact_forces(env.cube, env.table)
+        np.testing.assert_allclose(forces[:, 2], 0.064 * 9.81, atol=1e-4)
+        np.testing.assert_allclose(
+            sim.get_pairwise_contact_forces(env.table, env.cube), -forces, atol=1e-6
+        )
+        before = env.capture_episode()
+        expected = env.step(action)[0].copy()
+        env.restore_episode(before)
+        env.reset(env_idx=[2, 0])
+        now = sim.get_pairwise_contact_forces(env.cube, env.table)
+        np.testing.assert_array_equal(now[[2, 0]], 0)
+        np.testing.assert_allclose(now[1], forces[1], atol=1e-6)
+        np.testing.assert_allclose(env.step(action)[0][1], expected[1], atol=2e-5)
+        env.reset(seed=321)
+        env.restore_episode(before)
+        np.testing.assert_array_equal(env.elapsed_steps, [5, 5, 5])
+        np.testing.assert_allclose(
+            sim.get_pairwise_contact_forces(env.cube, env.table), forces, atol=1e-6
+        )
+        np.testing.assert_allclose(env.step(action)[0], expected, atol=2e-5)
+        assert env.agent is not None
+        with pytest.raises(ValueError, match="joint friction"):
+            env.agent.robot.find_joint_by_name("panda_joint1").set_friction(1.0)
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("deferred", [False, True])
+def test_steel_capacity_loss_cannot_hide_behind_a_reset(deferred: bool) -> None:
+    env = PickCube(
+        physics_backend="newton.steel",
+        sim_config=SteelSimConfig(articulation_constraint_max=32),
+    )
+    try:
+        sim = cast(NewtonSim, env.scene.physics_sim)
+        with pytest.raises(RuntimeError, match="capacity"):
+            if deferred:
+                with sim.defer_capacity_checks():
+                    env.step(None)
+                    env.reset()
+            else:
+                env.step(None)
+        env.reset()
+        sim.check_capacity()
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_last_tick_force_and_graph_match_manual_steps(device: str) -> None:
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    # Arrange a contact part-way through a control step. Its mean and its
+    # final force differ, which makes a sample from the wrong tick visible.
+    env = PickCube(
+        physics_backend=f"newton.steel:{device}",
+        sim_config=SteelSimConfig(collide_every_substep=True),
+    )
+    try:
+        env.reset(seed=4)
+        sim = cast(NewtonSim, env.scene.physics_sim)
+        env.cube.pose = Pose((0.35, 0.3, 0.026))
+        before = env.capture_episode()
+        samples = []
+        for _ in range(16):
+            sim.physics_step()
+            samples.append(sim.get_pairwise_contact_forces(env.cube, env.table)[0, 2])
+        assert max(samples) - min(samples) > 1.0
+        manual = env.get_obs().copy()
+        env.restore_episode(before)
+        for tick in range(3, 16, 4):
+            sim.control_step()
+            force = sim.get_pairwise_contact_forces(env.cube, env.table)[0, 2]
+            assert force == pytest.approx(samples[tick], abs=2e-4)
+        np.testing.assert_allclose(env.get_obs(), manual, atol=2e-5)
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_restore_steel_sliding_friction_history(device: str) -> None:
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    env = PickCube(
+        num_envs=3,
+        physics_backend=f"newton.steel:{device}",
+        sim_config=SteelSimConfig(collide_every_substep=True),
+    )
+    try:
+        sim = cast(NewtonSim, env.scene.physics_sim)
+        env.cube.linear_velocity = wp.array(
+            [[0.06, 0, 0.0], [0, 0.075, 0.0], [-0.06, 0, 0.0]],
+            dtype=wp.vec3f,
+            device=device,
+        )
+        sim.physics_step()
+        saved = env.capture_episode()
+        force = sim.get_pairwise_contact_forces(env.cube, env.table)
+        assert force[0, 0] < 0 and force[1, 1] < 0 and force[2, 0] > 0
+        sim.physics_step()
+        expected = env.cube.linear_velocity.numpy().copy()
+        expected_force = sim.get_pairwise_contact_forces(env.cube, env.table)
+        env.restore_episode(saved)
+        env.reset(env_idx=[0, 2])
+        sim.physics_step()
+        np.testing.assert_allclose(
+            env.cube.linear_velocity.numpy()[1], expected[1], atol=1e-5
+        )
+        np.testing.assert_allclose(
+            sim.get_pairwise_contact_forces(env.cube, env.table)[1],
+            expected_force[1],
+            atol=1e-4,
+        )
+        env.reset()
+        env.restore_episode(saved)
+        sim.physics_step()
+        np.testing.assert_allclose(
+            env.cube.linear_velocity.numpy(), expected, atol=1e-5
+        )
+        np.testing.assert_allclose(
+            sim.get_pairwise_contact_forces(env.cube, env.table),
+            expected_force,
+            atol=1e-4,
+        )
+    finally:
+        env.close()

@@ -1090,6 +1090,17 @@ class NewtonArticulationJoint(ArticulationJoint):
     def set_friction(
         self, values: ValuesLike, env_idx: ArrayLike | None = None
     ) -> None:
+        from mani_skill.sim.newton.steel import SteelSimConfig
+
+        if isinstance(self.articulation.sim.cfg, SteelSimConfig):
+            # Controllers initialize all DOFs, including the zero-friction
+            # Panda joints. Refuse any nonzero request before writing the model.
+            a = self.articulation
+            rows = _as_rows(values, 1, a.device, "joint_friction")
+            a._row_stride(rows.shape[0], len(a._env_ids(env_idx)), "joint_friction")
+            if np.any(rows.numpy() != 0):
+                raise ValueError("Steel joint friction rows are disabled")
+            return
         self._set_parameter(
             "joint_friction",
             values,
