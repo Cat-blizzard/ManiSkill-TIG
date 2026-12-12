@@ -19,3 +19,18 @@ experiment and disabled GPU visibility. No dependency or configuration changes.
 Enumerated tracked assets and XML references. All 50 distinct robot meshes
 exist. The xArm6 OBJ also references its adjacent MTL. Compared the table
 Git blob with MS3 and read the provenance records. See [audit](audit.md).
+
+## Stage 1 · Catalog and identity
+
+Implemented explicit registries with deterministic JSON, exact versions, local
+root bindings, content-pinned package records, remote declarations and transactional
+extensions. Dependencies resolve in deterministic order before file I/O. The
+shipped catalog includes the 65 files and uses SHA-256 over sorted path and file
+digest pairs. Preserved the three robot UIDs. No unverified license was inferred.
+
+Linux `python -m pytest -q -p no:cacheprovider tests/asset_manager` passed 37 tests
+(`logs/01-registry.txt`). Ruff and strict Pyright passed for the package. Checked
+all shipped bytes, a 1,200-node dependency chain, ambiguity, missing versions,
+cycles, directory changes, malformed JSON, symlink escape and changed or missing
+files. The registry alone handles local and packaged paths. Remote acquisition
+and discovery of additional referenced files are the next stages.

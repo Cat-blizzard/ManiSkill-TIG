@@ -1,0 +1,475 @@
+{
+  "assets": [
+    {
+      "archive": null,
+      "backends": [],
+      "dependencies": [],
+      "directory": "robots/panda",
+      "entrypoint": "panda_v2.urdf",
+      "files": [
+        {
+          "path": "README.md",
+          "role": "provenance",
+          "sha256": "6158ba9cbce17c575da7d0f1e76390dd68444bdb933511e8736d8573cfc28cc0",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/collision/hand.stl",
+          "role": "mesh",
+          "sha256": "94493e94f30fe940f2c8ca2f155c3bbe67bbff406d3edf5e261670d2f0f6e2ed",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/collision/link0.stl",
+          "role": "mesh",
+          "sha256": "dfc6d94330de8ddb005b311bfdba9f3b8e1aa7c256b71592ee7ff32cb9a9a5aa",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/collision/link1.stl",
+          "role": "mesh",
+          "sha256": "e41a39a94108fcf56aacff603fc91ec80541f4c1af17b51a0de5617f5566e6d2",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/collision/link2.stl",
+          "role": "mesh",
+          "sha256": "370f7605a0fae3529db169ded50f52f171024aa792d4d773bc84197301f6a039",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/collision/link3.stl",
+          "role": "mesh",
+          "sha256": "0a8d638b9349c6c0eefc4e888636ac4838c4b27170f18a51699321118af709c1",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/collision/link4.stl",
+          "role": "mesh",
+          "sha256": "0180ebb5772ec9840cb049750cffb29a9ddc90311752a16ea34757782ef9e48d",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/collision/link5.stl",
+          "role": "mesh",
+          "sha256": "dd17e688c7870e722283525879643d53a74c0024d328b0e14b034b54c8b6c31a",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/collision/link6.stl",
+          "role": "mesh",
+          "sha256": "20b768e99a0e0440b5754dcca108016434e57937cc356acd9c352ccd3cb27f77",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/collision/link7.stl",
+          "role": "mesh",
+          "sha256": "92ac6afcf7574c034d3170d8a68e95ac9048ab9d0dd5bbd8311b86e551b9ab1c",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/visual/finger.glb",
+          "role": "mesh",
+          "sha256": "0a71d057c0afb3e8587129539ec4161b726cf55dcb8935c4e6094f2b13558ed3",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/visual/hand.glb",
+          "role": "mesh",
+          "sha256": "3c2de5514714f7f8232a51b008eadb2eb421d290bfdc7341e5a12887cb70b661",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/visual/link0.glb",
+          "role": "mesh",
+          "sha256": "672626c2bbf38cd2ea28837e5dafdc2f264959761200177e9e256d532b9be4f9",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/visual/link1.glb",
+          "role": "mesh",
+          "sha256": "8376fac9a80cd04767a3749a723a68809c5b85fe34110f056e83b9c984c1f052",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/visual/link2.glb",
+          "role": "mesh",
+          "sha256": "bbab9909c2b0572d256cd60e6a9c1b63ca9b55047ac3da7124a99b8b1fe6b8fc",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/visual/link3.glb",
+          "role": "mesh",
+          "sha256": "f904d2d91255086a5706ca9c039cac62de4b7877b4a91b8ef387f461b9fa915b",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/visual/link4.glb",
+          "role": "mesh",
+          "sha256": "3e301a20f05f81d007741c2f8e199452a705ec4a489b729ff389ef14769c2283",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/visual/link5.glb",
+          "role": "mesh",
+          "sha256": "80d620e7d92b38a90a9ff2536e2d278cf2d0fa665f6bf4982e7069589b5cbb02",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/visual/link6.glb",
+          "role": "mesh",
+          "sha256": "20f04024218fdafdf41926143e9038b970e27f0c84f574d34c2dd05df6a7a74f",
+          "urls": []
+        },
+        {
+          "path": "franka_description/meshes/visual/link7.glb",
+          "role": "mesh",
+          "sha256": "a207703b9d6d28c186949619e5c424072ee8331b8d51d6256ace975816a94a15",
+          "urls": []
+        },
+        {
+          "path": "panda_v2.srdf",
+          "role": "srdf",
+          "sha256": "1e90453686b370d702f195e4cd2539b7fec18954ea61614ea54ba29192c00dd9",
+          "urls": []
+        },
+        {
+          "path": "panda_v2.urdf",
+          "role": "entrypoint",
+          "sha256": "4ff1cf5922ae4b63de46d6f06ab830717c33e8df4cc87278fdd0e25947d86fe5",
+          "urls": []
+        }
+      ],
+      "id": "panda",
+      "kind": "robot",
+      "license": null,
+      "name": "Franka Emika Panda",
+      "origin": "builtin",
+      "package_dir": null,
+      "redistribution": null,
+      "revision": "62ff3a5896b4d5b4cf0ac4c8d79afe600c9404a3",
+      "source": "https://github.com/mani-skill/ManiSkill/tree/62ff3a5896b4d5b4cf0ac4c8d79afe600c9404a3/mani_skill/assets/robots/panda",
+      "srdf": null,
+      "version": "sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c"
+    },
+    {
+      "archive": null,
+      "backends": [],
+      "dependencies": [],
+      "directory": "robots/so100",
+      "entrypoint": "so100.urdf",
+      "files": [
+        {
+          "path": "LICENSE",
+          "role": "license",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "urls": []
+        },
+        {
+          "path": "PROVENANCE.md",
+          "role": "provenance",
+          "sha256": "450c7fb2c30f3eb961f6b7dbf3490f6d6407ac7ca50de8bb5639da336857fc50",
+          "urls": []
+        },
+        {
+          "path": "README.md",
+          "role": "provenance",
+          "sha256": "d4e1ef23f23333b99b2648aa769a91406e71e619ef37de10e04ce1070c7179e5",
+          "urls": []
+        },
+        {
+          "path": "meshes/Base.stl",
+          "role": "mesh",
+          "sha256": "bb8afb0303c0125f265a797625cfaf646ac214d5d2dc9c986348c415755e2a74",
+          "urls": []
+        },
+        {
+          "path": "meshes/Base_Motor.stl",
+          "role": "mesh",
+          "sha256": "aac4485d448eca418d2a93df3f78f449bd59b21ec1af2a579171819fd44ea576",
+          "urls": []
+        },
+        {
+          "path": "meshes/Fixed_Jaw.stl",
+          "role": "mesh",
+          "sha256": "5528867073033eaa4c27a8087180954f3f0635bd69d517d5cace92f01dd266b2",
+          "urls": []
+        },
+        {
+          "path": "meshes/Fixed_Jaw_Motor.stl",
+          "role": "mesh",
+          "sha256": "0321bfb902d5a119c4f2a934ab4be7e9ea8c93a02e1685f066f99c24a5ca3ecf",
+          "urls": []
+        },
+        {
+          "path": "meshes/Fixed_Jaw_part1.ply",
+          "role": "mesh",
+          "sha256": "2ca8d408c3a365bac262e82daacd6c9dedf40e90c1af28c48648dfbf636f5130",
+          "urls": []
+        },
+        {
+          "path": "meshes/Fixed_Jaw_part2.ply",
+          "role": "mesh",
+          "sha256": "b79f3f2ae5383513ea559d0449dedd15281a68d4efbfa3871ea024d3100bae91",
+          "urls": []
+        },
+        {
+          "path": "meshes/Lower_Arm.stl",
+          "role": "mesh",
+          "sha256": "a04511bc65cbb702b2d6023764de947888b06a09fbf272803f39c22724329a3e",
+          "urls": []
+        },
+        {
+          "path": "meshes/Lower_Arm_Motor.stl",
+          "role": "mesh",
+          "sha256": "07368fa4c50dea70e8157accee71072120c0cb374f672c85aba1d081702bc476",
+          "urls": []
+        },
+        {
+          "path": "meshes/Moving_Jaw.stl",
+          "role": "mesh",
+          "sha256": "6d9c923024c75e6f0a8d8300317c4d8a17dd49880260cbc60b7fe5e0c6dadfa8",
+          "urls": []
+        },
+        {
+          "path": "meshes/Moving_Jaw_part1.ply",
+          "role": "mesh",
+          "sha256": "d22c61d563b3d386b6028e9e12478f143a38d859ca2993a11d52b67f58831602",
+          "urls": []
+        },
+        {
+          "path": "meshes/Moving_Jaw_part2.ply",
+          "role": "mesh",
+          "sha256": "5e4048f4b042ae49dee03d257a97ca6391c8bae1bd04c7be982b937c99f42f18",
+          "urls": []
+        },
+        {
+          "path": "meshes/Moving_Jaw_part3.ply",
+          "role": "mesh",
+          "sha256": "24b177321c277e3070e0357b1611bf0d7c77f684d09be615e5f7758f1654aaf9",
+          "urls": []
+        },
+        {
+          "path": "meshes/Rotation_Pitch.stl",
+          "role": "mesh",
+          "sha256": "4a1476f57d28d2c065bc0ede6a674cb3ebacf1193372916ef1e0ff32eeb92cf0",
+          "urls": []
+        },
+        {
+          "path": "meshes/Rotation_Pitch_Motor.stl",
+          "role": "mesh",
+          "sha256": "f4fbcf18d8f2e91d12a767c1679430140dce0c81ea1478cc153bfce3a162db61",
+          "urls": []
+        },
+        {
+          "path": "meshes/Upper_Arm.stl",
+          "role": "mesh",
+          "sha256": "d97ad37c90400fe39bb2d5ace8b4290f3d1262e13f1d4f166494421752d5f3b7",
+          "urls": []
+        },
+        {
+          "path": "meshes/Upper_Arm_Motor.stl",
+          "role": "mesh",
+          "sha256": "bafdb2cb9e9a884e62b5fbf15b1f706a65771da82764dbe703df128d9f34d723",
+          "urls": []
+        },
+        {
+          "path": "meshes/Wrist_Pitch_Roll.stl",
+          "role": "mesh",
+          "sha256": "58e83ce1c8b24e1fa3a79672ea965ea4143986c81a21386dcd6da1cbcfdc94bb",
+          "urls": []
+        },
+        {
+          "path": "meshes/Wrist_Pitch_Roll_Motor.stl",
+          "role": "mesh",
+          "sha256": "89ac3fb1d2536fa4f7c40e7449be4b934d7d776f9cd0453c842767f980ff6c18",
+          "urls": []
+        },
+        {
+          "path": "so100.srdf",
+          "role": "srdf",
+          "sha256": "cfd25dc3ad4b3347138e807a7d5a31dced7d8ed04ecf02f012b514e79dcd29af",
+          "urls": []
+        },
+        {
+          "path": "so100.urdf",
+          "role": "entrypoint",
+          "sha256": "6f5bc55cdbb4e1d77fd8411f229bb82110a20951a4f7962c61f01cfa9bfeeea6",
+          "urls": []
+        }
+      ],
+      "id": "so100",
+      "kind": "robot",
+      "license": "Apache-2.0",
+      "name": "SO-ARM100",
+      "origin": "builtin",
+      "package_dir": null,
+      "redistribution": "See the included LICENSE and PROVENANCE.md",
+      "revision": "62ff3a5896b4d5b4cf0ac4c8d79afe600c9404a3",
+      "source": "https://github.com/mani-skill/ManiSkill/tree/62ff3a5896b4d5b4cf0ac4c8d79afe600c9404a3/mani_skill/assets/robots/so100",
+      "srdf": null,
+      "version": "sha256-bd7e99ce44cda04a01dc7b85a66cd20c9788218ed88459509e79d767a9e25533"
+    },
+    {
+      "archive": null,
+      "backends": [],
+      "dependencies": [],
+      "directory": null,
+      "entrypoint": "table.glb",
+      "files": [
+        {
+          "path": "table.glb",
+          "role": "entrypoint",
+          "sha256": "cb0ebd8ad6438c1160f095d902bf55415f9d643f8c6990a186a052251fe7951a",
+          "urls": []
+        }
+      ],
+      "id": "table",
+      "kind": "scene",
+      "license": null,
+      "name": "PickCube table visual",
+      "origin": "builtin",
+      "package_dir": null,
+      "redistribution": null,
+      "revision": "62ff3a5896b4d5b4cf0ac4c8d79afe600c9404a3",
+      "source": "https://github.com/mani-skill/ManiSkill/tree/62ff3a5896b4d5b4cf0ac4c8d79afe600c9404a3/mani_skill/utils/scene_builder/table/assets/table.glb",
+      "srdf": null,
+      "version": "sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+    },
+    {
+      "archive": null,
+      "backends": [],
+      "dependencies": [],
+      "directory": "robots/xarm6",
+      "entrypoint": "xarm6_nogripper.urdf",
+      "files": [
+        {
+          "path": "LICENSE",
+          "role": "license",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "urls": []
+        },
+        {
+          "path": "PROVENANCE.md",
+          "role": "provenance",
+          "sha256": "41a2f2f37f970cf39263c7862c6133829a61b79ae0d5486aa05a7d44e2f1765f",
+          "urls": []
+        },
+        {
+          "path": "README.md",
+          "role": "provenance",
+          "sha256": "2f4d0d67e0dad9368bae577ec8b4bbfae67ba630b20f7eceed99e9f46aaf942c",
+          "urls": []
+        },
+        {
+          "path": "collision/base_vhacd.obj",
+          "role": "mesh",
+          "sha256": "0ff5fad11b69b28dd3b0cb1a5b83876cc9840ff686d31eaed76e38b05cb66894",
+          "urls": []
+        },
+        {
+          "path": "collision/link1_vhacd.obj",
+          "role": "mesh",
+          "sha256": "d10c2e82109ceda17e43c6f5bc01bf7c37559cc73acb39370be54fe1b459ab9a",
+          "urls": []
+        },
+        {
+          "path": "collision/link2_vhacd2.mtl",
+          "role": "material",
+          "sha256": "fdbc8ef1d184ea57a0bbb1b6e688b3058da58ac7c1d6981a697e419cb473916f",
+          "urls": []
+        },
+        {
+          "path": "collision/link2_vhacd2.obj",
+          "role": "mesh",
+          "sha256": "2fc7451ef8b21d2cbfd8ca34f5d28267215a355f8ba3b8b192e9cc0984edc284",
+          "urls": []
+        },
+        {
+          "path": "collision/link3_vhacd.obj",
+          "role": "mesh",
+          "sha256": "ce6e400382ff8ec3f059b5478e518e8bd53a7e3a2182a7916915cd2a7409bcc9",
+          "urls": []
+        },
+        {
+          "path": "collision/link4_vhacd.obj",
+          "role": "mesh",
+          "sha256": "d2e6767d413bc82808b3886e1bb40b70043b8d77b182062dc48be8dcd6cb9e12",
+          "urls": []
+        },
+        {
+          "path": "collision/link5_vhacd.obj",
+          "role": "mesh",
+          "sha256": "4fbbe2ead79154f0dc08d6bafa92446a5acd370d601911ac6e03d254354f538d",
+          "urls": []
+        },
+        {
+          "path": "visual/base.stl",
+          "role": "mesh",
+          "sha256": "d3d61f2888bc39eecb8583babc7dddccb92f2ccd55aa32cd6f1dce6193feb3b6",
+          "urls": []
+        },
+        {
+          "path": "visual/link1.stl",
+          "role": "mesh",
+          "sha256": "103a81f9f00c217247f8b6c8f19b3afcbc9288852082389044d88a4a321cd8cd",
+          "urls": []
+        },
+        {
+          "path": "visual/link2.stl",
+          "role": "mesh",
+          "sha256": "20ef55e34f8a63bb65108ed3134c4b22d911b55cd496ca5562b3978cba88ac77",
+          "urls": []
+        },
+        {
+          "path": "visual/link3.stl",
+          "role": "mesh",
+          "sha256": "f1503bc0c1fe8d39f4c509dba7288d9130954a35a1bcbaa0fca95d083fed3ffe",
+          "urls": []
+        },
+        {
+          "path": "visual/link4.stl",
+          "role": "mesh",
+          "sha256": "2a9952085fef91045380dac9825d9ad5a75867196933bc2cb1c3a635c23b0b7e",
+          "urls": []
+        },
+        {
+          "path": "visual/link5.stl",
+          "role": "mesh",
+          "sha256": "bfca01aae4255803ba2f5391c93836b91e1761e069275e38a9656ff2d53f45a4",
+          "urls": []
+        },
+        {
+          "path": "visual/link6.stl",
+          "role": "mesh",
+          "sha256": "b90cb1b373e65c035d7965bde92f4e2aedacdbbd57785a9018cd996b6b0b688e",
+          "urls": []
+        },
+        {
+          "path": "xarm6_nogripper.srdf",
+          "role": "srdf",
+          "sha256": "0fc1da75bc463f836a5ada0c9094009c9ae8526b923870f937ad68b154c7cb2c",
+          "urls": []
+        },
+        {
+          "path": "xarm6_nogripper.urdf",
+          "role": "entrypoint",
+          "sha256": "fe8b237d0ef65fa43c71455a71523f52826c84b900ef3f5b6d6ba3a91e8aec42",
+          "urls": []
+        }
+      ],
+      "id": "xarm6_nogripper",
+      "kind": "robot",
+      "license": "Apache-2.0",
+      "name": "UFactory xArm6 without gripper",
+      "origin": "builtin",
+      "package_dir": null,
+      "redistribution": "See the included LICENSE and PROVENANCE.md",
+      "revision": "438e7e4ecbdc0b21e2c2e24d7b19a731d98599bf",
+      "source": "https://github.com/haosulab/ManiSkill-XArm6/tree/438e7e4ecbdc0b21e2c2e24d7b19a731d98599bf",
+      "srdf": null,
+      "version": "sha256-446e349f6ee1189a3c10e6a4f711e87152f9d25cc1b0c4f09675268295243252"
+    }
+  ],
+  "schema": "maniskill.asset-catalog/v1"
+}

@@ -1,7 +1,7 @@
 # Linux acceptance checklist
 
 - [x] Verify independent baseline, worktrees, environment, public planning and audit.
-- [ ] Validate exact identities, deterministic catalogs, graph errors, paths and shipped files.
+- [x] Validate exact identities, deterministic catalogs, graph errors, paths and shipped files.
 - [ ] Verify downloads, interrupted transfers, concurrent access, atomic publication,
       offline hits and misses, corruption, version and archive safety.
 - [ ] Resolve URDF/SRDF, MJCF, USD, material and texture graphs. Diagnose missing
