@@ -222,7 +222,10 @@ def ms4_replays(
         partial.check_recording(expected)
         if key not in results:
             results[key] = tasks.SideResult({}, expected)
+        if results[key].arrays.keys() & partial.arrays.keys():
+            raise ValueError("duplicate worker results for the same replay")
         results[key].arrays.update(partial.arrays)
+        results[key].runtime_groups.extend(partial.runtime_groups)
         line_count, solver_count = (
             (str(counts.linesearch), str(counts.solver))
             if counts is not None
@@ -553,7 +556,24 @@ def run(context: Context) -> Section:
         "are left for a reason.",
     ]
     return Section(
-        title="Layer 3: task replays", checks=checks, markdown="\n".join(lines)
+        title="Layer 3: task replays",
+        checks=checks,
+        markdown="\n".join(lines),
+        measurements={
+            f"{rec.slug}/{side}": {
+                "reference_sha256": result.recording_sha256,
+                "seed_order": solutions[rec].seeds[:seeds].tolist(),
+                "runtime_groups": result.runtime_groups,
+                "outcomes": {
+                    key: value[:seeds].tolist()
+                    if "__" in key and key.split("__")[0] != "copies"
+                    else value.tolist()
+                    for key, value in result.arrays.items()
+                    if key.endswith(("__success", "__order"))
+                },
+            }
+            for (rec, side), result in results.items()
+        },
     )
 
 

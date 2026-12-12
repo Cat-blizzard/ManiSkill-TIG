@@ -432,3 +432,28 @@ def test_warning_report_keeps_each_workers_variant_and_replay_batch(
             f"| PickCube-v1 | 240/60 | {layer.MS4_GPU_TABLE} | plain | 5 | 1 |" in lines
         )
         assert "copies__success" in results[fast, layer.MS4_GPU].arrays
+
+
+def test_runtime_metadata_round_trip(tmp_path):
+    rec = tasks.Recording("PickCube-v1", 100, 20)
+    outcome = tasks.SideResult(
+        {"plain__success": np.array([True, False])},
+        "digest",
+        [{"runs": ["plain"], "runtime": {"num_envs": 2, "env_id": None}}],
+    )
+    outcome.save(tmp_path / "result.npz")
+    stored = tasks.SideResult.load(tmp_path / "result.npz")
+    assert stored.runtime_groups == outcome.runtime_groups
+    assert stored.head(1).runtime_groups == outcome.runtime_groups
+    assert set(stored.arrays) == set(outcome.arrays)
+    data = _solutions(rec).head(2)
+    for run, device in [
+        (tasks.ReplayRun("oops__name"), "cpu"),
+        (tasks.ReplayRun("a", settle=-1), "cpu"),
+        (tasks.ReplayRun("a", order=(0, 1)), "cpu"),
+        (tasks.ReplayRun("a", order=(0, -1)), "cuda"),
+        (tasks.ReplayRun("a", order=()), "cuda"),
+        (tasks.ReplayRun("a", offsets=((0.0, 0.0, 0.0),)), "cpu"),
+    ]:
+        with pytest.raises(ValueError):
+            tasks.run_ms4(rec, data, device, [run])

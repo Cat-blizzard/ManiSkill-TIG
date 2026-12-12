@@ -17,7 +17,6 @@ from benchmarks.ms3 import task_success
 from benchmarks.scenes import tasks
 from benchmarks.scenes.env import ParityEnv
 from benchmarks.scenes.physical_replay import (
-    override_integrator,
     recording_inputs,
     replay_config,
     write_commands,
@@ -225,7 +224,7 @@ def generate(
     if not device.startswith("cuda"):
         raise ValueError("Stack generation needs MuJoCo Warp GPU contact readback")
     plans = [Plan.from_archive(actions) for actions in data.actions]
-    cfg = replay_config(recording)
+    cfg = replay_config(recording, integrator="discrete")
     env = ParityEnv(
         tasks.replay_scene(recording),
         num_envs=len(plans),
@@ -249,6 +248,11 @@ def generate(
     env.on_episode_start = reset
     try:
         env.reset()
+        if (
+            env.get_runtime_config()["simulation"]["compiled"]["integrator"]
+            != "discrete"
+        ):
+            raise RuntimeError("stack generation requires the discrete integrator")
         assert env.agent is not None
         robot: Any = env.agent.robot
         qlimits = robot.get_qlimits().numpy()[:, :7]
@@ -331,8 +335,7 @@ def main() -> None:
     recording, data, sha256 = recording_inputs(
         TASK, source=args.source, seeds=args.seeds
     )
-    with override_integrator("discrete"):
-        actions, rows = generate(recording, data, args.device)
+    actions, rows = generate(recording, data, args.device)
     for saved in actions:
         task_success.require_finite("stack generation", saved)
     args.out.mkdir(parents=True, exist_ok=True)

@@ -7,9 +7,10 @@ stored; every side then replays them."""
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, cast
 
 import mujoco_warp  # pyright: ignore[reportMissingTypeStubs]
@@ -334,6 +335,9 @@ class SideResult:
 
     arrays: dict[str, Array]
     recording_sha256: str | None = None
+    runtime_groups: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    """Actual MS4 environments and the run names scored in each. Old archives
+    and MS3 workers have no MS4 runtime metadata."""
 
     def check_recording(self, expected: str, *, allow_legacy: bool = False) -> None:
         if self.recording_sha256 is None and allow_legacy:
@@ -369,7 +373,7 @@ class SideResult:
                 arrays[key] = value[: starts[n]]
             else:
                 arrays[key] = value[:n]
-        return SideResult(arrays, self.recording_sha256)
+        return SideResult(arrays, self.recording_sha256, self.runtime_groups.copy())
 
     def save(self, path: Any) -> None:
         savez: Any = np.savez_compressed
@@ -378,6 +382,10 @@ class SideResult:
             if self.recording_sha256 is not None
             else {}
         )
+        if self.runtime_groups:
+            metadata["runtime_groups_json"] = np.asarray(
+                json.dumps(self.runtime_groups, allow_nan=False)
+            )
         savez(path, **metadata, **self.arrays)
 
     @staticmethod
@@ -385,10 +393,16 @@ class SideResult:
         with np.load(path) as data:
             arrays = {k: data[k] for k in data.files}
         digest = arrays.pop("recording_sha256", None)
+        meta = arrays.pop("runtime_groups_json", None)
+        groups: list[dict[str, Any]] = (
+            json.loads(str(meta.item())) if meta is not None else []
+        )
         for key, array in arrays.items():
             if np.issubdtype(array.dtype, np.floating):
                 task_success.require_finite(key, array)
-        return SideResult(arrays, str(digest.item()) if digest is not None else None)
+        return SideResult(
+            arrays, str(digest.item()) if digest is not None else None, groups
+        )
 
 
 def _rotate(q: Array, v: Array) -> Array:
@@ -466,6 +480,14 @@ def _final_state(env: ParityEnv, names: tuple[str, ...]) -> dict[str, Array]:
     }
 
 
+def _seed_index(value: object, seeds: int) -> bool:
+    return (
+        isinstance(value, (int, np.integer))
+        and not isinstance(value, (bool, np.bool_))
+        and 0 <= int(cast(int | np.integer[Any], value)) < seeds
+    )
+
+
 def run_ms4(
     recording: Recording,
     data: Solutions,
@@ -488,8 +510,31 @@ def run_ms4(
         recording.control_freq,
     ):
         raise ValueError("replay frequencies must match the recorded actions")
+    if not runs or not seeds:
+        raise ValueError("replay requires runs and seeds")
+    if len({r.name for r in runs}) != len(runs):
+        raise ValueError("duplicate replay name")
+    for r in runs:
+        if not r.name or "__" in r.name:
+            raise ValueError("invalid replay name")
+        if type(r.settle) is not int or r.settle < 0:
+            raise ValueError("settle must be a nonnegative number of control steps")
+        if r.order is not None:
+            if not gpu:
+                raise ValueError("replay order is GPU-only")
+            if not r.order or any(not _seed_index(i, seeds) for i in r.order):
+                raise ValueError("order must contain valid seed indices")
+        if r.offsets is not None:
+            offsets_in = np.asarray(r.offsets)
+            if (
+                offsets_in.shape != (seeds, 3)
+                or offsets_in.dtype.kind not in "fiu"
+                or not np.isfinite(offsets_in).all()
+            ):
+                raise ValueError("expected finite xyz offsets per seed")
     worlds = {len(r.order or range(seeds)) for r in runs}
-    assert len(worlds) == 1, "the runs of one environment need as many worlds"
+    if len(worlds) != 1:
+        raise ValueError("runs sharing an environment require equal world counts")
     env = ParityEnv(
         replay_scene(recording, stiff_table=stiff_table),
         num_envs=worlds.pop() if gpu else 1,
@@ -520,6 +565,7 @@ def run_ms4(
     env.on_episode_start = start
     arrays: dict[str, Array] = {}
     fingers_set = False
+    runtime: dict[str, Any] | None = None
     try:
         for run in runs:
             offsets = (
@@ -537,6 +583,17 @@ def run_ms4(
                 if fingers is not None and not fingers_set:
                     apply_finger_set(env, fingers)
                     fingers_set = True
+                if runtime is None:
+                    runtime = env.get_runtime_config()
+                    requested = (
+                        sim_config.integrator
+                        if sim_config is not None
+                        else "implicitfast"
+                    )
+                    if runtime["simulation"]["compiled"]["integrator"] != requested:
+                        raise RuntimeError(
+                            "replay did not compile the requested integrator"
+                        )
                 where = list(range(len(batch))) if per_world else batch
                 _replay_batch(env, names, data, run, batch, where, finals, frames)
             done = [f for f in finals if f is not None]
@@ -561,7 +618,10 @@ def run_ms4(
                 )
     finally:
         env.close()
-    return SideResult(arrays)
+    assert runtime is not None
+    return SideResult(
+        arrays, runtime_groups=[{"runs": [r.name for r in runs], "runtime": runtime}]
+    )
 
 
 def _replay_batch(

@@ -498,3 +498,21 @@ MuJoCo Warp 3.17 (`_src/constraint.py`). The static test uses the compiled
 inverse weight, contact count, `solref` and `solimp`. The derivation does
 not apply to moving, wedged or friction-limited contacts. See the
 [MuJoCo solver parameters](https://mujoco.readthedocs.io/en/stable/modeling.html#solver-parameters).
+
+## Task replay provenance
+
+Task replay workers build one environment with its own `NewtonSimConfig`.
+Each worker checks the compiled integrator after the first reset. Stack
+command generation uses `discrete`. Frozen command scoring creates one
+environment per integrator, with the same scene and absolute commands.
+`benchmarks.scenes.physical_replay` includes the environment readback under
+`runs.<integrator>.<label>.runtime`. The numerical `compiled_integrator` field
+remains available for readers of earlier results.
+
+In the report JSON, `measurements["Layer 3: task replays"]` gives the input
+fingerprint, seed order, per-run outcomes and MS4 runtime groups by task,
+clock and side. Separate groups preserve the actual number of worlds in
+each worker. The copies run carries a world-to-seed index vector. MS3 and
+historical worker archives have no MS4 runtime groups. A `ParityEnv` with
+`env_id=null` is a replay scene. Only registered IDs are available through
+`mani_skill.envs.make`.

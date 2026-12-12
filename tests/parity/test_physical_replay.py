@@ -84,3 +84,50 @@ def test_report_cannot_overwrite_implicit_input(
         replay.main()
     assert failure.value.code == 2
     assert source.read_bytes() == b"original"
+
+
+def test_replay_uses_local_config_and_reports_compiled_values(tmp_path: Path):
+    import newton
+
+    from benchmarks.scenes import tasks
+    from mani_skill.sim.newton.sim import NewtonSimConfig
+
+    stock = newton.solvers.SolverMuJoCo
+    rec, base, digest = replay.recording_inputs("PushCube-v1", seeds=[2])
+    path = tmp_path / "actions.npz"
+    replay.write_commands(path, rec, digest, base.seeds, [base.actions[0][:2]])
+    report = replay.replay_commands(path, "cpu")
+    assert newton.solvers.SolverMuJoCo is stock
+    assert NewtonSimConfig().integrator == "implicitfast"
+    for name, rows in report["runs"].items():
+        result = rows["revised"]
+        runtime = result["runtime"]
+        assert runtime["env_id"] is None
+        assert runtime["task_class"] == "ParityEnv"
+        assert runtime["simulation"]["compiled"]["integrator"] == name
+        assert runtime["simulation"]["config"]["integrator"] == name
+        assert result["compiled_integrator"] == replay.INTEGRATORS[name]
+        assert runtime["simulation"]["collision_refresh_hz"] == 60
+    json.dumps(report, allow_nan=False)
+    with pytest.raises(ValueError, match="integrator"):
+        replay.replay_commands(path, "cpu", integrators=["discrete", "discrete"])
+    with pytest.raises(ValueError, match="integrator"):
+        replay.replay_config(rec, integrator="unknown")
+    with pytest.raises(ValueError, match="duplicate replay"):
+        tasks.run_ms4(rec, base, "cpu", [tasks.ReplayRun("a")] * 2)
+
+
+def test_replay_rejects_malformed_commands(tmp_path: Path):
+    rec, base, digest = replay.recording_inputs("PushCube-v1", seeds=[2, 4])
+    path = tmp_path / "actions.npz"
+    replay.write_commands(path, rec, digest, base.seeds, [a[:2] for a in base.actions])
+    with np.load(path, allow_pickle=False) as data:
+        saved = dict(data)
+    for key, value in [
+        ("commands", np.array(42.0)),
+        ("commands", saved["commands"].astype(complex)),
+        ("offsets", np.array([0, 2**64 - 1, 4], np.uint64)),
+    ]:
+        np.savez(path, **{**saved, key: value})
+        with pytest.raises(ValueError, match="Malformed"):
+            replay.read_commands(path)

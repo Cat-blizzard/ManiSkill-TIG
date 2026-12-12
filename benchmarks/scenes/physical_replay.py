@@ -4,22 +4,19 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections.abc import Generator, Sequence
-from contextlib import contextmanager
+from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Any
-from unittest.mock import patch
+from typing import Any, cast
 
 import mujoco  # pyright: ignore[reportMissingTypeStubs]
-import newton
 import numpy as np
 
 from benchmarks.common.ms3 import load_manifest, sha256
 from benchmarks.ms3.replay_input import read_recording
 from benchmarks.scenes import tasks
-from mani_skill.sim.newton.sim import NewtonSimConfig
+from mani_skill.sim.newton.sim import MUJOCO_INTEGRATORS, NewtonSimConfig
 
 Array = np.ndarray[Any, Any]
 REFERENCE = Path(__file__).resolve().parents[1] / "reference/ms3-3.0.1/tasks"
@@ -113,37 +110,22 @@ def recording_inputs(
     return recording, selected, digest
 
 
-@contextmanager
-def override_integrator(name: str) -> Generator[list[int], None, None]:
-    """Select an integrator for this local benchmark and verify the compiled enum."""
-    expected = INTEGRATORS[name]
-    effective: list[int] = []
-    stock_solver = newton.solvers.SolverMuJoCo
-
-    class ReplaySolver(stock_solver):
-        def __init__(self, *args: Any, **kwargs: Any) -> None:
-            if kwargs.get("integrator") != "implicitfast":
-                raise RuntimeError("Expected the standard MS4 Newton integration setup")
-            kwargs["integrator"] = expected
-            super().__init__(*args, **kwargs)  # pyright: ignore[reportUnknownMemberType]
-            compiled = int(self.mjw_model.opt.integrator)
-            if compiled != int(expected):
-                raise RuntimeError(
-                    f"Requested integrator {expected} compiled as {compiled}"
-                )
-            effective.append(compiled)
-
-    with patch.object(newton.solvers, "SolverMuJoCo", ReplaySolver):
-        yield effective
-
-
-def replay_config(recording: tasks.Recording, *, graph: bool = True) -> NewtonSimConfig:
+def replay_config(
+    recording: tasks.Recording,
+    *,
+    graph: bool = True,
+    integrator: str = "implicitfast",
+    refresh: bool = False,
+) -> NewtonSimConfig:
+    if integrator not in INTEGRATORS:
+        raise ValueError(f"Unsupported replay integrator {integrator}")
     return NewtonSimConfig(
+        integrator=cast(MUJOCO_INTEGRATORS, integrator),
         viewer_backend="viser",
         sim_freq=recording.sim_freq,
         control_freq=recording.control_freq,
         use_cuda_graph=graph,
-        collide_every_substep=False,
+        collide_every_substep=refresh,
         check_capacity=True,
         line_search_iterations=10,
     )
@@ -230,8 +212,11 @@ def read_commands(
             or offsets.dtype.kind not in "iu"
             or len(offsets) != len(seeds) + 1
             or offsets[0] != 0
+            or commands.ndim != 2
+            or np.any(offsets > len(commands))
             or offsets[-1] != len(commands)
             or np.any(np.diff(offsets.astype(np.int64)) <= 0)
+            or commands.dtype != np.float32
             or commands.shape != (len(commands), 8)
             or not np.isfinite(commands).all()
         ):
@@ -253,6 +238,12 @@ def replay_commands(
     include_original: bool = False,
 ) -> dict[str, Any]:
     """Score exactly the same frozen commands under each integrator."""
+    if (
+        not integrators
+        or len(set(integrators)) != len(integrators)
+        or any(name not in INTEGRATORS for name in integrators)
+    ):
+        raise ValueError("expected distinct supported integrators")
     command_sha256 = sha256(path)
     recording, base, data, digest = read_commands(path, source)
     seeds = data.seeds
@@ -274,19 +265,25 @@ def replay_commands(
     for name in integrators:
         results: dict[str, Any] = {}
         for label, trajectories in configs.items():
-            with override_integrator(name) as compiled:
-                result = tasks.run_ms4(
-                    recording,
-                    trajectories,
-                    device,
-                    [tasks.ReplayRun(label, finals=True)],
-                    sim_config=replay_config(recording, graph=device != "cpu"),
+            result = tasks.run_ms4(
+                recording,
+                trajectories,
+                device,
+                [tasks.ReplayRun(label, finals=True)],
+                sim_config=replay_config(
+                    recording, graph=device != "cpu", integrator=name
+                ),
+            )
+            runtime = result.runtime_groups[0]["runtime"]
+            compiled = runtime["simulation"]["compiled"]["integrator"]
+            if compiled != name:
+                raise RuntimeError(
+                    f"Requested integrator {name} compiled as {compiled}"
                 )
-            if len(compiled) != 1:
-                raise RuntimeError(f"Expected one compiled solver, got {compiled}")
             success = result.success(label)
             results[label] = {
-                "compiled_integrator": compiled[0],
+                "compiled_integrator": INTEGRATORS[compiled],
+                "runtime": runtime,
                 "success": int(success.sum()),
                 "success_by_seed": success.tolist(),
                 "finals": {
