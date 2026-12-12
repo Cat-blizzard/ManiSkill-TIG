@@ -51,6 +51,7 @@ SECTIONS: list[tuple[str, tuple[Suite, ...]]] = [
     ("m1_force_limit", ("quick", "full")),
     ("basic", ("quick", "full")),
     ("limit", ("quick", "full")),
+    ("impact", ("quick", "full")),
     ("grasp", ("quick", "full")),
     ("contact_frequency", ("full",)),
     ("tasks", ("quick", "full")),
@@ -77,6 +78,8 @@ class Section:
     title: str
     checks: list[Check] = field(default_factory=lambda: list[Check]())
     markdown: str = ""
+    measurements: dict[str, Any] = field(default_factory=lambda: {})
+    """Optional structured evidence included in the JSON companion."""
 
 
 @dataclass
@@ -308,6 +311,10 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(
             {
                 "header": header,
+                "suite": args.suite,
+                "measurements": {
+                    s.title: s.measurements for s in sections if s.measurements
+                },
                 "seconds": seconds,
                 "checks": [
                     {"section": s.title, **c.__dict__}

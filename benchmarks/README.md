@@ -344,3 +344,26 @@ plan is replayed.
 The manifest also holds the ManiSkill 3 package versions and the sha256 of
 `ms3-env/uv.lock`, which `tests/parity/test_reference_manifest.py` checks. Commit
 reference data changes on their own, with the reason in the message.
+
+
+## First impact and force readback
+
+```sh
+python -m benchmarks.report --suite quick --only impact --out /tmp/ms4-impact.md
+python -m benchmarks.report --suite full --only impact --out /tmp/ms4-impact-full.md
+```
+
+Drop a 64 g, 40 mm box from 6 mm clearance at 1.2 m/s onto a kinematic
+table. The control interval is 1/60 s. Quick compares `implicitfast` and
+`discrete` at 240 Hz, each with both contact refresh schedules. Full adds
+480 and 960 Hz. The same compiled model and initial state are replayed
+with a separately constructed Newton collision pipeline and solver.
+The JSON companion includes the effective simulation settings and
+per-tick signed gap, vertical velocity, contact candidate count and
+momentum-based support impulse under `measurements`.
+
+A pass checks free flight, support, direct Newton agreement and the force
+reported for the last tick. Inspect the signed gap separately to assess
+physical penetration. A contact candidate can carry zero impulse.
+See [the development guide](../maniskill_3_to_maniskill_4_migration.md)
+for the different APIs used by task environments and frozen replays.
