@@ -158,8 +158,11 @@ def test_box_spec_bounds_batching_and_concatenation() -> None:
 
 
 def test_box_spec_converts_to_gymnasium_lazily(monkeypatch: pytest.MonkeyPatch) -> None:
-    box = BoxSpec.create(-1.0, 1.0, (2,))
+    """Construct a spec without Gymnasium, then convert after it becomes available."""
+    # Collection can cache the exact submodule imported by to_gymnasium().
     monkeypatch.setitem(sys.modules, "gymnasium", None)
+    monkeypatch.setitem(sys.modules, "gymnasium.spaces", None)
+    box = BoxSpec.create(-1.0, 1.0, (2,))
     with pytest.raises(ImportError, match=r"mani-skill\[gymnasium\]"):
         box.to_gymnasium()
 
