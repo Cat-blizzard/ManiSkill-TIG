@@ -1,5 +1,8 @@
 # Linux acceptance checklist
 
+The original checks below are retained. For current integration see the
+[phase 2 gates](phase2-acceptance.md) and [QA handoff](phase2-handoff.zh-CN.md).
+
 - [x] Verify independent baseline, worktrees, environment, public planning and audit.
 - [x] Validate exact identities, deterministic catalogs, graph errors, paths and shipped files.
 - [x] Verify downloads, interrupted transfers, concurrent access, atomic publication,

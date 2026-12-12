@@ -71,4 +71,12 @@ Do not use or clean shared asset caches.
    an interface review list and a compatibility matrix. Keep the two asset
    worktrees synchronized and clean. No public branch operations.
 
-See [the development log](development.md) and [phase 2 acceptance](phase2-acceptance.md).
+## Outcome
+
+The [handoff and compatibility matrix](phase2-handoff.zh-CN.md) records the
+tested revisions, known backend limitations and independent QA commands.
+The [run specification](experiment-evidence.md), [visual boundary](vision-integration.md)
+and [cache measurements](phase2-reliability.md) accompany the
+[development log](development.md) and [acceptance gates](phase2-acceptance.md).
+A later coordinator change at `14a5eb7` motivated a guard against observations
+of interrupted solves. It uses the public clock and leaves older cores usable.

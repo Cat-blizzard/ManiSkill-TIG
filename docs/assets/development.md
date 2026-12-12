@@ -467,3 +467,34 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
   Steel run also reproduced 45 arrays. The native two-world run reproduced
   21 arrays. `14-cross-runtime` verified all ten task/robot records with
   the minimal Python 3.11 wheel and an empty cache.
+
+### Phase 2 · Delivery acceptance on 2026-12-13
+
+* Source `7fa8512`, final tests `ed01a11`. The [handoff](phase2-handoff.zh-CN.md)
+  records the four source combinations and command lines. At final review
+  the specified core remained `75836858`. Coordinator `14a5eb7` and vision
+  `6c615fd` were rechecked in independent source archives. No shared code,
+  installation or cache change was needed.
+* `15-final-joint` passed 371 CPU asset, coordinator and vision cases with
+  21 deselections. Running the same 288 asset cases alone passed all 288.
+  On the archived pair `15-pinned` passed 285 with 3 unavailable interfaces.
+  `15-lib` passed 284 with 4 conditional skips on the independent branch.
+  The minimal Python 3.11 environment passed 239 with 49 conditional skips.
+  Strict Pyright, Ruff and diff checks passed. No GPU or Menagerie run.
+* `14-archived` passed 990 cases with 4 skips, 91 deselections and the
+  upstream heterogeneous-world expected failure. Three Gymnasium tests
+  passed separately. `12-joint-full` on the prior coordinator pair passed
+  1,028 plus 3 Gymnasium cases with one skip and the same expected failure.
+  These counts overlap. Do not sum them as independent test cases.
+* `14-core` repeated the initial 26 probes with identical trees, statuses
+  and diagnostics. `14-matrix-repeat` independently compared 26 probes
+  with the archive and 24 without it. `14-asset` also established identical
+  wheel bytes across two builds. Both tested wheels contain all 27 module
+  files and 65 package resources. An offline minimal install and four-world
+  runtime installs verified paths, solver, teardown and rebuilds.
+* `15-docs` executed the guide and the portable stress and paired drivers.
+  `15-proof` rechecked a staging evidence package, including all 27 stored
+  run records with the pinned external ZIP. With no simulation packages,
+  26 records checked without that ZIP. Shared assets and private third-party
+  archives are excluded from the evidence package. Data are for internal
+  verification. Separate hardware and GPU reproducibility remain untested.
