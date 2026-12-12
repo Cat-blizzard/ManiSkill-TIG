@@ -9,8 +9,20 @@ Existing tasks keep their original paths and behavior.
 [Migration and integration](migration.md) · [Audit](audit.md) ·
 [Development log](development.md) · [Acceptance](acceptance.md)
 
+## Integration and reproduction
+
+For a new recorded run start with [the PickCube example](reproduce.md).
+It runs in two processes, checks a relocated package and corrupts one private
+copy to exercise diagnosis. Use `--vision` with the integrated checkout.
+No application changes are required for unrecorded runs.
+
 For an end-to-end recording with a live sensor rig, see
 [PickCube with cameras and verified assets](../ms4-validation/integration.md).
+
+[Run format and evidence](experiment-evidence.md) ·
+[Vision and proposed interfaces](vision-integration.md) ·
+[Cache and performance data](phase2-reliability.md) ·
+[Phase 2 handoff in Chinese](phase2-handoff.zh-CN.md)
 
 ## First checks
 

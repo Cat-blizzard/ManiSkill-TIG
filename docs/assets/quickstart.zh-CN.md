@@ -2,6 +2,19 @@
 
 本模块只在显式导入或调用时工作。现有机器人路径、PickCube 场景构造、物理参数和加载器接口保持原样。以下命令从项目根目录运行，使用已安装本分支依赖的 Linux Python 环境。
 
+## 第二阶段复现与诊断
+
+```bash
+qa=$(mktemp -d)
+python -m examples.assets.reproduce_pickcube --out "$qa/run"
+python -m examples.assets.reproduce_pickcube --out "$qa/run" --verify
+python -m mani_skill.asset_manager explain-run "$qa/run/original/run.json" > "$qa/report.json"
+```
+
+`report.json` 的 `assets` 列出固定版本和来源，`events` 关联请求、实际求解器、环境代数和重建差异，`resources` 按逻辑文件列出证据。`read` 为 `unknown` 时，现有观测无法证明实际读取。需要 Linux 系统调用证据时给首次运行加 `--trace-reads`，该选项需要 `strace` 和跟踪新子进程的权限。
+
+使用跨分支联合目录时先看[独立快照命令](reproduce.md)。详见[阶段交接与兼容性矩阵](phase2-handoff.zh-CN.md)、[实验记录规范](experiment-evidence.md)和[视觉接口提案](vision-integration.md)。
+
 ## 先看本次运行需要什么
 
 ```bash

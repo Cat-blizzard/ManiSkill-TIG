@@ -21,6 +21,7 @@ from .manager import AssetManager
 from .model import AssetRef, AssetSpec, public_url
 from .recording import AssetRecorder
 from .registry import AssetRegistry
+from .run import explain_run, verify_run
 from .verification import verify_manifest
 
 
@@ -73,6 +74,15 @@ def _parser() -> argparse.ArgumentParser:
     verify = commands.add_parser("verify", help="check an experiment offline")
     verify.add_argument("manifest", type=Path)
     verify.add_argument("--strict-framework", action="store_true")
+    for name, summary in (
+        ("verify-run", "check ordered evidence offline"),
+        ("explain-run", "verify and summarize file reads, builds and changes offline"),
+    ):
+        run = commands.add_parser(name, help=summary)
+        run.add_argument("manifest", type=Path)
+        run.add_argument("--strict-framework", action="store_true")
+        run.add_argument("--manifest-sha256")
+        run.add_argument("--run-sha256")
     pin = commands.add_parser(
         "pin", help="create a pinned catalog from a local entry point"
     )
@@ -99,6 +109,10 @@ def _parser() -> argparse.ArgumentParser:
         sub.add_argument(
             "identity", metavar="ID@VERSION" if name == "evict" else "ID[@VERSION]"
         )
+        if name == "evict":
+            sub.add_argument(
+                "--no-wait", action="store_true", help="fail when currently leased"
+            )
         if name == "seed":
             sub.add_argument("archive", type=Path)
     return parser
@@ -190,6 +204,23 @@ def _run(args: argparse.Namespace) -> tuple[bool, object]:
     if cmd == "inspect":
         with manager.acquire(*args.assets) as assets:
             return True, [record(a, manager.scanner.scan(a)) for a in assets]
+    if cmd == "explain-run":
+        return True, explain_run(
+            args.manifest,
+            manager,
+            strict_framework=args.strict_framework,
+            manifest_sha256=args.manifest_sha256,
+            run_sha256=args.run_sha256,
+        )
+    if cmd == "verify-run":
+        result = verify_run(
+            args.manifest,
+            manager,
+            strict_framework=args.strict_framework,
+            manifest_sha256=args.manifest_sha256,
+            run_sha256=args.run_sha256,
+        )
+        return result.ok, {"ok": result.ok, **asdict(result)}
     if cmd == "verify":
         result = verify_manifest(
             args.manifest, manager, strict_framework=args.strict_framework
@@ -214,7 +245,10 @@ def _run(args: argparse.Namespace) -> tuple[bool, object]:
         ]
     if cmd == "evict":
         spec = registry.get(AssetRef.parse(args.identity))
-        return True, {"asset": str(spec.ref), "removed": cache.evict(spec)}
+        return True, {
+            "asset": str(spec.ref),
+            "removed": cache.evict(spec, wait=not args.no_wait),
+        }
     spec = registry.get(args.identity)
     entry = cache.seed(spec, args.archive) if cmd == "seed" else cache.check(spec)
     return True, {

@@ -76,19 +76,27 @@ def safe_path(value: str) -> str:
     return value
 
 
-def within(root: Path, path: Path) -> Path:
-    """Check the real location as well as lexical containment."""
+def real_path(path: Path) -> Path:
     try:
-        absolute = path.resolve()
-        if not absolute.is_relative_to(root.resolve()):
-            raise ResourceError(f"{path} escapes asset root {root}")
+        return path.resolve()
     except (OSError, RuntimeError) as exc:
         raise ResourceError(f"cannot resolve {path}: {exc}") from exc
+
+
+def within_resolved(base: Path, path: Path) -> Path:
+    """Check each real target against a root resolved once per scan."""
+    absolute = real_path(path)
+    if not absolute.is_relative_to(base):
+        raise ResourceError(f"{path} escapes asset root {base}")
     return absolute
 
 
-def require_file(root: Path, path: Path) -> Path:
-    target = within(root, path)
+def within(root: Path, path: Path) -> Path:
+    return within_resolved(real_path(root), path)
+
+
+def require_file(root: Path, path: Path, *, resolved_root: bool = False) -> Path:
+    target = within_resolved(root, path) if resolved_root else within(root, path)
     if not target.is_file():
         raise MissingResourceError(f"required file is missing or not regular: {path}")
     return target
@@ -96,21 +104,29 @@ def require_file(root: Path, path: Path) -> Path:
 
 def sha256_file(path: Path) -> str:
     """Hash a regular file without reading an entire model into memory."""
+    return hash_and_size(path)[0]
+
+
+def hash_and_size(path: Path, *, resolved_root: Path | None = None) -> tuple[str, int]:
+    """Bind size and hash to the same verified regular file."""
     try:
-        if not path.is_file():
+        target = path if resolved_root is None else within_resolved(resolved_root, path)
+        if not target.is_file():
             raise MissingResourceError(f"not a regular file: {path}")
-        with path.open("rb") as stream:
+        # Open the checked target, then recheck the original logical binding.
+        with target.open("rb") as stream:
             before = os.fstat(stream.fileno())
             result = hashlib.file_digest(stream, "sha256").hexdigest()
             after = path.stat()
             if (
                 not os.path.samestat(before, after)
+                or (path != target and real_path(path) != target)
                 or before.st_size != after.st_size
                 or before.st_mtime_ns != after.st_mtime_ns
                 or before.st_ctime_ns != after.st_ctime_ns
             ):
                 raise ResourceError(f"file changed while hashing: {path}")
-            return result
+            return result, before.st_size
     except MissingResourceError:
         raise
     except OSError as exc:

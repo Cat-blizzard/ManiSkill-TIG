@@ -156,7 +156,7 @@ copy while all writers are idle. A ZIP seed is often easier to move.
 | `fetch(spec)` | Verified entry path. Repairs corruption online and reports it offline. |
 | `lease(spec)` | Context manager yielding the verified **root** with eviction blocked. |
 | `seed(spec, archive)` | Verify a local ZIP and publish a tree even in offline mode. |
-| `evict(spec)` | Wait for leases, remove only this version's tree and partials, return whether anything was removed. |
+| `evict(spec, wait=True)` | Remove only this version's tree and partials. Wait for leases by default. Pass `wait=False` to raise `CacheBusyError` immediately on contention. |
 
 Offline misses create no cache directories. Read-only mounts work with an
 existing lock and tree. Explicit `seed` and `evict` still require write access.
@@ -221,19 +221,24 @@ Missing inputs and inspection errors raise normal asset errors.
 
 ## Experiment records
 
-`AssetRecorder(manager=None)` represents one consistent collection of inputs.
+`AssetRecorder(manager=None, *, history=False, read_observer=None)` represents
+one consistent collection of inputs.
 Lookup, acquisition and inspection alone never count as use. The recorder
 compares file graphs before and after a successful operation, rejects changes
 within a run and deduplicates equivalent evidence. Operations are recorded as
-a set of distinct uses. It is not a chronological trace of every file read.
+a set of distinct uses in the original manifest. Enable history for ordered
+events and per-resource evidence.
 
 | Call | Evidence |
 | --- | --- |
-| `load(selection, loader)` | The caller's synchronous `loader(resolved_asset)` completes and returns its result. Returning normally confirms use. Finish reads inside the callback. |
+| `load(selection, loader)` | The synchronous `loader(resolved_asset)` completes. This alone supplies no file read evidence. |
+| `read(selection, consumer)` | Calls `consumer(reader)` inside the lease. `reader.resource(path=None)` looks up a graph entry. `reader.read_bytes(path=None)` verifies the returned bytes. Both default to the main entry. The reader expires on return. |
 | `parse(selection, scene=None)` | MS4 parser result, URDF/SRDF source hashes and observed builder paths where available. |
 | `build_environment(factory, *selections)` | Wraps construction and checks live shared Newton scene records against the requested assets. Returns the environment. Closes the newly created environment if post-validation fails. |
 | `observe_environment(env, *selections)` | Checks an already constructed environment without taking ownership. File contents are verifiable only at observation time. |
-| `manifest()` and `save(path)` | Detached JSON-compatible record and atomic file publication. Saving over a recorded input is refused. |
+| `environment(factory, *selections)` | Context manager yielding an `EnvironmentSession`. Retains all leases until owner close. Use `.reset(**kwargs)`, `.owner.step(action)` and optional `.checkpoint(visual=exporter)`. |
+| `manifest()` and `save(path)` | Detached v1 JSON-compatible record and atomic publication. Saving over a recorded input is refused. |
+| `run_record(metadata=None)` and `save_run(path, metadata=None)` | History only. Nested metadata must be finite JSON and passed by keyword. Embeds the same manifest and digest with runtime and topology snapshots, events and a per-file index. |
 
 The `maniskill.asset-experiment/v1` document contains `framework`, `assets`,
 `uses` and `manifest_sha256` alongside `schema`. Each asset includes exact identity,
@@ -251,10 +256,39 @@ available context and rejects a dirty package. Equal unknown revisions cannot
 prove equal framework code. Save the runtime report, seed, dependency versions,
 solver settings and checkpoint separately.
 
+## Run evidence and visual resources
+
+`verify_run(path, manager=None, *, strict_framework=False, manifest_sha256=None,
+run_sha256=None, runtime_config=None)` returns a `VerificationReport`.
+Optional digests are expected values from a trusted experiment index.
+`runtime_config` compares the last task event. `explain_run` takes the same
+options except `runtime_config`, raises `ManifestError` on a mismatch and
+returns verified asset identities, event summaries, changes on rebuild and
+per-file evidence. CLI commands `verify-run` and `explain-run` use the same
+offline checks. See [evidence and lifecycle](experiment-evidence.md).
+
+`ReadObserver` is an optional callable accepting the candidate absolute
+paths for one operation. Its context manager yields a mapping from a path
+to a positive byte count. Populate it before exiting. Ambiguous paths
+are excluded. Only `history=True` accepts this option. A retrospective
+observation or a checkpoint never opens an observer window.
+
+`GltfMaterialCache(max_entries=64, max_bytes=67108864)` is a per-consumer
+LRU. Use `result = recorder.read("table", cache.load)` or pass a callback
+calling `cache.load(reader, "relative/mesh.glb")`. The result is a
+`GltfMaterials` with detached `describe()` data and immutable `images`
+in source order. These encoded bytes can be passed to the consumer's own
+decoder. `nbytes` counts retained JSON and image payload, excluding Python
+overhead and references held elsewhere. `clear()` only releases local cache
+entries. A hit still requires an active verified graph. The cache key uses
+the resolved release, tree digest and logical file path. Hits produce no
+new read receipts. See [the visual boundary](vision-integration.md).
+
 ## Failure handling
 
 Catch `AssetError` for library failures. `CatalogError` includes `UnknownAssetError`
 and `VersionError`. `ResourceError` includes `MissingResourceError`. Other outcomes
-include `IntegrityError`, `OfflineError`, `DownloadError` and `ManifestError`.
+include `IntegrityError`, `OfflineError`, `DownloadError`, `CacheBusyError`
+and `ManifestError`.
 Native parser and user callbacks can raise their own exceptions. Review
 diagnostics before explicitly evicting or replacing any catalog entry.

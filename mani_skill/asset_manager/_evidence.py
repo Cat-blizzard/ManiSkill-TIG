@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,7 +28,7 @@ def _filenames(builders: Iterable[Any]) -> set[FileUse]:
                 for record in records:
                     path = getattr(record, "filename", None)
                     if path:
-                        files.add((Path(path).resolve(), role))
+                        files.add((Path(os.path.abspath(path)), role))
     return files
 
 
@@ -58,12 +59,20 @@ def _relative(
     covered: set[FileUse],
 ) -> tuple[tuple[str, str], ...]:
     names: list[tuple[str, str]] = []
-    for resource in graph.referenced_files:
-        path = (asset.root / resource.path).resolve()
-        for role in ("collision_mesh", "visual_mesh"):
-            if (path, role) in observed:
-                names.append((resource.path, role))
-                covered.add((path, role))
+    logical = {asset.root / f.path: f.path for f in graph.referenced_files}
+    physical: dict[Path, list[str]] = {}
+    for path, name in logical.items():
+        physical.setdefault(path.resolve(), []).append(name)
+    for path, role in observed:
+        if path in logical:
+            name = logical[path]
+        else:
+            matches = physical.get(path.resolve(), [])
+            if len(matches) != 1:
+                continue
+            name = matches[0]
+        names.append((name, role))
+        covered.add((path, role))
     if asset.path.suffix.lower() == ".urdf":
         required = {
             (edge.child, edge.role)
@@ -75,7 +84,7 @@ def _relative(
             raise IntegrityError(
                 f"{graph.asset}: builder missing URDF mesh records {sorted(missing)}"
             )
-    return tuple(sorted(names))
+    return tuple(sorted(set(names)))
 
 
 def _complete(observed: set[FileUse], covered: set[FileUse]) -> None:
@@ -110,9 +119,9 @@ def from_environment(
     selected: set[AssetRef],
     *,
     existing: bool,
+    info: dict[str, Any],
 ) -> tuple[Evidence, ...]:
     """Use retained builders plus the actual XML hashes reported by BaseAgent."""
-    info = env.get_runtime_config()
     sim = env.scene.physics_sim
     backend = info["backend"]["physics_backend"]
     if not backend.startswith("newton.") or sim is not env.scene.render_sim:
@@ -149,7 +158,7 @@ def from_environment(
             hashes = dict(info["robot_description_sha256"] or {})
             if entry.suffix.lower() == ".urdf":
                 check_description(graph, hashes)
-        elif not any(path == entry for path, _ in observed):
+        elif not any(path.resolve() == entry for path, _ in observed):
             raise IntegrityError(
                 f"{graph.asset}: no evidence of this entry in the environment"
             )

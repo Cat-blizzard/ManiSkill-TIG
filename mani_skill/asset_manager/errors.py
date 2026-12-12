@@ -33,6 +33,10 @@ class OfflineError(AssetError):
     """Network access is disabled and no complete verified copy is available."""
 
 
+class CacheBusyError(AssetError):
+    """An active reader or publisher owns this cache version."""
+
+
 class DownloadError(AssetError):
     """A remote source could not be materialized."""
 

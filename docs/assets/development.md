@@ -231,3 +231,270 @@ limited CPU evidence. The solver-specific rejections in stage 3 remain documente
 
 All local Markdown references and the scoped file list were checked. See the
 [usage guide](README.md), [API contracts](api.md) and [integration sequence](migration.md#suggested-merge-sequence).
+
+## 2026-12-13 · Phase 2 checkpoint review
+
+Read the pinned core and vision commits without changing their refs or working
+trees. Reused the original private Linux stack and created `phase2` under the
+existing experiment directory. All 182 archived tests passed on `75836858`
+with two Newton inertia warnings. See `phase2/logs/00-archived.txt`.
+
+In the disjoint three-way source copy, recorded native PickCube before binding
+VisionEnv on CPU with MuJoCo Warp. Two worlds returned 40 by 30 RGB, depth,
+segmentation and point clouds. Full and partial resets kept the native scene.
+Reconfiguration replaced it. Closing the wrapper closed its task. One Panda
+finger file is used by two different links in each world. A deduplicated list
+of filenames cannot encode these instances. See `00-vision.txt` and the
+[phase 2 plan](phase2-plan.md).
+
+### Phase 2 · Ordered experiment evidence
+
+* Retained the deterministic `maniskill.asset-experiment/v1` format and added
+  opt-in history, reader receipts, positive I/O windows, configuration linkage
+  and offline `verify-run`. Recorded paths stay logical and portable. Ambiguous
+  physical aliases receive no OS read attribution. A retained parser hash
+  describes a previous XML read without asserting a second read.
+* Linux CPU on the asset checkout, `01-legacy` passed 24 recording tests.
+  `01-run` passed 21 cases including real Panda, SO100, xArm6 descriptions,
+  offline relocation, duplicate content, concurrent transactions and changed
+  inputs. `01-live` built native PickCube in two worlds, saved two events for
+  23 files, and matched the live configuration. Ruff and strict Pyright passed.
+* Integrity is checked at endpoints. File metadata also catches many replace
+  and restore cases. History cannot reconstruct every transient write. The
+  I/O observer is optional and consumer-supplied. A positive read count cannot
+  prove full-file consumption or a renderer upload. Checksums require external
+  pins or trusted storage to establish authenticity.
+
+### Phase 2 · Native session and owner lifetime
+
+* `AssetRecorder.environment` now leases the plan until the native task or
+  its owning wrapper closes. `session.reset` records successful full, selected
+  and empty resets, differentiating requested rebuilds from scene replacement.
+  Failed operations invalidate the session. Earlier successful events remain
+  intact. Unknown task options are recorded by name only. File consistency
+  is checked before the callback and again inside the commit lock.
+* Core `75836858` isolated CPU snapshot, `02-regression` passed 66 tests across
+  session, run and legacy recording. Both solvers replayed the same seeded
+  fixed action after reconstruction within absolute tolerance 2e-5. A selected
+  reset preserved the other world's state exactly. The MJWarp summary test
+  verified reported warning switches and changing world-step counts.
+* The native constructor closed on an injected episode hook error before
+  returning. The recorder closed a returned task with missing scene coverage.
+  Test doubles covered wrapper handoff and failure, output leases, cleanup,
+  preflight drift and chronology. Scene identity is a current native signal,
+  not a general proof that a model was not replaced in place.
+* Core remained at `75836858`. Read-only follow-up found the coordinator's
+  integration `0d1d53c` and vision `692f08f`, whose new `visual_scene` and
+  `binding_generation` also warrant isolated checks alongside the pinned pair.
+
+### Phase 2 · Scoped Linux I/O observations
+
+* Optional `examples.assets.linux_reads` runs only the new QA child under
+  `strace`. Bounded marker windows count successful positive read results
+  on unique resource paths. Unscoped opens, hashes, loader references and
+  mmap are not promoted. The trace is private and temporary.
+* `03-trace-smoke` observed 0 and 3,891,588 bytes for a no-op and a real
+  table read. Two automated tests cover open-only, seven-byte pread, full
+  read and unfinished calls. Ruff and Pyright passed.
+* `03-native-window` with core `75836858` and vision `abcf45a5` recorded 22
+  distinct resources on build and on rebuild, zero on vision bind and both
+  ordinary resets. The sole declaration-only resource is the Panda README.
+  XML bytes also match the parser hashes. The callback checkpoint was not
+  traced. Byte totals can include repeat reads and do not establish coverage
+  of every byte range, specific instances, pixels or device uploads.
+
+### Phase 2 · Native topology and optional visual checkpoints
+
+* Each history-enabled native observation stores a content-addressed builder
+  topology. File roles, local parts and world scope are independent. A scene
+  clock is captured when publicly available. Empty fields stay unknown.
+  A before/after boundary check rejects a moving clock during readback.
+* The optional checkpoint exporter consumes a generation-scoped v1 manifest
+  and exact leased roots. It validates `ms4.vision.parts/v1` without importing
+  the vision package. Fingerprints, file roles, world scope, segmentation,
+  texture and UV declarations are checked against the live report. The visual
+  exporter owns the decoded attribution. No display metadata is interpreted
+  as a contact material, a sampled pixel or a device upload.
+* Core `75836858` and vision `9c3d1ba`, `04-visual` and `04-combined`. Two
+  worlds exported 27 parts, 11 unique mesh fingerprints, 20 textured parts
+  per generation. Four finger occurrences shared one file with two labels.
+  All 62 combined tests passed. Latest vision `d7fd0eb` passed 45 asset and
+  vision cases in `04-vision-latest` including both lease ownership tests.
+* Integration `30ed875`, archive with only the four unchanged phase-one
+  asset directories replaced. An initial test made a substring assertion
+  against the JSON after adding `observation_clock`. It now checks the exact
+  configuration field. `04-integration-b` passed 28 CPU cases, 2 GPU cases
+  deselected. 35 quick tests and strict Pyright passed. Local scene generation
+  starts at zero. The coordinator clock and visual binding start at one.
+  Archived `abcf45a5` lacks a public visual origin contract and cannot provide
+  the same per-part evidence.
+
+### Phase 2 · Source visual materials
+
+* Shared the existing glTF and GLB header and local URI readers. Added a
+  bounded, opt-in `GltfMaterialCache` of encoded image bytes and source
+  primitive/material descriptors. It preserves indexed UV accessors and core
+  texture slots, with content-aware invalidation under a live verified reader.
+  A cache hit adds no file-read receipt. No global or device cache is created.
+* The table exposes 4 mesh primitives, 2 authored materials and 3 embedded
+  images. Panda's finger has 2 primitive assignments in a single source mesh
+  with no embedded images. All 11 local GLBs on the two assets were read.
+  These data describe source definitions only. They do not prove visual use
+  of individual images after compilation, PBR extension behavior or physical
+  coefficients. The [glTF 2.0 specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
+  defines linear units after applying node transforms.
+* 39 tests passed for resource graphs and materials, including malformed
+  buffers, unambiguous paths, external images, multithreaded reuse and
+  bounded eviction. Strict Pyright and Ruff passed.
+
+### Phase 2 · PickCube replay and negative control
+
+* `examples.assets.reproduce_pickcube` creates separate Python processes,
+  output roots, private cache locations and physically independent package
+  files. The second process verifies the first experiment offline before
+  building. The parent compares runtime, action, state, channels, resource
+  coverage and both manifests. A private duplicate of `table.glb` gets a
+  last-byte flip. Both the expected and actual hashes must appear in the
+  diagnostic. Verification of saved results is read-only.
+* `06-native-test` on core `75836858` passed with no vision dependency,
+  including duplicate output and altered sample rejection. `06-joint`
+  (MJWarp plus `d7fd0eb`) and `06-archived-steel` (Steel plus `abcf45a5`)
+  each reproduced all 45 arrays exactly with tracing. Both runs observed
+  positive reads of 22 files on build and rebuild. Preflight inspection is
+  separate. Unavailable archived part evidence remains null.
+* `06-integration` used coordinator `0adc296` with only the four asset
+  directories overlaid. Steel vision replay passed and the coordinator's
+  recording tests passed 3 CPU cases with 2 GPU cases deselected. Ruff
+  and Pyright passed. This is same-host relocation. No second host or GPU
+  portability is claimed. See [the reproduction guide](reproduce.md).
+
+### Phase 2 · Cache lifecycle and measured cost
+
+* Concurrent ZIP, repair and abrupt exit tests use real spawned clients,
+  loopback HTTP, 33 files and a cold read-only cache. The new optional
+  `wait=False` on exact-version eviction reports `CacheBusyError` instead of
+  waiting on the caller's lease. Cache and CLI suite `07-process` passed 56
+  tests. `07-interleave` covered 9,036 verified file comparisons in three
+  rounds. An initial external stress driver exceeded the Linux socket name
+  limit in a long TMPDIR. It passed with the existing shorter private path.
+* Profiling motivated one resolved root per scan and same-handle size and
+  digest checks. Alias swaps remain detectable. The `07-paired-final`
+  1,002-file comparison against `e5f78bb` found identical records and median
+  recording time changed from 895.73 to 526.02 ms. Standalone probes for
+  4,098 files and 12-cycle native, manifest and history process peaks are
+  in [the reliability report](phase2-reliability.md).
+* Added a portable local assembly test with a surface OBJ and MTL,
+  tetrahedral sidecar and physical parameter JSON. A missing custom resolver
+  or a parameter change fails verification after relocation. Only actual
+  reads are marked verified. No numerical solver support is implied.
+* Ruff and strict Pyright passed. No public configuration or dependencies
+  changed. All probes used private files and CPU only.
+* Core `75836858` and archived vision `abcf45a5` with the asset additions
+  passed 260 cases in `07-combined`. One optional provenance API was
+  absent and two known xArm inertia correction warnings were retained.
+
+### Phase 2 · Independent QA sources and runtime binding
+
+* The new QA archive helper uses trusted local commits, prevents writes
+  under existing worktrees and exports the effective source revisions.
+  Test fixtures include dirty files and stale paths in the base. Git 2.34
+  here lacks `worktree list -z`. The helper reads its supported porcelain
+  listing. A changed package source fails before or after capture.
+* `08-qa-script` passed the archive and standalone relocation tests.
+  After tightening the JSON types, `08-type2` passed the archive test
+  and strict Pyright. Ruff passed.
+* `08-matrix` on core `75836858` exercised 26 combinations with 12 raw
+  compiles, 4 controlled steps and 10 explicit backend failures. A new
+  private cache reused the pinned xArm6 v0.1.1 ZIP offline. Six saved v1
+  manifests verified with expected framework provenance warnings.
+* `08-coordinator` on `e1d83c8` passed 49 CPU cases including component
+  isolation. The optional newer visual origin API was absent. Four GPU
+  cases were deselected. No branch merges were made.
+
+### Phase 2 · Auditable offline queries
+
+* `explain_run` and `explain-run` summarize only a verified document. They
+  join the actual requests, runtime summaries, roles and resource index.
+  For each replacement they compare the previous build in the same session,
+  distinguishing topology, role and positive I/O changes. Two interleaved
+  sessions correctly reported a new collision file role in one and unchanged
+  topology in the other. Rechecks on the saved `06-joint` capture matched
+  22 unique paths in both read windows and 27 visual parts per checkpoint.
+* The PickCube index now checks the compiled backend, action layout, all
+  elapsed-step arrays, stable native builder topology and exact private
+  one-byte mutation even when an edited index has a recomputed checksum.
+  The CLI, run, session and reproduction group `10-qa2` passed 56 cases
+  with one unavailable iteration-monitor case on the asset base. Strict
+  Pyright and Ruff passed. The older v1 format remains unchanged.
+* [Run evidence](experiment-evidence.md), [API](api.md), the [Chinese
+  quickstart](quickstart.zh-CN.md) and [migration notes](migration.md)
+  now cover this opt-in path.
+
+### Phase 2 · Guard reads after a failed solve
+
+* In `13-boundary` on coordinator `14a5eb7` and vision `6c615fd` a CPU
+  step was deliberately interrupted just after the first real solve in a
+  new private process. A configuration was still readable. Ordered history
+  rejected the observation while the v1-only path accepted it. This
+  reproduced on both MJWarp and Steel. The new clock-change test also
+  failed on the v1-only path before the fix.
+* Read the existing public observation clock for both modes whenever
+  provided. No v1 fields, core code, solver settings or default task
+  behavior changed. Document recovery before recording and retain an
+  explicit unsupported boundary on older cores.
+* `13-retry` passed 39 CPU session, interruption and observation tests
+  with four GPU deselections. Both independent fault probes rejected
+  both modes and recorded exactly one good observation following restore.
+  A second fault followed by a full rebuild also passed. Ruff, the
+  two clock-change cases and strict Pyright passed. The [vision integration
+  review](vision-integration.md) covers lifecycle and producer interfaces.
+
+### Phase 2 · Independent digest checks and negative cases
+
+* `14-cross-world` compared native two-world PickCube with four-world
+  installed-wheel captures. On each backend the v1 asset manifests were
+  byte-equivalent. Runtime settings and run digests differed. Passing the
+  other runtime diagnosed `num_envs` and additional configuration fields.
+  Supplying the wrong run pin also failed.
+* Added a simulator-free two-world/four-world test, 14 invalid lifecycle
+  and clock variants with recalculated outer digests, and 6 malformed mesh
+  descriptors with recalculated decoded keys. All 21 targeted cases passed.
+  `15-types2` and Ruff passed. The package and examples remain at `7fa8512`.
+* `14-current` on `14a5eb7` with `6c615fd` passed all 267 then-current
+  asset tests with two prior inertia warnings. Main-process branch-aware
+  coverage measured 2,785/2,959 lines and 990/1,140 branches. Both visual
+  backend runs reproduced 45 arrays exactly. On the archived pair the
+  Steel run also reproduced 45 arrays. The native two-world run reproduced
+  21 arrays. `14-cross-runtime` verified all ten task/robot records with
+  the minimal Python 3.11 wheel and an empty cache.
+
+### Phase 2 · Delivery acceptance on 2026-12-13
+
+* Source `7fa8512`, final tests `ed01a11`. The [handoff](phase2-handoff.zh-CN.md)
+  records the four source combinations and command lines. At final review
+  the specified core remained `75836858`. Coordinator `14a5eb7` and vision
+  `6c615fd` were rechecked in independent source archives. No shared code,
+  installation or cache change was needed.
+* `15-final-joint` passed 371 CPU asset, coordinator and vision cases with
+  21 deselections. Running the same 288 asset cases alone passed all 288.
+  On the archived pair `15-pinned` passed 285 with 3 unavailable interfaces.
+  `15-lib` passed 284 with 4 conditional skips on the independent branch.
+  The minimal Python 3.11 environment passed 239 with 49 conditional skips.
+  Strict Pyright, Ruff and diff checks passed. No GPU or Menagerie run.
+* `14-archived` passed 990 cases with 4 skips, 91 deselections and the
+  upstream heterogeneous-world expected failure. Three Gymnasium tests
+  passed separately. `12-joint-full` on the prior coordinator pair passed
+  1,028 plus 3 Gymnasium cases with one skip and the same expected failure.
+  These counts overlap. Do not sum them as independent test cases.
+* `14-core` repeated the initial 26 probes with identical trees, statuses
+  and diagnostics. `14-matrix-repeat` independently compared 26 probes
+  with the archive and 24 without it. `14-asset` also established identical
+  wheel bytes across two builds. Both tested wheels contain all 27 module
+  files and 65 package resources. An offline minimal install and four-world
+  runtime installs verified paths, solver, teardown and rebuilds.
+* `15-docs` executed the guide and the portable stress and paired drivers.
+  `15-proof` rechecked a staging evidence package, including all 27 stored
+  run records with the pinned external ZIP. With no simulation packages,
+  26 records checked without that ZIP. Shared assets and private third-party
+  archives are excluded from the evidence package. Data are for internal
+  verification. Separate hardware and GPU reproducibility remain untested.

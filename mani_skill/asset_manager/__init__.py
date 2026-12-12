@@ -2,11 +2,13 @@
 
 from ._download import DownloadPolicy
 from ._formats import ResourceLink
+from ._history import RUN_SCHEMA, ReadObserver
 from ._io import sha256_file, tree_digest
 from ._snapshot import MANIFEST_SCHEMA
 from .cache import AssetCache
 from .errors import (
     AssetError,
+    CacheBusyError,
     CatalogError,
     DownloadError,
     IntegrityError,
@@ -19,27 +21,38 @@ from .errors import (
 )
 from .integration import BackendCheck, ParsedModel, check_backend, parse_model
 from .manager import AssetManager, ResolvedAsset
+from .materials import GltfMaterialCache, GltfMaterials
 from .model import AssetFile, AssetRef, AssetSpec, ZipSource
+from .reader import AssetReader
 from .recording import AssetRecorder
 from .registry import CATALOG_SCHEMA, AssetRegistry
 from .resources import Reference, Resource, ResourceGraph, ResourceScanner
+from .run import explain_run, verify_run
+from .session import EnvironmentSession
 from .verification import VerificationReport, verify_manifest
+from .visual import VisualExporter
 
 __all__ = [
     "AssetCache",
     "AssetError",
     "AssetFile",
     "AssetManager",
+    "AssetReader",
     "AssetRecorder",
     "AssetRef",
     "AssetRegistry",
     "AssetSpec",
     "BackendCheck",
+    "CacheBusyError",
     "CATALOG_SCHEMA",
     "CatalogError",
     "check_backend",
     "DownloadError",
     "DownloadPolicy",
+    "EnvironmentSession",
+    "explain_run",
+    "GltfMaterialCache",
+    "GltfMaterials",
     "IntegrityError",
     "MANIFEST_SCHEMA",
     "ManifestError",
@@ -47,6 +60,7 @@ __all__ = [
     "OfflineError",
     "parse_model",
     "ParsedModel",
+    "ReadObserver",
     "Reference",
     "ResolvedAsset",
     "Resource",
@@ -54,11 +68,14 @@ __all__ = [
     "ResourceGraph",
     "ResourceLink",
     "ResourceScanner",
+    "RUN_SCHEMA",
     "sha256_file",
     "tree_digest",
     "UnknownAssetError",
     "VerificationReport",
     "verify_manifest",
+    "verify_run",
     "VersionError",
+    "VisualExporter",
     "ZipSource",
 ]

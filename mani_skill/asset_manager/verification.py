@@ -32,24 +32,24 @@ class VerificationReport:
             raise ManifestError("\n".join(self.errors))
 
 
-def _object(value: Any, label: str) -> Record:
+def as_record(value: Any, label: str) -> Record:
     if type(value) is not dict:
         raise ManifestError(f"expected an object for {label}")
     return cast(Record, value)
 
 
-def _items(data: Record, key: str) -> list[Record]:
+def records(data: Record, key: str) -> list[Record]:
     if key not in data:
         raise ManifestError(f"missing {key}")
     items: list[Any] = data[key]
     if type(items) is not list:
         raise ManifestError(f"expected an array for {key}")
-    return [_object(item, key) for item in items]
+    return [as_record(item, key) for item in items]
 
 
 def _by_path(data: Record) -> dict[str, Record]:
     result: dict[str, Record] = {}
-    for item in _items(data, "files"):
+    for item in records(data, "files"):
         path = item.get("path")
         if type(path) is not str or path in result:
             raise ManifestError(f"invalid or duplicate resource path {path!r}")
@@ -57,7 +57,7 @@ def _by_path(data: Record) -> dict[str, Record]:
     return result
 
 
-def _compare(ref: AssetRef, expected: Record, actual: Record) -> list[str]:
+def compare_records(ref: AssetRef, expected: Record, actual: Record) -> list[str]:
     if canonical(expected) == canonical(actual):
         return []
     saved = _by_path(expected)
@@ -91,7 +91,7 @@ def _check_use(use: Record, graph: ResourceGraph) -> None:
     kind = use["operation"]
     if kind not in ("callback", "parse", "environment", "observed"):
         raise ManifestError(f"{graph.asset}: unknown load operation")
-    source = _object(use["source_sha256"], "source_sha256")
+    source = as_record(use["source_sha256"], "source_sha256")
     urdf = graph.entrypoint.lower().endswith(".urdf")
     if kind != "callback" and urdf:
         check_description(graph, source)
@@ -99,7 +99,7 @@ def _check_use(use: Record, graph: ResourceGraph) -> None:
         raise ManifestError(f"{graph.asset}: unexpected XML hashes")
     seen: set[tuple[str, str]] = set()
     allowed = {item.path for item in graph.referenced_files}
-    for item in _items(use, "builder_files"):
+    for item in records(use, "builder_files"):
         path, role = item.get("path"), item.get("role")
         if (
             set(item) != {"path", "role"}
@@ -122,7 +122,7 @@ def _check_use(use: Record, graph: ResourceGraph) -> None:
         if required != seen:
             raise ManifestError(f"{graph.asset}: URDF builder file evidence differs")
     if kind in ("environment", "observed"):
-        runtime = _object(use["runtime"], "runtime")
+        runtime = as_record(use["runtime"], "runtime")
         if (
             set(runtime) != {"env_id", "backend", "solver"}
             or type(runtime["backend"]) is not str
@@ -135,7 +135,7 @@ def _check_use(use: Record, graph: ResourceGraph) -> None:
 
 
 def _context_warnings(value: Any) -> list[str]:
-    context = _object(value, "framework")
+    context = as_record(value, "framework")
     current = framework()
     if (
         context.keys() != current.keys()
@@ -159,26 +159,28 @@ def _context_warnings(value: Any) -> list[str]:
     return issues
 
 
-def _verify(data: Record, manager: AssetManager, strict: bool) -> VerificationReport:
+def verify_document(
+    data: Record, manager: AssetManager, strict: bool
+) -> VerificationReport:
     if set(data) != {"schema", "framework", "assets", "uses", "manifest_sha256"} or (
         data["schema"] != MANIFEST_SCHEMA
     ):
         raise ManifestError(f"expected an experiment with schema {MANIFEST_SCHEMA}")
-    checksum = data.pop("manifest_sha256")
-    if digest(data) != checksum:
+    checksum = data["manifest_sha256"]
+    if digest({k: v for k, v in data.items() if k != "manifest_sha256"}) != checksum:
         raise ManifestError(
             "manifest SHA-256 mismatch, file may be incomplete or edited"
         )
     warnings = _context_warnings(data["framework"])
     expected: dict[AssetRef, Record] = {}
-    for item in _items(data, "assets"):
+    for item in records(data, "assets"):
         if "id" not in item or "version" not in item:
             raise ManifestError("missing asset identity")
         ref = AssetRef(item["id"], item["version"])
         if ref in expected:
             raise ManifestError(f"duplicate asset record {ref}")
         expected[ref] = item
-    uses = _items(data, "uses")
+    uses = records(data, "uses")
     if not uses or not expected:
         raise ManifestError("empty experiment")
     if len({canonical(u) for u in uses}) != len(uses):
@@ -201,7 +203,7 @@ def _verify(data: Record, manager: AssetManager, strict: bool) -> VerificationRe
             ref = asset.spec.ref
             try:
                 graph = manager.scanner.scan(asset)
-                errors.extend(_compare(ref, expected[ref], record(asset, graph)))
+                errors.extend(compare_records(ref, expected[ref], record(asset, graph)))
                 for use in direct.get(ref, ()):
                     _check_use(use, graph)
             except AssetError as exc:
@@ -210,6 +212,15 @@ def _verify(data: Record, manager: AssetManager, strict: bool) -> VerificationRe
         errors.extend(warnings)
         warnings = []
     return VerificationReport(tuple(errors), tuple(warnings))
+
+
+def offline_manager(manager: AssetManager | None) -> AssetManager:
+    source = manager if manager is not None else AssetManager()
+    return AssetManager(
+        source.registry,
+        scanner=source.scanner,
+        cache=AssetCache(source.cache.root, offline=True, policy=source.cache.policy),
+    )
 
 
 def verify_manifest(
@@ -221,14 +232,8 @@ def verify_manifest(
     A checksum detects accidental edits. The registry is the source of trust.
     """
     try:
-        source = manager if manager is not None else AssetManager()
-        offline = AssetManager(
-            source.registry,
-            scanner=source.scanner,
-            cache=AssetCache(
-                source.cache.root, offline=True, policy=source.cache.policy
-            ),
+        return verify_document(
+            read_json(Path(path)), offline_manager(manager), strict_framework
         )
-        return _verify(read_json(Path(path)), offline, strict_framework)
     except (AssetError, OSError, ValueError, RecursionError) as exc:
         return VerificationReport(errors=(str(exc),))

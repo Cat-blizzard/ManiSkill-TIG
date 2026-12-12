@@ -9,7 +9,14 @@ from typing import Any, Literal, Self
 
 from mani_skill import ASSET_DIR, PACKAGE_ASSET_DIR
 
-from ._io import parse_json, read_json, require_file, sha256_file, within
+from ._io import (
+    hash_and_size,
+    parse_json,
+    read_json,
+    real_path,
+    require_file,
+    within,
+)
 from .errors import (
     CatalogError,
     IntegrityError,
@@ -31,9 +38,11 @@ def verify_files(spec: AssetSpec, root: Path) -> Path:
             require_file(root, entry)
             if spec.srdf:
                 require_file(root, root / spec.srdf)
+            return entry.absolute()
         # A pinned spec always includes the entry point and explicit SRDF.
+        base = real_path(root)
         for file in spec.files:
-            actual = sha256_file(require_file(root, root / file.path))
+            actual, _ = hash_and_size(root / file.path, resolved_root=base)
             if actual != file.sha256:
                 raise IntegrityError(
                     f"{spec.ref} {file.path}: expected SHA-256 {file.sha256}, got {actual}"

@@ -6,6 +6,23 @@ This is an opt-in Python package for the MS4 Linux branch. No existing task,
 agent, loader, backend, renderer, dependency declaration or global path constant
 needs an edit to run the examples.
 
+## Upgrade a phase-one experiment
+
+Existing `AssetRecorder(manager)`, `build_environment`, `save` and
+`verify_manifest` calls keep their contracts. For a run that needs reset,
+rebuild or wrapper history, opt in with `history=True` and create the task
+inside `with recorder.environment(factory, *selections) as session:`.
+Bind an owner once, issue resets on the session, and exit the scope before
+publishing a successful run. Existing callers that manage closure themselves
+can keep using `build_environment`. Its cache lease covers construction only.
+
+Keep `assets.json` for existing readers. Archive `run.json` separately with
+`save_run` and store both checksums alongside the experiment. Historical
+v1 documents remain verifiable. The set of uses in them cannot recover
+event order, windows or visual observations. Leave those fields unknown
+when importing older records. See the [evidence spec](experiment-evidence.md),
+[interface review](vision-integration.md) and [current matrix](phase2-handoff.zh-CN.md).
+
 ## From existing MS4 code
 
 Keep existing robot class paths and `PickCube-v1` unchanged. To verify a
