@@ -92,7 +92,12 @@ def publish(out: Path, report: dict) -> None:
     lines = [
         f"# MS4 QA · {report['profile']} · {report['status']}",
         "",
-        f"Commit `{report['commit']}` · dirty {bool(report['changes'])}",
+        f"QA commit `{report['commit']}` · dirty {bool(report['changes'])}",
+        *(
+            [f"Integration commit `{report['integration_commit']}`"]
+            if "integration_commit" in report
+            else []
+        ),
         "",
         f"{report['host']} · Python {report['python']} · {report['started']}",
         "",

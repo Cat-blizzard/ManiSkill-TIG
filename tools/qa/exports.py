@@ -25,9 +25,8 @@ def git(*args: str) -> str:
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def export(out: Path) -> dict:
-    """Refuse any non-additive change or path collision, then extract all four sources."""
-    probe = Path("tools/qa/pickcube.py")
+def overlays(probe: Path) -> dict:
+    """Refuse any non-additive change or path collision on the independent branches."""
     files = set(git("ls-tree", "-r", "--name-only", CORE).splitlines())
     added = {}
     for tip in (ASSETS, VISION):
@@ -41,16 +40,31 @@ def export(out: Path) -> dict:
             names.append(name)
             files.add(name)
         added[tip] = names
+    return added
+
+
+def export(out: Path, revision: str | None = None) -> dict:
+    """Export either additive branches or four activation modes on one integrated tree."""
+    probe = Path("tools/qa/pickcube.py")
+    sources = SOURCES
+    if revision is None:
+        added = overlays(probe)
+    else:
+        commit = git(
+            "rev-parse", "--verify", "--end-of-options", revision + "^{commit}"
+        )
+        sources = {case: [commit] for case in SOURCES}
+        added = {}
     out.mkdir(parents=True, exist_ok=False)
     manifest = {
-        "sources": SOURCES,
-        "base": BASE,
+        "sources": sources,
+        "base": BASE if revision is None else None,
         "added": added,
         "qa": git("rev-parse", "HEAD"),
         "probe_sha256": hashlib.sha256((ROOT / probe).read_bytes()).hexdigest(),
     }
     (out / "sources.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    for case, revisions in SOURCES.items():
+    for case, revisions in sources.items():
         dest = out / case
         dest.mkdir()
         for rev in revisions:
@@ -64,7 +78,11 @@ def export(out: Path) -> dict:
                 )
                 if archive.wait():
                     raise RuntimeError(f"git archive failed for {rev}")
-        (dest / probe).parent.mkdir(parents=True)
+        (dest / probe).parent.mkdir(parents=True, exist_ok=True)
+        if (dest / probe).exists():
+            raise ValueError(
+                "integration already supplies a probe, review before reuse"
+            )
         shutil.copyfile(ROOT / probe, dest / probe)
     return manifest
 
@@ -72,4 +90,6 @@ def export(out: Path) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    export(parser.parse_args().out)
+    parser.add_argument("--revision")
+    args = parser.parse_args()
+    export(args.out, args.revision)

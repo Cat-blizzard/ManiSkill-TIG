@@ -135,6 +135,12 @@ def _sample(
         for key, value in _physics(raw).items():
             np.testing.assert_array_equal(value, physical[key], err_msg=key)
     clock = raw.scene.physics_sim.sim_time
+    if hasattr(raw, "get_observation_clock"):
+        boundary = env.get_observation_clock()
+        assert boundary == raw.get_observation_clock()
+        assert boundary["elapsed_steps"] == elapsed
+        assert boundary["sim_time_seconds"] == clock
+        assert boundary["physics_steps"] == origin_ticks + 4 * step
     # An ordinary reset leaves the global simulator clock running.
     assert clock == (origin_ticks + 4 * step) * (1 / 240)
     relative = (round(clock * 240) - origin_ticks) * (1 / 240)
@@ -269,6 +275,8 @@ def _run(case: str, device: str, out: Path) -> int:
                 old = raw.scene
                 obs, _ = env.reset(seed=SEEDS, reconfigure=True)
                 assert raw.scene is not old
+                if hasattr(raw, "get_observation_clock"):
+                    assert env.get_observation_clock()["scene_generation"] == 2
                 assert env.get_runtime_config() == runtime
                 if recorder is not None:
                     recorder.observe_environment(raw, "panda", "table")

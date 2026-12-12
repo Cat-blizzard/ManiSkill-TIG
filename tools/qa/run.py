@@ -70,7 +70,11 @@ def start(args: argparse.Namespace) -> dict:
     gaps = [
         "Long soak, large PPO training, full physics suite and release qualification."
     ]
-    if args.profile != "full":
+    if args.profile == "integration":
+        gaps.append(
+            "Integration selection only. No wheel, PPO, performance or live quick run."
+        )
+    elif args.profile != "full":
         gaps.append("CUDA, Menagerie, A–D integration and live quick physics.")
     if args.profile == "fast":
         gaps.append(
@@ -252,8 +256,15 @@ class Suite:
 
     def matrix(self):
         """Test archived sources with no imports from sibling worktrees."""
+        revision = self.args.revision
         try:
-            matching_source(CORE)
+            if not revision:
+                matching_source(CORE)
+            else:
+                revision = git(
+                    "rev-parse", "--verify", "--end-of-options", revision + "^{commit}"
+                )
+                self.report["integration_commit"] = revision
         except INPUT_ERRORS as error:
             self.blocked("matrix-input", error)
             self.report["uncovered"].append(
@@ -262,21 +273,39 @@ class Suite:
             return
         with TemporaryDirectory() as temp:
             src = Path(temp) / "sources"
-            if not self.run("exports", [PY, "-m", "tools.qa.exports", "--out", src]):
+            command = [PY, "-m", "tools.qa.exports", "--out", src]
+            if revision:
+                command.extend(["--revision", revision])
+            if not self.run("exports", command):
                 self.report["uncovered"].append(
                     "Archive sources unavailable, matrix blocked."
                 )
                 return
             shutil.copyfile(src / "sources.json", self.out / "sources.json")
+            integration_tests = (
+                [
+                    "tests/integration",
+                    "tests/envs",
+                    "tests/agents/test_agent_core.py",
+                    "tests/sim/newton/test_control_step.py",
+                ]
+                if revision
+                else []
+            )
             self.pytest(
-                "modules-cpu", ["tests/asset_manager", "tests/vision"], root=src / "D"
+                "modules-cpu",
+                ["tests/asset_manager", "tests/vision", *integration_tests],
+                root=src / "D",
             )
             for device in ("cpu", "cuda"):
                 dest = self.out / device
                 dest.mkdir()
                 if device == "cuda":
                     self.pytest(
-                        "modules-cuda", ["tests/vision"], root=src / "D", cuda=True
+                        "modules-cuda",
+                        ["tests/vision", *integration_tests],
+                        root=src / "D",
+                        cuda=True,
                     )
                 for case in SOURCES:
                     self.run(
@@ -394,6 +423,8 @@ class Suite:
         args = self.args
         if args.profile == "fast":
             self.pytest("cpu", FAST)
+        elif args.profile == "integration":
+            self.matrix()
         else:
             flags = ["--menagerie"] if args.profile == "full" else []
             self.pytest("cpu", ["tests", "--ignore=tests/examples", *flags])
@@ -455,7 +486,10 @@ class Suite:
 def main():
     """Parse explicit Linux prerequisites and reject ambiguous output locations."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile", choices=["fast", "standard", "full"])
+    parser.add_argument("profile", choices=["fast", "standard", "full", "integration"])
+    parser.add_argument(
+        "--revision", help="Git object for the integration-only profile"
+    )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--previous", type=Path)
     parser.add_argument("--ppo-python", default=PY)
@@ -472,14 +506,19 @@ def main():
     args.out = args.out.resolve()
     if Path.cwd() != ROOT or args.out.is_relative_to(ROOT):
         parser.error("run at checkout root with a new output directory outside it")
-    if args.profile == "full":
+    if (args.profile == "integration") != bool(args.revision):
+        parser.error("supply --revision only with the integration profile")
+    if args.profile in ("full", "integration"):
         if (
             args.gpu is None
             or args.gpu < 0
             or not args.lock_dir
             or not args.lock_dir.is_dir()
         ):
-            parser.error("full requires --gpu INDEX and an existing shared --lock-dir")
+            parser.error(
+                "GPU profiles require --gpu INDEX and an existing shared --lock-dir"
+            )
+    if args.profile == "full":
         if not args.baseline or not (args.candidate or args.ms3_python):
             parser.error(
                 "full requires --baseline and either --ms3-python or --candidate"
