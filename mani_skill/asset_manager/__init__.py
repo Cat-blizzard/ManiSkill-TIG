@@ -20,6 +20,7 @@ from .errors import (
 )
 from .integration import BackendCheck, ParsedModel, check_backend, parse_model
 from .manager import AssetManager, ResolvedAsset
+from .materials import GltfMaterialCache, GltfMaterials
 from .model import AssetFile, AssetRef, AssetSpec, ZipSource
 from .reader import AssetReader
 from .recording import AssetRecorder
@@ -47,6 +48,8 @@ __all__ = [
     "DownloadError",
     "DownloadPolicy",
     "EnvironmentSession",
+    "GltfMaterialCache",
+    "GltfMaterials",
     "IntegrityError",
     "MANIFEST_SCHEMA",
     "ManifestError",

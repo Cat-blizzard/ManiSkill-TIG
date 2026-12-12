@@ -8,7 +8,7 @@ import struct
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, BinaryIO, cast
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree as ET
 
@@ -37,7 +37,7 @@ def xml_root(path: Path) -> ET.Element:
     return root
 
 
-def _uri(value: str, role: str) -> Iterable[ResourceLink]:
+def uri_links(value: str, role: str) -> Iterable[ResourceLink]:
     if type(value) is not str or not value:
         raise ResourceError(f"invalid {role} URI")
     if value.lower().startswith("data:"):
@@ -48,28 +48,36 @@ def _uri(value: str, role: str) -> Iterable[ResourceLink]:
     yield ResourceLink(unquote(uri.path, errors="strict"), role)
 
 
-def gltf(path: Path) -> Iterable[ResourceLink]:
-    if path.suffix.lower() == ".glb":
-        with path.open("rb") as stream:
-            header = stream.read(20)
-            if len(header) != 20:
-                raise ResourceError("truncated GLB header")
-            magic, version, size, length, tag = struct.unpack("<4sIII4s", header)
-            if (
-                magic != b"glTF"
-                or version != 2
-                or tag != b"JSON"
-                or size != path.stat().st_size
-                or length > size - 20
-                or length % 4
-            ):
-                raise ResourceError("invalid GLB v2 header or JSON chunk")
-            raw = stream.read(length)
+def gltf_document(stream: BinaryIO, file_size: int, *, binary: bool) -> dict[str, Any]:
+    """Read the glTF JSON, leaving any GLB binary chunk at the current offset."""
+    if binary:
+        header = stream.read(20)
+        if len(header) != 20:
+            raise ResourceError("truncated GLB header")
+        magic, version, size, length, tag = struct.unpack("<4sIII4s", header)
+        if (
+            magic != b"glTF"
+            or version != 2
+            or tag != b"JSON"
+            or size != file_size
+            or length > size - 20
+            or length % 4
+        ):
+            raise ResourceError("invalid GLB v2 header or JSON chunk")
+        raw = stream.read(length)
     else:
-        raw = path.read_bytes()
+        raw = stream.read()
     document = parse_json(raw.decode("utf-8-sig"))
     if document.get("asset", {}).get("version") != "2.0":
         raise ResourceError("expected glTF 2.0")
+    return document
+
+
+def gltf(path: Path) -> Iterable[ResourceLink]:
+    with path.open("rb") as stream:
+        document = gltf_document(
+            stream, path.stat().st_size, binary=path.suffix.lower() == ".glb"
+        )
     for section, role in (("buffers", "buffer"), ("images", "texture")):
         entries: list[Any] = document.get(section, [])
         if type(entries) is not list:
@@ -78,7 +86,7 @@ def gltf(path: Path) -> Iterable[ResourceLink]:
             if type(item) is not dict:
                 raise ResourceError(f"invalid glTF {section} element")
             if "uri" in item:
-                yield from _uri(cast(str, item["uri"]), role)
+                yield from uri_links(cast(str, item["uri"]), role)
 
 
 def collada(path: Path) -> Iterable[ResourceLink]:
@@ -87,7 +95,7 @@ def collada(path: Path) -> Iterable[ResourceLink]:
         ref = image.find("{*}ref")
         text = (ref.text if ref is not None else image.text) or ""
         if text.strip() and not text.strip().startswith("#"):
-            yield from _uri(text.strip(), "texture")
+            yield from uri_links(text.strip(), "texture")
 
 
 def obj(path: Path) -> Iterable[ResourceLink]:

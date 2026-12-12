@@ -328,3 +328,21 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
   starts at zero. The coordinator clock and visual binding start at one.
   Archived `abcf45a5` lacks a public visual origin contract and cannot provide
   the same per-part evidence.
+
+### Phase 2 · Source visual materials
+
+* Shared the existing glTF and GLB header and local URI readers. Added a
+  bounded, opt-in `GltfMaterialCache` of encoded image bytes and source
+  primitive/material descriptors. It preserves indexed UV accessors and core
+  texture slots, with content-aware invalidation under a live verified reader.
+  A cache hit adds no file-read receipt. No global or device cache is created.
+* The table exposes 4 mesh primitives, 2 authored materials and 3 embedded
+  images. Panda's finger has 2 primitive assignments in a single source mesh
+  with no embedded images. All 11 local GLBs on the two assets were read.
+  These data describe source definitions only. They do not prove visual use
+  of individual images after compilation, PBR extension behavior or physical
+  coefficients. The [glTF 2.0 specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
+  defines linear units after applying node transforms.
+* 39 tests passed for resource graphs and materials, including malformed
+  buffers, unambiguous paths, external images, multithreaded reuse and
+  bounded eviction. Strict Pyright and Ruff passed.
