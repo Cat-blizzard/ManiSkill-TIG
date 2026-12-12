@@ -1,0 +1,233 @@
+# Asset development log
+
+## 2026-12-12 · Baseline and audit
+
+Verified the local and Linux clones and all worktrees before editing. The local
+core head was `6a595cf7`. The Linux core branch initially pointed to `5ec6f7fb`.
+Transferred the seven missing commits as objects, left core refs untouched, and
+created independent `codex/ms4-assets` worktrees at `6a595cf7`. On the next
+read the core branch had advanced to `2fd9715`. Its package diff touched the
+Newton simulator, outside the asset module.
+
+Kept the virtual environment and logs in the sibling directory
+`ms4-assets-experiments`. Created an independent CPython 3.13.5 venv with private
+copies of installed dependencies, excluding the editable package and path hooks.
+Verified the import origin, pytest 9.1.1, Ruff 0.15.2, Pyright 1.1.411, Newton
+1.8.0, MuJoCo 3.17.0, Warp 1.19.0 and usd-core 26.8. Directed caches to this
+experiment and disabled GPU visibility. No dependency or configuration changes.
+
+Enumerated tracked assets and XML references. All 50 distinct robot meshes
+exist. The xArm6 OBJ also references its adjacent MTL. Compared the table
+Git blob with MS3 and read the provenance records. See [audit](audit.md).
+
+## Stage 1 · Catalog and identity
+
+Implemented explicit registries with deterministic JSON, exact versions, local
+root bindings, content-pinned package records, remote declarations and transactional
+extensions. Dependencies resolve in deterministic order before file I/O. The
+shipped catalog includes the 65 files and uses SHA-256 over sorted path and file
+digest pairs. Preserved the three robot UIDs. No unverified license was inferred.
+
+Linux `python -m pytest -q -p no:cacheprovider tests/asset_manager` passed 37 tests
+(`logs/01-registry.txt`). Ruff and strict Pyright passed for the package. Checked
+all shipped bytes, a 1,200-node dependency chain, ambiguity, missing versions,
+cycles, directory changes, malformed JSON, symlink escape and changed or missing
+files. The registry alone handles local and packaged paths. Remote acquisition
+and discovery of additional referenced files are the next stages.
+
+## Stage 2 · Downloads and cache
+
+Implemented AssetManager.acquire, shared read leases, a per-ID/version exclusive
+writer, SHA-256 on every cache hit, atomic file-tree publication and explicit
+eviction. Interrupted partials can resume via Range. HTTP 200 restarts, invalid
+ranges, stale 416 responses, corruption and mirror failures have independent
+tests. ZIP reads use a verified archive and individual member pins. A seed API
+accepts a local archive without network access. Cache receipts retain provenance
+and omit URL queries.
+
+Linux suite passed 72 tests (`logs/02-seed.txt`), including five spawned workers
+issuing ten reads with one GET, an injected rename failure, process exit immediately
+before publication, reader vs eviction, offline failures and unsafe ZIPs. Ruff and
+strict package types passed. The first upstream URL probe timed out. The alternate
+GitHub archive matched the documented 2,446,324 bytes and SHA-256, and all 18
+selected members matched the provenance prefixes. Created the opt-in
+[example catalog](../../examples/assets/xarm6.json). A separate manager cold
+fetch completed in 223 s on this connection. Offline recheck and fully offline
+ZIP seeding produced the same tree `b0a2b08de9b314b21ce26b6109d1c5c0299a7765d3e541ff5486959a50f2b2c7`
+(`logs/02-xarm-live.txt`, `logs/02-xarm-seed.txt`). No new binaries committed.
+
+Scope is public HTTP(S) files or ZIP archives and private Linux cache roots
+supporting flock, fsync and atomic same-filesystem rename. No credential store,
+arbitrary repository checkout, mutable refs as integrity pins or cache-wide GC.
+An explicit reader lease is needed during concurrent eviction.
+
+## Stage 3 · File dependencies and CPU compatibility
+
+Mapped URDF visuals, collisions, SRDF and explicit package roots. Handled
+MJCF include search and compiler directories, OBJ/MTL, textures, GLB/glTF,
+PLY headers, Collada images and local USD sublayers, references and payloads.
+OpenUSD enumerated the same 5/6/6 layers as the graphs for Panda/ant/humanoid.
+MuJoCo selected the same file in the nested include collision test. Added
+instance-level extension readers and left physical interpretation of cloth,
+materials and volumetric elements to future backends.
+
+Linux asset suite passed 125 tests with two Newton inertia warnings
+(`logs/03-integration.txt`). Core CPU regressions separately passed 154 tests,
+13 deselected and five warnings (`03-core-loaders.txt`). Ruff and strict
+package Pyright passed. On an isolated archive of newer core `c68f8388` with
+the asset files copied in, 287 tests passed, 14 deselected and seven warnings
+(`03-core-snapshot.txt`). No core merge or shared runtime edits.
+
+Actual default CPU probes are recorded in `03-compile.txt` and `03-agent.txt`.
+
+| Assets | Newton MuJoCo Warp | Newton Steel |
+| --- | --- | --- |
+| Panda URDF, Empty and PickCube with Panda | compiled, reset and stepped | compiled, reset and stepped |
+| SO100 | raw URDF rejects zero effort range, normal Empty agent stepped | raw compiled, Empty step reported dropped contacts or rows |
+| xArm6, shipped and external | raw compiled, shipped Empty agent stepped | rejected joint friction |
+| table GLB | static visual compiled | static visual compiled |
+| MJCF features, cartpole and all three converted USD models | raw compiled | rejected MuJoCo-specific shape parameters |
+
+These results apply to this checkout and stack. No drives, friction or physics
+defaults were changed to turn a rejection into a pass. Static and agent probes
+have different scopes. Existing negative probes may need updating if support
+improves. The graph does not compile geometry, resolve remote USD, USDZ,
+UDIM, arbitrary plugins or infer dependencies of unknown binary formats. Local
+file graphs are stricter than physics-only imports that can ignore textures.
+
+## Stage 4 · Portable experiments
+
+Implemented explicit successful-load recording, parser and builder evidence,
+pre/post file comparisons, per-experiment conflict checks, atomic JSON snapshots
+and verification against a trusted registry. The verifier always uses an offline
+cache. Versions, content, graph edges, roles, licenses, origin and source revision
+are compared. Framework version and source state have a separate strict option.
+
+Linux passed 22 targeted recording tests and 147 tests across the asset suite
+(`logs/04-recording.txt`, `logs/04-asset-suite.txt`), plus Ruff and strict
+package Pyright. Checked repeated/concurrent saves, failed rename, relocation,
+missing files, changed textures and SRDF, version and license drift, tampered
+evidence and a cold cache with no HTTP call. Real PickCube factories on both CPU
+solvers yielded parser hashes, 19 distinct Panda mesh records, the table GLB and
+the correct solver name (`04-record-live.txt`). During development the verifier
+correctly warned that the Python package had uncommitted changes.
+
+A callback is a caller-confirmed load. Parser evidence distinguishes deferred
+mesh reads. The opt-in environment adapter observes the shared Newton builder
+records and requires explicit selections. Observing an already running environment
+can only hash its mesh files at observation time. The experiment checksum detects
+accidental edits and provides no signature. Runtime settings and inline procedural
+geometry still belong in the core runtime report.
+
+## Scale check after stage 4
+
+A synthetic chain exposed repeated validation of every prefix. Added an ID index
+and reused a single plan for catalogs with unique IDs. Catalogs with multiple
+versions check roots independently and also examine rootless components for cycles.
+The same one-off 1,500-node Linux check fell from 1.93 s to 0.0071 s for validation
+and 0.056 s to 0.00081 s for all bare-ID lookups. A 10,000-node chain validated
+in 0.044 s in this run. These are diagnostic samples, not a performance guarantee.
+See `05-registry-before.txt` and `05-registry-after.txt`. All 38 registry tests
+passed, including independent conflicting roots and a disjoint cycle.
+
+## Reliability and compatibility follow-up
+
+Enabled read-only offline cache checks, including no directory creation on a
+miss. Extended receipt comparisons to parsing roots, dependency selections and
+source terms. Mirror changes remain valid for identical bytes. Added missing-file
+identity context, stable-file hashing checks, invalid HTTP header and DEFLATE
+diagnostics, and protection against saving an experiment over recorded inputs.
+URDF package paths can resolve from the catalog root with `package_dir="."`.
+
+Superseding the earlier USDZ limitation, the scanner now checks a self-contained
+package as one pinned file. It compares the ZIP directory with OpenUSD, checks
+alignment and CRC, then follows reachable layers with local package search only.
+The real Panda sample packed five layers and parsed one articulation. There is
+no extraction, external fallback, nested package or UDIM expansion. OpenUSD
+25.5 exposes ZipFile on Usd and 26.8 exposes it on Sdf. Both were exercised.
+
+The staged tree alone passed all 172 tests on CPython 3.13.5 with the full
+runtime. The independent CPython 3.11.13 environment with defusedxml 0.7.1 and
+usd-core 25.5 passed 139 tests, with 33 skips for absent physics libraries.
+See `logs/05-hardening.txt` and `logs/05-hardening.snapshot`.
+
+## Stage 5 · CLI and runnable examples
+
+Added a JSON command line, pre-download planning, local catalog pinning, cache
+operations, loader and backend probes, and real model and PickCube examples.
+The CLI reports ordinary failures without prompting. Global options precede
+the command. Catalog and manifest outputs guard their known input files.
+
+The exact staged code passed all 180 tests on Linux CPython 3.13.5 with the
+Newton and USD extras and two inertia warnings. Coverage 7.18 measured 92%
+combined statement and branch coverage of the package. The lightweight Python
+3.11.13 plus usd-core 25.5 check passed 144, skipping 36 for missing optional
+runtime dependencies. See `logs/05-cli-final.txt` and the accompanying tree
+snapshot. Subprocess tests used the public module CLI and example entry points.
+Ruff and strict package and example Pyright checks passed. Remaining acceptance
+work covers final wheel contents, the newer core, documentation and handoff.
+
+## Stage 5 · Strict checks on the tests
+
+Extended strict Pyright beyond the default package scope. The first explicit
+test run exposed untyped fixtures, optional attributes and error-injection
+callbacks. Added concrete HTTP responder types, archive members, pytest
+fixtures, loader callbacks and optional-value assertions without disabling any
+type rule. Strict Pyright reported zero errors or warnings for the entire
+`mani_skill` package, the asset examples and all asset tests
+(`logs/05-all-runtime-type.txt`). Ruff passed for all 28 scoped Python files.
+The typed tests again passed 180 on the full runtime and 144 with 36 optional
+skips on CPython 3.11 (`logs/05-typed-tests.txt`).
+
+## Stage 5 · Acceptance and core handoff
+
+The private Linux test environment added Gymnasium 1.3.0 and Torch 2.8.0+cpu
+only for regression coverage. No global dependencies, lock files, original
+runtime code or package data were changed. Verified the README command blocks,
+Python API snippets and Chinese quick start against real data. The README replay
+used the verified upstream xArm6 ZIP and the Chinese replay used a warm offline
+cache. The independent cold online run is recorded in stage 2.
+
+The built wheel matched all 65 existing asset files and all 19 management files
+byte for byte. From outside the checkout a Python 3.11.13 wheel installation with
+only defusedxml for XML inspected all built-ins, recorded and strictly verified the
+table without importing NumPy, Torch, Warp, Newton, MuJoCo or pxr. The Python 3.13
+runtime loaded the installed wheel and executed four parallel Empty worlds for four
+steps each. Panda passed both CPU backends. SO100 and xArm6 passed MuJoCo Warp.
+All four manifests verified strictly. See `05-wheel-release.txt`,
+`05-wheel-runtime.txt`, `05-readme.txt` and `05-apidoc.txt` in the experiment logs.
+
+Checked newer core with Git archives and only the package, examples and tests
+copied into each independent snapshot. No merge or change to a core worktree.
+With Gymnasium installed, one combined run on `c68f8388` yielded 856 passes and
+one failure in the existing lazy import test. The same failure occurred in a clean
+core-only archive when this test and the Gymnasium module were collected together.
+It passed alone. See [the reproduction](migration.md#reproduce-the-checks),
+`05-current-core.txt`, `05-core-control.txt` and `05-core-collection.txt`.
+
+The two-process CPU commands retained every selected case. Results before
+adding the final two paired trajectory tests were as follows.
+
+| Snapshot | Main test group | Separate Gymnasium group | Log |
+| --- | ---: | ---: | --- |
+| Assets on the requested baseline | 851 passed | 3 passed | `05-branch-cpu.txt` |
+| Core `c68f8388` plus assets | 855 passed | 3 passed | `05-final-core.txt` |
+| Core `1b48a58b` plus assets | 860 passed | 3 passed | `05-recent-core.txt` |
+
+Each main group skipped one CUDA-only case and reported the expected
+heterogeneous-world failure. GPU simulation and remote Menagerie tests were
+deselected. The new backend factory and shared geometry restrictions in
+`1b48a58b` required no changes to production asset code.
+
+Added a paired PickCube comparison across the two CPU backends with seed 137.
+After three steps, both scenes were rebuilt and checked through three further
+steps. The recorder preserved observations and rewards within `2e-5` absolute
+tolerance, and exactly preserved termination, truncation, simulation time and
+elapsed steps. The final asset suite passed 182 tests on both this branch and the
+`1b48a58b` snapshot with two Newton inertia warnings each. The lightweight stack
+passed 144 with 38 optional skips. Coverage measured 92% combined. Ruff and strict
+Pyright passed. See `05-accept-assets.txt` and `05-trajectory-core.txt`. This is
+limited CPU evidence. The solver-specific rejections in stage 3 remain documented.
+
+All local Markdown references and the scoped file list were checked. See the
+[usage guide](README.md), [API contracts](api.md) and [integration sequence](migration.md#suggested-merge-sequence).

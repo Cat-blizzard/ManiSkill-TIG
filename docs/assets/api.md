@@ -1,0 +1,260 @@
+# Python API and portable formats
+
+All public names below are exported from `mani_skill.asset_manager`. Linux is the
+deployment target. Configure the environment before importing `mani_skill`.
+Construct a registry once, validate it, then share it for reads. There is no
+process-wide registration side effect.
+
+## Identities and catalogs
+
+An `AssetRef(id, version)` is an exact, case-sensitive pair. Use
+`AssetRef.parse("lab/arm@v1")` for a string form. Each ID component, separated by
+`/`, must begin with an ASCII letter or digit. Subsequent characters may also be
+`.`, `_`, `+` and `-`. Versions use a single component. A bare ID works only if it
+has exactly one registered version. The library never guesses a latest version.
+
+`AssetSpec(id, version, name, kind, entrypoint, ...)` is a frozen record. Use
+tuples in Python and arrays in JSON. A minimal local catalog is shown below.
+
+```json
+{
+  "schema": "maniskill.asset-catalog/v1",
+  "assets": [
+    {
+      "id": "lab/features",
+      "version": "fixture",
+      "name": "Local MJCF fixture",
+      "kind": "model",
+      "entrypoint": "features.xml",
+      "origin": "local"
+    }
+  ]
+}
+```
+
+Bind this example to `tests/assets/mjcf`. The [built-in catalog](../../mani_skill/asset_manager/builtin.json)
+and [remote ZIP catalog](../../examples/assets/xarm6.json) provide fully pinned
+examples. An extension file can reference assets already in a registry. Load the
+catalogs supplying those dependencies first.
+
+| Field | Contract |
+| --- | --- |
+| `id`, `version`, `name`, `kind` | Stable key, exact revision label, display name and open-ended type. Examples include `robot`, `scene`, `model` and `material`. |
+| `origin` | `local` by default, `builtin` for package data, or `remote` for the managed cache. |
+| `entrypoint` | File path relative to this asset's root. |
+| `directory` | Optional subdirectory of the bound local or package root. Remote layout is managed. |
+| `files` | Sorted `AssetFile(path, sha256, urls=(), role="resource")` records. Include every referenced file, the entry, any explicit SRDF and relevant terms. |
+| `dependencies` | Exact `AssetRef` objects, encoded as objects with `id` and `version` in JSON. |
+| `archive` | Optional `ZipSource(sha256, urls, prefix=None)`. Select only pinned files under the optional directory prefix. |
+| `source`, `revision` | Original project or source description and its known revision. These can differ from the version of a locally edited subset. |
+| `license`, `redistribution` | Terms or pointers to the supplied notices. `null` means unknown. The library records these fields and grants no distribution rights. |
+| `package_dir`, `srdf` | Optional URDF package directory and explicit SRDF relative to the asset root. `package_dir="."` selects the root. |
+| `backends` | Optional tuple of accepted backend names for probes. Empty means no declared restriction. This field carries no test evidence. |
+
+Catalog paths are normalized relative POSIX names without empty segments,
+`..`, `.`, colon, backslash or control characters. The single package directory
+exception is described above. Relative references **inside** a model can traverse
+parents within the asset root. Real paths must stay inside it. Machine-specific
+root bindings are omitted from catalogs and experiment manifests.
+
+Every packaged and remote file has a lowercase SHA-256. A remote spec must choose
+either HTTP(S) mirrors for each pinned file or a single pinned ZIP source. The ZIP
+mode requires both the archive and the selected file hashes. Direct links are
+tried in declaration order. Never put secrets in paths, labels, catalogs or
+source descriptions. URLs may have expiring query parameters. The original
+catalog retains them. Receipts and experiments strip credentials, queries and
+fragments from HTTP(S) provenance.
+
+`sha256_file(path)` streams a regular file and checks for replacement or changes
+during the read. `tree_digest(pairs)` computes SHA-256 over UTF-8 JSON of sorted
+`[relative_path, lowercase_sha256]` pairs, with ASCII escapes and no whitespace.
+All pins, including notices, participate. Roles, version labels and timestamps
+do not participate. The reserved `sha256-<digest>` version must agree with the
+tree. A local entry without pins has `spec.tree_sha256 is None` until frozen.
+An inspected graph always has a digest.
+
+### Registry operations
+
+| Operation | Result |
+| --- | --- |
+| `AssetRegistry(assets=(), local_root=..., package_root=...)` | Empty or explicitly populated registry. `AssetRegistry.builtin()` loads the shipped definitions. |
+| `register(spec, root=None)` | Add an exact identity once. `root` overrides the base for this local record. Finish a batch with `validate()`. |
+| `get(selection)` and `list(kind=None, origin=None)` | A record or a sorted tuple. Catalog queries never download. |
+| `plan(*selections)` | Dependency-first tuple with each ID once. A missing reference, cycle or conflicting version fails before I/O. Different plans can choose different versions. |
+| `validate()` | Check every component, including cycles disconnected from a selected root. |
+| `root(selection)` and `resolve(selection)` | Non-remote bound root or verified entry path, respectively. `resolve` checks the entire plan. |
+| `dumps()`, `loads(text, local_root=...)` and `from_file(path, local_root=...)` | Deterministic definitions and validated reconstruction. Host overrides stay local. |
+| `include(path, local_root=None)` | Extend the current registry transactionally. Duplicate identities, malformed fields and inconsistent graphs leave it unchanged. |
+
+### Resolve, discover and pin
+
+```python
+from pathlib import Path
+from mani_skill.asset_manager import AssetManager, AssetRegistry, AssetSpec
+
+root = Path("tests/assets/mjcf")
+model = AssetSpec("lab/features", "fixture", "Local MJCF", "model", "features.xml")
+manager = AssetManager(AssetRegistry([model], local_root=root))
+pinned = manager.pin_local(model.ref)
+registry = AssetRegistry([pinned], local_root=root)
+registry.validate()
+consumer = AssetManager(registry)
+(graph,) = consumer.inspect(model.ref)
+assert graph.tree_sha256 == pinned.tree_sha256
+with consumer.acquire(model.ref) as assets:
+    assert assets[-1].path.is_file()
+```
+
+`AssetManager(registry=None, cache=None, scanner=None)` defaults to the shipped
+registry, a configured cache and a fresh scanner. `resolve(selection)` checks
+declared pins and downloads the remote dependency closure as needed. The path
+has no eviction protection after return. `acquire(*selections)` is a context
+manager yielding a dependency-first tuple of `ResolvedAsset` objects with
+`spec`, `root` and `path`. Keep the context open through deferred reads,
+including builder compilation or renderer uploads. Acquire related selections in
+one call so the manager can order locks. Avoid calling eviction or a write on a
+leased entry from the same thread.
+
+`inspect(*selections)` returns the ordered `ResourceGraph` tuple. Each graph
+contains a sorted `files` tuple of `Resource(path, sha256, size, roles)` and
+`references` of `Reference(parent, child, role)`. `referenced_files` includes the
+entry and files reachable from it. Extra catalog pins are verified separately
+and stay in `files`. With any file pins present the file set is closed. A newly
+introduced adjacent SRDF or unpinned texture causes an error.
+
+`pin_local(selection)` inspects and returns a frozen local spec without mutating
+the registry or copying files. Existing pins are checked and preserved. Freeze
+dependent assets separately. Include additional files explicitly with
+`AssetFile.from_path(root, "LICENSE", role="license")` when needed. Asset
+dependencies describe acquisition and recording order. They do not mount another
+asset inside a model's search path. Keep directly referenced files in one tree.
+
+## Managed cache
+
+| Setting | Resolution |
+| --- | --- |
+| Package assets | Existing `mani_skill.PACKAGE_ASSET_DIR`. |
+| Local files | Explicit binding, then `mani_skill.ASSET_DIR`, normally `~/.maniskill/data`. `MS_ASSET_DIR` selects the **parent** of `data` and `demos`. |
+| `AssetCache(root=...)` | Explicit directory, then `MS_ASSET_CACHE`, then `ASSET_DIR.parent / "cache" / "assets-v1"`. |
+| `offline=...` | Explicit boolean, then `MS_ASSET_OFFLINE`. Accepted values are `1/0`, `true/false` or `yes/no`. The default is online on demand. |
+| `policy=DownloadPolicy(...)` | Default 3 attempts per mirror, 30 s network operation timeout, 4 GiB per file, 16 GiB per asset or ZIP and 50,000 ZIP members. |
+
+Use a private Linux filesystem supporting `flock`, directory `fsync` and atomic
+rename within the cache. Each ID/version has a separate hashed key. Concurrent
+readers share a lock. A writer rechecks after acquiring exclusive access. Downloaded
+partials remain outside the published tree. HTTP Range can resume an interrupted
+file. A full reply restarts from zero, and the digest decides whether any bytes
+can be published. Staged files are verified, synced and renamed into place.
+Locks remain in `locks/` even after eviction so concurrent processes use the
+same inode. Store the entire cache, including lock files, if taking an offline
+copy while all writers are idle. A ZIP seed is often easier to move.
+
+| Method on `AssetCache` | Semantics for one remote `AssetSpec` |
+| --- | --- |
+| `path(spec)` | Expected entry path, without checks or I/O. |
+| `check(spec)` | Read-only pin and receipt check. Returns the entry path. |
+| `fetch(spec)` | Verified entry path. Repairs corruption online and reports it offline. |
+| `lease(spec)` | Context manager yielding the verified **root** with eviction blocked. |
+| `seed(spec, archive)` | Verify a local ZIP and publish a tree even in offline mode. |
+| `evict(spec)` | Wait for leases, remove only this version's tree and partials, return whether anything was removed. |
+
+Offline misses create no cache directories. Read-only mounts work with an
+existing lock and tree. Explicit `seed` and `evict` still require write access.
+A different tree, entry, archive, resolution setting, dependency or provenance
+for an existing version is a conflict. Choose a new version for changed content.
+Changing download mirrors alone can reuse the same verified bytes. A saved
+experiment additionally checks its recorded public source locations.
+
+## Resource inspection and extensions
+
+| Format | Scope |
+| --- | --- |
+| URDF and SRDF | Visual and collision meshes, material textures, explicit or same-stem SRDF. `package://` and `file://` follow the existing loader's path handling. No ROS package search. |
+| MJCF | Includes, model, mesh, skin, hfield, flexcomp, textures and cube faces. Main model and compiler directories take precedence, with include-owner fallback. MuJoCo performs actual compilation. |
+| USD, USDA, USDC | OpenUSD layer inspection, local sublayers, references, payloads and authored asset paths. Missing visuals fail full inspection even if a physics-only import would tolerate them. |
+| USDZ | Single self-contained package, default layer first, stored members, 64-byte alignment, CRC and package-relative references. Hash the entire package. No extraction or external search fallback. |
+| OBJ, MTL | Material libraries, common map options and texture paths. Quote filenames containing spaces in `mtllib`. |
+| glTF 2.0, GLB 2.0 | External images and buffers. Embedded data is covered by the container hash. |
+| Collada, PLY | Image paths and PLY `TextureFile` header comments. |
+
+The [OpenUSD package specification](https://openusd.org/release/spec_usdz.html)
+allows constructs outside this conservative subset. Nested packages, bracketed
+package paths, remote references, UDIM expansion, custom resolvers and arbitrary
+material networks are outside this reader. Unknown suffixes are hashed leaves.
+Resource checks do not establish that an image decodes, a mesh is watertight,
+a plugin is safe or a solver supports its material. Inspect trusted inputs in
+a suitable environment before invoking native loaders.
+
+Register additional readers per scanner. The following example treats one
+relative path per line in a local cloth descriptor as a material dependency.
+It adds no cloth solver or physics defaults.
+
+```python
+from pathlib import Path
+from mani_skill.asset_manager import ResourceLink, ResourceScanner
+
+def cloth(path: Path):
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            yield ResourceLink(line.strip(), "material")
+
+scanner = ResourceScanner({".cloth": cloth})
+```
+
+Use the same custom scanner when verifying an experiment. Use normalized role
+names compatible with file pins. Built-in suffixes cannot be overridden.
+
+## Existing loader and solver adapters
+
+`parse_model(asset, scene=None)` is a low-level adapter returning a `ParsedModel`
+with the loader's `data` mapping and any observed `source_sha256`. It passes
+the URDF package and SRDF options through unchanged. The caller owns preflight,
+leases and builder lifetime. `AssetRecorder.parse` adds checks and recording.
+
+`check_backend(manager, selection, backend, agent=False)` inspects the closure
+and probes the selected model on CPU. `BackendCheck.status` is `compiled`,
+`stepped`, `excluded`, `unsupported`, `unavailable` or `failed`. Inspect `detail`,
+`solver` and `tree_sha256`. A successful agent probe also checks entry identity,
+XML hashes, actual solver and finite joint positions after one control step.
+Unsupported names and declared exclusions are rejected before downloading.
+Missing inputs and inspection errors raise normal asset errors.
+
+## Experiment records
+
+`AssetRecorder(manager=None)` represents one consistent collection of inputs.
+Lookup, acquisition and inspection alone never count as use. The recorder
+compares file graphs before and after a successful operation, rejects changes
+within a run and deduplicates equivalent evidence. Operations are recorded as
+a set of distinct uses. It is not a chronological trace of every file read.
+
+| Call | Evidence |
+| --- | --- |
+| `load(selection, loader)` | The caller's synchronous `loader(resolved_asset)` completes and returns its result. Returning normally confirms use. Finish reads inside the callback. |
+| `parse(selection, scene=None)` | MS4 parser result, URDF/SRDF source hashes and observed builder paths where available. |
+| `build_environment(factory, *selections)` | Wraps construction and checks live shared Newton scene records against the requested assets. Returns the environment. Closes the newly created environment if post-validation fails. |
+| `observe_environment(env, *selections)` | Checks an already constructed environment without taking ownership. File contents are verifiable only at observation time. |
+| `manifest()` and `save(path)` | Detached JSON-compatible record and atomic file publication. Saving over a recorded input is refused. |
+
+The `maniskill.asset-experiment/v1` document contains `framework`, `assets`,
+`uses` and `manifest_sha256` alongside `schema`. Each asset includes exact identity,
+source, license, dependencies, resource details, roles, edges and a tree digest.
+Only directly recorded selections appear in `uses`. A dependency alone is not
+evidence of a parser read. The checksum covers canonical sorted-key JSON excluding
+the checksum itself. It detects accidental changes and carries no signature.
+
+`verify_manifest(path, manager=None, strict_framework=False)` uses the supplied
+trusted registry and an offline view of its cache. It never fetches a URL from
+the experiment. Check `VerificationReport.ok`, `errors` and `warnings` or call
+`require_match()` to raise `ManifestError` on mismatch. Git revision and dirty
+state are optional when a checkout cannot be identified. Strict mode compares
+available context and rejects a dirty package. Equal unknown revisions cannot
+prove equal framework code. Save the runtime report, seed, dependency versions,
+solver settings and checkpoint separately.
+
+## Failure handling
+
+Catch `AssetError` for library failures. `CatalogError` includes `UnknownAssetError`
+and `VersionError`. `ResourceError` includes `MissingResourceError`. Other outcomes
+include `IntegrityError`, `OfflineError`, `DownloadError` and `ManifestError`.
+Native parser and user callbacks can raise their own exceptions. Review
+diagnostics before explicitly evicting or replacing any catalog entry.
