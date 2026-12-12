@@ -1,0 +1,7 @@
+engine,training_seeds,bank,full,eligible,consistent,hits,misses,zero_recover,zero_lose,anchor_recover,anchor_lose,grip_recover,grip_lose
+MJW discrete,"7,8,9",32017,192,172,172,163,9,4,4,4,2,0,1
+MJW discrete,17,62047,64,64,64,63,1,0,2,0,1,0,0
+Steel 512,"7,8,9",32017,192,189,180,168,12,1,15,1,11,0,0
+Steel 512,17,62047,64,64,57,38,19,14,2,14,1,0,1
+Steel 512 ordered,"7,8,9",32017,192,186,186,169,17,2,15,1,9,0,6
+Steel 512 ordered,17,62047,64,62,62,35,27,22,3,22,2,0,3

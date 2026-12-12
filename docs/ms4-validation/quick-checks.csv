@@ -1,0 +1,69 @@
+section,name,baseline_status,status,detail,explained_by
+Layer 1: compiled model,compile_panda,exceeds,exceeds,"335 values, 74 over tolerance (74 known)",Layer 1 known differences
+Layer 1: compiled model,compile_xarm6_nogripper,exceeds,exceeds,"174 values, 41 over tolerance (41 known)",Layer 1 known differences
+Layer 1: compiled model,compile_so100,exceeds,exceeds,"214 values, 42 over tolerance (42 known)",Layer 1 known differences
+Layer 1: compiled model,compile_drawer,exceeds,exceeds,"115 values, 6 over tolerance (6 known)",Layer 1 known differences
+Layer 1: compiled model,compile_shapes,exceeds,exceeds,"136 values, 9 over tolerance (9 known)",Layer 1 known differences
+Layer 1: compiled model,compile_mjcf,exceeds,exceeds,"909 values, 223 over tolerance (223 known)",Layer 1 known differences
+MJCF import,MJCF oracle 1: records,pass,pass,11 models; worst 1.11e-15 m or rad (ms3 humanoid; tolerance 1e-10),
+MJCF import,"MJCF Newton FK, MS4",pass,pass,worst 9.78e-07 m or rad (newton nv_humanoid; tolerance 1e-05),
+MJCF import,"MJCF Newton FK, add_mjcf",recorded,recorded,worst 0.594 m or rad (features; tolerance 1e-05),
+MJCF import,"MJCF oracle 2: parameters, MS4",exceeds,exceeds,"72 differences, 0 unexplained","MJCF import, known differences"
+MJCF import,"MJCF oracle 3: parameters, add_mjcf",recorded,recorded,"222 differences, 0 unexplained",
+MJCF import,"MJCF trajectories, MS4",exceeds,exceeds,"20 trajectories, 4 over their tolerance, 0 also with the adjustments","MJCF import, known differences"
+MJCF import,"MJCF trajectories, add_mjcf",recorded,recorded,"20 trajectories, 6 over their tolerance, 5 also with the adjustments",
+USD import,USD consistency with the file,exceeds,exceeds,"13 files; worst 2 m or rad (four_link_chain_articulation /Articulation/Body3; tolerance 1e-05); 2 over, 0 with joints that meet","USD import, known differences"
+USD import,USD oracle 2: MS4 against add_usd,exceeds,exceeds,"164 differences, 0 unexplained","USD import, known differences"
+USD import,"USD forward kinematics, one axis of each joint moving",pass,pass,worst 9.54e-07 (cartpole; tolerance 1e-05),
+USD import,USD oracle 3: converted robots against their URDF or MJCF,exceeds,exceeds,"3 robots, 152 differences, 0 unexplained","USD import, converted robots' known differences"
+USD import,USD oracle 3: converted robots' trajectories,exceeds,exceeds,"5 trajectories; worst 5.23e-05 (humanoid, free; tolerance 7.82e-08); 2 over, humanoid free 1.61e-09 with A's frames, humanoid contact 2.68 with A's frames","USD import, converted robots' known differences"
+M1 three-way tracking,M1 report 3.3 numbers,exceeds,exceeds,79 of 81 the same at the printed digits; 2 differ for a known reason; 1 recorded only,M1 tracking known differences
+M1 three-way tracking,"MS4 vs PhysX CPU, revolute trajectory",exceeds,exceeds,"6 of 8 sequences exceed 0.01 rad: Panda S1, Panda S2, Panda S3, xArm6 S1, SO100 S1, SO100 S4",
+M1 three-way tracking,"MS4 vs PhysX CPU, prismatic trajectory",exceeds,exceeds,"4 of 4 sequences exceed 1 mm: Panda S1, Panda S2, Panda S3, Panda S4",
+M1 drawer,PhysX reproduces M1 3.4,pass,pass,34 of 34 match at the printed digits,
+M1 drawer,MS4 native-limit replay,pass,pass,17 of 17 match at the printed digits,
+M1 drawer,MS4 drawer overshoot,exceeds,exceeds,At control samples: 3.820 mm CPU and 3.820 mm GPU; limit 2 mm,
+M1 force limit,M1 report 3.5 numbers,pass,pass,24 of 24 the same at the printed digits,
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",pass,pass,M1: CPU 1 world and GPU 1024 worlds give the same result,
+Layer 2: basic scenes,fall,exceeds,exceeds,fall_rotation on MS4 CPU; fall_rotation on MS4 GPU 1; fall_rotation on PhysX CPU,"Layer 2 basic scenes, known differences"
+Layer 2: basic scenes,rest 1 kg,pass,pass,"6 numbers, MS4 CPU",
+Layer 2: basic scenes,incline 25 deg,pass,pass,"3 numbers, MS4 CPU",
+Layer 2: basic scenes,incline 35 deg,exceeds,exceeds,incline_acceleration on MS4 CPU; incline_tilt_deg on MS4 CPU,"Layer 2 basic scenes, known differences"
+Layer 2: basic scenes,stack of 3,pass,pass,"4 numbers, MS4 CPU",
+Layer 2: joint limit impact,"MS4 limit, native solref (0.02 s, 1)",exceeds,exceeds,"3 over: 1 kg, 0.5 m/s overshoot (CPU); 1 kg, 0.5 m/s settle (CPU); 1 kg, 0.5 m/s rebound (CPU)",
+Layer 2: joint limit impact,"MS4 limit, ke 1e5, critical",exceeds,exceeds,"3 over: 1 kg, 0.5 m/s overshoot (CPU); 1 kg, 0.5 m/s settle (CPU); 1 kg, 0.5 m/s rebound (CPU)",Newton 1.8.0's force-space conversion changes the transient limit response. At the default dmax of 0.95 a critical damping request becomes an effective damping ratio of about 0.224. The first limit reaction can be about 5% of the force computed from the authored gains at saturated impedance. Under a constant load F the steady violation still follows F / ke. See Newton issue #5787.
+Layer 2: joint limit impact,PhysX limit (reference),recorded,recorded,0 over the tolerances,
+First impact on a kinematic table,240 Hz implicitfast control_step,absent,pass,"free fall, support and independent solver readback",
+First impact on a kinematic table,240 Hz implicitfast physics_step,absent,pass,"free fall, support and independent solver readback",
+First impact on a kinematic table,240 Hz discrete control_step,absent,pass,"free fall, support and independent solver readback",
+First impact on a kinematic table,240 Hz discrete physics_step,absent,pass,"free fall, support and independent solver readback",
+Layer 2: grasp,"MS4 grasp, A, as now",exceeds,exceeds,4 over: 0.2 kg penetration_max (CPU); 0.2 kg slip (CPU); 0.2 kg release (CPU); 0.2 kg dropped (CPU),"M1 report 5.5, a decision left open: the Panda's 15 g fingers carry no armature, and MuJoCo's contacts are soft in proportion to the mass they push. The gripper drive (about 30 N) presses each finger about 20 mm into the cube, where it oscillates (ms4-work/scripts/m2b_grasp_contact.py); the cube slips, drops, or at 0.05 kg is thrown off. With finger armature 0.1 (set B) every mass is held"
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",exceeds,exceeds,2 over: 0.2 kg penetration_max (CPU); 0.2 kg slip (CPU),
+Layer 2: grasp,PhysX CPU replay of the plan,pass,pass,largest cube distance from the planning run: 0 m,
+Layer 3: task replays,ManiSkill 3 solutions: PickCube-v1 100/20 Hz,recorded,recorded,"50 of 50 planned, 50 solved; recording sha256 3f8978ac728ed4c1330c2b489aa9396bdede570432d78fc139abf9e824a5eb39",
+Layer 3: task replays,ManiSkill 3 solutions: PickCube-v1 240/60 Hz,recorded,recorded,"50 of 50 planned, 50 solved; recording sha256 46bfecb385741b4f0d6d746f3bd2e2d5abc325110dcbb481b2a9d87fc472c045",
+Layer 3: task replays,ManiSkill 3 solutions: PushCube-v1 100/20 Hz,recorded,recorded,"49 of 50 planned, 48 solved; recording sha256 ddaafbab25aead9905e4cf09ebb3d9cc519ed3e7f3550ea19b759cecebad10d8",
+Layer 3: task replays,ManiSkill 3 solutions: PushCube-v1 240/60 Hz,recorded,recorded,"49 of 50 planned, 48 solved; recording sha256 f41af72704ace7b3bbd61bd7a233db9612a48fb05bf279cb4712b4c7b133b261",
+Layer 3: task replays,ManiSkill 3 solutions: PullCube-v1 100/20 Hz,recorded,recorded,"50 of 50 planned, 50 solved; recording sha256 bb2e7871201afae4f080b5002f4d2cda549df9d3ea732a2f8806c0a833ed5dd4",
+Layer 3: task replays,ManiSkill 3 solutions: PullCube-v1 240/60 Hz,recorded,recorded,"50 of 50 planned, 50 solved; recording sha256 7550f671a4b504eb1053b7516379b28ded7ad5c1a32c24ce174eceddfe194492",
+Layer 3: task replays,ManiSkill 3 solutions: StackCube-v1 100/20 Hz,recorded,recorded,"50 of 50 planned, 50 solved; recording sha256 783a74494b9334177ad5d91579303d5b58a2aa1d96eb3827f26f8783163af91b",
+Layer 3: task replays,ManiSkill 3 solutions: StackCube-v1 240/60 Hz,recorded,recorded,"50 of 50 planned, 50 solved; recording sha256 9f7d41edc5cf951e4884dae9687ceea1b5f029af7eb5c1996dcf529c290a563d",
+Layer 3: task replays,"Replay input: PickCube-v1 100/20 Hz, PhysX CPU",pass,pass,worker verified recording sha256 3f8978ac728ed4c1330c2b489aa9396bdede570432d78fc139abf9e824a5eb39,
+Layer 3: task replays,"Replay input: PushCube-v1 100/20 Hz, PhysX CPU",pass,pass,worker verified recording sha256 ddaafbab25aead9905e4cf09ebb3d9cc519ed3e7f3550ea19b759cecebad10d8,
+Layer 3: task replays,"Replay input: PullCube-v1 100/20 Hz, PhysX CPU",pass,pass,worker verified recording sha256 bb2e7871201afae4f080b5002f4d2cda549df9d3ea732a2f8806c0a833ed5dd4,
+Layer 3: task replays,"Replay input: StackCube-v1 100/20 Hz, PhysX CPU",pass,pass,worker verified recording sha256 783a74494b9334177ad5d91579303d5b58a2aa1d96eb3827f26f8783163af91b,
+Layer 3: task replays,"Replay input: PickCube-v1 100/20 Hz, MS4 CPU",pass,pass,worker verified recording sha256 3f8978ac728ed4c1330c2b489aa9396bdede570432d78fc139abf9e824a5eb39,
+Layer 3: task replays,"Replay input: PushCube-v1 100/20 Hz, MS4 CPU",pass,pass,worker verified recording sha256 ddaafbab25aead9905e4cf09ebb3d9cc519ed3e7f3550ea19b759cecebad10d8,
+Layer 3: task replays,"Replay input: PullCube-v1 100/20 Hz, MS4 CPU",pass,pass,worker verified recording sha256 bb2e7871201afae4f080b5002f4d2cda549df9d3ea732a2f8806c0a833ed5dd4,
+Layer 3: task replays,"Replay input: StackCube-v1 100/20 Hz, MS4 CPU",pass,pass,worker verified recording sha256 783a74494b9334177ad5d91579303d5b58a2aa1d96eb3827f26f8783163af91b,
+Layer 3: task replays,PhysX CPU replay = recording: PickCube-v1 100/20 Hz,pass,pass,"largest difference 0 m, 0 judged otherwise",
+Layer 3: task replays,PhysX CPU replay = recording: PushCube-v1 100/20 Hz,pass,pass,"largest difference 0 m, 0 judged otherwise",
+Layer 3: task replays,PhysX CPU replay = recording: PullCube-v1 100/20 Hz,pass,pass,"largest difference 0 m, 0 judged otherwise",
+Layer 3: task replays,PhysX CPU replay = recording: StackCube-v1 100/20 Hz,pass,pass,"largest difference 0 m, 0 judged otherwise",
+Layer 3: task replays,"Success rate: PickCube-v1 100/20 Hz, MS4 CPU",recorded,recorded,"0/5 against PhysX CPU's 5/5, 0/5 agree",
+Layer 3: task replays,"Success rate: PushCube-v1 100/20 Hz, MS4 CPU",recorded,recorded,"1/5 against PhysX CPU's 5/5, 1/5 agree",
+Layer 3: task replays,"Success rate: PullCube-v1 100/20 Hz, MS4 CPU",recorded,recorded,"2/5 against PhysX CPU's 5/5, 2/5 agree",
+Layer 3: task replays,"Success rate: StackCube-v1 100/20 Hz, MS4 CPU",recorded,recorded,"0/5 against PhysX CPU's 5/5, 0/5 agree",
+Layer 4: determinism,MS4 D3,recorded,recorded,0 of 3 comparisons bitwise,
+Layer 4: determinism,ManiSkill 3 PhysX D3 (live),recorded,recorded,6 of 12 comparisons bitwise,
+Speed,MS4 / PhysX GPU speed,recorded,recorded,all at or above 70 %,

@@ -1,0 +1,10 @@
+name,group,engine,miss_count,miss_arm_only,miss_outside_only,miss_both,miss_not_grasped,miss_low,held_025,after_eligible,after_held,pre_grasp,pre_stable,pre_placed,success,end,pre_grasp_lost,pre_z_le30mm,pre_5mm
+finalvalue-7,holdoutN,discrete,13,0,13,0,0,0,39,40,38,58,37,40,40,27,1,1,0
+finalvalue-8,holdoutN,discrete,1,0,0,1,1,1,39,39,39,60,29,40,39,38,1,1,1
+finalvalue-9,holdoutN,discrete,3,0,1,2,2,1,30,32,29,61,43,35,33,30,3,3,1
+finalvalue-7,heldSW,Steel,21,0,11,10,10,9,45,48,45,64,39,48,48,27,4,4,3
+finalvalue-8,heldSW,Steel,23,0,4,19,19,18,46,54,44,64,43,55,55,32,2,2,2
+finalvalue-9,heldSW,Steel,7,1,1,5,5,4,25,28,20,64,49,30,30,23,11,9,8
+nfinal-7,heldSW,Steel,15,0,7,8,6,6,57,58,56,64,56,58,58,43,3,3,2
+nfinal-8,heldSW,Steel,8,0,0,8,6,6,63,63,63,64,54,63,63,55,0,0,0
+nfinal-9,heldSW,Steel,16,1,2,13,11,14,51,55,51,64,51,55,55,39,6,5,1
