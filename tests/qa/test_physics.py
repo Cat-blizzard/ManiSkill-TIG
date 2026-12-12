@@ -123,3 +123,26 @@ def test_quick_evidence(
         assert not result["diff"]["unexplained"]
     if mutation == "truncated pair":
         assert "quickClose" in result["error"]
+
+
+def test_matching_source_identity_is_the_only_provenance_exception() -> None:
+    """Preserve dirty or foreign IDs, physical readback and individual outcomes."""
+
+    def task(letter: str, dirty: bool = False, seed: bool = True) -> dict:
+        """Generate a minimal replay with an embedded Git readback."""
+        source = dict(commit=letter * 40, package_dirty=dirty)
+        return dict(
+            runtime_groups=[dict(runtime=dict(source=source, clock=240))],
+            outcomes=[seed],
+        )
+
+    old = task("a")
+    base = physics._task_payload(old, "a" * 12)
+    assert old["runtime_groups"][0]["runtime"]["source"]["commit"] == "a" * 40
+    assert physics._task_payload(task("b"), "b" * 12) == base
+    assert physics._task_payload(task("b"), "c" * 12) != base
+    assert physics._task_payload(task("b", True), "b" * 12) != base
+    assert physics._task_payload(task("b", seed=False), "b" * 12) != base
+    changed = task("b")
+    changed["runtime_groups"][0]["runtime"]["clock"] = 100
+    assert physics._task_payload(changed, "b" * 12) != base

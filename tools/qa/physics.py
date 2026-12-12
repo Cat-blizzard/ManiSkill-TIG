@@ -10,7 +10,9 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 from collections import Counter
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -64,6 +66,24 @@ def _measurements(path: Path, report: Report) -> dict[str, Any]:
     return measurements
 
 
+def _task_payload(run: dict, commit: str) -> dict:
+    """Separate only clean embedded source IDs consistent with the report header."""
+    payload = deepcopy(run)
+    for group in payload.get("runtime_groups", []):
+        source = group.get("runtime", {}).get("source")
+        if not isinstance(source, dict):
+            continue
+        value = source.get("commit")
+        if (
+            isinstance(value, str)
+            and re.fullmatch("[0-9a-f]{40}", value)
+            and value.startswith(commit)
+            and source.get("package_dirty") is False
+        ):
+            source["commit"] = "<matched report commit>"
+    return payload
+
+
 def compare_quick(baseline: Path, candidate: Path) -> dict[str, Any]:
     """Require the complete checkpoint and flag changes even within a status.
 
@@ -105,6 +125,7 @@ def compare_quick(baseline: Path, candidate: Path) -> dict[str, Any]:
     ]
     before, after = _measurements(baseline, old), _measurements(candidate, new)
     changes = []
+    provenance = []
     for section, runs in before.items():
         current = after.get(section)
         if not isinstance(current, dict):
@@ -114,6 +135,16 @@ def compare_quick(baseline: Path, candidate: Path) -> dict[str, Any]:
             current = {}
         for name, recorded in runs.items():
             if recorded != current.get(name):
+                if (
+                    section == "Layer 3: task replays"
+                    and isinstance(current.get(name), dict)
+                    and _task_payload(recorded, old.header["git"]["commit"])
+                    == _task_payload(current[name], git["commit"])
+                ):
+                    provenance.append(
+                        dict(name=name, before=recorded, after=current[name])
+                    )
+                    continue
                 changes.append(
                     {
                         "section": section,
@@ -123,6 +154,7 @@ def compare_quick(baseline: Path, candidate: Path) -> dict[str, Any]:
                     }
                 )
     diff["measurement_changes"] = changes
+    diff["provenance_changes"] = provenance
     return diff
 
 
@@ -148,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
                 result["status"], code = "review", 1
             else:
                 result["status"] = "no_new_regressions"
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         result.update(status="invalid", error=str(error))
         code = 2
     try:
