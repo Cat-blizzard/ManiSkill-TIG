@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import json
+import zlib
 from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
@@ -12,6 +14,7 @@ import pytest
 from PIL import Image
 
 from examples.vision.asset_run import record, verify
+from examples.vision.inspect_run import export, pack_run
 from mani_skill.envs import BaseEnv, make
 from mani_skill.sim.core import Pose
 from mani_skill.vision import Appearance, Camera, Intrinsics, look_at
@@ -61,6 +64,37 @@ def test_asset_recording(tmp_path: Path) -> None:
             for key in a.files:
                 if key != "stamp":
                     np.testing.assert_array_equal(a[key], b[key])
+    # The offline page should preserve every original value and the unselected row.
+    html = tmp_path / "inspect.html"
+    export([original], html)
+    payload = (
+        html.read_text("utf8")
+        .split('<script id="recordings" type="application/json">', 1)[1]
+        .split("</script>", 1)[0]
+    )
+    packed = json.loads(payload)[0]
+    images = packed["frames"]
+    assert images[1]["front"][1] == images[5]["front"][1]
+    assert images[1]["front"][0] != images[5]["front"][0]
+    for i, row in enumerate(images):
+        with np.load(original / f"frame-{i}.npz", allow_pickle=False) as sample:
+            for camera in ("front", "wrist"):
+                for world, index in enumerate(row[camera]):
+                    raw = zlib.decompress(base64.b64decode(packed["blobs"][index]))
+                    geo = np.concatenate(
+                        (
+                            sample[f"{camera}_depth"][world],
+                            sample[f"{camera}_pointcloud"][world],
+                        ),
+                        axis=-1,
+                    )
+                    assert raw == (
+                        geo.astype("<f4").tobytes()
+                        + sample[f"{camera}_segmentation"][world]
+                        .astype("<i4")
+                        .tobytes()
+                        + sample[f"{camera}_rgb"][world].tobytes()
+                    )
     # Foreign frames must be rejected even with their original, valid digest.
     path = original / "frame-0.npz"
     path.write_bytes((replay / path.name).read_bytes())
@@ -68,6 +102,8 @@ def test_asset_recording(tmp_path: Path) -> None:
     (original / "run.json").write_text(json.dumps(run))
     with pytest.raises(ValueError, match="metadata"):
         verify(original)
+    with pytest.raises(ValueError, match="metadata"):
+        pack_run(original)
 
 
 def test_asset_construction_ownership(monkeypatch: pytest.MonkeyPatch) -> None:

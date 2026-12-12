@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none';">
+<title>MS4 · PickCube 视觉回放</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f6f6;--ink:#14252f;--soft:#52616d;--line:#cfdbdf;
+ --card:#fff;--teal:#006c64;--wash:#e1f1ed;--active:white;--grid:#0c1b23}
+@media(prefers-color-scheme:dark){:root{--paper:#10181d;--ink:#e4edf0;--soft:#a3b7bf;
+ --card:#16232b;--line:#324650;--teal:#65deca;--wash:#193c3c;--active:#0d2327}}
+*{box-sizing:border-box}body{font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;margin:0;background:var(--paper);color:var(--ink)}
+main{max-width:1180px;padding:28px 26px 36px;margin:auto}
+h1,h2,p,figure{margin:0}h1{font-size:26px;line-height:1.25;letter-spacing:-.025em;margin:6px 0}
+h2,figcaption{font-weight:600;font-size:15px}
+header,.panelhead,.controls,.meta,.line,nav,figcaption{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.panelhead,figcaption,.line{justify-content:space-between}
+header{margin-bottom:18px;align-items:flex-end}.controls{gap:14px}
+small,.meta,.muted{font-size:13px;color:var(--soft);font-weight:400}
+.eyebrow{color:var(--teal);font-weight:650;letter-spacing:.15em;font-size:12px}
+button,select,input{font:inherit;color:inherit;accent-color:var(--teal)}
+button,select,input[type=number]{border:1px solid var(--line);background:var(--card);padding:7px 11px;border-radius:7px;max-width:100%}
+button,select,.pick{cursor:pointer}button:hover{border-color:var(--teal)}
+button[aria-pressed=true]{background:var(--teal);color:var(--active);border-color:var(--teal)}
+label{min-width:0;display:flex;align-items:center;gap:7px}
+.controls label{flex-direction:column;gap:4px;align-items:flex-start;font-size:14px}
+nav{padding-top:17px;border-top:1px solid var(--line);gap:6px}nav button{flex:1;white-space:nowrap;font-size:14px}
+nav span{font-size:11px;opacity:.85;margin-right:6px}
+.meta{margin:10px 0 16px;gap:6px 18px;font-variant-numeric:tabular-nums}.meta b{color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.lower{display:grid;grid-template-columns:1fr 1.15fr;gap:15px;margin-top:18px}
+figcaption{margin-bottom:8px;gap:3px}
+.pick{position:relative;cursor:crosshair;touch-action:manipulation}
+canvas{width:100%;height:auto;display:block;border-radius:7px;background:var(--grid)}
+.pick canvas{image-rendering:pixelated}
+.mark{position:absolute;border:1.5px solid #fff;box-shadow:0 0 0 1px #121a26;border-radius:50%;
+ width:12px;height:12px;transform:translate(-50%,-50%);pointer-events:none}
+.scale{height:8px;width:76px;display:inline-block;border-radius:2px;
+ background:linear-gradient(to right,#fde795,#50d4b2,#2676ab,#2d2153);vertical-align:middle}
+.line{margin-bottom:10px}.panel{padding:16px 18px;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.pixel{display:flex;gap:8px;align-items:center;flex-wrap:wrap}input[type=number]{width:70px;padding:5px}
+code,output,.numbers,nav span{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere}
+.numbers{font-size:15px}.value{font-size:16px;font-weight:550}
+table{width:100%;font-size:14px;border-collapse:collapse;margin:8px 0}
+th,td{text-align:left;padding:8px 0;border-bottom:1px solid var(--line)}th{font-weight:400;width:31%;color:var(--soft)}
+td{text-align:right}.swatch{display:inline-block;width:13px;height:13px;vertical-align:middle;margin-right:6px;border-radius:3px;border:1px solid var(--line)}
+.note{display:flex;flex-wrap:wrap;gap:10px 20px;background:var(--wash);padding:8px 12px;border-radius:6px;font-size:13px;margin-top:12px}
+#cloud{aspect-ratio:2.3/1}#rotate{width:115px}
+details{margin-top:16px;font-size:13px;color:var(--soft)}summary{cursor:pointer}pre{font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all}
+@media(max-width:820px){main{padding:16px}.lower{grid-template-columns:1fr}.cards{gap:10px}
+ nav button{flex:1 0 102px}.panel{padding:12px}.panelhead{gap:6px}.controls{gap:8px}}
+@media(max-width:630px){.cards{grid-template-columns:1fr}.controls{width:100%}figure{margin-top:4px}.pick{max-width:450px;margin:auto}
+ .controls label:first-child{width:100%}select{min-height:42px}nav button{min-height:42px}.numbers{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="eyebrow">MANISKILL 4　/　VISION</div><h1>PickCube 视觉回放</h1>
+<p class="muted">采样顺序 01–07 · 三个并行环境 · 160 × 120</p></div>
+<div class="controls">
+<label>物理与渲染<select id="run"></select></label>
+<label>相机<select id="camera"><option value="front">固定相机</option><option value="wrist">腕部相机</option></select></label>
+<label>环境<select id="world"></select></label>
+</div>
+</header>
+<nav id="steps" aria-label="采样事件"></nav>
+<div id="meta" class="meta" aria-live="polite"></div>
+<div id="error" role="alert"></div>
+<section class="cards" aria-label="原始观测">
+<figure><figcaption>彩色图像 <small>RGB · uint8</small></figcaption>
+<div class="pick"><canvas id="rgb" aria-label="真实 RGB 观测"></canvas><span class="mark"></span></div></figure>
+<figure><figcaption>光轴深度 <small>0 <i class="scale"></i> <span id="limit"></span> m</small></figcaption>
+<div class="pick"><canvas id="depth" aria-label="光轴深度伪彩色图"></canvas><span class="mark"></span></div></figure>
+<figure><figcaption>实例分割 <small>ID · int32</small></figcaption>
+<div class="pick"><canvas id="seg" aria-label="以实例编号着色的分割图"></canvas><span class="mark"></span></div></figure>
+</section>
+<div class="note" id="comparison" aria-live="polite"></div>
+<section class="lower">
+<div class="panel">
+<div class="line"><h2>世界坐标点云</h2><label class="muted">视角<input id="rotate" type="range" min="-180" max="180" value="-35" step="1"></label></div>
+<canvas id="cloud" width="828" height="360" aria-label="工作区点云，颜色为原始 RGB，白圈为当前像素对应点"></canvas>
+<p class="muted" id="cloudcount"></p>
+</div>
+<div class="panel">
+<div class="panelhead"><h2>逐像素读数</h2><div class="pixel">
+<label>u<input id="u" type="number" min="0" max="159" value="80"></label>
+<label>v<input id="v" type="number" min="0" max="119" value="60"></label>
+<button id="cube">定位方块</button></div></div>
+<table><tbody>
+<tr><th>实例</th><td id="name"></td></tr>
+<tr><th>RGB</th><td id="color"></td></tr>
+<tr><th>光轴深度 / m</th><td id="z"></td></tr>
+<tr><th>世界 XYZ / m</th><td id="xyz"></td></tr>
+</tbody></table>
+<p class="muted">点选任意一幅图，可在三个通道和点云中定位同一像素。坐标原点在图像左上角。深度色标超出上限时饱和，读数保留实测值。</p>
+</div>
+</section>
+<details><summary>实验来源与完整性摘要</summary><pre id="sources"></pre></details>
+</main>
+<script id="recordings" type="application/json">__RECORDINGS__</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const runs = JSON.parse(el("recordings").textContent);
+const titles = ["构建首帧","全量重置","控制后","单物理步","恢复快照","局部重置","重建环境"];
+const palette = ["#0c1b23","#ff765b","#bb89de","#eebf6e","#3b8c89","#4fb4a6","#77d1cc",
+  "#7978ce","#8dacdd","#487eae","#3d60a3","#5397e3","#ffee9e","#606976","#94b8ae"];
+const depthMap = [[253,231,149],[80,212,178],[38,118,171],[45,33,83]];
+let active = 5, generation = 0, view = null, cloudImage = null, projection = [];
+const cache = new Map();
+function rgb(hex) {return [1,3,5].map(i => parseInt(hex.slice(i,i+2),16))}
+function shade(z,max) {
+  if (!z) return [12,27,35];
+  const t = Math.min(1,z/max)*3, k=Math.min(2,Math.floor(t));
+  return depthMap[k].map((a,j) => a + (depthMap[k+1][j]-a)*(t-k));
+}
+function decode(run,index) {
+  const key = run.frames[0].stamp.run+"-"+index;
+  if (!cache.has(key)) {
+    const stream = new Blob([Uint8Array.from(atob(run.blobs[index]), c=>c.charCodeAt(0))])
+        .stream().pipeThrough(new DecompressionStream("deflate"));
+    cache.set(key,new Response(stream).arrayBuffer().then(b => {
+      const n = run.width*run.height;
+      if(b.byteLength !== n*23) throw Error("采样尺寸与数据不一致");
+      return {geo:new Float32Array(b,0,4*n), ids:new Int32Array(b,n*16,n), color:new Uint8Array(b,n*20)};
+    }));
+  }
+  return cache.get(key);
+}
+function canvasImage(id,w,h,read) {
+  const c = el(id), ctx = c.getContext("2d");
+  c.width=w; c.height=h;
+  const img=ctx.createImageData(w,h);
+  for(let i=0;i<w*h;i++) {
+    const p=read(i);
+    img.data.set(p,i*4);img.data[4*i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+function cloud() {
+  if(!view) return;
+  const {geo,color} = view.data, a = Number(el("rotate").value)*Math.PI/180;
+  const c = el("cloud"), ctx=c.getContext("2d"), w=c.width,h=c.height;
+  ctx.fillStyle="#0c1b23";ctx.fillRect(0,0,w,h);
+  const points=[];
+  projection=[];
+  for(let i=0;i<geo.length/4;i++) {
+    if(!geo[4*i])continue;
+    const x=geo[4*i+1],y=geo[4*i+2],z=geo[4*i+3];
+    const u = x*Math.cos(a)-y*Math.sin(a), v=x*Math.sin(a)+y*Math.cos(a);
+    const sx=Math.round(w/2+u*720), sy=Math.round(h*.66-(z*.82+v*.57)*720);
+    if(Math.abs(x)>.5 || Math.abs(y)>.5 || z<-.08 || z>.63 || sx<0 || sy<0 || sx>=w || sy>=h) continue;
+    points.push([i,z*.57-v*.82]);
+    projection[i]=[sx,sy];
+  }
+  points.sort((a,b)=>a[1]-b[1]);
+  for(const [i] of points) {
+    const [x,y]=projection[i];
+    ctx.fillStyle="rgb("+color.subarray(i*3,i*3+3).join(",")+")";
+    ctx.fillRect(x-2,y-2,4,4);
+  }
+  cloudImage=ctx.getImageData(0,0,w,h);
+  el("cloudcount").textContent="工作区内显示 "+points.length.toLocaleString()+" 点 · 原始 RGB 着色";
+}
+function selectPixel(x,y) {
+  if(!view)return;
+  const {w,h,data,labels}=view;
+  const u=Math.max(0,Math.min(w-1,Math.round(x))),v=Math.max(0,Math.min(h-1,Math.round(y)));
+  el("u").value=u; el("v").value=v;
+  document.querySelectorAll(".mark").forEach(m=>{
+    m.style.left=(u+.5)/w*100+"%"; m.style.top=(v+.5)/h*100+"%";
+  });
+  const i=v*w+u, id=data.ids[i], z=data.geo[4*i];
+  const name=Object.keys(labels).find(k=>labels[k]===id) || "背景";
+  function tag(node,text,background) {
+    const mark=document.createElement("span");mark.className="swatch";mark.style.background=background;
+    el(node).replaceChildren(mark,document.createTextNode(text));
+  }
+  const color=data.color.subarray(3*i,3*i+3).join(", ");
+  tag("name",name+" · "+id,palette[id%palette.length]);
+  tag("color",color,"rgb("+color+")");
+  el("z").textContent=z?z.toFixed(6):"无效";
+  el("xyz").textContent=z?Array.from(data.geo.subarray(i*4+1,i*4+4),n=>n.toFixed(5)).join(", "):"—";
+  const ctx=el("cloud").getContext("2d");
+  ctx.putImageData(cloudImage,0,0);
+  if(projection[i]) {
+    const [cx,cy]=projection[i];
+    ctx.beginPath();ctx.arc(cx,cy,9,0,Math.PI*2);
+    ctx.lineWidth=6;ctx.strokeStyle="#101821";ctx.stroke();
+    ctx.lineWidth=3;ctx.strokeStyle="#fff";ctx.stroke();
+  }
+}
+function picked() {selectPixel(+el("u").value,+el("v").value)}
+function locate() {
+  if(!view)return;
+  const {data,w,labels}=view;
+  const ids=[];
+  data.ids.forEach((n,i)=>{if(n===labels.cube) ids.push(i)});
+  if(!ids.length){picked();return}
+  const i=ids[Math.floor(ids.length/2)];
+  selectPixel(i%w,Math.floor(i/w));
+}
+function fields(id,values) {
+  el(id).replaceChildren(...values.map(([caption,text])=>{
+    const item=document.createElement("span"), v=document.createElement("b");
+    v.textContent=text;item.append(caption+" ",v);return item;
+  }));
+}
+function diff(a,b) {
+  let count=0;
+  for(let i=0;i<a.ids.length;i++) {
+    const k=4*i,j=3*i;
+    if(a.ids[i]!==b.ids[i]||a.geo[k]!==b.geo[k]||a.geo[k+1]!==b.geo[k+1]||
+          a.geo[k+2]!==b.geo[k+2]||a.geo[k+3]!==b.geo[k+3]||a.color[j]!==b.color[j]||
+          a.color[j+1]!==b.color[j+1]||a.color[j+2]!==b.color[j+2])count++;
+  }
+  return count;
+}
+async function draw(focusCube=false) {
+  const ticket=++generation;
+  const run=runs[+el("run").value], world=+el("world").value, camera=el("camera").value;
+  const frame=run.frames[active], stamp=frame.stamp, labels=frame.labels;
+  const w=run.width,h=run.height, max=camera==="front"?1.3:.4;
+  const [data,ref]=await Promise.all([decode(run,frame[camera][world]),decode(run,run.frames[1][camera][world])]);
+  if(ticket!==generation)return;
+  view={w,h,data,labels};
+  const colors=palette.map(rgb);
+  canvasImage("rgb",w,h,i=>data.color.subarray(3*i,3*i+3));
+  canvasImage("depth",w,h,i=>shade(data.geo[i*4],max));
+  canvasImage("seg",w,h,i=>colors[data.ids[i]%palette.length]);
+  el("limit").textContent=max.toFixed(1);
+  const changed=diff(data,ref);
+  fields("meta",[["仿真时间",(1000*stamp.time_s).toFixed(3)+" ms"],["本回合控制步",stamp.elapsed[world]],
+        ["视觉绑定",stamp.generation],["重置环境",stamp.reset_worlds?.join("、")||"—"]]);
+  fields("comparison",[["相对 02 全量重置",changed.toLocaleString()+" / "+(w*h).toLocaleString()+" 像素变化"],
+      ["有效深度",data.ids.reduce((a,b)=>a+(b!==0),0).toLocaleString()],
+      ["方块",data.ids.reduce((a,b)=>a+(b===labels.cube),0)+" 像素"]]);
+  el("sources").textContent=JSON.stringify({source_revisions:run.sources,stamp,labels},null,2);
+  el("cube").disabled=!data.ids.includes(labels.cube);
+  Array.from(el("steps").children).forEach((b,i)=>b.setAttribute("aria-pressed",String(i===active)));
+  cloud();
+  if(focusCube) locate();else picked();
+  document.querySelector("main").dataset.frame=[el("run").value,active,camera,world].join("-");
+}
+function refresh(focus=false) {
+  draw(focus).catch(e=>{el("error").textContent="无法读取观测 · "+e.message});
+}
+for(const id of ["xyz","z","color"])el(id).className="numbers";
+titles.forEach((title,index)=>{
+  const b=document.createElement("button"), n=document.createElement("span");
+  n.textContent="0"+(index+1);b.append(n,title);
+  b.onclick=()=>{active=index;refresh()};el("steps").append(b);
+});
+runs.forEach((r,i)=>{
+  const title=(r.backend.endsWith("steel")?"Steel":"MuJoCo Warp")+" · "+
+      (r.renderer==="osmesa"?"OSMesa":"SensorCamera");
+  el("run").add(new Option(title,i));
+});
+function worlds() {
+  const count=runs[+el("run").value].worlds, old=+el("world").value;
+  el("world").replaceChildren();
+  for(let i=0;i<count;i++)el("world").add(new Option("环境 "+i,i));
+  el("world").value=String(Math.min(old,count-1));
+}
+document.querySelectorAll(".pick canvas").forEach(c=>{
+  c.onclick=e=>{
+    const r=c.getBoundingClientRect();
+    selectPixel(Math.floor((e.clientX-r.left)/r.width*c.width),Math.floor((e.clientY-r.top)/r.height*c.height));
+  };
+});
+el("run").onchange=()=>{worlds();refresh()};
+el("camera").onchange=()=>refresh(true);
+el("world").onchange=()=>refresh();
+el("u").onchange=el("v").onchange=picked;
+el("rotate").oninput=()=>{cloud();picked()};
+el("cube").onclick=locate;
+worlds();refresh(true);
+</script>
+</body>
+</html>

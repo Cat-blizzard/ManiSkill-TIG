@@ -107,3 +107,28 @@ cameras and leave native cleanup to the session on failure. Send resets through
 the session and issue steps on the returned wrapper. A native scene generation
 starts at zero. A successful visual bind starts at one and can also advance
 during recovery when the native scene is unchanged. Record the two separately.
+
+## Offline inspector
+
+After running both verification commands, pack the two recordings into one
+self-contained page. The reader uses only NumPy and the standard library.
+
+```bash
+python -m examples.vision.inspect_run /tmp/example-vision-a /tmp/example-vision-sw \
+  --out /tmp/vision-inspection.html
+```
+
+Use a current browser with `DecompressionStream` on a little-endian system.
+Select a recording, camera, world and event. Event 06 resets rows 2 and 0.
+Row 1 should have zero pixel changes relative to event 02. Events 05 and
+07 should also have zero changes in every row. The counter compares RGB,
+world XYZ, axial depth and instance ID at each sensor pixel. The numeric fields
+show six decimal places in depth and five in XYZ. The display saturates at
+1.3 m for the front camera and 0.4 m for the wrist. Background is depth zero.
+The point plot crops to the workspace. Use the original NPZ for calculations.
+
+The reader checks each frame and binding digest and its embedded run metadata.
+The asset manager's `--verify` step above separately checks source bytes.
+This inspector is specific to the fixed 160 × 120 recording and its two views.
+It keeps exact per-pixel values for all seven events in the compressed payload
+and has no service or remote resource dependency. Open only trusted output.

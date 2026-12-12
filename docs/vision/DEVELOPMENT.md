@@ -342,3 +342,16 @@ summarizes measured scope and unsupported capabilities.
   and exclusion of unrelated uncommitted changes. Pinned lifecycle and
   recorder group passed 15, skipped 2 optional session cases. Strict Pyright
   passed. These counts precede the joint forward run.
+
+## Phase 2 · 2026-12-13 · combined verification and offline inspection
+
+- The extra archive at `64214150`, integration `e2f6a1cf`, assets
+  `e5f78bb0` passed 122 CPU tests across vision, integration, optional
+  sessions, material inputs and parts. One optional module skipped, 17 GPU
+  cases deselected. A fresh recording verified all seven native-clock events.
+- The optional Torch interpreter separately passed two CUDA tests on
+  `ab0cfeaf`, including pointer aliases, the negative stream case, updates,
+  real timeouts, checkpoint reload and decoding every evaluation frame.
+- Packed all 42 frame/camera/world combinations into an offline inspector.
+  Linux byte comparison and rejection of a foreign recording passed. Sampled
+  browser readings against the original tensors matched within display rounding.
