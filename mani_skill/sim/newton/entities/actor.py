@@ -14,6 +14,7 @@ import warp as wp
 from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.core.types import ArrayLike
+from mani_skill.sim.core.utils.worlds import world_indices
 from mani_skill.sim.newton.builders.actor import pose_record_to_transform
 
 if TYPE_CHECKING:
@@ -236,10 +237,7 @@ class NewtonActor:
         if env_idx is None:
             ids = np.arange(count, dtype=np.int64)
         else:
-            ids = np.asarray(
-                env_idx.numpy() if isinstance(env_idx, wp.array) else env_idx,
-                dtype=np.int64,
-            ).reshape(-1)
+            ids = world_indices(env_idx, self.sim.num_envs)
             if self.worlds is not None:
                 local_row = {world: row for row, world in enumerate(self.worlds)}
                 try:

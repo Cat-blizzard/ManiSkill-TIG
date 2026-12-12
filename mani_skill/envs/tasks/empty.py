@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from typing import Any
 
-from mani_skill.envs.base_env import BaseEnv
+from mani_skill.envs.base_env import BaseEnv, no_reset_options
 from mani_skill.envs.registry import register_env
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.newton.sim import NewtonSimConfig
@@ -33,6 +33,7 @@ class EmptyEnv(BaseEnv):
         builder.add_plane_visual(width=0.0, length=0.0)
         self.ground = builder.build_shared_static(name="ground")
 
+    @no_reset_options
     def _initialize_episode(
         self,
         env_idx: Sequence[int] | None = None,

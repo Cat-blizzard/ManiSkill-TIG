@@ -61,6 +61,13 @@ def _view_cuda_array_interface(action: Any, device: wp.Device) -> wp.array:
     )
 
 
+@wp.kernel
+def _check_finite(rows: wp.array2d[wp.float32], invalid: wp.array[wp.int32]):
+    i, j = wp.tid()  # pyright: ignore[reportAssignmentType, reportGeneralTypeIssues]
+    if not wp.isfinite(rows[i, j]):
+        wp.atomic_max(invalid, 0, 1)
+
+
 def as_action_rows(
     action: ActionLike, num_envs: int, dim: int, device: wp.Device
 ) -> tuple[wp.array2d[wp.float32], int]:
@@ -93,6 +100,8 @@ def as_action_rows(
 
     if isinstance(array, np.ndarray):
         data = np.ascontiguousarray(array, dtype=np.float32)
+        if not np.isfinite(data).all():
+            raise ValueError("action values must be finite")
         if data.ndim == 1:
             data = data.reshape(1, -1)
         rows = wp.array(data, dtype=wp.float32, device=device)
@@ -123,6 +132,13 @@ def as_action_rows(
             f"action has shape {tuple(rows.shape)}; expected ({num_envs}, {dim}) or "
             f"({dim},)"
         )
+    if not isinstance(array, np.ndarray):
+        # Check before the first target write, including on the device path. Only
+        # the error flag crosses the device boundary. Never copy a GPU batch back.
+        invalid = wp.zeros(1, dtype=wp.int32, device=device)
+        wp.launch(_check_finite, dim=rows.shape, inputs=[rows, invalid], device=device)
+        if invalid.numpy()[0]:
+            raise ValueError("action values must be finite")
     stride = 0 if rows.shape[0] == 1 else 1
     return cast(wp.array2d[wp.float32], rows), stride
 

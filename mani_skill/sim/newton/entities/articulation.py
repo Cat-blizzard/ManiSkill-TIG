@@ -22,6 +22,7 @@ from mani_skill.sim.core.entities.articulation_joint import (
 from mani_skill.sim.core.entities.link import Link
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.core.types import ArrayLike
+from mani_skill.sim.core.utils.worlds import world_indices
 from mani_skill.sim.newton.builders.articulation import CompiledArticulation
 
 if TYPE_CHECKING:
@@ -435,12 +436,7 @@ class NewtonArticulation(ArticulationAPI):
         self._require_bound()
         if env_idx is None:
             return self._all_envs
-        ids = np.asarray(
-            env_idx.numpy() if isinstance(env_idx, wp.array) else env_idx,
-            dtype=np.int64,
-        ).reshape(-1)
-        if ids.size and (ids.min() < 0 or ids.max() >= self.num_envs):
-            raise ValueError(f"env_idx out of range for {self.num_envs} environments")
+        ids = world_indices(env_idx, self.num_envs)
         return wp.array(ids.astype(np.int32), dtype=wp.int32, device=self.device)
 
     def _columns(self, joints: Sequence[str] | None) -> wp.array[wp.int32]:
@@ -795,6 +791,9 @@ class NewtonArticulation(ArticulationAPI):
         env_ids = self._env_ids(env_idx)
         rows = _as_rows(values, 2, self.device, "limits")
         stride = self._row_stride(rows.shape[0], len(env_ids), "limits")
+        bounds = rows.numpy()
+        if not np.all(bounds[:, 0] <= bounds[:, 1]):
+            raise ValueError("joint limits require lower <= upper in every world")
         if len(env_ids):
             model = self._model
             wp.launch(
@@ -1127,15 +1126,34 @@ class NewtonArticulationJoint(ArticulationJoint):
         articulation = self.articulation
         model = articulation._model
         column = self._column()
-        articulation._set_dof_parameter(
-            model.joint_target_ke, column, stiffness, env_idx, "stiffness"
-        )
-        articulation._set_dof_parameter(
-            model.joint_target_kd, column, damping, env_idx, "damping"
-        )
+        # Preflight the whole update. A malformed damping or effort array must
+        # leave both the Newton model and the compiled MuJoCo actuators unchanged.
+        ids = articulation._env_ids(env_idx)
+        updates = [
+            (model.joint_target_ke, stiffness, "stiffness"),
+            (model.joint_target_kd, damping, "damping"),
+        ]
         if force_limit is not None:
-            articulation._set_dof_parameter(
-                model.joint_effort_limit, column, force_limit, env_idx, "force limit"
+            updates.append((model.joint_effort_limit, force_limit, "force limit"))
+        prepared: list[tuple[wp.array, wp.array, int]] = []
+        for target, values, name in updates:
+            rows = _as_rows(values, 1, articulation.device, name)
+            stride = articulation._row_stride(rows.shape[0], len(ids), name)
+            data = rows.numpy()
+            if not np.all(data >= 0) or (
+                name != "force limit" and not np.isfinite(data).all()
+            ):
+                raise ValueError(f"invalid joint drive {name}")
+            prepared.append((target, rows, stride))
+        if not len(ids):
+            return
+        columns = wp.array([column], dtype=wp.int32, device=articulation.device)
+        for array, values, stride in prepared:
+            wp.launch(
+                _scatter_columns_kernel,
+                dim=(len(ids), 1),
+                inputs=[array, articulation._dofs, columns, ids, values, stride],
+                device=articulation.device,
             )
         articulation.sim.notify_model_changed(
             newton.ModelFlags.JOINT_DOF_FORCE_PROPERTIES

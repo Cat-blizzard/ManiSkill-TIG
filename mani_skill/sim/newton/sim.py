@@ -17,6 +17,7 @@ from mani_skill.sim.core.builders.articulation import ArticulationBuilder
 from mani_skill.sim.core.builders.records import DEFAULT_COLLISION_BITS
 from mani_skill.sim.core.entities.actor import Actor
 from mani_skill.sim.core.entities.link import Link
+from mani_skill.sim.core.utils.worlds import world_indices
 from mani_skill.sim.newton.builders.actor import (
     add_collision_records,
     add_visual_records,
@@ -861,15 +862,16 @@ class NewtonSim(BaseSim):
 
     def reset_episode(self, env_idx: Sequence[int]) -> None:
         """Discard the previous episode's solver history, inputs and contact forces."""
-        if len(env_idx) == 0:
+        selected_ids = world_indices(env_idx, self.num_envs)
+        if len(selected_ids) == 0:
             return
         warp: Any = wp
         mask: wp.array[wp.bool] | None = None
         device = self.model.device
-        if len(env_idx) != self.num_envs:
+        if len(selected_ids) != self.num_envs:
             # Newton reserves the final mask entry for global objects.
             selected = np.zeros(self.num_envs + 1, dtype=np.bool_)
-            selected[list(env_idx)] = True
+            selected[selected_ids] = True
             mask = warp.array(selected, dtype=wp.bool, device=device)
         # The task initializes poses and velocities after this call.
         self._solver.reset(self.state, world_mask=mask, flags=0)

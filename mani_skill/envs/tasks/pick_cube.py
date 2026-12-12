@@ -10,7 +10,7 @@ from numpy.typing import NDArray
 
 from mani_skill import PACKAGE_ASSET_DIR
 from mani_skill.agents.robots.panda.panda import Panda
-from mani_skill.envs.base_env import BaseEnv, EpisodeInfo, StateDict
+from mani_skill.envs.base_env import BaseEnv, EpisodeInfo, StateDict, no_reset_options
 from mani_skill.envs.registry import register_env
 from mani_skill.sim.core import Pose
 from mani_skill.sim.newton.sim import NewtonSimConfig
@@ -83,6 +83,7 @@ class PickCube(BaseEnv):
         self.cube = builder.build(name="cube")
         self.goal_pos = np.zeros((self.num_envs, 3), dtype=np.float32)
 
+    @no_reset_options
     def _initialize_episode(
         self,
         env_idx: Sequence[int] | None = None,
@@ -153,7 +154,7 @@ class PickCube(BaseEnv):
         tcp = agent.tcp_pose.numpy()
         cube = self.cube.pose.numpy()
         return {
-            "is_grasped": info["is_grasped"],
+            "is_grasped": info["is_grasped"].copy(),
             "tcp_pose": tcp,
             "goal_pos": self.goal_pos.copy(),
             "obj_pose": cube,

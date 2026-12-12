@@ -13,6 +13,7 @@ from mani_skill.agents.spaces import BoxSpec
 from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.base_sim import RENDER_MODES, BaseSim, BaseSimConfig
 from mani_skill.sim.core.utils.backend import BackendInfo, parse_sim_and_render_backend
+from mani_skill.sim.core.utils.worlds import world_indices
 
 if TYPE_CHECKING:
     from mani_skill.agents.base_agent import BaseAgent
@@ -20,6 +21,12 @@ if TYPE_CHECKING:
 StateDict = dict[str, dict[str, NDArray[Any]]]
 StateObservation = NDArray[np.float32] | StateDict | None
 EpisodeInfo = dict[str, NDArray[Any]]
+
+
+def no_reset_options(hook: Any) -> Any:
+    """Reject leftover options before running this hook, without limiting overrides."""
+    hook.no_reset_options = True
+    return hook
 
 
 class BaseEnv:
@@ -136,6 +143,7 @@ class BaseEnv:
             action: The robot's action, shape ``(N, dim)`` or ``(dim,)``. None keeps the
                 previous targets.
         """
+        self._require_open()
         if action is not None and self.agent is not None:
             self.agent.set_action(action)
         self.step_action()
@@ -273,17 +281,24 @@ class BaseEnv:
             if env_idx is not None:
                 raise ValueError("pass env_idx either directly or in options")
             env_idx = settings.pop("env_idx")
-        reconfigure = bool(settings.pop("reconfigure", False)) or reconfigure
-        if self._closed:
-            reconfigure = True
-        ids = np.arange(self.num_envs) if env_idx is None else np.asarray(env_idx)
-        if ids.ndim != 1 or (ids.size and ids.dtype.kind not in "iu"):
-            raise ValueError("env_idx must be a one-dimensional sequence of integers")
-        if ids.size and (ids.min() < 0 or ids.max() >= self.num_envs):
-            raise ValueError("env_idx contains an invalid environment index")
-        selected = [int(i) for i in ids]
-        if len(set(selected)) != len(selected):
-            raise ValueError("env_idx must not contain duplicates")
+        rebuild = settings.pop("reconfigure", False)
+        if type(rebuild) is not bool or type(reconfigure) is not bool:
+            raise ValueError("reconfigure must be a boolean")
+        reconfigure = reconfigure or rebuild or self._closed
+        if "reset_mask" in settings:
+            if env_idx is not None:
+                raise ValueError("reset_mask and env_idx are mutually exclusive")
+            mask = np.asarray(settings.pop("reset_mask"))
+            if mask.dtype.kind != "b" or mask.shape != (self.num_envs,):
+                raise ValueError("reset_mask must have one boolean per environment")
+            env_idx = np.flatnonzero(mask).tolist()
+        if settings and getattr(self._initialize_episode, "no_reset_options", False):
+            raise ValueError(f"unsupported reset options: {list(settings)}")
+        selected: list[int] = (
+            list(range(self.num_envs))
+            if env_idx is None
+            else world_indices(env_idx, self.num_envs).tolist()
+        )
         full = len(selected) == self.num_envs
         if reconfigure and not full:
             raise ValueError("rebuilding the scene requires resetting all environments")
@@ -294,6 +309,8 @@ class BaseEnv:
                 "this task's reset hook does not accept env_idx or options"
             )
         if seed is not None:
+            if isinstance(seed, (bool, np.bool_)):
+                raise ValueError("seed must be an integer or sequence of integers")
             if isinstance(seed, (int, np.integer)):
                 # A world's stream is independent of which other worlds are selected.
                 generators = [
@@ -303,10 +320,18 @@ class BaseEnv:
                     for i in selected
                 ]
             else:
-                seeds = list(seed)
+                seeds: list[object] = list(seed)
                 if len(seeds) != len(selected):
                     raise ValueError("provide one seed per selected environment")
-                generators = [np.random.default_rng(value) for value in seeds]
+                if any(
+                    isinstance(v, (bool, np.bool_))
+                    or not isinstance(v, (int, np.integer))
+                    for v in seeds
+                ):
+                    raise ValueError("seeds must be integers")
+                generators = [
+                    np.random.default_rng(cast(int, value)) for value in seeds
+                ]
             if not self._batched_episode_rng:
                 # Construction always performs a full reset in world order.
                 self._batched_episode_rng = generators
@@ -322,18 +347,24 @@ class BaseEnv:
                 self._closed = True
                 raise
             self._closed = False
-        if selected:
-            if not reconfigure:
-                self.scene.physics_sim.reset_episode(selected)
-            if legacy:
-                self._initialize_episode()
-            else:
-                self._initialize_episode(selected, settings)
-            self._elapsed_steps[selected] = 0
-        if self.max_episode_steps is None:
-            return None, None
-        info = self.get_info()
-        return self.get_obs(info), info
+        try:
+            if selected:
+                if not reconfigure:
+                    self.scene.physics_sim.reset_episode(selected)
+                if legacy:
+                    self._initialize_episode()
+                else:
+                    self._initialize_episode(selected, settings)
+                self._elapsed_steps[selected] = 0
+            if self.max_episode_steps is None:
+                return None, None
+            info = self.get_info()
+            return self.get_obs(info), info
+        except Exception:
+            # Task hooks may have modified arbitrary state. Never continue an
+            # episode after a partial initialization. A full reset can rebuild it.
+            self.close()
+            raise
 
     def render(self) -> Any:
         """Render the selected mode. Headless environments produce no image."""
@@ -350,8 +381,12 @@ class BaseEnv:
     # ------------------------------------------------------------
     # Physics/stepping methods
     # ------------------------------------------------------------
+    def _require_open(self) -> None:
+        if self._closed:
+            raise RuntimeError("environment closed, call reset() before stepping")
+
     def step_action(self) -> None:
-        assert self.scene is not None
+        self._require_open()
         self.scene.physics_sim.control_step()
 
     # ------------------------------------------------------------
