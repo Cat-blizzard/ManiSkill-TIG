@@ -317,3 +317,16 @@ summarizes measured scope and unsupported capabilities.
   survived temporarily even in the no-camera control. Explicit collection
   cleared the observed weak references. A separate glibc diagnostic returned
   additional pages. No forced collection or trim in production code.
+
+## Phase 2 · 2026-12-13 · bounded training
+
+- Added opt-in borrowed Warp observations, a stream-checked Torch bridge and
+  a small online pixel actor-critic. The CPU RGB-D trial with four worlds ran
+  256 transitions, four updates, real staggered timeouts and checkpoint replay.
+  The two deterministic action sequences agreed exactly. A separate fixed-seed
+  terminal probe exercised success and a single-row reset.
+- A Torch-enabled interpreter is optional. The default interpreter remains
+  unchanged. The initial CPU Torch group passed 4 tests, 2 GPU tests deselected.
+  Added action-space and artifact checks for the final archive rerun.
+- Keep the native action transfer and host reward/flag interface visible.
+  This exercise measures the data path. It does not establish task convergence.

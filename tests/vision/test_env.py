@@ -146,3 +146,26 @@ def test_gymnasium(mode: str) -> None:
             assert info["elapsed_steps"] == i + 1
         with pytest.raises(gym.error.ResetNeeded):
             env.step(action)
+
+
+def test_opt_in_borrowed_policy_memory() -> None:
+    """Only the explicit Warp borrowing path aliases successive observations."""
+    with pytest.raises(ValueError, match="borrow_observations"):
+        make_vision(output="numpy", borrow_observations=True)
+    with make_vision(
+        cameras=pick_cube_cameras(64, 48)[:1],
+        obs_mode="rgbd",
+        render_mode="rgb_array",
+        output="warp",
+        borrow_observations=True,
+    ) as view:
+        first = view.reset(seed=42)[0]["sensor_data"]["front"]
+        original = first["depth"].numpy().copy()
+        owned = view.capture()["front"]
+        assert owned.data["depth"].ptr != first["depth"].ptr
+        view.render()
+        later = view.reset(seed=41)[0]["sensor_data"]["front"]
+        assert first["depth"].ptr == later["depth"].ptr
+        assert not np.array_equal(original, later["depth"].numpy())
+        np.testing.assert_array_equal(owned.data["depth"].numpy(), original)
+        assert view.get_runtime_config()["vision"]["borrow_observations"] is True

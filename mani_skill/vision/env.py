@@ -76,6 +76,7 @@ class VisionEnv:
         appearance: Appearance | None = None,
         use_cuda_graph: bool = False,
         close_on_init_error: bool = True,
+        borrow_observations: bool = False,
     ) -> None:
         """Take ownership on success and normally on failure too.
 
@@ -101,7 +102,14 @@ class VisionEnv:
             self.obs_mode = obs_mode
             self.render_mode = render_mode
             self.record_camera = record_camera or self.cameras[0]
+            if type(borrow_observations) is not bool or (
+                borrow_observations and output != "warp"
+            ):
+                raise ValueError(
+                    "borrow_observations requires Warp output and a boolean flag"
+                )
             self.output = output
+            self.borrow_observations = borrow_observations
             self.num_envs = env.num_envs
             self._device = render_device
             self._appearance = appearance or Appearance()
@@ -204,8 +212,10 @@ class VisionEnv:
             raise
 
     def get_obs(self) -> Observation:
-        """Return owned policy images without hidden low-dimensional task state."""
-        sampled = self.capture(copy=self.output == "warp")
+        """Sample policy images. Borrowed Warp arrays expire on the next policy draw."""
+        sampled = self.capture(
+            copy=self.output == "warp" and not self.borrow_observations
+        )
         images: dict[str, dict[str, Any]] = {}
         for name, frame in sampled.items():
             if self.output == "numpy":
@@ -272,6 +282,7 @@ class VisionEnv:
             "render_device": str(rig.device),
             "pose_device": str(source.device),
             "output": self.output,
+            "borrow_observations": self.borrow_observations,
             "channels": list(self.channels),
             "render_mode": self.render_mode,
             "visual_cuda_graph_requested": self._use_graph,
@@ -314,6 +325,7 @@ def make_vision(
     renderer: Backend = "newton",
     render_device: str | None = None,
     output: Literal["numpy", "warp"] = "numpy",
+    borrow_observations: bool = False,
     use_cuda_graph: bool = False,
     appearance: Appearance | None = None,
     **task_options: Any,
@@ -345,6 +357,7 @@ def make_vision(
         renderer=renderer,
         render_device=render_device,
         output=output,
+        borrow_observations=borrow_observations,
         appearance=appearance,
         use_cuda_graph=use_cuda_graph,
     )
