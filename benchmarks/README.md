@@ -553,6 +553,12 @@ directly, use a `SteelSimConfig` matching the recording clock and adequate
 row budgets. Runtime metadata covers the whole replay group.
 The MuJoCo finger presets and stiff table overrides are unavailable on this path.
 
+Use `--ordered-contacts` on CUDA to request ordered collision generation
+for all solvers. The probe hashes both the raw candidate order and the
+multiset of complete witness rows, including duplicate contacts. A change
+in order still rejects the pair. The rejected NPZ preserves the initial
+contact arrays for inspection. This option leaves solver ordering unchanged.
+
 For MuJoCo Warp, `--mj-solver-tolerance` and `--mj-line-search-iterations`
 apply to the selected MuJoCo integrators. The probe refuses a silent
 tolerance clamp. It logs the actual termination settings, solver flags and

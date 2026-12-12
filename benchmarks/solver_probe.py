@@ -83,6 +83,19 @@ def _digest(arrays: list[Array]) -> str:
     return h.hexdigest()
 
 
+def _contact_hashes(fields: list[Array]) -> tuple[str, str]:
+    """Check the raw solver input and diagnose permutations of whole contact rows.
+
+    Keep duplicate rows. Sorting each column separately would detach witnesses
+    and normals from their shape pair.
+    """
+    n = len(fields[0])
+    if any(len(a) != n for a in fields):
+        raise ValueError("inconsistent contact array lengths")
+    order = sorted(range(n), key=lambda i: tuple(a[i].tobytes() for a in fields))
+    return _digest(fields), _digest([a[order] for a in fields])
+
+
 def _create(
     name: str,
     model: Any,
@@ -188,6 +201,7 @@ def trace(
     solver_tolerance: float | None = None,
     line_search_iterations: int | None = None,
     matched_mu: float | None = None,
+    ordered_contacts: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Array]]:
     if (
         hz <= 0
@@ -217,7 +231,11 @@ def trace(
     cap = 128
     m.rigid_contact_max = cap
     pipeline = newton.CollisionPipeline(
-        m, broad_phase="nxn", reduce_contacts=True, rigid_contact_max=cap
+        m,
+        broad_phase="nxn",
+        reduce_contacts=True,
+        rigid_contact_max=cap,
+        deterministic=ordered_contacts,
     )
     c: Any = pipeline.contacts()
     s = _create(
@@ -283,7 +301,8 @@ def trace(
         series.setdefault(name, []).append(np.array(value, copy=True))
 
     force = np.zeros((i + 1, 6), np.float32)
-    first = None
+    first = first_multiset = None
+    initial_contacts: dict[str, Array] = {}
     for k, (target, fz) in enumerate(cmd):
         a.clear_forces()
         force[i, 2] = fz
@@ -298,18 +317,17 @@ def trace(
             raise RuntimeError("collision capacity exceeded")
         add("candidate_count", n)
         if k == 0:
-            first = _digest(
-                [
-                    getattr(c, x).numpy()[:n]
-                    for x in (
-                        "rigid_contact_shape0",
-                        "rigid_contact_shape1",
-                        "rigid_contact_point0",
-                        "rigid_contact_point1",
-                        "rigid_contact_normal",
-                    )
-                ]
-            )
+            initial_contacts = {
+                "initial_" + field: getattr(c, field).numpy()[:n].copy()
+                for field in (
+                    "rigid_contact_shape0",
+                    "rigid_contact_shape1",
+                    "rigid_contact_point0",
+                    "rigid_contact_point1",
+                    "rigid_contact_normal",
+                )
+            }
+            first, first_multiset = _contact_hashes(list(initial_contacts.values()))
         s.step(a, b, control, c, 1 / hz, observables=obs)
         a, b = b, a
         if solver_name != "steel":
@@ -369,6 +387,7 @@ def trace(
         )
     data = {k: np.stack(v) for k, v in series.items()}
     data["command"] = cmd
+    data.update(initial_contacts)
     cube = data["body_q"][:, i]
     data["gap_mm"] = 1000 * box_gap(cube)
     data["down_mm"] = 1000 * (z0 - cube[:, 2])
@@ -394,6 +413,8 @@ def trace(
         initial_sha=initial,
         commands_sha=_digest([cmd]),
         initial_contacts_sha=first,
+        initial_contact_multiset_sha=first_multiset,
+        deterministic_contacts=bool(pipeline.deterministic),
         peak_balance_error_n=float(abs(data["vertical_residual_n"]).max()),
         peak_balance_tick=int(np.argmax(abs(data["vertical_residual_n"]))) + 1,
         peak_candidates=int(data["candidate_count"].max()),
@@ -436,6 +457,36 @@ def trace(
     return info, data
 
 
+def _verify_inputs(
+    previous: dict[str, Any],
+    info: dict[str, Any],
+    values: dict[str, Array],
+    out: Path,
+    label: str,
+) -> None:
+    for k in ("initial_sha", "model_sha", "commands_sha"):
+        if previous[k] != info[k]:
+            raise RuntimeError(f"{label} mismatched {k}")
+    if previous["initial_contacts_sha"] == info["initial_contacts_sha"]:
+        return
+    # Preserve the failed row set for diagnosis without accepting its score.
+    np.savez_compressed(
+        out / f"{label}-rejected.npz",
+        allow_pickle=False,
+        **{
+            field: a
+            for field, a in values.items()
+            if field.startswith("initial_rigid_contact_")
+        },
+    )
+    if previous["initial_contact_multiset_sha"] == info["initial_contact_multiset_sha"]:
+        raise RuntimeError(
+            f"{label} matches only after sorting contacts. "
+            "Check --ordered-contacts and the recorded witnesses."
+        )
+    raise RuntimeError(f"{label} mismatched initial contact geometry")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--device", default="cpu")
@@ -451,6 +502,11 @@ def main() -> None:
     p.add_argument("--masses", type=float, nargs="+", default=[0.064, 0.2, 0.5])
     p.add_argument("--pull", type=float, nargs="+", default=[0.0, 12.0])
     p.add_argument("--iterations", type=int, default=30)
+    p.add_argument(
+        "--ordered-contacts",
+        action="store_true",
+        help="Order Newton contacts for all solvers. Keep raw row checks.",
+    )
     p.add_argument("--mj-solver-tolerance", type=float)
     p.add_argument("--mj-line-search-iterations", type=int)
     p.add_argument(
@@ -492,17 +548,18 @@ def main() -> None:
                         if name != "steel"
                         else None,
                         matched_mu=args.matched_mu,
+                        ordered_contacts=args.ordered_contacts,
                     )
+                    if info["deterministic_contacts"] != args.ordered_contacts:
+                        raise RuntimeError("unexpected collision ordering")
                     if row:
-                        previous = next(iter(row.values()))
-                        for k in (
-                            "initial_sha",
-                            "model_sha",
-                            "commands_sha",
-                            "initial_contacts_sha",
-                        ):
-                            if previous[k] != info[k]:
-                                raise RuntimeError(f"{key} {name} mismatched {k}")
+                        _verify_inputs(
+                            next(iter(row.values())),
+                            info,
+                            values,
+                            args.out,
+                            f"{key}-{name}",
+                        )
                     row[name] = info
                     np.savez_compressed(
                         args.out / (key + "-" + name + ".npz"),

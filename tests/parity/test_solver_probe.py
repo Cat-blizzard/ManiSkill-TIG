@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from benchmarks.solver_probe import SOLVERS, trace
+from benchmarks.solver_probe import SOLVERS, _contact_hashes, _verify_inputs, trace
 
 
 @pytest.mark.parametrize("case", ["impact", "pinch"])
@@ -52,3 +52,54 @@ def test_probe_rejects_silent_clamp_and_reads_effective_criteria(name):
 def test_steel_rejects_mujoco_stopping_criteria():
     with pytest.raises(ValueError, match="MuJoCo solver options"):
         trace("impact", "steel", solver_tolerance=1e-9)
+
+
+def test_contact_hash_diagnoses_only_whole_row_permutations():
+    pair = np.array([11, 21, 11], dtype=np.int32)
+    point = np.array(
+        [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]], dtype=np.float32
+    )
+    raw, canonical = _contact_hashes([pair, point])
+    order = [0, 2, 1]
+    moved, reordered = _contact_hashes([pair[order], point[order]])
+    assert raw != moved and canonical == reordered
+    assert _contact_hashes([pair, point[order]])[1] != canonical
+    assert _contact_hashes([pair[:2], point[:2]])[1] != canonical
+    assert _contact_hashes([pair[:0], point[:0]])[1] != canonical
+
+
+def test_contact_order_readback_and_witness_storage():
+    info, trace_data = trace("impact", "discrete", ordered_contacts=True)
+    assert info["deterministic_contacts"]
+    fields = [
+        v for k, v in trace_data.items() if k.startswith("initial_rigid_contact_")
+    ]
+    assert len(fields) == 5
+    assert all(len(field) == trace_data["candidate_count"][0] for field in fields)
+    assert _contact_hashes(fields) == (
+        info["initial_contacts_sha"],
+        info["initial_contact_multiset_sha"],
+    )
+
+
+def test_reordered_contacts_are_rejected_even_with_identical_geometry(tmp_path):
+    before = dict(
+        initial_sha="s",
+        model_sha="m",
+        commands_sha="c",
+        initial_contacts_sha="q",
+        initial_contact_multiset_sha="f",
+    )
+    after = {**before, "initial_contacts_sha": "reordered"}
+    values = {
+        "initial_rigid_contact_shape0": np.array([5, 0]),
+        "unverified": np.ones(2),
+    }
+    with pytest.raises(RuntimeError, match="sorting contacts"):
+        _verify_inputs(before, after, values, tmp_path, "case")
+    with np.load(tmp_path / "case-rejected.npz") as evidence:
+        assert evidence.files == ["initial_rigid_contact_shape0"]
+        np.testing.assert_array_equal(evidence[evidence.files[0]], [5, 0])
+    after["initial_contact_multiset_sha"] = "changed"
+    with pytest.raises(RuntimeError, match="geometry"):
+        _verify_inputs(before, after, values, tmp_path, "other")
