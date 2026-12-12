@@ -37,11 +37,12 @@ class PickCube(BaseEnv):
         return NewtonSimConfig(viewer_backend="viser")
 
     def _load_agent(self, initial_agent_poses: Any = None) -> None:
-        super()._load_agent(
+        self._robot_start = (
             Pose((-0.615, 0.0, 0.0))
             if initial_agent_poses is None
-            else initial_agent_poses
+            else Pose.create(initial_agent_poses)
         )
+        super()._load_agent(self._robot_start)
         if not isinstance(self.agent, Panda):
             raise ValueError("PickCube-v1 currently supports the Panda robot")
 
@@ -58,13 +59,10 @@ class PickCube(BaseEnv):
             scale=(1.75, 1.75, 1.75),
             pose=Pose(q=_TABLE_ORIENTATION),
         )
-        table_builder.set_initial_pose(
-            Pose(
-                (-0.12, 0.0, -_TABLE_HEIGHT),
-                q=_TABLE_ORIENTATION,
-            )
-        )
+        table_pose = Pose((-0.12, 0.0, -_TABLE_HEIGHT), q=_TABLE_ORIENTATION)
+        table_builder.set_initial_pose(table_pose)
         self.table = table_builder.build_kinematic(name="table-workspace")
+        self._table_start = table_pose.to(self.scene.physics_sim.physics_device)
 
         builder = self.scene.create_actor_builder()
         builder.add_plane_collision(
@@ -126,6 +124,13 @@ class PickCube(BaseEnv):
         )
         self.cube.set_linear_velocity(zero, worlds)
         self.cube.set_angular_velocity(zero, worlds)
+        self.table.set_pose(self._table_start, worlds)
+        self.table.set_linear_velocity(zero, worlds)
+        self.table.set_angular_velocity(zero, worlds)
+        # Moving the fixed base notifies the solver of a model change. Avoid that
+        # cost on ordinary resets, where only the articulated joints moved.
+        if np.any(agent.robot.pose.numpy()[worlds] != self._robot_start.numpy()):
+            agent.robot.set_root_pose(self._robot_start, worlds)
         agent.reset(qpos, worlds)
 
     def evaluate(self) -> EpisodeInfo:

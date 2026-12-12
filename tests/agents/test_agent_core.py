@@ -18,7 +18,11 @@ from mani_skill.agents.controllers import (
     PDJointPosMimicController,
     PDJointPosMimicControllerConfig,
 )
-from mani_skill.agents.controllers.base_controller import as_action_rows
+from mani_skill.agents.controllers.base_controller import (
+    JointTargetTable,
+    JointTargetWriter,
+    as_action_rows,
+)
 from mani_skill.agents.spaces import concatenate
 from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.builders.records import PhysicalMaterialRecord, PoseRecord
@@ -339,6 +343,43 @@ def test_agent_reset_holds_the_joint_positions(toy_urdf: str) -> None:
         sim.control_step()
     np.testing.assert_allclose(_numpy(robot.get_qpos()), expected, atol=1e-3)
     sim.close()
+
+
+def test_legacy_absolute_and_delta_tables_keep_their_joint_rows(toy_urdf: str) -> None:
+    sim, agent = _make_agent(2)
+    try:
+        robot = agent.robot
+        agent.reset(REST)
+        robot.set_qpos([0.3, 0.4, 0.02, 0.02, 0.0], env_idx=[1])
+        # Legacy controllers construct the original seven columns positionally.
+        absolute = JointTargetTable(["joint1"], [0], [False], [-1], [1], [1], [0])
+        delta = JointTargetTable(
+            ["joint2"], [0], [False], [-1], [1], [1], [0], ["joint2"]
+        )
+        combined = JointTargetTable()
+        combined.extend(absolute, 0)
+        combined.extend(delta, 1)
+        assert combined.reference_joint == [None, "joint2"]
+        writer = JointTargetWriter(combined, robot, 2)
+        writer.write(*as_action_rows([0.4, 0.1], 2, 2, writer.device))
+        np.testing.assert_allclose(
+            _numpy(robot.get_drive_targets(["joint1", "joint2"])),
+            [[0.4, -0.1], [0.4, 0.5]],
+            atol=1e-7,
+        )
+        with pytest.raises(ValueError, match="action width"):
+            writer.write(*as_action_rows([0.4], 2, 1, writer.device))
+        combined.reference_joint.pop()
+        with pytest.raises(ValueError, match="reference_joint"):
+            JointTargetWriter(combined, robot, 2)
+        with pytest.raises(ValueError, match="reference_joint"):
+            absolute.extend(combined, 1)
+        assert absolute.joint_names == ["joint1"]
+        absolute.offset.clear()
+        with pytest.raises(ValueError, match="offset"):
+            JointTargetWriter(absolute, robot, 2)
+    finally:
+        sim.close()
 
 
 def test_mimic_delta_uses_controlling_joint_position(toy_urdf: str) -> None:

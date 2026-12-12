@@ -54,6 +54,55 @@ def test_partial_reset_isolates_cube_state_and_rng() -> None:
         assert not sim._compiled and not hasattr(sim, "_solver")  # pyright: ignore[reportPrivateUsage]
 
 
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
+)
+def test_pick_cube_restores_workspace_only_in_reset_worlds(device: str) -> None:
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    env = PickCube(
+        num_envs=2,
+        physics_backend=f"newton.mj_warp:{device}",
+        render_backend=f"newton.warp:{device}",
+    )
+    try:
+        assert env.agent is not None
+        robot = env.agent.robot
+        original, _ = env.reset(seed=7)
+        table = env.table.pose.numpy().copy()
+        root = robot.pose.numpy().copy()
+        env.table.pose = Pose((0, 0, -2))
+        moving = wp.array([[0.1, 0.2, 0.3]], dtype=wp.vec3f, device=device)
+        env.table.linear_velocity = moving
+        env.table.angular_velocity = moving
+        robot.set_root_pose(Pose((-0.5, 0.1, 0.0)))
+        moved_table = env.table.pose.numpy().copy()
+        moved_root = robot.pose.numpy().copy()
+        before = env.get_obs()
+        assert isinstance(before, np.ndarray)
+
+        obs, _ = env.reset(seed=7, env_idx=[0])
+        np.testing.assert_array_equal(env.table.pose.numpy()[0], table[0])
+        np.testing.assert_array_equal(robot.pose.numpy()[0], root[0])
+        np.testing.assert_array_equal(env.table.pose.numpy()[1], moved_table[1])
+        np.testing.assert_array_equal(robot.pose.numpy()[1], moved_root[1])
+        for velocity in (env.table.linear_velocity, env.table.angular_velocity):
+            np.testing.assert_allclose(velocity.numpy(), [[0, 0, 0], [0.1, 0.2, 0.3]])
+        np.testing.assert_array_equal(obs[0], original[0])
+        np.testing.assert_array_equal(obs[1], before[1])
+
+        env.reset(seed=7)
+        np.testing.assert_array_equal(env.table.pose.numpy(), table)
+        np.testing.assert_array_equal(robot.pose.numpy(), root)
+        np.testing.assert_array_equal(env.table.linear_velocity.numpy(), 0)
+        np.testing.assert_array_equal(env.table.angular_velocity.numpy(), 0)
+        for _ in range(12):
+            env.step(None)
+        np.testing.assert_allclose(env.cube.pose.numpy()[:, 2], 0.02, atol=0.002)
+    finally:
+        env.close()
+
+
 def test_episode_hook_receives_selected_worlds_options_and_seeds() -> None:
     class RandomizedCube(PickCube):
         def _initialize_episode(

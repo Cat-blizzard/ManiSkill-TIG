@@ -153,7 +153,7 @@ def _joint_targets_kernel(
             0.5 * (high[joint] + low[joint]) + 0.5 * (high[joint] - low[joint]) * value
         )
     reference = reference_columns[joint]
-    if reference >= 0:
+    if reference >= 0:  # pyright: ignore[reportOperatorIssue] Warp indexes to an int32
         value += qpos[env, reference]
     targets[env, joint] = value * multiplier[joint] + offset[joint]
 
@@ -179,8 +179,22 @@ class JointTargetTable:
     offset: list[float] = field(default_factory=lambda: [])
     reference_joint: list[str | None] = field(default_factory=lambda: [])
 
+    def validated_references(self) -> list[str | None]:
+        """Check row alignment and expand legacy absolute-only tables."""
+        count = len(self.joint_names)
+        for name in ("source", "normalized", "low", "high", "multiplier", "offset"):
+            if len(getattr(self, name)) != count:
+                raise ValueError(f"{name} must contain one entry per joint")
+        if not self.reference_joint:
+            return [None] * count
+        if len(self.reference_joint) != count:
+            raise ValueError("reference_joint must contain one entry per joint")
+        return self.reference_joint
+
     def extend(self, other: JointTargetTable, column_offset: int) -> None:
         """Append another table whose action columns start at ``column_offset``."""
+        # Resolve omitted references before merging so delta rows keep their indices.
+        references = self.validated_references() + other.validated_references()
         self.joint_names.extend(other.joint_names)
         self.source.extend(column + column_offset for column in other.source)
         self.normalized.extend(other.normalized)
@@ -188,7 +202,7 @@ class JointTargetTable:
         self.high.extend(other.high)
         self.multiplier.extend(other.multiplier)
         self.offset.extend(other.offset)
-        self.reference_joint.extend(other.reference_joint)
+        self.reference_joint = references
 
 
 class JointTargetWriter:
@@ -201,6 +215,10 @@ class JointTargetWriter:
     def __init__(
         self, table: JointTargetTable, articulation: Articulation, num_envs: int
     ) -> None:
+        references = table.validated_references()
+        if any(column < 0 for column in table.source):
+            raise ValueError("source columns must be nonnegative")
+        self._required_columns = max(table.source, default=-1) + 1
         sample = articulation.get_qpos()
         self.device: wp.Device = sample.device
         self.articulation = articulation
@@ -224,10 +242,16 @@ class JointTargetWriter:
         self._multiplier = floats(table.multiplier)
         self._offset = floats(table.offset)
         joints = articulation.active_joints_map
-        reference_columns = [
-            -1 if name is None else joints[name].active_index
-            for name in table.reference_joint
-        ]
+        reference_columns: list[int] = []
+        for name in references:
+            if name is None:
+                reference_columns.append(-1)
+                continue
+            joint = joints.get(name)
+            index = joint.active_index if joint is not None else None
+            if index is None or not 0 <= index < sample.shape[1]:
+                raise ValueError(f"invalid reference joint {name!r}")
+            reference_columns.append(index)
         self._reference_columns = ints(reference_columns)
         self._uses_qpos = any(column >= 0 for column in reference_columns)
         self._empty_qpos = wp.empty((0, 0), dtype=wp.float32, device=device)
@@ -240,6 +264,8 @@ class JointTargetWriter:
         """Compute the targets of every environment and write them to the drives."""
         if not self.joint_names:
             return
+        if rows.shape[1] < self._required_columns:
+            raise ValueError("joint target source exceeds the action width")
         qpos = self.articulation.get_qpos() if self._uses_qpos else self._empty_qpos
         wp.launch(
             _joint_targets_kernel,
