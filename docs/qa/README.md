@@ -26,6 +26,7 @@ python -m tools.qa.run fast --out "$work/fast"
 | fast | L1–L2 API and isolation, snapshots, impact and manifest tests, QA fault injection, historical inputs | Linux, Git, locked development environment |
 | standard | CPU pytest except Menagerie, PPO and Gymnasium, base and extras wheel installs with example, L5 CPU samples and historical inputs | uv, CPU Torch in the active interpreter or a separate PPO environment |
 | full | Standard plus Menagerie, CUDA, both module suites, four archives on both devices, CPU/CUDA events and all 68 quick comparisons | Pinned Git objects, shared GPU locks, reference data and MS3 interpreter, OSMesa and PyOpenGL for optional software rendering |
+| integration | Focused combined-module tests and four feature modes on **one** integration commit | An integration Git object, the shared lock and one eligible GPU. No MS3 or training environment required. |
 
 The full QA profile has a bounded first-round scope. The separate
 [`benchmarks.report --suite full`](../../benchmarks/README.md), large PPO
@@ -93,6 +94,27 @@ Other measurement changes request review. A no-new-regressions verdict leaves
 all persistent tolerance violations open. With no report inputs the command
 checks only the historical table, reference manifest and tolerances.
 
+## Check an integration commit
+
+Run from QA with the target commit available locally. Fetch the object into
+the isolated QA repository if necessary. Use the actual project lock.
+
+```bash
+rev=0adc296df4469bc6db2aeac1f5854e4d71bfa95c
+git fetch /path/to/ms4-integration "$rev"
+python -m tools.qa.run integration --revision "$rev" --gpu "$GPU" \
+  --lock-dir "$LOCK_DIR" --out "$work/integration"
+```
+
+All four directories contain the same committed code. A uses native state,
+B enables asset recording, C enables vision and D enables both. The script
+reads the public observation clock when present. It checks module tests,
+integration tests, environment tests, agent core and control step tests on
+the exported sources. No local integration edits enter the checkout.
+For a direct check of the user example on that revision run
+`python -m examples.integration.pickcube --out "$work/recording"` from the
+integration source root with CUDA hidden.
+
 ## Reproduce a CPU integration finding
 
 The [audit](AUDIT.md) gives full commit IDs. The checkout needs all three
@@ -127,8 +149,8 @@ the points independently using rays and axial depth, and still fails.
 CPU repeat and cross-combination deltas must be zero. CUDA repeats from two
 ordinary resets define observed ranges for each continuous coordinate.
 Restoration and reconstruction are evaluated separately. Disjoint ranges
-or excursions request review. These two controls are a screen, not a
-statistical equivalence test. Events, clocks and initial states remain
+or excursions request review. Two controls cannot establish statistical
+equivalence. Events, clocks and initial states remain
 strict within one device. Across CPU and CUDA, `devices.json` checks event
 flags and clocks exactly and reports continuous differences at each boundary.
 
@@ -153,7 +175,6 @@ flags and clocks exactly and reports continuous differences at each boundary.
   changes, standard before integration and full on a reserved Linux host.
   Retain original failures, retries, Git IDs, raw manifests and timings.
 
-When the integration branch arrives, validate the actual integration commit
-in an isolated checkout. Reuse the D probe there with its source check intact.
-Preserve the pinned matrix as historical evidence and review new input IDs
-before adding any new baseline. Release assessment belongs to Core.
+Preserve the pinned matrix as historical evidence when testing newer
+integration commits. Review new input IDs before adding any new baseline.
+Release assessment belongs to Core.

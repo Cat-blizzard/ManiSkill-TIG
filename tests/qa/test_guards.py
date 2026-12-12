@@ -1,12 +1,28 @@
 """Check evidence provenance, device exclusion and cross-device verdicts without a GPU."""
 
 import json
+from argparse import Namespace
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 from tools.qa import devices, run
+
+
+def test_missing_probe_blocks_only_dependent_comparisons(tmp_path: Path) -> None:
+    """A busy card cannot masquerade as a failed numerical comparison."""
+    suite = run.Suite(
+        Namespace(profile="integration", out=tmp_path / "run", locked_deps=False)
+    )
+    for case in "ABCD":
+        folder = suite.out / "cpu" / case
+        folder.mkdir(parents=True)
+        (folder / "runtime.json").write_text("{}")
+    assert not suite.missing_probes("cpu-compare", ["cpu"])
+    assert suite.missing_probes("devices", ["cpu", "cuda"])
+    assert suite.report["stages"]["devices"]["status"] == "blocked"
+    assert "cuda/D/runtime.json" in (suite.out / "devices.log").read_text()
 
 
 def test_shared_lock_and_occupancy(

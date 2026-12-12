@@ -254,6 +254,18 @@ class Suite:
         ):
             self.report["samples"][device] = json.loads(path.read_text())
 
+    def missing_probes(self, name, devices):
+        """Block dependent stages on missing receipts, keeping each primary error intact."""
+        missing = [
+            f"{device}/{case}/runtime.json"
+            for device in devices
+            for case in SOURCES
+            if not (self.out / device / case / "runtime.json").is_file()
+        ]
+        if missing:
+            self.blocked(name, FileNotFoundError(", ".join(missing)))
+        return bool(missing)
+
     def matrix(self):
         """Test archived sources with no imports from sibling worktrees."""
         revision = self.args.revision
@@ -323,6 +335,8 @@ class Suite:
                         root=src / case,
                         cuda=device == "cuda",
                     )
+                if self.missing_probes(f"{device}-compare", [device]):
+                    continue
                 self.run(
                     f"{device}-compare",
                     [
@@ -360,6 +374,8 @@ class Suite:
                                 f"[Camera evidence]({device}/{case}/camera-errors.json)"
                             )
 
+        if self.missing_probes("devices", ["cpu", "cuda"]):
+            return
         self.run(
             "devices",
             [
