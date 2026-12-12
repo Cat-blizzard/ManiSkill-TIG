@@ -1,5 +1,6 @@
 # Verifies that the backend-agnostic URDF loader produces the expected link and joint records.
 
+import hashlib
 import math
 from pathlib import Path
 from typing import Any, cast
@@ -327,3 +328,24 @@ def test_srdf_defaults_to_the_urdf_stem(tmp_path: Path) -> None:
     assert math.isinf(
         cast(Any, builder.link_builders[1].joint_record).drive.force_limit
     )
+
+
+def test_hashes_follow_only_the_parsed_description_bytes(tmp_path: Path):
+    src = tmp_path / "robot.urdf"
+    srdf = src.with_suffix(".srdf")
+    first = b'<robot name="sample"><link name="base"/></robot>\r\n'
+    extra = b'<robot name="sample"/>'
+    src.write_bytes(first)
+    srdf.write_bytes(extra)
+    loader = URDFLoader()
+    loader.parse(str(src))
+    src.write_bytes(first + b" ")
+    srdf.unlink()
+    assert loader.source_sha256 == {
+        "urdf": hashlib.sha256(first).hexdigest(),
+        "srdf": hashlib.sha256(extra).hexdigest(),
+    }
+    loader.parse(str(src))
+    assert loader.source_sha256 == {
+        "urdf": hashlib.sha256(src.read_bytes()).hexdigest()
+    }

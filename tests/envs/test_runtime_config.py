@@ -1,4 +1,6 @@
+import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -20,6 +22,11 @@ def test_live_config(device: str) -> None:
         cfg = env.get_runtime_config()
         assert json.loads(json.dumps(cfg, allow_nan=False)) == cfg
         assert cfg["env_id"] == "PickCube-v1"
+        assert env.agent is not None and env.agent.urdf_path is not None
+        digest = hashlib.sha256(Path(env.agent.urdf_path).read_bytes()).hexdigest()
+        assert cfg["robot_description_sha256"]["urdf"] == digest
+        cfg["robot_description_sha256"].clear()
+        assert env.get_runtime_config()["robot_description_sha256"]["urdf"] == digest
         assert cfg["requested"]["control_mode"] is None
         assert cfg["control_mode"] == "pd_joint_pos"
         assert cfg["episode"]["max_steps"] == 50

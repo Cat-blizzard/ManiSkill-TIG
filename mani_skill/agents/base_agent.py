@@ -119,6 +119,7 @@ class BaseAgent:
         self.scene = scene
         self._control_freq = control_freq
         self._agent_idx = agent_idx
+        self.robot_description_sha256: dict[str, str] | None = None
         self.controllers: dict[str, BaseController] = {}
         """Controllers created so far, by control mode."""
         self._control_mode: str | None = None
@@ -166,6 +167,7 @@ class BaseAgent:
             loader.load_multiple_collisions_from_file = self.load_multiple_collisions
             loader.disable_self_collisions = self.disable_self_collisions
             builder = loader.load_file_as_articulation_builder(self.urdf_path)
+            self.robot_description_sha256 = loader.source_sha256.copy()
         elif self.mjcf_path is not None:
             mjcf_loader = self.scene.create_mjcf_loader()
             mjcf_loader.name = self.name

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 import os
 import xml.etree.ElementTree as ET
@@ -142,6 +143,8 @@ class URDFLoader:
             scene: Scene in which loaded builders are built.
         """
         self.scene = scene
+        self.source_sha256: dict[str, str] = {}
+        """Hashes of the XML bytes consumed in the last parse, excluding mesh files."""
         self.name = ""
         """Name of the loaded articulation. Defaults to the URDF robot name."""
         self.fix_root_link = True
@@ -189,7 +192,8 @@ class URDFLoader:
             )
         urdf_dir = os.path.dirname(os.path.abspath(urdf_file))
         package_root = package_dir or self.package_dir or urdf_dir
-        robot = ET.parse(urdf_file).getroot()
+        self.source_sha256 = {}
+        robot = self._read_xml("urdf", urdf_file)
         if robot.tag != "robot":
             raise ValueError(
                 f"{urdf_file} is not a URDF file: root tag is {robot.tag!r}"
@@ -400,15 +404,24 @@ class URDFLoader:
             raise ValueError("the URDF joints contain a cycle")
         return trees
 
-    @staticmethod
-    def _parse_srdf(urdf_file: str, srdf_file: str | None) -> list[tuple[str, str]]:
+    def _read_xml(self, kind: str, path: str) -> ET.Element:
+        # Hash the very bytes parsed, even if files change before runtime export.
+        with open(path, "rb") as file:
+            data = file.read()
+        root = ET.fromstring(data)
+        self.source_sha256[kind] = hashlib.sha256(data).hexdigest()
+        return root
+
+    def _parse_srdf(
+        self, urdf_file: str, srdf_file: str | None
+    ) -> list[tuple[str, str]]:
         """Return the link pairs whose collisions an SRDF file disables."""
         if srdf_file is None:
             candidate = os.path.splitext(urdf_file)[0] + ".srdf"
             if not os.path.exists(candidate):
                 return []
             srdf_file = candidate
-        root = ET.parse(srdf_file).getroot()
+        root = self._read_xml("srdf", srdf_file)
         pairs: list[tuple[str, str]] = []
         for element in root.findall("disable_collisions"):
             link1 = element.get("link1")

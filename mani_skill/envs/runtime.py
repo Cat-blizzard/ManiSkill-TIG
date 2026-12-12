@@ -154,6 +154,9 @@ def describe(env: BaseEnv) -> dict[str, Any]:
         "backend": asdict(env.backend),
         "simulation": sim.get_runtime_config(),
         "robot_uid": agent.uid if agent else None,
+        "robot_description_sha256": agent.robot_description_sha256.copy()
+        if agent and agent.robot_description_sha256
+        else None,
         "control_mode": agent.control_mode if agent else None,
         "single_action": _action(agent) if agent else None,
         "obs_mode": env.obs_mode,

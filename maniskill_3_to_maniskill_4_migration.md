@@ -61,6 +61,7 @@ absolute arm positions of zero in the default controller.
 | `render_mode` | `None` for headless use. `human` starts the configured viewer and requires its dependencies. `rgb_array` is unsupported. |
 | `requested` | Factory arguments before resolution, including any explicitly supplied simulation settings and episode limit. |
 | `backend`, `simulation.config` | Canonical names, logical devices and resolved settings. CUDA ordinals are relative to `CUDA_VISIBLE_DEVICES`. |
+| `robot_description_sha256` | SHA-256 of the parsed robot URDF and, when loaded, its SRDF. External meshes, textures and other scene files are outside this digest. A missing agent or untracked format gives `null`. |
 | `simulation.compiled` | Readback from the bound model and execution path. Includes integrator, solver, capacity, CUDA graph, active viewer and device. A headless render device is `null`. |
 | `simulation.limitations` | Settings the solver cannot enforce. A requested joint velocity limit is not a speed cap in SolverMuJoCo. Material patch radii have no Newton mapping. |
 | `single_action`, `task`, `episode` | Controller mapping and live drive data, success thresholds and active horizon. `episode.seconds` is simulated time. |
