@@ -150,6 +150,10 @@ in `Empty-v1` for one step. A compile result covers only that operation and
 solver. Consult [the measured results and limitations](migration.md#cpu-evidence)
 before interpreting them as task support.
 
+Add `--evidence` for scanned hashes, parser receipts, collision settings and
+the actual compile boundary, including on rejection. See the
+[probe fields](api.md#probe-diagnostics) and [joint R2 matrix](joint-r2.zh-CN.md).
+
 Use `python -m mani_skill.asset_manager --help` or append `--help` after a
 subcommand. Put global options before the subcommand. The CLI writes JSON
 results to stdout and diagnostics to stderr. Exit 0 means success, 1 indicates

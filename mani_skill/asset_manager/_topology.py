@@ -168,7 +168,7 @@ def validate_topology(data: Record, worlds: int, uses: list[Record]) -> None:
 
 
 def match_parts(topology: Record, visual: Record) -> None:
-    """Cross-check the visual exchange without deriving part order from packed rows."""
+    """Cross-check the shared MS4 scene against the rigid v1 visual producer."""
     by_key = {
         (row["instance"], row["link"], row["part"]): row
         for row in topology["parts"]
@@ -179,6 +179,18 @@ def match_parts(topology: Record, visual: Record) -> None:
         key = (part["instance"], part["link"], part["part"])
         if key not in by_key:
             raise ManifestError(f"visual part lacks native builder {key}")
+        # NewtonSource names an actor directly and a link as instance/link.
+        # A valid label-ID pair alone could belong to another owner of the same file.
+        instance, link, _ = key
+        owner = instance if link is None else f"{instance}/{link}"
+        if part["label"] != owner:
+            raise ManifestError(f"visual label does not match native owner {key}")
+        record_type = by_key[key]["record_type"]
+        if (
+            not record_type.endswith("VisualRecord")
+            or record_type.removesuffix("VisualRecord").lower() != part["kind"]
+        ):
+            raise ManifestError(f"visual kind does not match native builder {key}")
         sources = by_key[key]["sources"]
         resource = part["resource"]
         expected = (

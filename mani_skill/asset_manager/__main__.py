@@ -71,6 +71,11 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument(
                 "--agent", action="store_true", help="reset and step a built-in robot"
             )
+            sub.add_argument(
+                "--evidence",
+                action="store_true",
+                help="show inspected hashes, parsed collision parameters and compile stage",
+            )
     verify = commands.add_parser("verify", help="check an experiment offline")
     verify.add_argument("manifest", type=Path)
     verify.add_argument("--strict-framework", action="store_true")
@@ -237,12 +242,16 @@ def _run(args: argparse.Namespace) -> tuple[bool, object]:
         }
     if cmd == "probe":
         reports = [
-            check_backend(manager, key, args.backend, agent=args.agent)
+            check_backend(
+                manager, key, args.backend, agent=args.agent, evidence=args.evidence
+            )
             for key in args.assets
         ]
-        return all(x.status in {"compiled", "stepped"} for x in reports), [
-            asdict(x) for x in reports
-        ]
+        rows = [asdict(x) for x in reports]
+        if not args.evidence:
+            for row in rows:
+                del row["evidence"]  # Preserve the original compact JSON fields.
+        return all(x.status in {"compiled", "stepped"} for x in reports), rows
     if cmd == "evict":
         spec = registry.get(AssetRef.parse(args.identity))
         return True, {

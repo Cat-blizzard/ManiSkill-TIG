@@ -211,13 +211,46 @@ with the loader's `data` mapping and any observed `source_sha256`. It passes
 the URDF package and SRDF options through unchanged. The caller owns preflight,
 leases and builder lifetime. `AssetRecorder.parse` adds checks and recording.
 
-`check_backend(manager, selection, backend, agent=False)` inspects the closure
+`check_backend(manager, selection, backend, *, agent=False, evidence=False)` inspects the closure
 and probes the selected model on CPU. `BackendCheck.status` is `compiled`,
 `stepped`, `excluded`, `unsupported`, `unavailable` or `failed`. Inspect `detail`,
 `solver` and `tree_sha256`. A successful agent probe also checks entry identity,
 XML hashes, actual solver and finite joint positions after one control step.
 Unsupported names and declared exclusions are rejected before downloading.
 Missing inputs and inspection errors raise normal asset errors.
+
+### Probe diagnostics
+
+`check_backend(..., evidence=True)` sets `BackendCheck.evidence` to a detached
+`BackendEvidence`. The CLI option is `probe --evidence`. The compact CLI still
+returns exactly `asset`, `backend`, `status`, `detail`, `solver` and `tree_sha256`.
+Python callers using `dataclasses.asdict()` also see the optional field,
+which defaults to `None`. A failed or unavailable probe returns no success
+digest or solver at the top level. The extra fields separate these facts.
+
+| Evidence | Meaning |
+| --- | --- |
+| `entrypoint`, `entrypoint_sha256`, `inspected_tree_sha256` | Selected asset's logical entry, its file digest and the complete scanned tree digest including pins. Separate catalog dependencies are inspected under lease. They are not added to the scene or folded into this tree. Admission failures have no scan. |
+| `source_sha256` | Only the actual URDF/SRDF byte digests exposed by the parser or agent and checked against the graph. Null if the producer supplied no verifiable receipt. |
+| `parsed_collisions` | All collision rows from the one parse used to build this model, captured before the first builder call. An empty list means the observed builders had no collisions. Null means the records were unavailable, including agent and static visual probes. |
+| `stage` | `complete` on success. Otherwise the last operation, such as `admission`, `setup`, `parse`, `build`, `compile`, `readback`, `close`, or an agent's `create`, `reset`, `step`. |
+| `scene_compile` | Direct call to `compile_physical_scene()` was `not_called`, `raised` or `returned`. The call inside an agent factory is `unknown`. |
+| `reported_solver`, `model_device` | Actual runtime report fields if observed, even when the requested solver does not match or cleanup later fails. |
+
+Each collision row uses zero-based `(group, builder, link, part)` in the parser
+output. The group is a builder list name and the link is null for actors.
+Names may repeat. A parsed row does not certify its submission to a solver.
+`engine_params` preserves zero, finite scalar and vector values, and empty maps.
+Missing maps and opaque or non-finite values are null. The builder exposes
+the effective values. `parameter_origin` stays `unknown` because this interface
+does not identify an authored property, a schema fallback or an MJCF default.
+The probe does not reparse an agent or reopen USD to guess the source.
+
+Detailed probes rescan the leased closure even after a rejection. A changed
+or missing input invalidates the observation and raises an asset error. These
+checks cover operation boundaries. They cannot exclude transient edits during
+a call. Keep the report separate from successful recorder uses. See the
+[joint R2 checks and reproduction commands](joint-r2.zh-CN.md).
 
 ## Experiment records
 

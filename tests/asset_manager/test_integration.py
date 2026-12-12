@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from mani_skill.asset_manager import (
     AssetManager,
+    AssetRef,
     AssetRegistry,
     AssetSpec,
+    IntegrityError,
     Reference,
     check_backend,
+    integration,
     parse_model,
     sha256_file,
 )
@@ -36,7 +41,11 @@ def test_backend_admission_without_side_effects(tmp_path: Path):
     )
     m = AssetManager(AssetRegistry([main, aux], local_root=tmp_path))
     assert check_backend(m, "robot", "other").status == "unsupported"
-    result = check_backend(m, "robot", STEEL)
+    result = check_backend(m, "robot", STEEL, evidence=True)
+    assert result.evidence is not None and result.evidence.stage == "admission"
+    assert result.evidence.inspected_tree_sha256 is None
+    assert result.evidence.parsed_collisions is None
+    assert result.evidence.scene_compile == "not_called"
     assert result.status == "excluded" and "aux@a" in result.detail
     assert check_backend(m, "aux", MJ).status == "unsupported"
     assert check_backend(m, "robot", MJ, agent=True).status == "unsupported"
@@ -142,10 +151,25 @@ def test_real_backend_readback(uid: str, backend: str, solver: str):
     pytest.importorskip("newton")
     pytest.importorskip("mujoco_warp")
     m = AssetManager()
-    result = check_backend(m, uid, backend)
+    result = check_backend(m, uid, backend, evidence=True)
     assert result.status == "compiled", result.detail
     assert result.solver == solver
     assert result.tree_sha256 == m.registry.get(uid).tree_sha256
+    trace = result.evidence
+    assert trace is not None and trace.stage == "complete"
+    assert trace.reported_solver == solver and trace.model_device == "cpu"
+    assert trace.scene_compile == "returned"
+    assert trace.inspected_tree_sha256 == result.tree_sha256
+    path = m.resolve(uid)
+    assert trace.entrypoint_sha256 == sha256_file(path)
+    if uid == "table":
+        assert trace.parsed_collisions is None and trace.source_sha256 is None
+    else:
+        assert trace.parsed_collisions
+        assert trace.source_sha256 == {
+            "urdf": trace.entrypoint_sha256,
+            "srdf": sha256_file(path.with_suffix(".srdf")),
+        }
 
 
 @pytest.mark.slow
@@ -156,9 +180,38 @@ def test_real_backend_readback(uid: str, backend: str, solver: str):
 def test_agent_check_runs_the_default_controller(uid: str, backend: str):
     pytest.importorskip("newton")
     pytest.importorskip("mujoco_warp")
-    check = check_backend(AssetManager(), uid, backend, agent=True)
+    check = check_backend(AssetManager(), uid, backend, agent=True, evidence=True)
     assert check.status == "stepped", check.detail
+    trace = check.evidence
+    assert trace is not None and trace.source_sha256
+    assert trace.source_sha256["urdf"] == trace.entrypoint_sha256
+    assert trace.parsed_collisions is None and trace.scene_compile == "unknown"
+    assert trace.reported_solver == check.solver and trace.model_device == "cpu"
     assert check.solver == ("SolverSteel" if backend == STEEL else "SolverMuJoCo")
+
+
+@pytest.mark.slow
+def test_converted_panda_compiles_on_steel():
+    """Joint R2 requires the real solver with no implicit plugin margin."""
+    pytest.importorskip("newton")
+    pytest.importorskip("pxr.Usd")
+    m = local(FIXTURES / "usd/converted/panda/panda.usda")
+    (graph,) = m.inspect("test")
+    result = check_backend(m, "test", STEEL, evidence=True)
+    assert result.status == "compiled", result.detail
+    assert result.solver == "SolverSteel"
+    assert result.tree_sha256 == graph.tree_sha256
+    trace = result.evidence
+    assert trace is not None and trace.inspected_tree_sha256 == graph.tree_sha256
+    assert trace.entrypoint == graph.entrypoint
+    assert trace.entrypoint_sha256 == sha256_file(m.resolve("test"))
+    assert trace.source_sha256 is None  # USD has no parser-owned read receipts.
+    assert trace.scene_compile == "returned" and trace.model_device == "cpu"
+    rows = trace.parsed_collisions
+    assert rows is not None and len(rows) == 17
+    assert all(row["engine_params"] == {} for row in rows)
+    keys = {(r["group"], r["builder"], r["link"], r["part"]) for r in rows}
+    assert len(keys) == len(rows)
 
 
 @pytest.mark.slow
@@ -168,7 +221,6 @@ def test_agent_check_runs_the_default_controller(uid: str, backend: str):
         ("so100", MJ, "actfrcrange"),
         ("xarm6_nogripper", STEEL, "friction"),
         ("mjcf/features.xml", STEEL, "shape engine parameters"),
-        ("usd/converted/panda/panda.usda", STEEL, "shape engine parameters"),
     ],
 )
 def test_probe_surfaces_current_backend_rejections(
@@ -177,16 +229,41 @@ def test_probe_surfaces_current_backend_rejections(
     """Baseline-specific diagnostics. Revisit if a backend gains support."""
     pytest.importorskip("newton")
     pytest.importorskip("mujoco_warp")
-    if uid.startswith("usd/"):
-        pytest.importorskip("pxr.Usd")
     m = AssetManager()
     if "/" in uid:
         m = local(FIXTURES / uid)
         uid = "test"
-    result = check_backend(m, uid, backend)
+    result = check_backend(m, uid, backend, evidence=True)
     assert result.status == "failed"
     assert message in result.detail
-    assert not result.solver
+    assert result.solver is None and result.tree_sha256 is None
+    trace = result.evidence
+    assert (
+        trace is not None
+        and trace.reported_solver is None
+        and trace.model_device is None
+    )
+    assert trace.inspected_tree_sha256 == m.inspect(uid)[-1].tree_sha256
+    assert trace.parsed_collisions
+    if backend == MJ:
+        assert trace.stage == "compile" and trace.scene_compile == "raised"
+    else:
+        assert trace.stage == "build" and trace.scene_compile == "not_called"
+    if uid == "test":
+        assert trace.source_sha256 is None
+        # A static builder fails before the dynamic ball is submitted to Steel.
+        # The loader had already parsed both. Never infer which shape was rejected.
+        (ball,) = [r for r in trace.parsed_collisions if r["name"] == "ball_geom"]
+        assert ball["group"] == "actor_builders" and ball["link"] is None
+        assert ball["engine_params"]["mujoco:margin"] == 0.002
+        assert ball["engine_params"]["mujoco:gap"] == 0.001
+        assert ball["engine_params"]["mujoco:solref"] == [0.01, 1.0]
+        assert ball["parameter_origin"] == "unknown"
+    else:
+        assert (
+            trace.source_sha256
+            and trace.source_sha256["urdf"] == trace.entrypoint_sha256
+        )
 
 
 def test_package_directory_at_asset_root(tmp_path: Path):
@@ -212,3 +289,127 @@ def test_package_directory_at_asset_root(tmp_path: Path):
         result = parse_model(asset)
     (actor,) = result.data["actor_builders"]
     assert actor.visual_records[0].filename == str(target)
+
+
+@pytest.mark.parametrize(
+    ("failure", "status"), [(ImportError, "unavailable"), (ValueError, "failed")]
+)
+def test_parser_failure_does_not_imply_backend_rejection(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    failure: type[Exception],
+    status: str,
+):
+    pytest.importorskip("newton")
+    model = tmp_path / "model.xml"
+    model.write_text("<mujoco/>")
+    m = local(model)
+
+    def fail(*args: object, **kwargs: object) -> None:
+        # A message is not evidence of a particular execution stage.
+        raise failure("Steel cannot apply shape engine parameters")
+
+    monkeypatch.setattr(integration, "parse_model", fail)
+    result = check_backend(m, "test", STEEL, evidence=True)
+    assert result.status == status and result.tree_sha256 is None
+    trace = result.evidence
+    assert trace is not None and trace.stage == "parse"
+    assert trace.entrypoint_sha256 == sha256_file(model)
+    assert trace.source_sha256 is None and trace.parsed_collisions is None
+    assert trace.scene_compile == "not_called" and trace.reported_solver is None
+
+
+def test_rejected_probe_rechecks_unpinned_dependencies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    pytest.importorskip("newton")
+    model = tmp_path / "model.xml"
+    model.write_text('<mujoco><include file="part.xml"/></mujoco>')
+    part = tmp_path / "part.xml"
+    part.write_text("<mujocoinclude/>")
+
+    def change(*args: object, **kwargs: object) -> None:
+        part.write_text("<mujocoinclude> </mujocoinclude>")
+        raise ValueError("parse failed")
+
+    monkeypatch.setattr(integration, "parse_model", change)
+    with pytest.raises(IntegrityError, match="resources changed"):
+        check_backend(local(model), "test", STEEL, evidence=True)
+
+
+def test_collision_evidence_preserves_unknowns_and_detaches_values():
+    class Opaque:
+        def __repr__(self) -> str:
+            raise AssertionError(
+                "diagnostics may not invent a value by string conversion"
+            )
+
+    vector = [0.1, 0.2]
+    params: dict[str, object] = {
+        "zero": 0,
+        "pair": vector,
+        "opaque": Opaque(),
+        "bad": float("inf"),
+        "bad_pair": (1.0, float("nan")),
+    }
+    a = SimpleNamespace(name="same", engine_params=params)
+    b = SimpleNamespace(name="same", engine_params={})
+    c = SimpleNamespace(name="same")
+    link = SimpleNamespace(collision_records=[a, b, c])
+    parsed = integration.ParsedModel(
+        AssetRef("example", "one"), {"actor_builders": [link]}, {}
+    )
+    rows = integration._collisions(parsed)
+    vector.clear()
+    assert rows and [row["part"] for row in rows] == [0, 1, 2]
+    assert rows[0]["engine_params"] == {
+        "zero": 0,
+        "pair": [0.1, 0.2],
+        "opaque": None,
+        "bad": None,
+        "bad_pair": None,
+    }
+    assert rows[1]["engine_params"] == {}
+    assert rows[2]["engine_params"] is None
+    assert all(row["parameter_origin"] == "unknown" for row in rows)
+    json.dumps(rows, allow_nan=False)
+    link.collision_records.clear()
+    assert integration._collisions(parsed) == ()
+    del link.collision_records
+    assert integration._collisions(parsed) is None
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("stage", ["readback", "close"])
+def test_compile_return_is_distinct_from_probe_success(
+    monkeypatch: pytest.MonkeyPatch, stage: str
+):
+    pytest.importorskip("newton")
+    from mani_skill.sim.newton.sim import NewtonSim
+
+    original_close = NewtonSim.close
+    closed: list[NewtonSim] = []
+
+    def close(sim: NewtonSim) -> None:
+        original_close(sim)
+        closed.append(sim)
+        if stage == "close":
+            raise RuntimeError("close failed")
+
+    monkeypatch.setattr(NewtonSim, "close", close)
+    if stage == "readback":
+
+        def wrong_solver(sim: NewtonSim) -> dict[str, dict[str, str]]:
+            return {
+                "compiled": {"model_device": "cpu", "solver_implementation": "Other"}
+            }
+
+        monkeypatch.setattr(NewtonSim, "get_runtime_config", wrong_solver)
+    result = check_backend(AssetManager(), "table", STEEL, evidence=True)
+    assert result.status == "failed" and result.solver is None
+    assert len(closed) == 1
+    trace = result.evidence
+    assert trace is not None and trace.stage == stage
+    assert trace.scene_compile == "returned"
+    assert trace.reported_solver == ("Other" if stage == "readback" else "SolverSteel")
+    assert trace.model_device == "cpu"

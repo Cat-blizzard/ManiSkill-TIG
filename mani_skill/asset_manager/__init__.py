@@ -19,7 +19,13 @@ from .errors import (
     UnknownAssetError,
     VersionError,
 )
-from .integration import BackendCheck, ParsedModel, check_backend, parse_model
+from .integration import (
+    BackendCheck,
+    BackendEvidence,
+    ParsedModel,
+    check_backend,
+    parse_model,
+)
 from .manager import AssetManager, ResolvedAsset
 from .materials import GltfMaterialCache, GltfMaterials
 from .model import AssetFile, AssetRef, AssetSpec, ZipSource
@@ -43,6 +49,7 @@ __all__ = [
     "AssetRegistry",
     "AssetSpec",
     "BackendCheck",
+    "BackendEvidence",
     "CacheBusyError",
     "CATALOG_SCHEMA",
     "CatalogError",
