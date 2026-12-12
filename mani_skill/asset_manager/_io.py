@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import os
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -32,10 +34,20 @@ def _invalid(value: str) -> None:
     raise CatalogError(f"invalid JSON constant {value}")
 
 
+def _number(token: str) -> float:
+    result = float(token)
+    if not math.isfinite(result):
+        raise CatalogError(f"nonfinite number {token}")
+    return result
+
+
 def parse_json(text: str) -> dict[str, Any]:
     try:
         data: dict[str, Any] = json.loads(
-            text, object_pairs_hook=_unique, parse_constant=_invalid
+            text,
+            object_pairs_hook=_unique,
+            parse_constant=_invalid,
+            parse_float=_number,
         )
     except (ValueError, RecursionError) as exc:
         raise CatalogError(f"invalid JSON: {exc}") from exc
@@ -85,8 +97,22 @@ def require_file(root: Path, path: Path) -> Path:
 def sha256_file(path: Path) -> str:
     """Hash a regular file without reading an entire model into memory."""
     try:
+        if not path.is_file():
+            raise MissingResourceError(f"not a regular file: {path}")
         with path.open("rb") as stream:
-            return hashlib.file_digest(stream, "sha256").hexdigest()
+            before = os.fstat(stream.fileno())
+            result = hashlib.file_digest(stream, "sha256").hexdigest()
+            after = path.stat()
+            if (
+                not os.path.samestat(before, after)
+                or before.st_size != after.st_size
+                or before.st_mtime_ns != after.st_mtime_ns
+                or before.st_ctime_ns != after.st_ctime_ns
+            ):
+                raise ResourceError(f"file changed while hashing: {path}")
+            return result
+    except MissingResourceError:
+        raise
     except OSError as exc:
         raise ResourceError(f"cannot read {path}: {exc}") from exc
 

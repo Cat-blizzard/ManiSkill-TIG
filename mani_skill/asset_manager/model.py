@@ -163,7 +163,9 @@ class AssetSpec:
             value = getattr(self, key)
             if value is not None:
                 _text(value, key)
-        for path in (self.directory, self.package_dir, self.srdf):
+        if self.package_dir is not None and self.package_dir != ".":
+            safe_path(self.package_dir)
+        for path in (self.directory, self.srdf):
             if path is not None:
                 safe_path(path)
         if (self.package_dir or self.srdf) and not self.entrypoint.lower().endswith(

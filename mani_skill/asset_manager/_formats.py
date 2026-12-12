@@ -203,7 +203,7 @@ def usd(path: Path) -> Iterable[ResourceLink]:
                     f"unsupported tiled or packaged USD reference {name!r}"
                 )
             role = category
-            if category == "reference" and suffix not in USD_LAYERS:
+            if category == "reference" and suffix not in USD_LAYERS | {".usdz"}:
                 if suffix in {
                     ".png",
                     ".jpg",

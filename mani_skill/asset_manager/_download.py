@@ -11,6 +11,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any
@@ -21,7 +22,7 @@ from .errors import CatalogError, DownloadError, IntegrityError
 from .model import AssetSpec, ZipSource
 
 _CHUNK = 1024 * 1024
-_RANGE = re.compile(r"bytes (\d+)-(\d+)/(\d+)")
+_RANGE = re.compile(r"bytes ([0-9]{1,20})-([0-9]{1,20})/([0-9]{1,20})")
 
 
 @dataclass(frozen=True)
@@ -45,7 +46,11 @@ class DownloadPolicy:
                 raise ValueError(
                     "attempts, byte and member limits must be positive integers"
                 )
-        if not math.isfinite(self.timeout) or self.timeout <= 0:
+        if (
+            type(self.timeout) not in (int, float)
+            or not math.isfinite(self.timeout)
+            or self.timeout <= 0
+        ):
             raise ValueError("timeout must be positive and finite")
 
 
@@ -247,7 +252,7 @@ def materialize(
         )
         try:
             _extract(spec, spec.archive, archive, stage, policy)
-        except (zipfile.BadZipFile, NotImplementedError, EOFError) as exc:
+        except (zipfile.BadZipFile, NotImplementedError, EOFError, zlib.error) as exc:
             raise DownloadError(f"cannot read ZIP: {exc}") from exc
         return
     remaining = policy.max_asset_bytes

@@ -17,7 +17,7 @@ from .resources import ResourceGraph
 if TYPE_CHECKING:
     from mani_skill.envs.scene import ManiSkillScene
 
-_MODELS = {".urdf", ".xml", ".mjcf", *USD_LAYERS}
+_MODELS = {".urdf", ".xml", ".mjcf", ".usdz", *USD_LAYERS}
 _VISUALS = {".obj", ".ply", ".stl", ".glb", ".gltf"}
 _SOLVERS = {"newton.mj_warp": "SolverMuJoCo", "newton.steel": "SolverSteel"}
 
@@ -54,7 +54,7 @@ def parse_model(
         from mani_skill.sim.core.loaders.mjcf import MJCFLoader
 
         return ParsedModel(spec.ref, MJCFLoader(scene=scene).parse(path), {})
-    if suffix in USD_LAYERS:
+    if suffix in USD_LAYERS or suffix == ".usdz":
         from mani_skill.sim.core.loaders.usd import USDLoader
 
         return ParsedModel(spec.ref, USDLoader(scene=scene).parse(path), {})

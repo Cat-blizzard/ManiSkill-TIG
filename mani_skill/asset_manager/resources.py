@@ -22,6 +22,7 @@ from ._formats import (
     xml_root,
 )
 from ._io import require_file, sha256_file, tree_digest
+from ._usdz import validate_usdz
 from .errors import IntegrityError, MissingResourceError, ResourceError
 from .model import AssetRef
 
@@ -155,9 +156,7 @@ class _Scan:
         elif suffix in {".xml", ".mjcf"}:
             mjcf(path, self.add)
         elif suffix == ".usdz":
-            raise ResourceError(
-                "USDZ packages require explicit unpacking into a pinned tree"
-            )
+            validate_usdz(path)
         elif suffix in self.readers:
             for link in self.readers[suffix](path):
                 name = local_name(link.path)

@@ -183,7 +183,9 @@ def _verify(data: Record, manager: AssetManager, strict: bool) -> VerificationRe
         raise ManifestError("empty experiment")
     if len({canonical(u) for u in uses}) != len(uses):
         raise ManifestError("duplicate load evidence")
-    direct = [AssetRef.parse(use.get("asset", "")) for use in uses]
+    direct: dict[AssetRef, list[Record]] = {}
+    for use in uses:
+        direct.setdefault(AssetRef.parse(use.get("asset", "")), []).append(use)
     planned = {s.ref for s in manager.registry.plan(*direct)}
     if planned != expected.keys():
         missing = sorted(map(str, planned - expected.keys()))
@@ -200,9 +202,8 @@ def _verify(data: Record, manager: AssetManager, strict: bool) -> VerificationRe
             try:
                 graph = manager.scanner.scan(asset)
                 errors.extend(_compare(ref, expected[ref], record(asset, graph)))
-                for use in uses:
-                    if use["asset"] == str(ref):
-                        _check_use(use, graph)
+                for use in direct.get(ref, ()):
+                    _check_use(use, graph)
             except AssetError as exc:
                 errors.append(str(exc))
     if strict:

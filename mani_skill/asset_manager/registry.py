@@ -10,7 +10,13 @@ from typing import Any, Literal, Self
 from mani_skill import ASSET_DIR, PACKAGE_ASSET_DIR
 
 from ._io import parse_json, read_json, require_file, sha256_file, within
-from .errors import CatalogError, IntegrityError, UnknownAssetError, VersionError
+from .errors import (
+    CatalogError,
+    IntegrityError,
+    ResourceError,
+    UnknownAssetError,
+    VersionError,
+)
 from .model import AssetRef, AssetSpec
 
 CATALOG_SCHEMA = "maniskill.asset-catalog/v1"
@@ -20,15 +26,20 @@ Selection = str | AssetRef
 def verify_files(spec: AssetSpec, root: Path) -> Path:
     """Verify every declared pin and return the absolute entry point."""
     entry = root / spec.entrypoint
-    require_file(root, entry)
-    if spec.srdf:
-        require_file(root, root / spec.srdf)
-    for file in spec.files:
-        actual = sha256_file(require_file(root, root / file.path))
-        if actual != file.sha256:
-            raise IntegrityError(
-                f"{spec.ref} {file.path}: expected SHA-256 {file.sha256}, got {actual}"
-            )
+    try:
+        if not spec.files:
+            require_file(root, entry)
+            if spec.srdf:
+                require_file(root, root / spec.srdf)
+        # A pinned spec always includes the entry point and explicit SRDF.
+        for file in spec.files:
+            actual = sha256_file(require_file(root, root / file.path))
+            if actual != file.sha256:
+                raise IntegrityError(
+                    f"{spec.ref} {file.path}: expected SHA-256 {file.sha256}, got {actual}"
+                )
+    except ResourceError as exc:
+        raise type(exc)(f"{spec.ref}: {exc}") from exc
     return entry.absolute()
 
 

@@ -35,6 +35,7 @@ class AssetRecorder:
         self.manager = manager if manager is not None else AssetManager()
         self._entries: dict[str, Record] = {}
         self._uses: dict[str, Record] = {}
+        self._inputs: set[Path] = set()
         self._context = framework()
         self._lock = RLock()
 
@@ -49,10 +50,12 @@ class AssetRecorder:
     ) -> None:
         after = self._scan(assets)
         entries: dict[str, Record] = {}
+        inputs: set[Path] = set()
         for asset, first, last in zip(assets, before, after, strict=True):
             if first != last:
                 raise IntegrityError(f"{first.asset}: resources changed during load")
             entries[asset.spec.id] = record(asset, first)
+            inputs.update((asset.root / f.path).resolve() for f in first.files)
         evidence = [u.to_dict() for u in uses]
         with self._lock:
             for key, item in entries.items():
@@ -65,6 +68,7 @@ class AssetRecorder:
                     raise IntegrityError(
                         f"{key}: different contents within one experiment"
                     )
+            self._inputs.update(inputs)
             self._entries.update(entries)
             self._uses.update({canonical(e): e for e in evidence})
 
@@ -134,4 +138,10 @@ class AssetRecorder:
 
     def save(self, path: Path) -> None:
         """Atomically write the experiment manifest beside the user's results."""
-        write_atomic(Path(path), self.manifest())
+        target = Path(path)
+        with self._lock:
+            if target.resolve() in self._inputs:
+                raise ManifestError(
+                    "the manifest output would overwrite a recorded asset"
+                )
+            write_atomic(target, self.manifest())

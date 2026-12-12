@@ -71,6 +71,9 @@ def _receipt(spec: AssetSpec) -> dict[str, Any]:
         "entrypoint": spec.entrypoint,
         "tree_sha256": spec.tree_sha256,
         "archive_sha256": spec.archive.sha256 if spec.archive else None,
+        "package_dir": spec.package_dir,
+        "srdf": spec.srdf,
+        "dependencies": [str(dep) for dep in spec.dependencies],
         "source": public_url(spec.source) if spec.source else None,
         "revision": spec.revision,
         "locations": [public_url(url) for url in urls],
@@ -99,8 +102,25 @@ def _check_tree(spec: AssetSpec, tree: Path) -> Path:
     if checksum != digest(recorded):
         raise IntegrityError(f"corrupt receipt for {spec.ref}")
     expected = _receipt(spec)
-    for key in ("id", "version", "tree_sha256", "entrypoint", "archive_sha256"):
-        if expected[key] != recorded.get(key):
+    if recorded.get("schema") != expected["schema"]:
+        raise IntegrityError(f"unsupported cache receipt schema for {spec.ref}")
+    # Changing mirrors is harmless. Resolution parameters and provenance are
+    # part of the selection, even when every downloaded byte still matches.
+    for key in (
+        "id",
+        "version",
+        "tree_sha256",
+        "entrypoint",
+        "archive_sha256",
+        "package_dir",
+        "srdf",
+        "dependencies",
+        "revision",
+        "source",
+        "license",
+        "redistribution",
+    ):
+        if expected[key] != recorded.get(key, [] if key == "dependencies" else None):
             raise VersionError(
                 f"{spec.ref}: cached {key} is {recorded.get(key)!r}, expected {expected[key]!r}. "
                 "Select a new version or explicitly evict the old entry."
@@ -161,13 +181,29 @@ class AssetCache:
         return self.root / "trees" / self._key(spec) / "files" / spec.entrypoint
 
     @contextmanager
-    def _lock(self, key: str, *, write: bool) -> Generator[Path, None, None]:
+    def _lock(
+        self, spec: AssetSpec, *, write: bool, readonly: bool = False
+    ) -> Generator[Path, None, None]:
+        key = self._key(spec)
         try:
-            self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
-            lock = _directory(self.root / "locks") / key
-            trees = _directory(self.root / "trees")
-            flags = os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK | os.O_RDONLY
-            fd = os.open(lock, flags | os.O_CREAT, 0o600)
+            lock = self.root / "locks" / key
+            trees = self.root / "trees"
+            flags = os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
+            if readonly:
+                if lock.parent.is_symlink() or trees.is_symlink():
+                    raise IntegrityError(f"invalid cache directory under {self.root}")
+            else:
+                self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+                _directory(lock.parent)
+                _directory(trees)
+                flags |= os.O_CREAT
+            try:
+                fd = os.open(lock, flags | (os.O_RDWR if write else os.O_RDONLY), 0o600)
+            except FileNotFoundError as exc:
+                raise OfflineError(
+                    f"{spec.ref} has no cached lock in {self.root}. Fetch it once online with "
+                    f"python -m mani_skill.asset_manager --catalog CATALOG fetch {spec.ref}"
+                ) from exc
             try:
                 if not stat.S_ISREG(os.fstat(fd).st_mode):
                     raise IntegrityError(f"bad lock file {lock}")
@@ -188,7 +224,7 @@ class AssetCache:
         key = self._key(spec)
         # Re-enter as a shared reader after install. Never yield under a write lock.
         while True:
-            with self._lock(key, write=False) as tree:
+            with self._lock(spec, write=False, readonly=self.offline) as tree:
                 if tree.exists() or tree.is_symlink():
                     try:
                         ready = _check_tree(spec, tree)
@@ -203,7 +239,7 @@ class AssetCache:
                         f"{spec.ref} is absent from {self.root}. Fetch it once online with "
                         f"python -m mani_skill.asset_manager --catalog CATALOG fetch {spec.ref}"
                     )
-            with self._lock(key, write=True) as tree:
+            with self._lock(spec, write=True) as tree:
                 try:
                     _check_tree(spec, tree)
                 except IntegrityError:
@@ -216,7 +252,7 @@ class AssetCache:
             raise CatalogError(f"{spec.ref} has no ZIP source")
         if not Path(archive).is_file():
             raise ResourceError(f"expected a local ZIP file: {archive}")
-        with self._lock(key, write=True) as tree:
+        with self._lock(spec, write=True) as tree:
             work = _directory(self.root / "work")
             try:
                 with tempfile.TemporaryDirectory(dir=work) as tmp:
@@ -277,7 +313,7 @@ class AssetCache:
 
     def check(self, spec: AssetSpec) -> Path:
         """Verify a cache entry without downloading or repairing it."""
-        with self._lock(self._key(spec), write=False) as tree:
+        with self._lock(spec, write=False, readonly=True) as tree:
             if not tree.exists() and not tree.is_symlink():
                 raise OfflineError(f"{spec.ref} is absent from {self.root}")
             return _check_tree(spec, tree) / spec.entrypoint
@@ -285,7 +321,7 @@ class AssetCache:
     def evict(self, spec: AssetSpec) -> bool:
         """Remove just this remote ID/version and its partials. Wait for readers."""
         key = self._key(spec)
-        with self._lock(key, write=True) as tree:
+        with self._lock(spec, write=True) as tree:
             work = _directory(self.root / "work") / key
             present = any(p.exists() or p.is_symlink() for p in (tree, work))
             _discard(tree)

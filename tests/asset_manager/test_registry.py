@@ -81,7 +81,7 @@ def test_local_relocation_and_tampering(tmp_path: Path) -> None:
     with pytest.raises(IntegrityError, match="lab/arm@one model.urdf.*SHA-256"):
         snapshot.resolve(spec.ref)
     path.unlink()
-    with pytest.raises(MissingResourceError, match="model.urdf"):
+    with pytest.raises(MissingResourceError, match="lab/arm@one.*model.urdf"):
         snapshot.resolve(spec.ref)
 
 
@@ -286,3 +286,26 @@ def test_catalog_validation_distinguishes_separate_roots_and_hidden_cycles():
     restored.register(model("loop", "l", "loop@l"))
     with pytest.raises(CatalogError, match="cycle"):
         restored.validate()
+
+
+def test_hash_rejects_swapped_file_and_fifo(tmp_path: Path, monkeypatch):
+    from mani_skill.asset_manager import sha256_file
+
+    fifo = tmp_path / "not-regular"
+    os.mkfifo(fifo)
+    with pytest.raises(MissingResourceError):
+        sha256_file(fifo)
+    path = tmp_path / "model"
+    path.write_bytes(b"before")
+    original = hashlib.file_digest
+
+    def changed(*args, **kwargs):
+        result = original(*args, **kwargs)
+        replacement = tmp_path / "next"
+        replacement.write_bytes(b"after!")
+        os.replace(replacement, path)
+        return result
+
+    monkeypatch.setattr(hashlib, "file_digest", changed)
+    with pytest.raises(ResourceError, match="changed while hashing"):
+        sha256_file(path)

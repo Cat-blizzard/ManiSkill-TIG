@@ -129,3 +129,24 @@ and 0.056 s to 0.00081 s for all bare-ID lookups. A 10,000-node chain validated
 in 0.044 s in this run. These are diagnostic samples, not a performance guarantee.
 See `05-registry-before.txt` and `05-registry-after.txt`. All 38 registry tests
 passed, including independent conflicting roots and a disjoint cycle.
+
+## Reliability and compatibility follow-up
+
+Enabled read-only offline cache checks, including no directory creation on a
+miss. Extended receipt comparisons to parsing roots, dependency selections and
+source terms. Mirror changes remain valid for identical bytes. Added missing-file
+identity context, stable-file hashing checks, invalid HTTP header and DEFLATE
+diagnostics, and protection against saving an experiment over recorded inputs.
+URDF package paths can resolve from the catalog root with `package_dir="."`.
+
+Superseding the earlier USDZ limitation, the scanner now checks a self-contained
+package as one pinned file. It compares the ZIP directory with OpenUSD, checks
+alignment and CRC, then follows reachable layers with local package search only.
+The real Panda sample packed five layers and parsed one articulation. There is
+no extraction, external fallback, nested package or UDIM expansion. OpenUSD
+25.5 exposes ZipFile on Usd and 26.8 exposes it on Sdf. Both were exercised.
+
+The staged tree alone passed all 172 tests on CPython 3.13.5 with the full
+runtime. The independent CPython 3.11.13 environment with defusedxml 0.7.1 and
+usd-core 25.5 passed 139 tests, with 33 skips for absent physics libraries.
+See `logs/05-hardening.txt` and `logs/05-hardening.snapshot`.

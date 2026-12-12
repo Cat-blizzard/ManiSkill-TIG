@@ -186,3 +186,28 @@ def test_probe_surfaces_current_backend_rejections(
     assert result.status == "failed"
     assert message in result.detail
     assert not result.solver
+
+
+def test_package_directory_at_asset_root(tmp_path: Path):
+    pytest.importorskip("warp")
+    model = tmp_path / "models" / "sample.urdf"
+    model.parent.mkdir()
+    model.write_text(
+        '<robot name="r"><link name="base"><visual><geometry>'
+        '<mesh filename="package://pkg/m.stl"/></geometry></visual></link></robot>'
+    )
+    target = tmp_path / "pkg/m.stl"
+    target.parent.mkdir()
+    target.touch()
+    spec = AssetSpec(
+        "nested", "v1", "Nested", "robot", "models/sample.urdf", package_dir="."
+    )
+    m = AssetManager(AssetRegistry([spec], local_root=tmp_path))
+    (graph,) = m.inspect("nested")
+    assert graph.references == (
+        Reference("models/sample.urdf", "pkg/m.stl", "visual_mesh"),
+    )
+    with m.acquire("nested") as (asset,):
+        result = parse_model(asset)
+    (actor,) = result.data["actor_builders"]
+    assert actor.visual_records[0].filename == str(target)

@@ -475,3 +475,128 @@ def test_offline_seed_verifies_both_layers_without_network(origin, tmp_path: Pat
     with pytest.raises(CatalogError):
         store.seed(remote(origin.url), archive)
     assert not origin.requests
+
+
+def test_offline_and_checks_are_read_only(origin, tmp_path: Path, monkeypatch):
+    spec = remote(origin.route("/item", DATA))
+    target = tmp_path / "absent"
+    cold = AssetCache(target, offline=True)
+    with pytest.raises(OfflineError):
+        cold.fetch(spec)
+    with pytest.raises(OfflineError):
+        AssetCache(target).check(spec)
+    assert not target.exists()
+    entry = AssetCache(target, offline=False).fetch(spec)
+    with monkeypatch.context() as mp:
+
+        def fail(*args, **kwargs):
+            pytest.fail("cache hit must not need mkdir")
+
+        mp.setattr(Path, "mkdir", fail)
+        assert cold.check(spec) == entry
+        assert cold.fetch(spec) == entry
+
+
+def test_repair_nonfinite_receipt(origin, tmp_path: Path):
+    spec = remote(origin.route("/item", DATA))
+    store = cache(tmp_path)
+    path = store.fetch(spec)
+    receipt = path.parent.parent / "receipt.json"
+    receipt.write_text('{"version":1e999}')
+    with pytest.raises(IntegrityError):
+        store.check(spec)
+    assert store.fetch(spec) == path
+    assert len(origin.requests) == 2
+
+
+def test_metadata_conflict_and_mirror_change(origin, tmp_path: Path):
+    from mani_skill.asset_manager import AssetRef
+
+    spec = remote(origin.route("/first", DATA))
+    store = cache(tmp_path)
+    first = store.fetch(spec)
+    for field, other in (
+        ("package_dir", "."),
+        ("revision", "different"),
+        ("license", "changed terms"),
+        ("redistribution", "changed policy"),
+        ("source", "different source"),
+        ("dependencies", (AssetRef("other", "1"),)),
+    ):
+        with pytest.raises(VersionError, match="cached " + field):
+            store.fetch(replace(spec, **{field: other}))
+    assert store.fetch(remote(origin.route("/mirror", DATA))) == first
+    assert origin.requests == [("/first", None)]
+
+
+@pytest.mark.parametrize(
+    ("code", "headers", "message"),
+    [
+        (200, {"Content-Length": "-1"}, "invalid Content-Length"),
+        (200, {"Content-Encoding": "gzip"}, "encoded response"),
+        (206, {"Content-Range": "bytes 0-1/2"}, "Content-Range"),
+        (204, {}, "HTTP status 204"),
+        (200, {}, "byte limit"),
+    ],
+)
+def test_malformed_http_rejected_before_commit(
+    origin, tmp_path: Path, code, headers, message
+):
+    def response(h):
+        h.send_response(code)
+        for key, value in headers.items():
+            h.send_header(key, value)
+        h.end_headers()
+        if code == 200 and not headers:
+            h.wfile.write(DATA)
+
+    spec = remote(origin.route("/invalid", response))
+    store = cache(tmp_path, attempts=1, max_file_bytes=len(DATA) - 1)
+    with pytest.raises(DownloadError, match=message):
+        store.fetch(spec)
+    assert not store.path(spec).exists()
+
+
+def test_redirect_mirror_and_downgrade(origin, tmp_path: Path):
+    from urllib.request import Request
+
+    from mani_skill.asset_manager._download import _Redirect
+
+    def redirect(h):
+        h.send_response(302)
+        h.send_header("Location", "/ok")
+        h.end_headers()
+
+    origin.route("/ok", DATA)
+    spec = remote(origin.route("/go", redirect))
+    assert cache(tmp_path).fetch(spec).read_bytes() == DATA
+    assert origin.requests == [("/go", None), ("/ok", None)]
+    for value in (
+        "http://example.test/file",
+        "https://u:p@example.test/path",
+        "file:///file",
+    ):
+        with pytest.raises(DownloadError, match="redirect"):
+            _Redirect().redirect_request(
+                Request("https://example.test"), None, 302, "", {}, value
+            )
+
+
+def test_invalid_deflate_reports_asset_error(origin, tmp_path: Path):
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        z.writestr("robot.urdf", DATA)
+    body = bytearray(stream.getvalue())
+    # Reserved DEFLATE block type in the first compressed byte.
+    body[30 + len("robot.urdf")] = 0x07
+    raw = bytes(body)
+    url = origin.route("/corrupt.zip", raw)
+    spec = replace(
+        remote(url),
+        files=(AssetFile("robot.urdf", sha(DATA)),),
+        archive=ZipSource(sha(raw), (url,)),
+    )
+    store = cache(tmp_path)
+    with pytest.raises(DownloadError, match="ZIP"):
+        store.fetch(spec)
+    assert not store.path(spec).exists()
