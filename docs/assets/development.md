@@ -448,3 +448,22 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
   A second fault followed by a full rebuild also passed. Ruff, the
   two clock-change cases and strict Pyright passed. The [vision integration
   review](vision-integration.md) covers lifecycle and producer interfaces.
+
+### Phase 2 · Independent digest checks and negative cases
+
+* `14-cross-world` compared native two-world PickCube with four-world
+  installed-wheel captures. On each backend the v1 asset manifests were
+  byte-equivalent. Runtime settings and run digests differed. Passing the
+  other runtime diagnosed `num_envs` and additional configuration fields.
+  Supplying the wrong run pin also failed.
+* Added a simulator-free two-world/four-world test, 14 invalid lifecycle
+  and clock variants with recalculated outer digests, and 6 malformed mesh
+  descriptors with recalculated decoded keys. All 21 targeted cases passed.
+  `15-types2` and Ruff passed. The package and examples remain at `7fa8512`.
+* `14-current` on `14a5eb7` with `6c615fd` passed all 267 then-current
+  asset tests with two prior inertia warnings. Main-process branch-aware
+  coverage measured 2,785/2,959 lines and 990/1,140 branches. Both visual
+  backend runs reproduced 45 arrays exactly. On the archived pair the
+  Steel run also reproduced 45 arrays. The native two-world run reproduced
+  21 arrays. `14-cross-runtime` verified all ten task/robot records with
+  the minimal Python 3.11 wheel and an empty cache.

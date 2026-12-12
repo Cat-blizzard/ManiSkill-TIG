@@ -721,3 +721,111 @@ def test_failure_boundary_and_snapshot_recovery(
         session.reset(seed=137, reconfigure=True)
         assert session.generation == 1
         assert len(r.run_record()["events"]) == 4
+
+
+def test_equal_manifest_cannot_identify_world_configuration(
+    native: tuple[AssetManager, Task], tmp_path: Path
+):
+    """The same model on two and four worlds shares v1 bytes but no runtime pin."""
+    manager, two = native
+    four = Task(two.entry)
+    four.num_envs = four.info["num_envs"] = 4
+    records: list[dict[str, Any]] = []
+    for task in (two, four):
+        recorder = AssetRecorder(manager, history=True)
+        with recorder.environment(lambda env=task: env, "item") as session:
+            session.reset(seed=137)
+        records.append(recorder.run_record())
+    a, b = records
+    assert a["manifest"] == b["manifest"]
+    assert a["run_sha256"] != b["run_sha256"]
+    path = tmp_path / "two.json"
+    path.write_text(json.dumps(a))
+    verify_run(path, manager, manifest_sha256=b["manifest_sha256"]).require_match()
+    assert "num_envs" in str(verify_run(path, manager, runtime_config=four.info).errors)
+    assert "run SHA-256" in str(
+        verify_run(path, manager, run_sha256=b["run_sha256"]).errors
+    )
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "elapsed_steps",
+        "physics_steps",
+        "sim_time_seconds",
+        "scene_generation",
+        "partial_scope",
+        "partial_seed",
+        "partial_rebuild",
+        "missing_reset_field",
+        "request_name",
+        "extra_request",
+        "changed_request_spelling",
+        "duplicate_bind",
+        "checkpoint_reads",
+        "unlinked_topology",
+    ],
+)
+def test_resealed_history_preserves_operation_invariants(
+    native: tuple[AssetManager, Task], tmp_path: Path, field: str
+):
+    """Structural validation must survive a rewritten outer checksum."""
+    manager, task = native
+
+    class Timed(Task):
+        def get_observation_clock(self):
+            return {
+                "scene_generation": 1,
+                "elapsed_steps": [0, 0],
+                "physics_steps": 0,
+                "sim_time_seconds": 0.0,
+            }
+
+    r = AssetRecorder(manager, history=True)
+    with r.environment(lambda: Timed(task.entry), "item") as session:
+        session.bind(Owner)
+        session.reset(seed=[12], env_idx=[0])
+        session.checkpoint()
+    data = r.run_record()
+    build, bind, reset, check = data["events"]
+    clock = reset["observation_clock"]
+    details = reset["details"]["reset"]
+    if field in clock:
+        clock[field] = {
+            "elapsed_steps": [0],
+            "physics_steps": False,
+            "sim_time_seconds": -1,
+            "scene_generation": 2,
+        }[field]
+    elif field == "partial_scope":
+        details["scope"] = "full"
+    elif field == "partial_seed":
+        details["seed"] = [1, 2]
+    elif field == "partial_rebuild":
+        details["reconfigure_requested"] = True
+    elif field == "missing_reset_field":
+        details.pop("worlds")
+    elif field == "request_name":
+        build["requests"][0]["requested"] = "different"
+    elif field == "extra_request":
+        bind["requests"][0]["source"] = "unsupported"
+    elif field == "changed_request_spelling":
+        # A valid spelling for the same asset cannot replace the original request.
+        reset["requests"][0]["requested"] = "item@a"
+    elif field == "duplicate_bind":
+        check["operation"] = "bind"
+    elif field == "checkpoint_reads":
+        check["observed_reads"] = []
+    elif field == "unlinked_topology":
+        extra: dict[str, Any] = {"worlds": 1, "parts": []}
+        data["topologies"][digest(extra)] = extra
+    else:
+        raise AssertionError(field)
+    data.pop("run_sha256")
+    data["run_sha256"] = digest(data)
+    path = tmp_path / "resealed.json"
+    path.write_text(json.dumps(data))
+    report = verify_run(path, manager)
+    assert not report.ok
+    assert "run SHA-256" not in str(report.errors)

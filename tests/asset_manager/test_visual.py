@@ -281,3 +281,27 @@ def test_optional_live_visual_checkpoint(tmp_path: Path):
     run["run_sha256"] = digest(run)
     output.write_text(json.dumps(run))
     assert "unverified visual resource" in str(verify_run(output).errors)
+
+
+@pytest.mark.parametrize(
+    "field", ["indices", "vertices", "normals", "uv", "uv_transform", "image_digest"]
+)
+def test_recomputed_mesh_key_still_checks_layout(field: str):
+    """An intact decoded fingerprint does not make inconsistent attributes valid."""
+    data, manifest, config = sample()
+    old, mesh = data["meshes"].popitem()
+    if field == "uv_transform":
+        mesh[field] = [[1, 0, 0], [0, 1]]
+    elif field == "image_digest":
+        mesh["texture"]["sha256"] = "not-a-digest"
+    else:
+        mesh[field] = decoded(
+            {"indices": [4], "vertices": [3, 2], "normals": [2, 3], "uv": [3, 3]}[field]
+        )
+    new = hashlib.sha256(json.dumps(mesh, sort_keys=True).encode()).hexdigest()
+    data["meshes"][new] = mesh
+    for part in data["parts"]:
+        if part["mesh"] == old:
+            part["mesh"] = new
+    with pytest.raises(ManifestError, match="shape|layout|transform|texture"):
+        validate_visual(data, manifest, config)
