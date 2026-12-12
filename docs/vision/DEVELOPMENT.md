@@ -386,3 +386,68 @@ summarizes measured scope and unsupported capabilities.
   a matched no-camera GPU reference probe and fixed-action checkpoint audit.
   Initial CPU replay, damaged checkpoint rejection and strict Pyright passed.
   The runtime and training source are unchanged since `22f64512`.
+
+## Phase 2 · 2026-12-13 · handoff checks
+
+- `6c615fd5` fixed-action replay checked all three training runs. Inputs
+  repeated at identical physics state and inference repeated on identical
+  tensors were bitwise equal. Across CUDA rollouts, the same mean policy
+  showed differences below 4.64e-6. Both updated GPU learning tests passed.
+- The matched 16-world rebuild probe found the same approximately 25.39 MiB
+  per old native model with and without cameras before cyclic collection.
+  Prior camera owners were already gone. No change to shared GC or simulation.
+- CPU integration `14a5eb7c` plus assets `e1a2dcb6` passed 82 selected cases.
+  Four real-tick failure injections also passed. The dedicated 3.12 process
+  with the leased session and Torch passed all 67 selected vision CPU tests.
+  Assets `ed01a11d` passed 71 targeted tests and a fresh verification.
+- `f00f0399` turns interruption recovery into an explicit integration probe.
+  A first attempt called the zero-argument native control interval with an
+  extra argument. Corrected before commit. Four CPU cases exercised the
+  actual solve, uncached read rejection, restoration, reconfiguration and
+  independent movie output. At integration `5c12f2e4`, ten selected core and
+  camera interruption checks passed, including the broader native read guard.
+- The pinned setup and run sections of the QA guide were executed in a
+  fresh directory. Its 120 CPU passes and two calibration reports reproduced
+  the main run. The seven captures of each solver/renderer pairing contained
+  112 arrays identical to the earlier process. The recording IDs were distinct.
+  Scripts, field names and per-event hashes are in `probes/fresh_check.*`.
+- The sample package includes two primary and three forward recordings.
+  A separate NumPy/OpenCV verifier checked every valid point, the embedded
+  identities and restored rows, four preview PLY files, three checkpoints
+  by digest and 72 decoded evaluation frames. The browser readback comparison
+  covered all 84 main views. Matrix reduction reconstructed 24 configurations
+  and 2,502 latency samples, byte-identical to the checked-in CSV.
+
+## Phase 2 · 2026-12-13 · known USD integration failure
+
+A filtered USD run produced one failure although the earlier full selection
+passed. Running the asset integration file with no vision source reproduced
+it. An isolated rejection probe passed. The same test after a USD parse
+failed. A 22-process comparison across the pinned and forward stacks linked
+the discrepancy to whether the USD stage was opened before Newton loaded.
+All 17 collision records either received a zero-valued margin or omitted it.
+No asset or solver code changed. See the [reproduction](USD-ORDER.zh-CN.md).
+
+`a72b9591` added a regression for high-level imports. The standalone test
+passed with both existing Python interpreters in three source contexts.
+Pinned acceptance then passed 121 CPU tests, with Torch and two lease cases
+skipped in that interpreter. Static checks covered 48 Python files.
+
+## Phase 2 · 2026-12-13 · resume from these revisions
+
+- Pinned core and asset tests use `75836858` and `61362a95`. The
+  integration rehearsal additionally uses `5c12f2e4`, `759d3a86` and
+  `f00f0399`. No public files were changed. For both
+  `14a5eb7c / ed01a11d` and the latter rehearsal, Python 3.12 with Torch
+  passed 212, skipping five USD cases, and Python 3.13 with USD passed 214,
+  skipping one Torch module. Retain the separate filtered failure above.
+- Lab root `ms4-work/ms4-vision-runs/phase2`. Inspect
+  `archives/a72b95913285/VISION_SOURCES.json` for the final pinned code
+  and `archives/f00f03997ccf-handoff/VISION_SOURCES.json` for the additional
+  integration run. Build new archives for further work. Save each new
+  recording in a fresh directory and include both the asset and frame digests.
+- The public review items are the distinction between schema defaults and
+  authored values, native model lifetime across rebuilds, stable part
+  correspondence and optional device actions. No upstream submission or
+  other branch integration was performed. See the [handoff](PHASE2.zh-CN.md)
+  and [reproduction guide](QA.zh-CN.md).

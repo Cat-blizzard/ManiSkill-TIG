@@ -10,7 +10,12 @@ solver, task, dependency declarations and viewer are unchanged. Use
 `make_vision` for image observations. The base factory on this revision
 still rejects native `obs_mode="rgb"` and `render_mode="rgb_array"`.
 
-[中文交付说明](DELIVERY.zh-CN.md) · [Plan](PLAN.md) · [Audit and selection](AUDIT.md) · [Integration](INTEGRATION.md) ·
+[第二阶段交接](PHASE2.zh-CN.md) · [QA 与复现](QA.zh-CN.md) ·
+[生命周期](LIFECYCLE.zh-CN.md) · [资产](ASSETS.md) · [几何](GEOMETRY.md) ·
+[性能](PERFORMANCE.zh-CN.md) · [视觉训练](LEARNING.zh-CN.md) ·
+[接口评审](INTERFACES.md) · [USD 已知失败](USD-ORDER.zh-CN.md)
+
+[第一阶段归档](DELIVERY.zh-CN.md) · [Plan](PLAN.md) · [Audit and selection](AUDIT.md) · [Integration](INTEGRATION.md) ·
 [Measured results](RESULTS.md) · [Acceptance](ACCEPTANCE.md) ·
 [Development log](DEVELOPMENT.md) · [Machine-readable results](measurements.json)
 
@@ -90,11 +95,11 @@ or `segmentation > 0` as the validity mask. A black object or a point at the
 world origin can be valid. Depth differs from ray length away from the optical
 axis. It also differs from MS3's millimetre encoding and GL window depth.
 
-`env.labels` maps sorted instance names to batch-wide IDs. Mesh parts of the
-same link share an ID. A robot link and each finger have separate IDs.
-World copies of one name share that ID. Preserve the map with each compiled
-scene, since adding another name may change the ordering. These are instance
-labels, without a separate semantic taxonomy.
+`env.labels` first assigns batch-wide IDs to sorted instance names. Within
+the same wrapper, existing IDs remain reserved across rebinds. A new wrapper
+starts an independent table. Mesh parts of one link share an ID. Each finger
+has its own ID. World copies of a name share that ID. Save the label table
+and world index with the image. Optional semantic annotations are separate.
 
 ## Configure and inspect a camera
 

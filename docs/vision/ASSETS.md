@@ -132,3 +132,45 @@ The asset manager's `--verify` step above separately checks source bytes.
 This inspector is specific to the fixed 160 × 120 recording and its two views.
 It keeps exact per-pixel values for all seven events in the compressed payload
 and has no service or remote resource dependency. Open only trusted output.
+
+## Import-order exception
+
+Separate CPU interpreters exposed an [order-dependent USD result](USD-ORDER.zh-CN.md)
+for the converted Panda fixture with Steel. The same asset bytes led to
+different effective engine parameters depending on whether a USD stage had
+already been opened when Newton loaded. The native PickCube recordings use
+the Panda URDF. Do not generalize their support to the converted USD fixture.
+
+## Candidate lineage
+
+On the pinned pair, the two fixed recordings each have 40 visible parts
+(one shared plane and 13 per world), 11 distinct decoded mesh descriptions
+and 14 positive labels. The observed Panda tree begins `28738736bf46` and the
+table tree begins `49eb17cb4b6f`. Use the full hashes in `run.json` for checks.
+The Newton MJ run is `d9a7a63e3cc74d89b65ab1f67b6d1772`. The Steel OSMesa
+run is `f3ca4289123f4c4ca8dc80ae56c31715` and reuses the saved appearance.
+The two experiments have distinct run IDs, frame digests, solver metadata
+and binding records. Each has independent resource lineage, even where
+the actual source bytes are identical.
+
+In an additional archive with core integration `e1d83c83` and assets
+`e12c6855`, the manager's own session, material and visual verification
+tests also passed. The manager checks the scoped visual exporter at lease
+checkpoints. Rebuilding and confirming identical scoped evidence is covered
+by `tests/asset_manager/test_visual.py`. Those optional interfaces are
+absent on the pinned asset revision. The core's native clock was recorded
+for run `8fe018cb5cf843239e899b8ab4aecf87`. Its tick sequence is
+`0, 0, 4, 5, 0, 0, 0`, with generation 2 on the last sample only.
+
+### Additional producer checks
+
+Core `14a5eb7c` and assets `e1a2dcb6` recorded experiment
+`b8b431658e7e41069f2be53c9c66f613`. Repeating against assets `ed01a11d`
+produced `4e9eecbcafd348dfae77dc2e9313e872`. The latter adds an observation
+boundary check during asset capture even without history. In this archive,
+71 CPU tests covering sessions, visual records and the application passed.
+These include resource pins, multiple world assignments and negative cases
+for mismatched mesh or lifecycle evidence. The fresh recording passed both
+the recorder-aware verification and the simulator-free sample check.
+Its directory in the sample package is `pins/`. The interrupted-solve
+camera test is independently documented in the [lifetime report](LIFECYCLE.zh-CN.md).

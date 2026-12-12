@@ -105,3 +105,26 @@ environment read-only and place logs, caches, recordings and checkpoints under
 
 Defer new renderers, heavy materials, solver work, event/tactile sensors, broad
 training and speculative public abstractions. Preserve all phase 1 reports.
+
+### Phase 2 disposition · 2026-12-13
+
+The pinned integration is ready for independent review. The evidence applies
+to the exported revision triples in [the handoff](PHASE2.zh-CN.md).
+The public factory, core, task, shared packages and asset code were left intact.
+
+| Gate | Vision work | Evidence |
+| --- | --- | --- |
+| 1 | `692f08fb`, `64214150`, `f00f0399` | [Lifetime and failed-solve recovery](LIFECYCLE.zh-CN.md) |
+| 2 | `9c3d1ba6`, `d7fd0eb1`, `7309d672` | [Provenance, lease ownership and replay](ASSETS.md) |
+| 3 | `33f4ea26` | [Analytic and live calibration](GEOMETRY.md) |
+| 4 | `64214150`, `a72b9591` | [Dependency classification](INTERFACES.md), [USD initialization order](USD-ORDER.zh-CN.md) |
+| 5 | `47b65095`, `22f64512`, `6c615fd5` | [Timing, transfers and lifetimes](PERFORMANCE.zh-CN.md) |
+| 6 | `ab0cfeaf`, `22f64512`, `6c615fd5` | [Bounded training and fixed-action replay](LEARNING.zh-CN.md) |
+| 7 | Frozen archives, optional environments and independently checked artifacts | [Reproduction](QA.zh-CN.md) and [measured summary](phase2-summary.json) |
+
+For the next integration revision, export to a fresh directory and record
+the three source IDs. Check the read boundary and session ownership first.
+Rerun the same camera and calibration checks before comparing throughput.
+Ask Core to investigate native model retention on rebuild and device-side
+action handoff. Agree on a scoped owner-to-part mapping with the asset and
+core maintainers before claiming support for another scene compiler.

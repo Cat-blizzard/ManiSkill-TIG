@@ -118,3 +118,34 @@ full capture, without changing the simulator's own graph setting.
 The core and asset reviews therefore still need scoped owner and part
 correspondence for arbitrary new compilers, plus documented read lifetimes.
 No further clock or static-row API is needed for the tested integration path.
+
+### Effective USD values
+
+The [USD import-order probe](USD-ORDER.zh-CN.md) found that source digests
+alone did not predict the effective collision records for one converted
+fixture. Maintain separate source and runtime evidence. Core should define
+how authored attributes and schema defaults reach a given backend. Test
+both first-open orders, omitted values, an authored zero and a nonzero
+override in separate processes. Preserve explicit overrides. The decision
+belongs at parse time and needs no new per-frame work. The high-level
+vision imports stay lazy. No USD or physics implementation was changed.
+
+### Interrupted commits and resource lifetime
+
+Integration `14a5eb7c` rejects uncommitted reads after a failed solve until
+snapshot restoration or full reconfiguration. The sensor now inherits this
+behaviour through the public read check. The pinned core has no equivalent
+persistent failure indicator. After a solver exception on that core, discard
+uncommitted results and explicitly restore or rebuild before any capture.
+An exception from a camera draw after a successful native step is a separate
+case. Reacquire the observation without stepping.
+
+A second core review item comes from the matched 16-world GPU reference
+probe. Four consecutive rebuilds retained old native models in both groups.
+Active Warp storage grew by approximately 25.39 MiB per rebuild with and
+without a camera. Releasing the old reference cycles recovered the increment.
+A minimal change for review is to break owned native back-references on scene
+retirement while invalidating stale views. Keep public reset results and
+ordering unchanged. Avoid full process collection inside reset. Test with
+weak references, before/after pool measurements, explicit stale source
+rejection and matched transition outputs, including the no-sensor control.

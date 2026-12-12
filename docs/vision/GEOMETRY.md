@@ -61,3 +61,13 @@ Maximum pose matrix difference was below 1.54e-6. All cases met the predeclared
 agreement for these synthetic scenes. Camera-plane intersections, exact
 silhouette ties, arbitrary scene scales, sensor noise and real calibration
 accuracy are outside this claim.
+
+## Candidate rerun
+
+At `22f64512` both complete CPU JSON files matched the earlier files byte
+for byte. On a second RTX 5090, the controlled panel results, live reset
+measurements, pixel counts and aggregate maxima agreed. Some per-camera
+statistics after three CUDA control steps differed in their low digits.
+The evidence archive includes the rerun as `calibration/cuda.json`. Keep
+the original and the independent repeat separate. A fixed policy and seed
+do not guarantee a bitwise replay of the underlying simulation.

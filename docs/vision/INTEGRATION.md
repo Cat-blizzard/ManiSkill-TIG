@@ -2,6 +2,11 @@
 
 # Integrating visual sensors with a running MS4 scene
 
+For the current integration, read the [Phase 2 update](#phase-2-update),
+[capability inventory](INTERFACES.md) and [version matrix](PHASE2.zh-CN.md).
+Private fields below describe the fallback on the pinned core. When a
+public read check or static-shape accessor is present, the adapter uses it.
+
 ## Ownership
 
 The vision branch adds files only under `mani_skill/vision`, `tests/vision`,
@@ -218,3 +223,11 @@ closed by a failed initialization needs a full reset. A rejected reset argument
 with a valid binding preserves the current scene. Close is idempotent.
 `binding_generation` identifies the local visual resource lifetime. It is
 neither a physics commit sequence nor a globally unique episode identifier.
+
+For an outer session retaining ownership through construction, follow the
+[lease example](ASSETS.md#optional-lease-api) and opt out of failure cleanup
+at the wrapper boundary only. For the core's newer capabilities, see the
+[forward contract](INTERFACES.md#additional-integration-snapshot). Keep
+`borrow_observations=False` for normal ownership. Only enable it for a
+consumer that completes reads before the next policy draw. See the
+[training and synchronization audit](LEARNING.zh-CN.md).
