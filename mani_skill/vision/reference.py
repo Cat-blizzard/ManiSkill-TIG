@@ -7,21 +7,10 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.spatial.transform import Rotation  # pyright: ignore[reportMissingTypeStubs]
 
 from .camera import Camera, Matrix
 from .output import CHANNELS, CameraFrame, Channel, select_names, validate_request
-from .scene import Scene, SceneFrame, Visual
-
-
-def _poses(buffer: Any) -> Matrix:
-    """Convert a packed xyzw pose stream to double-precision homogeneous matrices."""
-    rows = np.asarray(buffer.numpy(), np.float64)
-    result = np.broadcast_to(np.eye(4), (len(rows), 4, 4)).copy()
-    if len(rows):
-        result[:, :3, :3] = Rotation.from_quat(rows[:, 3:]).as_matrix()
-        result[:, :3, 3] = rows[:, :3]
-    return result
+from .scene import Scene, SceneFrame, Visual, host_poses
 
 
 def _hit(item: Visual, pose: Matrix, eye: Matrix, rays: Matrix) -> Matrix:
@@ -140,7 +129,7 @@ class ReferenceRenderer:
         if frame.scene is not self.scene:
             raise ValueError("frame belongs to a different scene")
         selected = select_names(self._cameras, names)
-        bodies, shapes = _poses(frame.body_poses), _poses(frame.shape_poses)
+        bodies, shapes = host_poses(frame.body_poses), host_poses(frame.shape_poses)
         return {
             key: self._render(self._cameras[key], bodies, shapes, frame.time)
             for key in selected

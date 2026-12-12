@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from typing import Any, Self
 
 import newton
@@ -15,6 +14,7 @@ from scipy.spatial.transform import Rotation  # pyright: ignore[reportMissingTyp
 from . import _kernels
 from .camera import Camera
 from .output import CHANNELS, CameraFrame, Channel, select_names, validate_request
+from .scene import Appearance as Appearance
 from .scene import Mesh, Scene, SceneFrame, Visual
 
 # Warp's runtime array factories and launch signatures are dynamically typed.
@@ -27,31 +27,6 @@ _TYPES = {
     "cylinder": newton.GeoType.CYLINDER,
     "mesh": newton.GeoType.MESH,
 }
-
-
-@dataclass(frozen=True, slots=True)
-class Appearance:
-    """Renderer-only sRGB textures, directional illumination and shadows."""
-
-    textures: bool = True
-    shadows: bool = False
-    light_direction: tuple[float, float, float] | None = None
-    light_color: tuple[float, float, float] | None = None
-
-    def __post_init__(self) -> None:
-        """Reject nonfinite light settings before launching a rendering kernel."""
-        for vector in (self.light_direction, self.light_color):
-            if vector is not None and (
-                len(vector) != 3 or not np.isfinite(vector).all()
-            ):
-                raise ValueError("light vectors require three finite values")
-        if (
-            self.light_direction is not None
-            and np.linalg.norm(self.light_direction) < 1e-9
-        ):
-            raise ValueError("zero light direction")
-        if self.light_color is not None and min(self.light_color) < 0:
-            raise ValueError("light radiance must be nonnegative")
 
 
 def _upload_mesh(mesh: Mesh) -> newton.Mesh:

@@ -155,3 +155,26 @@ descriptor. Reject out-of-range indices, inconsistent attributes, invalid
 scales, nonfinite colours and incompatible pose streams before launching device
 code. `logs/07_inputs.cpu` has 30 vision and 3 native Gymnasium passes. Static
 checks were clean.
+
+## 2026-12-12 · 7. Independent OpenGL renderer
+
+A display-free CPU probe found libOSMesa with OpenGL 4.5 and eight draw
+buffers. Added explicit `renderer="osmesa"` through the same calibration,
+frame, environment and CLI interfaces. Private FBOs store colour, forward
+depth and integer IDs. Linear depth writes keep a near-invalid occluder from
+revealing geometry behind it. Decoded mesh textures use the same V-axis
+convention in both paths. Unsupported features fail at construction.
+
+`logs/07_integrated.cpu` contains 34 visual and 3 native Gymnasium passes
+including an off-axis pose, odd widths, four labelled texture corners, a
+foreground inside the sensor minimum, partial resets, snapshot restoration
+and alternating recording contexts. Pyright and Ruff passed. The headless
+software benchmark, three-camera export and known-box report are recorded in
+[results](RESULTS.md). The software path currently supports pinhole cameras
+and opaque boxes, planes and meshes with CPU readback.
+
+`logs/07_integrated.gpu` recorded nine passes. Two new CUDA cases moved packed
+surface vertices across unequal topologies with and without a shared floor.
+They verify device display synchronization in eager mode. A real deformable
+physics binding, topology changes during capture and surface graph replay
+remain outside this evidence.

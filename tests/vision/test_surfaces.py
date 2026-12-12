@@ -14,9 +14,14 @@ from mani_skill.vision.scene import Visual
 _warp: Any = wp
 
 
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
+)
 @pytest.mark.parametrize("with_floor", [True, False])
-def test_moving_surface_and_unequal_topology(with_floor: bool) -> None:
+def test_moving_surface_and_unequal_topology(with_floor: bool, device: str) -> None:
     """Move a vertex through a ray at fixed time while the adjacent world is unchanged."""
+    if device.startswith("cuda") and not wp.get_cuda_device_count():
+        pytest.skip("CUDA device required")
     points = np.array(
         [[-0.25, -0.25, 0], [0.25, -0.25, 0], [0.25, 0.25, 0], [-0.25, 0.25, 0]],
         np.float32,
@@ -39,14 +44,16 @@ def test_moving_surface_and_unequal_topology(with_floor: bool) -> None:
     )
     packed = np.concatenate([points, points[:3]])
     packed[4:, 2] = 0.1
-    bodies = _warp.empty(0, dtype=wp.transformf, device="cpu")
-    shapes = _warp.array([[0, 0, -0.5, 0, 0, 0, 1]], dtype=wp.transformf, device="cpu")
+    bodies = _warp.empty(0, dtype=wp.transformf, device=device)
+    shapes = _warp.array([[0, 0, -0.5, 0, 0, 0, 1]], dtype=wp.transformf, device=device)
     if not with_floor:
-        shapes = _warp.empty(0, dtype=wp.transformf, device="cpu")
+        shapes = _warp.empty(0, dtype=wp.transformf, device=device)
     frame = SceneFrame(
-        scene, bodies, shapes, 0.25, _warp.array(packed, dtype=wp.vec3f, device="cpu")
+        scene, bodies, shapes, 0.25, _warp.array(packed, dtype=wp.vec3f, device=device)
     )
-    with NewtonRenderer(scene, [top]) as renderer:
+    with pytest.raises(ValueError, match="rigid CUDA"):
+        NewtonRenderer(scene, [top], device=device, use_cuda_graph=True)
+    with NewtonRenderer(scene, [top], device=device) as renderer:
         original = renderer.capture(frame)["top"].numpy()
         np.testing.assert_allclose(
             original["depth"][:, 33, 43, 0], [1.0, 0.9], atol=2e-6
@@ -58,7 +65,7 @@ def test_moving_surface_and_unequal_topology(with_floor: bool) -> None:
         displaced = packed.copy()
         displaced[2, 2] = 0.22
         moved = replace(
-            frame, vertices=_warp.array(displaced, dtype=wp.vec3f, device="cpu")
+            frame, vertices=_warp.array(displaced, dtype=wp.vec3f, device=device)
         )
         result = renderer.capture(moved)["top"].numpy()
         assert result["depth"][0, 33, 43, 0] < 0.95

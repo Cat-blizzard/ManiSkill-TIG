@@ -89,7 +89,8 @@
             "max": 0.00010296177151758457
           }
         }
-      }
+      },
+      "renderer": "newton"
     },
     {
       "physics": "newton.mj_warp:cuda:0",
@@ -180,6 +181,99 @@
             "max": 0.0001637377893644043
           }
         }
+      },
+      "renderer": "newton"
+    },
+    {
+      "physics": "newton.mj_warp:cpu",
+      "renderer": "osmesa",
+      "render": "cpu",
+      "seed": 42,
+      "width": 320,
+      "height": 240,
+      "step_0": {
+        "front": {
+          "interior_pixels_per_world": [
+            272,
+            197,
+            245
+          ],
+          "max_pose_matrix_difference": 2.220446049250313e-16,
+          "axial_depth_m": {
+            "mean": 3.588357379707585e-08,
+            "max": 2.0806264855455225e-07
+          },
+          "world_xyz_m": {
+            "mean": 3.649010875212247e-08,
+            "max": 2.1135421864794714e-07
+          },
+          "reprojection_px": {
+            "mean": 4.6257604327736374e-07,
+            "max": 1.9006341176464048e-06
+          }
+        },
+        "wrist": {
+          "interior_pixels_per_world": [
+            2962,
+            1827,
+            2266
+          ],
+          "max_pose_matrix_difference": 2.220446049250313e-16,
+          "axial_depth_m": {
+            "mean": 1.7757583064690244e-08,
+            "max": 3.4723229860866844e-07
+          },
+          "world_xyz_m": {
+            "mean": 1.9771425144033607e-08,
+            "max": 3.5599792651662033e-07
+          },
+          "reprojection_px": {
+            "mean": 1.5518980225436943e-06,
+            "max": 6.063024443392351e-06
+          }
+        }
+      },
+      "step_3": {
+        "front": {
+          "interior_pixels_per_world": [
+            270,
+            195,
+            245
+          ],
+          "max_pose_matrix_difference": 2.220446049250313e-16,
+          "axial_depth_m": {
+            "mean": 3.417821358560277e-08,
+            "max": 1.5520263929591493e-07
+          },
+          "world_xyz_m": {
+            "mean": 3.47271892658104e-08,
+            "max": 1.5761184212997623e-07
+          },
+          "reprojection_px": {
+            "mean": 4.699347677717629e-07,
+            "max": 1.9006341176464048e-06
+          }
+        },
+        "wrist": {
+          "interior_pixels_per_world": [
+            1892,
+            1897,
+            2148
+          ],
+          "max_pose_matrix_difference": 1.1102230246251565e-16,
+          "axial_depth_m": {
+            "mean": 1.6480748593815144e-08,
+            "max": 1.5901659242145705e-07
+          },
+          "world_xyz_m": {
+            "mean": 1.7858178041705484e-08,
+            "max": 1.6230121513723692e-07
+          },
+          "reprojection_px": {
+            "mean": 1.3177334802479196e-06,
+            "max": 5.704343720935867e-06
+          }
+        }
       }
     }
   ],
@@ -253,7 +347,8 @@
       "after_measurement": {
         "rss_bytes": 796372992
       },
-      "run": "bench-cpu-1x1"
+      "run": "bench-cpu-1x1",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -324,7 +419,8 @@
       "after_measurement": {
         "rss_bytes": 753991680
       },
-      "run": "bench-cpu-8x1"
+      "run": "bench-cpu-8x1",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -404,7 +500,8 @@
         "cuda:0_pool_peak_bytes": 839418604,
         "nvidia_process_mib": 1416
       },
-      "run": "bench-cuda-1024x1-baseline"
+      "run": "bench-cuda-1024x1-baseline",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -484,7 +581,8 @@
         "cuda:0_pool_peak_bytes": 839418604,
         "nvidia_process_mib": 1416
       },
-      "run": "bench-cuda-1024x1-opt-eager"
+      "run": "bench-cuda-1024x1-opt-eager",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -564,7 +662,8 @@
         "cuda:0_pool_peak_bytes": 839418604,
         "nvidia_process_mib": 1416
       },
-      "run": "bench-cuda-1024x1-opt-graph"
+      "run": "bench-cuda-1024x1-opt-graph",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -644,7 +743,8 @@
         "cuda:0_pool_peak_bytes": 72187948,
         "nvidia_process_mib": 712
       },
-      "run": "bench-cuda-16x1-opt-eager"
+      "run": "bench-cuda-16x1-opt-eager",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -724,7 +824,8 @@
         "cuda:0_pool_peak_bytes": 72187948,
         "nvidia_process_mib": 712
       },
-      "run": "bench-cuda-16x1-opt-graph"
+      "run": "bench-cuda-16x1-opt-graph",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -804,7 +905,8 @@
         "cuda:0_pool_peak_bytes": 60909904,
         "nvidia_process_mib": 680
       },
-      "run": "bench-cuda-1x1-opt-eager"
+      "run": "bench-cuda-1x1-opt-eager",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -884,7 +986,8 @@
         "cuda:0_pool_peak_bytes": 60909904,
         "nvidia_process_mib": 680
       },
-      "run": "bench-cuda-1x1-opt-graph"
+      "run": "bench-cuda-1x1-opt-graph",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -964,7 +1067,8 @@
         "cuda:0_pool_peak_bytes": 254975948,
         "nvidia_process_mib": 872
       },
-      "run": "bench-cuda-256x1-opt-eager"
+      "run": "bench-cuda-256x1-opt-eager",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -1044,7 +1148,8 @@
         "cuda:0_pool_peak_bytes": 254975948,
         "nvidia_process_mib": 872
       },
-      "run": "bench-cuda-256x1-opt-graph"
+      "run": "bench-cuda-256x1-opt-graph",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -1124,7 +1229,8 @@
         "cuda:0_pool_peak_bytes": 108864136,
         "nvidia_process_mib": 744
       },
-      "run": "bench-cuda-64x1-opt-eager"
+      "run": "bench-cuda-64x1-opt-eager",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -1204,7 +1310,8 @@
         "cuda:0_pool_peak_bytes": 114284792,
         "nvidia_process_mib": 744
       },
-      "run": "bench-cuda-64x1-opt-graph-copy"
+      "run": "bench-cuda-64x1-opt-graph-copy",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -1284,7 +1391,8 @@
         "cuda:0_pool_peak_bytes": 108864136,
         "nvidia_process_mib": 744
       },
-      "run": "bench-cuda-64x1-opt-graph"
+      "run": "bench-cuda-64x1-opt-graph",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -1367,7 +1475,8 @@
         "cuda:0_pool_peak_bytes": 152418952,
         "nvidia_process_mib": 776
       },
-      "run": "bench-cuda-64x2-opt-eager-full"
+      "run": "bench-cuda-64x2-opt-eager-full",
+      "renderer": "newton"
     },
     {
       "seed": 42,
@@ -1450,7 +1559,362 @@
         "cuda:0_pool_peak_bytes": 152418952,
         "nvidia_process_mib": 776
       },
-      "run": "bench-cuda-64x2-opt-graph-full"
+      "run": "bench-cuda-64x2-opt-graph-full",
+      "renderer": "newton"
+    },
+    {
+      "seed": 42,
+      "worlds": 1,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": true,
+      "physics": "newton.mj_warp:cpu",
+      "renderer": "osmesa",
+      "driver": "llvmpipe (LLVM 15.0.7, 256 bits)",
+      "render": "cpu",
+      "device_names": [
+        "x86_64"
+      ],
+      "physics_graph": false,
+      "render_graph": false,
+      "warmup": 4,
+      "repeats": 24,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 2.749955072067678,
+      "bind_seconds": 0.4594374680891633,
+      "first_frame_seconds": 0.044587934855371714,
+      "state_only": {
+        "mean_ms": 18.33423733333333,
+        "median_ms": 18.224688,
+        "p95_ms": 18.3685397,
+        "worlds_per_s": 54.54276509129223,
+        "samples_ms": [
+          18.14069,
+          18.14714,
+          18.236231,
+          18.183715,
+          18.10923,
+          18.257372,
+          18.31458,
+          18.286887999999998,
+          18.271872,
+          18.24737,
+          20.992915,
+          18.226046999999998,
+          18.192549,
+          18.132573999999998,
+          18.189988,
+          18.133778,
+          18.302546,
+          18.16899,
+          18.3065,
+          18.223329,
+          18.120238999999998,
+          18.258287,
+          18.200803999999998,
+          18.378062
+        ]
+      },
+      "render_only": {
+        "mean_ms": 22.635312125,
+        "median_ms": 22.500735,
+        "p95_ms": 23.919266349999997,
+        "worlds_per_s": 44.178759032685534,
+        "samples_ms": [
+          23.084425,
+          23.040046,
+          22.900852999999998,
+          23.748067,
+          23.949478,
+          22.66524,
+          21.922145999999998,
+          22.687699,
+          21.847821,
+          22.167482,
+          22.013641999999997,
+          22.752809,
+          23.432664,
+          24.043013,
+          22.384695,
+          22.230908,
+          21.963673999999997,
+          22.046709,
+          22.155735,
+          22.129870999999998,
+          22.256176,
+          22.436736,
+          22.564733999999998,
+          22.822868
+        ],
+        "camera_images_per_s": 44.178759032685534,
+        "queued_images_per_s": 44.28388787847305
+      },
+      "step_and_render": {
+        "mean_ms": 41.766391041666665,
+        "median_ms": 41.581548999999995,
+        "p95_ms": 43.153881649999995,
+        "worlds_per_s": 23.942695910747656,
+        "samples_ms": [
+          45.56156,
+          42.435893,
+          41.158656,
+          41.628167999999995,
+          42.56921,
+          41.974689999999995,
+          41.457017,
+          42.275152999999996,
+          41.318731,
+          43.257059,
+          41.541444,
+          41.575362999999996,
+          41.978334,
+          41.226288,
+          41.564012,
+          41.459756,
+          41.587734999999995,
+          40.608695999999995,
+          40.408727999999996,
+          41.727539,
+          41.805323,
+          41.626107,
+          41.400692,
+          40.247231
+        ],
+        "camera_images_per_s": 23.942695910747656
+      },
+      "capture_to_numpy": {
+        "mean_ms": 22.659770499999997,
+        "median_ms": 22.449827999999997,
+        "p95_ms": 23.411844849999998,
+        "worlds_per_s": 44.13107361347725,
+        "samples_ms": [
+          21.307577,
+          22.365097,
+          22.338924,
+          22.348919,
+          22.651211999999997,
+          23.321866,
+          21.59405,
+          22.900720999999997,
+          21.97845,
+          23.355217,
+          22.534558999999998,
+          22.537326999999998,
+          22.253429999999998,
+          22.692487999999997,
+          23.421837999999997,
+          31.378428999999997,
+          22.85476,
+          21.968702999999998,
+          22.133758,
+          22.542772,
+          21.374865,
+          20.629255999999998,
+          22.963881999999998,
+          20.386392
+        ]
+      },
+      "before_bind": {
+        "rss_bytes": 645697536
+      },
+      "after_warmup": {
+        "rss_bytes": 822071296
+      },
+      "after_measurement": {
+        "rss_bytes": 822878208
+      },
+      "run": "osmesa-1"
+    },
+    {
+      "seed": 42,
+      "worlds": 4,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": true,
+      "physics": "newton.mj_warp:cpu",
+      "renderer": "osmesa",
+      "driver": "llvmpipe (LLVM 15.0.7, 256 bits)",
+      "render": "cpu",
+      "device_names": [
+        "x86_64"
+      ],
+      "physics_graph": false,
+      "render_graph": false,
+      "warmup": 4,
+      "repeats": 24,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 2.7685618679970503,
+      "bind_seconds": 0.8746929029002786,
+      "first_frame_seconds": 0.11347153410315514,
+      "state_only": {
+        "mean_ms": 22.644899083333332,
+        "median_ms": 22.442896499999996,
+        "p95_ms": 23.830129499999995,
+        "worlds_per_s": 176.64022194490607,
+        "samples_ms": [
+          22.196572,
+          22.321602,
+          22.433515,
+          22.435060999999997,
+          22.420043,
+          23.983686,
+          22.959975999999997,
+          22.45434,
+          22.356309,
+          22.321472999999997,
+          24.849028,
+          22.358653999999998,
+          22.422822,
+          22.430927999999998,
+          22.394534,
+          22.483902,
+          22.512135999999998,
+          22.599162,
+          22.710748,
+          22.849922,
+          22.408196999999998,
+          22.663527,
+          22.460708999999998,
+          22.450732
+        ]
+      },
+      "render_only": {
+        "mean_ms": 86.011473375,
+        "median_ms": 85.26598899999999,
+        "p95_ms": 87.7720782,
+        "worlds_per_s": 46.50542355623263,
+        "samples_ms": [
+          85.972551,
+          82.28738,
+          82.361077,
+          82.365135,
+          83.89003199999999,
+          80.81407399999999,
+          109.016932,
+          87.757295,
+          86.89706199999999,
+          85.137861,
+          85.025819,
+          85.06178799999999,
+          84.49257899999999,
+          85.394117,
+          85.760255,
+          85.780757,
+          84.139191,
+          86.867274,
+          86.456974,
+          85.73679899999999,
+          87.774687,
+          85.709137,
+          84.559383,
+          85.017202
+        ],
+        "camera_images_per_s": 46.50542355623263,
+        "queued_images_per_s": 46.46960486242959
+      },
+      "step_and_render": {
+        "mean_ms": 110.55711483333333,
+        "median_ms": 110.1226145,
+        "p95_ms": 115.17671569999999,
+        "worlds_per_s": 36.180394233605554,
+        "samples_ms": [
+          115.456403,
+          111.446883,
+          109.425927,
+          110.082315,
+          107.203701,
+          108.875942,
+          110.106234,
+          109.71285599999999,
+          111.84765399999999,
+          109.87990599999999,
+          110.35038,
+          107.401533,
+          109.931145,
+          110.77924399999999,
+          110.860461,
+          110.138995,
+          110.173583,
+          114.582802,
+          111.105802,
+          109.591264,
+          107.99205599999999,
+          109.22820999999999,
+          115.28152399999999,
+          111.91593599999999
+        ],
+        "camera_images_per_s": 36.180394233605554
+      },
+      "capture_to_numpy": {
+        "mean_ms": 88.94687908333333,
+        "median_ms": 87.24238199999999,
+        "p95_ms": 94.82859239999999,
+        "worlds_per_s": 44.97066160412942,
+        "samples_ms": [
+          86.707938,
+          84.209312,
+          85.375755,
+          85.14861499999999,
+          86.757274,
+          84.011922,
+          84.775014,
+          86.25919999999999,
+          85.648403,
+          91.573267,
+          91.282727,
+          88.249872,
+          86.266239,
+          87.21848399999999,
+          90.029507,
+          85.66627799999999,
+          87.26628,
+          92.588518,
+          94.938132,
+          94.20786799999999,
+          108.001155,
+          91.445117,
+          87.460982,
+          89.637239
+        ]
+      },
+      "before_bind": {
+        "rss_bytes": 647491584
+      },
+      "after_warmup": {
+        "rss_bytes": 824860672
+      },
+      "after_measurement": {
+        "rss_bytes": 825626624
+      },
+      "run": "osmesa-4"
     }
   ],
   "training": [
@@ -1481,7 +1945,8 @@
           "gradient_norm": 3.938336033890925,
           "parameter_change_l2": 0.048225031264192426
         }
-      ]
+      ],
+      "renderer": "newton"
     },
     {
       "mode": "rgbd",
@@ -1510,7 +1975,8 @@
           "gradient_norm": 4.829829249233145,
           "parameter_change_l2": 0.03254523926579713
         }
-      ]
+      ],
+      "renderer": "newton"
     }
   ],
   "export": {
@@ -1544,6 +2010,37 @@
         "frames": 48,
         "fps": 60.0,
         "first_last_mad": 0.8764409722222222
+      }
+    },
+    "renderer": "newton"
+  },
+  "osmesa_export": {
+    "seed": 42,
+    "resolution": [
+      640,
+      480
+    ],
+    "renderer": "osmesa",
+    "physics": "newton.mj_warp:cpu",
+    "device": "cpu",
+    "check": {
+      "front": {
+        "n": 247320,
+        "cube_pixels": 1343,
+        "max_depth_diff": 8.645985527522271e-08,
+        "max_reprojection": 1.677413496281588e-05
+      },
+      "wrist": {
+        "n": 307200,
+        "cube_pixels": 6073,
+        "max_depth_diff": 7.354377856705341e-09,
+        "max_reprojection": 0.00013102015463283402
+      },
+      "overview": {
+        "n": 149808,
+        "cube_pixels": 345,
+        "max_depth_diff": 1.0299836938898466e-07,
+        "max_reprojection": 1.714036133648733e-05
       }
     }
   }

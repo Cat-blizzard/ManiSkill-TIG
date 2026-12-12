@@ -8,6 +8,8 @@ from .camera import look_at as look_at
 from .output import CameraFrame as CameraFrame
 from .output import Renderer as Renderer
 from .output import rgb_array as rgb_array
+from .rendering import make_renderer as make_renderer
+from .scene import Appearance as Appearance
 from .scene import Scene as Scene
 from .scene import SceneFrame as SceneFrame
 from .scene import Sensor as Sensor

@@ -18,6 +18,47 @@ Vec3 = tuple[float, float, float]
 Kind = Literal["box", "sphere", "capsule", "cylinder", "plane", "mesh"]
 
 
+@dataclass(frozen=True, slots=True)
+class Appearance:
+    """Renderer-only sRGB textures, directional illumination and shadows."""
+
+    textures: bool = True
+    shadows: bool = False
+    light_direction: tuple[float, float, float] | None = None
+    light_color: tuple[float, float, float] | None = None
+
+    def __post_init__(self) -> None:
+        """Reject nonfinite light settings before launching a rendering kernel."""
+        for vector in (self.light_direction, self.light_color):
+            if vector is not None and (
+                len(vector) != 3 or not np.isfinite(vector).all()
+            ):
+                raise ValueError("light vectors require three finite values")
+        if (
+            self.light_direction is not None
+            and np.linalg.norm(self.light_direction) < 1e-9
+        ):
+            raise ValueError("zero light direction")
+        if self.light_direction is not None:
+            norm = math.hypot(*self.light_direction)
+            unit = tuple(float(x) / norm for x in self.light_direction)
+            object.__setattr__(self, "light_direction", unit)
+        if self.light_color is not None and min(self.light_color) < 0:
+            raise ValueError("light radiance must be nonnegative")
+
+
+def host_poses(buffer: Any) -> NDArray[np.float64]:
+    """Convert a packed xyzw pose stream to double-precision homogeneous matrices."""
+    from scipy.spatial.transform import Rotation  # pyright: ignore[reportMissingTypeStubs]
+
+    rows = np.asarray(buffer.numpy(), np.float64)
+    result = np.broadcast_to(np.eye(4), (len(rows), 4, 4)).copy()
+    if len(rows):
+        result[:, :3, :3] = Rotation.from_quat(rows[:, 3:]).as_matrix()
+        result[:, :3, 3] = rows[:, :3]
+    return result
+
+
 def _freeze(value: Any, dtype: Any = None) -> NDArray[Any]:
     """Own a contiguous, immutable geometry buffer without changing caller flags."""
     array = np.array(value, dtype=dtype, copy=True, order="C")

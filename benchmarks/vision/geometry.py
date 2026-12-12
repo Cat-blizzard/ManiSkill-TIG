@@ -13,9 +13,9 @@ from scipy.spatial.transform import Rotation  # pyright: ignore[reportMissingTyp
 
 from mani_skill.envs import make
 from mani_skill.vision import CameraFrame
-from mani_skill.vision.newton_renderer import NewtonRenderer
 from mani_skill.vision.newton_source import NewtonSource
 from mani_skill.vision.pick_cube import pick_cube_cameras
+from mani_skill.vision.rendering import Backend, make_renderer
 
 
 def _pose(xyzw: NDArray[Any]) -> NDArray[np.float64]:
@@ -110,7 +110,9 @@ def measure(
     }
 
 
-def run(physics: str, device: str, width: int, height: int) -> dict[str, Any]:
+def run(
+    physics: str, device: str, width: int, height: int, renderer: Backend = "newton"
+) -> dict[str, Any]:
     """Probe static and moving camera batches at reset and after commanded motion."""
     env = make(
         "PickCube-v1",
@@ -123,13 +125,17 @@ def run(physics: str, device: str, width: int, height: int) -> dict[str, Any]:
         source = NewtonSource(env)
         result: dict[str, Any] = {
             "physics": physics,
+            "renderer": renderer,
             "render": device,
             "seed": 42,
             "width": width,
             "height": height,
         }
-        with NewtonRenderer(
-            source.scene, pick_cube_cameras(width, height), device=device
+        with make_renderer(
+            source.scene,
+            pick_cube_cameras(width, height),
+            device=device,
+            renderer=renderer,
         ) as rig:
             for step in range(4):
                 if step:
@@ -148,13 +154,14 @@ def run(physics: str, device: str, width: int, height: int) -> dict[str, Any]:
 def main() -> None:
     """Write a machine-readable geometry report outside the source tree."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--renderer", choices=("newton", "osmesa"), default="newton")
     parser.add_argument("--physics", default="newton.mj_warp:cpu")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--width", type=int, default=320)
     parser.add_argument("--height", type=int, default=240)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    report = run(args.physics, args.device, args.width, args.height)
+    report = run(args.physics, args.device, args.width, args.height, args.renderer)
     text = json.dumps(report, indent=2, allow_nan=False)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(text + "\n", encoding="utf8")

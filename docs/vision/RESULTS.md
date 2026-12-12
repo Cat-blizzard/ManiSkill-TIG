@@ -2,7 +2,7 @@
 
 # Linux results
 
-The [numeric reports](measurements.json) include both geometry runs and 16 timing
+The [numeric reports](measurements.json) include three geometry runs and 18 timing
 records. These are experiment results on one shared Linux host, with a single
 lightly occupied RTX 5090 selected before launching each GPU process. Conditions
 can change between samples. Nothing here predicts another renderer's speed.
@@ -16,10 +16,11 @@ For each segmented cube pixel at least one pixel from a silhouette it computes
 the first intersection of a ray with the oriented box. All errors are maxima.
 The fixed and wrist cameras both use 320 × 240. Occluded pixels do not contribute.
 
-| Physics and image device | Axial depth (m) | Euclidean XYZ (m) | Pixel coordinate (px) |
+| Physics and image backend | Axial depth (m) | Euclidean XYZ (m) | Pixel coordinate (px) |
 | --- | ---: | ---: | ---: |
-| CPU | 3.142e-7 | 4.382e-7 | 1.030e-4 |
-| CUDA | 1.541e-6 | 1.818e-6 | 1.638e-4 |
+| CPU / Newton CPU | 3.142e-7 | 4.382e-7 | 1.030e-4 |
+| CUDA / Newton CUDA | 1.541e-6 | 1.818e-6 | 1.638e-4 |
+| CPU / OSMesa | 3.473e-7 | 3.560e-7 | 6.064e-6 |
 
 The complete analytic mask comparison is separate. It covers occlusion, lens
 distortion and heterogeneous primitives with a shared plane. See the
@@ -88,6 +89,25 @@ steps per process. Median ms/step by process were 21.00, 21.36, 21.59 and
 21.03. The small timing difference is subject to shared-host variation.
 No vision code, Gymnasium, Torch, OpenCV, pyglet, Viser, OVRTX or SAPIEN was
 imported by those state-only processes. The state execution files were unchanged.
+
+## Second renderer
+
+Mesa 23.2.1 llvmpipe (one rendering thread, LLVM 15.0.7, GLSL 4.50)
+rasterized the same triangle meshes, box and plane in a separate process
+without a display or CUDA. In one reset at 160 × 120 across three identical
+sets of input poses, its label agreement with Newton CPU was 99.9913%
+(front) and 99.9983% (wrist). For matching IDs, the 99th percentile absolute
+depth difference was 7.15e-7 and 3.28e-7 m respectively. Mesh edges and
+different lighting algorithms prevent a general pixel equality guarantee.
+
+At 128 × 96, 4 warm-ups and 24 synchronized RGB-D samples with textures and
+no shadows, OSMesa produced owned host images. One world measured 44.2
+images/s with 22.50 ms median capture, 41.58 ms step plus capture. Four
+worlds measured 46.5 images/s, 85.27 ms and 110.12 ms respectively. The
+single-world process RSS rose from 616 to 784 MiB after initialization.
+These measurements cover Python, assets, the physical and visual scenes
+and software graphics allocations in one process. No GPU memory is needed
+for this CPU-only experiment. Use Newton CUDA for batched training.
 
 ## Policy input and recording
 

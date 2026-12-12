@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import asdict
-from typing import Any, Literal, Self, cast
+from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -14,10 +14,15 @@ from mani_skill.envs import BaseEnv, make
 from mani_skill.envs.base_env import EpisodeSnapshot
 
 from .camera import BrownConrady, Camera
-from .newton_renderer import Appearance, NewtonRenderer
 from .newton_source import NewtonSource
 from .output import CHANNELS, CameraFrame, Channel, rgb_array, validate_request
 from .pick_cube import pick_cube_cameras
+from .rendering import Backend, make_renderer
+from .scene import Appearance
+
+if TYPE_CHECKING:
+    from .newton_renderer import NewtonRenderer
+    from .osmesa_renderer import OSMesaRenderer
 
 Observation = dict[str, dict[str, dict[str, Any]]]
 
@@ -64,6 +69,7 @@ class VisionEnv:
         obs_mode: str = "rgbd",
         render_mode: Literal["rgb_array"] | None = None,
         record_camera: Camera | None = None,
+        renderer: Backend = "newton",
         render_device: str | None = None,
         output: Literal["numpy", "warp"] = "numpy",
         appearance: Appearance | None = None,
@@ -76,6 +82,9 @@ class VisionEnv:
             )
         if output not in ("numpy", "warp"):
             raise ValueError("choose numpy or warp image output")
+        if renderer == "osmesa" and output != "numpy":
+            raise ValueError("OSMesa writes NumPy images only")
+        self.renderer: Backend = renderer
         self.env = env
         self.cameras = tuple(cameras)
         self.channels = channels_for(obs_mode)
@@ -91,21 +100,36 @@ class VisionEnv:
         self._closed = False
         self._bound_scene: object | None = None
         self._source: NewtonSource | None = None
-        self._policy: NewtonRenderer | None = None
-        self._recording: NewtonRenderer | None = None
+        self._policy: NewtonRenderer | OSMesaRenderer | None = None
+        self._recording: NewtonRenderer | OSMesaRenderer | None = None
         self._bind()
 
-    def _bind(self) -> tuple[NewtonSource, NewtonRenderer]:
+    def _bind(self) -> tuple[NewtonSource, NewtonRenderer | OSMesaRenderer]:
         """Replace resources only when the underlying task replaced its scene."""
         if self._closed:
             raise RuntimeError("visual environment closed, call reset() first")
         if self._bound_scene is not self.env.scene:
             self._release()
             source = NewtonSource(self.env)
-            renderer = NewtonRenderer(
+            device = self._device
+            if device is None:
+                device = "cpu" if self.renderer == "osmesa" else str(source.device)
+            if (
+                self._use_graph
+                and str(source.device) != device
+                and self.renderer == "newton"
+            ):
+                import warp as wp
+
+                if wp.get_device(device) != source.device:
+                    raise ValueError(
+                        "visual graph replay needs poses on the render device"
+                    )
+            renderer = make_renderer(
                 source.scene,
                 self.cameras,
-                device=source.device if self._device is None else self._device,
+                renderer=self.renderer,
+                device=device,
                 channels=self.channels,
                 appearance=self._appearance,
                 use_cuda_graph=self._use_graph,
@@ -188,11 +212,12 @@ class VisionEnv:
             return None
         source, rig = self._bind()
         if self._recording is None:
-            self._recording = NewtonRenderer(
+            self._recording = make_renderer(
                 source.scene,
                 [self.record_camera],
                 channels=("rgb",),
-                device=rig.device,
+                renderer=self.renderer,
+                device=str(rig.device),
                 appearance=self._appearance,
             )
         return rgb_array(self._recording, source.read(), self.record_camera.name)
@@ -210,7 +235,9 @@ class VisionEnv:
         source, rig = self._bind()
         config = self.env.get_runtime_config()
         config["vision"] = {
-            "renderer": "newton.SensorCamera",
+            "renderer": self.renderer,
+            "implementation": type(rig).__name__,
+            "driver": getattr(rig, "driver", None),
             "render_device": str(rig.device),
             "pose_device": str(source.device),
             "output": self.output,
@@ -249,6 +276,7 @@ def make_vision(
     render_mode: Literal["rgb_array"] | None = None,
     record_camera: Camera | None = None,
     physics_backend: str = "newton.mj_warp:cpu",
+    renderer: Backend = "newton",
     render_device: str | None = None,
     output: Literal["numpy", "warp"] = "numpy",
     use_cuda_graph: bool = False,
@@ -280,6 +308,7 @@ def make_vision(
             obs_mode=obs_mode,
             render_mode=render_mode,
             record_camera=record_camera,
+            renderer=renderer,
             render_device=render_device,
             output=output,
             appearance=appearance,

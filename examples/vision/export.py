@@ -13,10 +13,10 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from mani_skill.vision import Camera, CameraFrame, Intrinsics, look_at
+from mani_skill.vision import Appearance, Camera, CameraFrame, Intrinsics, look_at
 from mani_skill.vision.env import VisionEnv, make_vision
-from mani_skill.vision.newton_renderer import Appearance
 from mani_skill.vision.pick_cube import pick_cube_cameras
+from mani_skill.vision.rendering import Backend
 
 _RGB = (
     "101827",
@@ -143,6 +143,7 @@ def _record(env: VisionEnv, path: Path, steps: int) -> None:
 def export(
     out: Path,
     *,
+    renderer: Backend = "newton",
     physics: str = "newton.mj_warp:cpu",
     device: str | None = None,
     width: int = 640,
@@ -169,9 +170,10 @@ def export(
         obs_mode="rgb+depth+segmentation+pointcloud",
         render_mode="rgb_array",
         physics_backend=physics,
+        renderer=renderer,
         render_device=device,
         control_mode="pd_joint_delta_pos",
-        appearance=Appearance(shadows=True),
+        appearance=Appearance(shadows=renderer == "newton"),
     ) as env:
         env.reset(seed=seed)
         metadata = {
@@ -193,6 +195,7 @@ def main() -> None:
     """Use CPU by default and require an explicit output folder."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--renderer", choices=("newton", "osmesa"), default="newton")
     parser.add_argument("--physics", default="newton.mj_warp:cpu")
     parser.add_argument("--device")
     parser.add_argument("--width", type=int, default=640)

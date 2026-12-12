@@ -16,7 +16,7 @@ import numpy as np
 import warp as wp
 
 from mani_skill.envs import make
-from mani_skill.vision.newton_renderer import Appearance, NewtonRenderer
+from mani_skill.vision import Appearance, make_renderer
 from mani_skill.vision.newton_source import NewtonSource
 from mani_skill.vision.output import CHANNELS, Channel
 from mani_skill.vision.pick_cube import pick_cube_cameras
@@ -116,10 +116,11 @@ def benchmark(args: argparse.Namespace) -> dict[str, Any]:
         started = time.perf_counter()
         source = NewtonSource(env)
         options = Appearance(textures=not args.no_textures, shadows=args.shadows)
-        with NewtonRenderer(
+        with make_renderer(
             source.scene,
             cameras,
-            device=render,
+            renderer=args.renderer,
+            device=str(render),
             channels=selected,
             appearance=options,
             use_cuda_graph=args.render_graph,
@@ -175,8 +176,10 @@ def benchmark(args: argparse.Namespace) -> dict[str, Any]:
             "channels": selected,
             "textures": options.textures,
             "shadows": options.shadows,
-            "copy": args.copy,
+            "copy": args.copy or args.renderer == "osmesa",
             "physics": args.physics,
+            "renderer": args.renderer,
+            "driver": getattr(renderer, "driver", None),
             "render": str(render),
             "device_names": [str(getattr(d, "name", d)) for d in devices],
             "physics_graph": runtime["simulation"]["compiled"]["cuda_graph"],
@@ -205,6 +208,7 @@ def benchmark(args: argparse.Namespace) -> dict[str, Any]:
 def main() -> None:
     """Persist a single benchmark as JSON, including warm-up and sample counts."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--renderer", choices=("newton", "osmesa"), default="newton")
     parser.add_argument("--physics", default="newton.mj_warp:cpu")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--worlds", type=int, default=1)

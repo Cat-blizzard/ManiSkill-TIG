@@ -12,6 +12,7 @@ from numpy.typing import NDArray
 
 from mani_skill.vision.env import Observation, make_vision
 from mani_skill.vision.pick_cube import pick_cube_cameras
+from mani_skill.vision.rendering import Backend
 
 Array = NDArray[np.float32]
 
@@ -40,6 +41,7 @@ def train(
     updates: int = 3,
     worlds: int = 4,
     horizon: int = 8,
+    renderer: Backend = "newton",
     physics: str = "newton.mj_warp:cpu",
     device: str | None = None,
     out: Path | None = None,
@@ -64,6 +66,7 @@ def train(
         cameras=pick_cube_cameras(64, 48)[:1],
         control_mode="pd_joint_delta_pos",
         physics_backend=physics,
+        renderer=renderer,
         render_device=device,
     ) as env:
         obs, _ = env.reset(seed=seed)
@@ -128,6 +131,7 @@ def train(
             "between_world_feature_std": std,
             "max_held_action_change": changed,
             "physics": physics,
+            "renderer": renderer,
             "render": env.get_runtime_config()["vision"]["render_device"],
             "updates": records,
         }
@@ -150,6 +154,7 @@ def main() -> None:
     parser.add_argument("--worlds", type=int, default=4)
     parser.add_argument("--horizon", type=int, default=8)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--renderer", choices=("newton", "osmesa"), default="newton")
     parser.add_argument("--physics", default="newton.mj_warp:cpu")
     parser.add_argument("--device")
     parser.add_argument("--out", type=Path, required=True)
