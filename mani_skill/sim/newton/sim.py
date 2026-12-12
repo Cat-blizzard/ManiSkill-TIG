@@ -916,6 +916,59 @@ class NewtonSim(BaseSim):
                 device=device,
             )
 
+    def get_runtime_config(self) -> dict[str, Any]:
+        """Read the bound model, solver options, workspace and execution mode."""
+        if not self._compiled:
+            raise RuntimeError(
+                "compile the Newton model before reading its configuration"
+            )
+        import mujoco  # pyright: ignore[reportMissingTypeStubs]
+
+        cfg = self.cfg
+        assert isinstance(cfg, NewtonSimConfig)
+        result = super().get_runtime_config()
+        opt: Any = self._solver.mjw_model.opt
+        data: Any = self._solver.mjw_data
+        mj: Any = mujoco
+        # The Warp model's opt.timestep can hold its construction default until
+        # the first step. The timestep passed to step() is self.timestep.
+        result.update(
+            collision_refresh_hz=cfg.sim_freq
+            if cfg.collide_every_substep
+            else cfg.control_freq,
+            collision_refresh="physics_step"
+            if cfg.collide_every_substep
+            else "control_step",
+            contact_force_sample="last_physics_step",
+            compiled={
+                "model_device": str(self.model.device),
+                "render_device": str(self.model.device)
+                if self._viewer is not None
+                else None,
+                "viewer_active": self._viewer is not None,
+                "cuda_graph": self._control_step_graph is not None,
+                "capacity_check": self._capacity_monitor is not None,
+                "solver_implementation": type(self._solver).__name__,
+                "solver": str(mj.mjtSolver(int(opt.solver)).name)
+                .removeprefix("mjSOL_")
+                .lower(),
+                "friction_cone": str(mj.mjtCone(int(opt.cone)).name)
+                .removeprefix("mjCONE_")
+                .lower(),
+                "integrator": self.effective_integrator,
+                "solver_iterations": int(opt.iterations),
+                "line_search_iterations": int(opt.ls_iterations),
+                "rigid_contact_capacity_total": int(self._contacts.rigid_contact_max),
+                "solver_contact_capacity_total": int(data.naconmax),
+                "constraint_rows_per_world": int(data.njmax),
+            },
+            limitations=[
+                "Joint velocity limits are not enforced by SolverMuJoCo.",
+                "Material patch radii are not mapped to Newton.",
+            ],
+        )
+        return result
+
     @property
     def effective_integrator(self) -> str:
         """Read the integrator actually compiled into the MuJoCo Warp model."""

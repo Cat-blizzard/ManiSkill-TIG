@@ -1,0 +1,92 @@
+import json
+
+import numpy as np
+import pytest
+import warp as wp
+
+from mani_skill.envs import make
+from mani_skill.sim.newton.sim import NewtonSimConfig
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
+)
+def test_live_config(device: str) -> None:
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("requires CUDA")
+    env = make("PickCube-v1", physics_backend=f"newton.mj_warp:{device}")
+    try:
+        before = env.get_obs()
+        cfg = env.get_runtime_config()
+        assert json.loads(json.dumps(cfg, allow_nan=False)) == cfg
+        assert cfg["env_id"] == "PickCube-v1"
+        assert cfg["requested"]["control_mode"] is None
+        assert cfg["control_mode"] == "pd_joint_pos"
+        assert cfg["episode"]["max_steps"] == 50
+        assert cfg["episode"]["seconds"] == pytest.approx(50 / 60)
+        mapping = cfg["single_action"]["joint_targets"]
+        assert mapping["input_unit"] == ["rad"] * 7 + ["normalized"] * 2
+        assert mapping["source"][-2:] == [7, 7]
+        assert mapping["target_unit"][-2:] == ["m", "m"]
+        sim = cfg["simulation"]
+        assert sim["compiled"]["integrator"] == "implicitfast"
+        assert sim["compiled"]["model_device"] == device
+        assert sim["compiled"]["cuda_graph"] == device.startswith("cuda")
+        assert sim["compiled"]["render_device"] is None
+        assert sim["physics_steps_per_control"] == 4
+        assert sim["collision_refresh_hz"] == 60
+        assert sim["config"]["use_cuda_graph"]
+        cfg["requested"].clear()
+        mapping["low"][0] = 123
+        assert env.get_runtime_config()["requested"]
+        assert (
+            env.get_runtime_config()["single_action"]["joint_targets"]["low"][0] != 123
+        )
+        np.testing.assert_array_equal(before, env.get_obs())
+        assert env.elapsed_steps.tolist() == [0]
+    finally:
+        env.close()
+    with pytest.raises(RuntimeError, match="closed"):
+        env.get_runtime_config()
+
+
+def test_configured_clock_and_solver(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MANISKILL_NEWTON_CHECK_CAPACITY", "1")
+    cfg = NewtonSimConfig(
+        integrator="discrete",
+        collide_every_substep=True,
+        solver_iterations=17,
+        line_search_iterations=7,
+        contacts_per_world=128,
+        constraint_rows_per_world=512,
+    )
+    env = make(
+        "PickCube-v1",
+        physics_backend="newton.mj_warp",
+        num_envs=2,
+        control_mode="pd_joint_delta_pos",
+        sim_config=cfg,
+    )
+    try:
+        env.max_episode_steps = 150
+        env.step(None)
+        report = env.get_runtime_config()
+        assert report["episode"]["seconds"] == 2.5
+        assert report["requested"]["initial_max_episode_steps"] == 50
+        target = report["single_action"]["joint_targets"]
+        assert target["reference_joint"] == target["joint_names"][:7] + [None, None]
+        assert target["high"][0] == pytest.approx(0.1)
+        sim = report["simulation"]
+        assert sim["collision_refresh_hz"] == 240
+        assert sim["config"]["check_capacity"] is None
+        for key, value in {
+            "solver_iterations": 17,
+            "line_search_iterations": 7,
+            "rigid_contact_capacity_total": 256,
+            "constraint_rows_per_world": 512,
+            "integrator": "discrete",
+            "capacity_check": True,
+        }.items():
+            assert sim["compiled"][key] == value
+    finally:
+        env.close()

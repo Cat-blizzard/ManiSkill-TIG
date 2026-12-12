@@ -301,6 +301,8 @@ def main() -> None:
         "order": order,
         "clock": clock,
         "newton_integrator": configs["newton"]["effective_integrator"],
+        "newton_runtime": configs["newton"]["runtime"],
+        "newton_eval_runtime": configs["newton"]["eval_runtime"],
         "runs": results,
     }
     (pair_dir / "summary.json").write_text(

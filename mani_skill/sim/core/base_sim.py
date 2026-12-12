@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal, Sequence
 
@@ -138,6 +138,16 @@ class BaseSim(ABC):
     def sim_time(self) -> float:
         """The total simulation time passed in seconds. Equal to physics_steps * timestep."""
         return self._physics_steps * self.timestep
+
+    def get_runtime_config(self) -> dict[str, Any]:
+        """Describe resolved settings separately from backend-specific readback."""
+        return {
+            "implementation": type(self).__name__,
+            "config": asdict(self.cfg),
+            "physics_dt_seconds": self.timestep,
+            "physics_steps_per_control": self.cfg.sim_freq // self.cfg.control_freq,
+            "compiled": {},
+        }
 
     def remove_actor(self, actor: Actor) -> None:
         """

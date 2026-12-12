@@ -13,7 +13,6 @@ import time
 from collections.abc import Callable, Generator, Mapping
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Literal, Protocol, TextIO, cast
 
@@ -236,31 +235,37 @@ def train(
             raise ValueError(
                 "evaluation and training need matching clocks and episode limits"
             )
+        if metadata is not None:
+            config.update(metadata)
         if env_factory is None:
-            from mani_skill import __version__
             from mani_skill.envs import BaseEnv
-            from mani_skill.sim.newton.sim import NewtonSim
 
-            sim = cast(BaseEnv, env).scene.physics_sim
-            assert isinstance(sim, NewtonSim)
-            effective_integrator = sim.effective_integrator
-            if args.integrator is not None and effective_integrator != args.integrator:
+            report = cast(BaseEnv, env).get_runtime_config()
+            simulation = report["simulation"]
+            compiled = simulation["compiled"]
+            versions = report["versions"]
+            if (
+                args.integrator is not None
+                and compiled["integrator"] != args.integrator
+            ):
                 raise ValueError(
                     "compiled Newton integrator differs from the requested integrator"
                 )
             config.update(
-                physics_backend=f"newton.mj_warp:{args.device}",
-                render_backend=f"newton.warp:{args.device}",
-                render_mode=None,
-                maniskill=__version__,
-                newton=_package_version("newton"),
-                warp=_package_version("warp-lang"),
-                mujoco_warp=_package_version("mujoco-warp"),
-                effective_sim_config=asdict(sim.cfg),
-                effective_integrator=effective_integrator,
+                runtime=report,
+                eval_runtime=cast(BaseEnv, eval_env).get_runtime_config()
+                if eval_env is not None
+                else None,
+                physics_backend=report["requested"]["physics_backend"],
+                render_backend=report["requested"]["render_backend"],
+                render_mode=report["render_mode"],
+                maniskill=versions["mani_skill"],
+                newton=versions["newton"],
+                warp=versions["warp-lang"],
+                mujoco_warp=versions["mujoco-warp"],
+                effective_sim_config=simulation["config"],
+                effective_integrator=compiled["integrator"],
             )
-        if metadata is not None:
-            config.update(metadata)
         config.update(
             observation_shape=(args.num_envs, *env.single_observation_space.shape),
             action_shape=(args.num_envs, *env.single_action_space.shape),
@@ -298,13 +303,6 @@ def _environment_timing(env: TrainingEnv, args: Args) -> dict[str, int | float |
         "max_episode_steps": steps,
         "episode_seconds": None if steps is None else steps / control_freq,
     }
-
-
-def _package_version(name: str) -> str | None:
-    try:
-        return version(name)
-    except PackageNotFoundError:
-        return None
 
 
 def _make_newton_env(args: Args, num_envs: int) -> TrainingEnv:

@@ -2,6 +2,8 @@
 
 import importlib
 import inspect
+from copy import deepcopy
+from dataclasses import asdict
 from typing import TYPE_CHECKING, Any, Literal, Sequence, cast
 
 import numpy as np
@@ -67,6 +69,18 @@ class BaseEnv:
             control_mode: The robot's control mode. Defaults to the robot's first one.
             sim_config: Complete simulation configuration overriding the task default.
         """
+        self._requested = {
+            "physics_backend": physics_backend,
+            "render_backend": render_backend,
+            "robot_uids": robot_uids,
+            "control_mode": control_mode,
+            "obs_mode": obs_mode,
+            "reward_mode": reward_mode,
+            "render_mode": render_mode,
+            "num_envs": num_envs,
+            "sim_config": asdict(sim_config) if sim_config is not None else None,
+            "initial_max_episode_steps": self.max_episode_steps,
+        }
         self.obs_mode = obs_mode
         self.reward_mode = reward_mode
         self.render_mode = render_mode
@@ -103,6 +117,17 @@ class BaseEnv:
     # ------------------------------------------------------------
     # Gymnasium style methods for env life-cycle
     # ------------------------------------------------------------
+
+    def get_runtime_config(self) -> dict[str, Any]:
+        """Return a detached configuration report, including the compiled solver.
+
+        This is not an episode snapshot. Reading it does not step or reset the task.
+        """
+        from mani_skill.envs.runtime import describe
+
+        if self._closed:
+            raise RuntimeError("environment closed, call reset() first")
+        return {"requested": deepcopy(self._requested), **describe(self)}
 
     def step(self, action: Any) -> tuple[Any, Any, Any, Any, Any]:
         """Run one control step.
