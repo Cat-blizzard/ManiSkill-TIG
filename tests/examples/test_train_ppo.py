@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -142,3 +144,123 @@ def test_held_out_eval_counts_first_episodes_without_changing_training(
     assert torch.load(args.output_dir / "policy.pt")["environment_steps"] == 12
     assert not (baseline.output_dir / "eval_metrics.jsonl").exists()
     assert not (baseline.output_dir / "checkpoints").exists()
+
+
+def test_newton_ppo_horizon_applies_to_each_world(tmp_path):
+    pytest.importorskip("torch")
+    from examples.baselines.ppo.ppo import Args, _environment_timing, _make_newton_env
+
+    args = Args(
+        output_dir=tmp_path / "ppo",
+        device="cpu",
+        sim_freq=240,
+        control_freq=60,
+        max_episode_steps=3,
+        integrator="discrete",
+    )
+    env = _make_newton_env(args, 2)
+    try:
+        timing = _environment_timing(env, args)
+        assert timing == {
+            "effective_sim_freq": 240,
+            "effective_control_freq": 60,
+            "physics_steps_per_control": 4,
+            "max_episode_steps": 3,
+            "episode_seconds": 0.05,
+        }
+        obs, _ = env.reset(seed=17)
+        action = np.column_stack([np.asarray(obs)[:, :7], np.ones(2)]).astype(
+            np.float32
+        )
+        _, _, _, truncated, _ = env.step(action)
+        np.testing.assert_array_equal(truncated, [False, False])
+        env.reset(options={"env_idx": [1]})
+        _, _, _, truncated, _ = env.step(action)
+        np.testing.assert_array_equal(truncated, [False, False])
+        _, _, _, truncated, _ = env.step(action)
+        np.testing.assert_array_equal(truncated, [True, False])
+    finally:
+        env.close()
+
+
+def test_ppo_rejects_episode_and_clock_readback_mismatch(tmp_path):
+    pytest.importorskip("torch")
+    from examples.baselines.ppo.ppo import Args, _environment_timing
+
+    args = Args(output_dir=tmp_path / "ppo", max_episode_steps=150)
+    env = SimpleNamespace(sim_freq=240, control_freq=60, max_episode_steps=50)
+    with pytest.raises(ValueError, match="episode limit"):
+        _environment_timing(env, args)
+    env.max_episode_steps = 150
+    env.control_freq = 20
+    with pytest.raises(ValueError, match="environment clock"):
+        _environment_timing(env, args)
+
+
+@pytest.mark.parametrize("count", ["0", "-1"])
+def test_pair_requires_evaluation_before_launch(tmp_path, monkeypatch, capsys, count):
+    from examples.baselines.ppo import compare
+
+    output = tmp_path / "pair"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "compare",
+            "--ms3-python",
+            "unused",
+            "--output-dir",
+            str(output),
+            "--eval-num-envs",
+            count,
+            "--device",
+            "cuda",
+        ],
+    )
+    with pytest.raises(SystemExit) as exc:
+        compare.main()
+    assert exc.value.code == 2
+    assert "--eval-num-envs" in capsys.readouterr().err
+    assert not output.exists()
+
+
+def test_pair_revision_includes_staged_and_untracked_code(tmp_path, monkeypatch):
+    import hashlib
+
+    from examples.baselines.ppo import compare
+
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True)
+
+    git("init", "-q")
+    source = tmp_path / "mani_skill"
+    source.mkdir()
+    module = source / "task.py"
+    module.write_bytes(b"steps = 50\n")
+    git("add", ".")
+    git(
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.org",
+        "commit",
+        "-qm",
+        "base",
+    )
+    monkeypatch.setattr(compare, "ROOT", tmp_path)
+    clean = compare.record_revision(tmp_path)
+    assert not clean["git_dirty"]
+    assert not (tmp_path / "source.patch").exists()
+    module.write_bytes(b"steps = 150\n")
+    git("add", "mani_skill/task.py")
+    extra = source / "extra.py"
+    extra.write_bytes(b"mode = 'discrete'\n")
+    changed = compare.record_revision(tmp_path)
+    assert changed["git_revision"] == clean["git_revision"]
+    assert changed["git_dirty"]
+    patch = (tmp_path / "source.patch").read_bytes()
+    assert b"+steps = 150" in patch
+    assert changed["source_patch_sha256"] == hashlib.sha256(patch).hexdigest()
+    assert changed["untracked_python_sha256"] == {
+        "mani_skill/extra.py": hashlib.sha256(extra.read_bytes()).hexdigest()
+    }

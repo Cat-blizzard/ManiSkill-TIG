@@ -3,17 +3,48 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
 import subprocess
 import sys
 import time
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
 EXAMPLE = Path(__file__).resolve().parent
+DEFAULT_EPISODE_SECONDS = Fraction(5, 2)
+NEWTON_INTEGRATORS = ("euler", "rk4", "implicit", "implicitfast", "discrete")
+
+
+def record_revision(pair_dir: Path) -> dict[str, Any]:
+    """Record the MS4 code in use, including staged edits and local Python modules."""
+
+    def git(*args: str) -> bytes:
+        return subprocess.check_output(["git", *args], cwd=ROOT)
+
+    paths = ("mani_skill", "examples/baselines/ppo", "pyproject.toml", "uv.lock")
+    revision = git("rev-parse", "HEAD").decode().strip()
+    patch = git("diff", "--binary", "--no-ext-diff", revision, "--", *paths)
+    untracked = git("ls-files", "-oz", "--exclude-standard", "--", *paths)
+    hashes = {
+        os.fsdecode(name): hashlib.sha256(
+            (ROOT / os.fsdecode(name)).read_bytes()
+        ).hexdigest()
+        for name in untracked.split(b"\0")
+        if name.endswith(b".py")
+    }
+    if patch:
+        (pair_dir / "source.patch").write_bytes(patch)
+    return {
+        "git_revision": revision,
+        "git_dirty": bool(patch or hashes),
+        "source_patch_sha256": hashlib.sha256(patch).hexdigest() if patch else None,
+        "untracked_python_sha256": hashes,
+    }
 
 
 def run_backend(
@@ -105,6 +136,32 @@ def verify_match(physx: dict[str, Any], newton: dict[str, Any]) -> None:
             raise ValueError(f"{field} differs between PhysX and Newton")
 
 
+def verify_clock(
+    name: str, config: dict[str, Any], clock: dict[str, int | float]
+) -> None:
+    expected = {
+        **clock,
+        "effective_sim_freq": clock["sim_freq"],
+        "effective_control_freq": clock["control_freq"],
+    }
+    for field, value in expected.items():
+        actual = config.get(field)
+        if actual != value:
+            raise ValueError(f"{name} reported {field}={actual!r}, expected {value!r}")
+
+
+def positive_seconds(value: str) -> Fraction:
+    try:
+        seconds = Fraction(value)
+    except (ValueError, ZeroDivisionError):
+        raise argparse.ArgumentTypeError(
+            "episode seconds must be a positive number"
+        ) from None
+    if seconds <= 0:
+        raise argparse.ArgumentTypeError("episode seconds must be a positive number")
+    return seconds
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ms3-python", type=Path, required=True)
@@ -120,12 +177,62 @@ def main() -> None:
     parser.add_argument("--updates", type=int, default=64)
     parser.add_argument("--eval-every", type=int, default=8)
     parser.add_argument("--eval-num-envs", type=int)
+    parser.add_argument(
+        "--sim-freq", type=int, default=100, help="Physics frequency in Hz"
+    )
+    parser.add_argument(
+        "--control-freq", type=int, default=20, help="Control frequency in Hz"
+    )
+    horizon = parser.add_mutually_exclusive_group()
+    horizon.add_argument(
+        "--episode-seconds",
+        type=positive_seconds,
+        default=DEFAULT_EPISODE_SECONDS,
+        help="Simulated seconds per episode (default 2.5)",
+    )
+    horizon.add_argument(
+        "--max-episode-steps", type=int, help="Set the horizon in control steps"
+    )
+    parser.add_argument(
+        "--newton-integrator",
+        choices=NEWTON_INTEGRATORS,
+        help="Override the Newton integrator for this comparison",
+    )
     args = parser.parse_args()
+    if min(args.sim_freq, args.control_freq) <= 0 or args.sim_freq % args.control_freq:
+        parser.error("--sim-freq must be a positive multiple of --control-freq")
+
+    max_episode_steps = args.max_episode_steps
+    if max_episode_steps is None:
+        steps = args.episode_seconds * args.control_freq
+        if steps.denominator != 1:
+            parser.error(
+                f"{args.episode_seconds} simulated seconds at {args.control_freq} Hz "
+                "does not give a whole number of control steps. Choose "
+                "--episode-seconds or --max-episode-steps accordingly."
+            )
+        max_episode_steps = steps.numerator
+    if max_episode_steps < 1:
+        parser.error("--max-episode-steps must be positive")
+
+    clock = {
+        "sim_freq": args.sim_freq,
+        "control_freq": args.control_freq,
+        "max_episode_steps": max_episode_steps,
+        "episode_seconds": max_episode_steps / args.control_freq,
+        "physics_steps_per_control": args.sim_freq // args.control_freq,
+    }
     gpu = args.device == "cuda"
     num_envs = args.num_envs if args.num_envs is not None else (128 if gpu else 1)
     eval_num_envs = (
         args.eval_num_envs if args.eval_num_envs is not None else (32 if gpu else 1)
     )
+    if eval_num_envs < 1:
+        parser.error("--eval-num-envs must be positive for a paired comparison")
+    if num_envs < 1 or (gpu and num_envs % 2):
+        parser.error(
+            "--num-envs must be positive and even on CUDA for four minibatches"
+        )
     if not gpu and (num_envs != 1 or eval_num_envs != 1):
         parser.error("CPU PhysX supports one training world and one evaluation world")
     pair_dir = args.output_dir.resolve()
@@ -147,9 +254,11 @@ def main() -> None:
         "--control-mode",
         args.control_mode,
         "--sim-freq",
-        "100",
+        str(args.sim_freq),
         "--control-freq",
-        "20",
+        str(args.control_freq),
+        "--max-episode-steps",
+        str(max_episode_steps),
         "--seed",
         str(args.seed),
         "--eval-num-envs",
@@ -167,13 +276,9 @@ def main() -> None:
         "physx": [str(ms3_python), str(EXAMPLE / "physx.py")],
         "newton": [sys.executable, "-m", "examples.baselines.ppo.ppo"],
     }
-    revision = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
+    if args.newton_integrator is not None:
+        commands["newton"].extend(["--integrator", args.newton_integrator])
+    revision = record_revision(pair_dir)
     order = list(commands) if args.seed % 2 else list(reversed(commands))
     configs, results = {}, {}
     for name in order:
@@ -181,8 +286,22 @@ def main() -> None:
         configs[name], results[name] = run_backend(
             name, commands[name], pair_dir, common
         )
+        verify_clock(name, configs[name], clock)
+        if name == "newton" and args.newton_integrator is not None:
+            effective = configs[name].get("effective_integrator")
+            if effective != args.newton_integrator:
+                raise ValueError(
+                    f"Newton reported integrator {effective!r}, "
+                    f"expected {args.newton_integrator!r}"
+                )
     verify_match(configs["physx"], configs["newton"])
-    summary = {"git_revision": revision, "order": order, "runs": results}
+    summary = {
+        **revision,
+        "order": order,
+        "clock": clock,
+        "newton_integrator": configs["newton"]["effective_integrator"],
+        "runs": results,
+    }
     (pair_dir / "summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8"
     )

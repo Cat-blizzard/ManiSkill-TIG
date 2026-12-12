@@ -32,7 +32,8 @@ relative positions. Poses use `xyzw` quaternions. `state_dict` exposes the
 corresponding `agent` and `extra` fields.
 
 `step` returns observation, reward, termination, truncation and info. A world
-terminates on success and reaches its time limit at 50 control steps. Either
+terminates on success and, by default, has a limit of 50 control steps. The
+example accepts an explicit experiment limit via `--max-episode-steps`. Either
 flag can signal a reset. The trainer bootstraps timeouts from the final
 observation and resets the finished worlds using
 `reset(options={"env_idx": ...})`. Partial reset returns a full batch and
@@ -57,8 +58,29 @@ CUDA_VISIBLE_DEVICES=2 python -m examples.baselines.ppo.compare \
     --ms3-python "$MS3_PYTHON" --output-dir runs/pickcube-delta-7 --seed 7
 ```
 
-Both sides run the same trainer for 50 control steps per episode, with 100 Hz
-physics, 20 Hz control, matching action bounds, and normalized dense reward.
+The comparison defaults to 100 Hz physics, 20 Hz control and a 2.5-second
+episode (50 control steps). Changing the control frequency preserves the
+2.5-second limit. For example, to compare with the Newton discrete integrator
+at 240 Hz physics and 60 Hz control, both backends get 150 control steps:
+
+```sh
+CUDA_VISIBLE_DEVICES=2 python -m examples.baselines.ppo.compare \
+    --ms3-python "$MS3_PYTHON" --output-dir runs/pickcube-discrete-240-60 \
+    --sim-freq 240 --control-freq 60 --episode-seconds 2.5 \
+    --newton-integrator discrete
+```
+
+Use `--max-episode-steps 50` in place of `--episode-seconds` to evaluate the
+50-control-step task limit at 60 Hz (about 0.83 simulated seconds).
+An episode duration must correspond to a whole number of control steps.
+The time limit applies to both the training and held-out evaluation environments.
+The 50-step PPO rollout per update is a separate sampling setting. Each run
+records the effective frequencies, steps per control update, episode limit and
+simulated duration in `config.json`; the comparison verifies them and writes
+them in `summary.json`. The Newton run also records the compiled integrator.
+
+Both backends use the same trainer, matching action bounds, and normalized
+dense reward.
 The comparison defaults to `pd_joint_delta_pos`, the arm control mode in the
 MS3 PPO example. Use `--control-mode pd_joint_pos` for the absolute-target
 comparison. The training environments use their native reset samplers, which
@@ -72,3 +94,22 @@ count and elapsed time when reached. The run folders include the complete
 evaluation curves, configurations, and checkpoints. Compare samples to target
 across training seeds. Wall time also includes the environment and trainer
 interfaces used by this example.
+
+Paired runs require at least one evaluation world. On CUDA use an even number
+of training worlds so each 50-step rollout divides into four minibatches.
+The summary records the MS4 commit and checks for changes under `mani_skill`,
+`examples/baselines/ppo`, `pyproject.toml`, and `uv.lock`. A modified checkout
+also saves the tracked changes in `source.patch` and lists SHA-256 hashes for
+untracked Python modules. Keep those modules alongside the run for reproduction.
+
+For 1,024,000 samples per backend with the 2.5-second horizon, run each seed
+in a separate directory. The 150-control-step horizon spans three rollouts.
+
+```sh
+for seed in 7 8 9; do
+    python -m examples.baselines.ppo.compare --ms3-python "$MS3_PYTHON" \
+        --output-dir "runs/discrete-$seed" --seed "$seed" --num-envs 128 \
+        --updates 160 --eval-every 16 --eval-num-envs 32 --sim-freq 240 \
+        --control-freq 60 --episode-seconds 2.5 --newton-integrator discrete
+done
+```

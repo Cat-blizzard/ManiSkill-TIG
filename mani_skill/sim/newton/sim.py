@@ -3,7 +3,7 @@
 import os
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Generator, Literal, Sequence, cast
+from typing import TYPE_CHECKING, Any, Generator, Literal, Sequence, cast, get_args
 
 import newton
 import numpy as np
@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from mani_skill.sim.newton.capacity import CapacityMonitor
 
 VIEWER_BACKENDS = Literal["gl", "rtx", "viser"]
+MUJOCO_INTEGRATORS = Literal["euler", "rk4", "implicit", "implicitfast", "discrete"]
 
 IntArray = np.ndarray[Any, np.dtype[np.int64]]
 
@@ -77,8 +78,14 @@ class NewtonSimConfig(BaseSimConfig):
     """Raise if collision or solver workspace capacity is exceeded. None enables
     checking only when ``MANISKILL_NEWTON_CHECK_CAPACITY=1`` (used by the benchmarks)."""
 
+    integrator: MUJOCO_INTEGRATORS = "implicitfast"
+    """Time integration method forwarded to Newton's MuJoCo Warp solver."""
+
     def __post_init__(self) -> None:
         super().__post_init__()
+        integrators = get_args(MUJOCO_INTEGRATORS)
+        if self.integrator not in integrators:
+            raise ValueError(f"integrator must be one of {', '.join(integrators)}")
         rows = self.constraint_rows_per_world
         if rows is not None and (type(rows) is not int or rows <= 0):
             raise ValueError(
@@ -694,7 +701,7 @@ class NewtonSim(BaseSim):
             self._solver = newton.solvers.SolverMuJoCo(
                 self.model,
                 solver="newton",
-                integrator="implicitfast",
+                integrator=params.integrator,
                 iterations=params.solver_iterations,
                 ls_iterations=params.line_search_iterations,
                 nconmax=contact_max,

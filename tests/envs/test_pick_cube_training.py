@@ -1,7 +1,8 @@
-"""Fixed-action tests of the public state-training environment on CPU."""
+"""Fixed-action tests of the public state-training environment."""
 
-from typing import cast
+from typing import Any, cast
 
+import mujoco
 import numpy as np
 import pytest
 import warp as wp
@@ -11,6 +12,7 @@ from mani_skill.agents.robots.panda.panda import Panda
 from mani_skill.envs import make
 from mani_skill.envs.tasks.pick_cube import PickCube
 from mani_skill.sim.core import Pose
+from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
 
 
 def _make(
@@ -20,6 +22,7 @@ def _make(
     control_mode: str | None = None,
     num_envs: int = 1,
     device: str = "cpu",
+    sim_config: NewtonSimConfig | None = None,
 ) -> PickCube:
     return cast(
         PickCube,
@@ -31,6 +34,7 @@ def _make(
             reward_mode=reward_mode,
             control_mode=control_mode,
             num_envs=num_envs,
+            sim_config=sim_config,
         ),
     )
 
@@ -48,6 +52,12 @@ def test_public_pick_cube_fixed_action_and_success() -> None:
         assert env.agent.control_mode == "pd_joint_pos"
         np.testing.assert_allclose(env.agent.robot.pose.numpy()[0, :3], [-0.615, 0, 0])
         obs, info = env.reset(seed=17)
+        sim = env.scene.physics_sim
+        assert isinstance(sim, NewtonSim)
+        assert (
+            sim._solver.mjw_model.opt.integrator
+            == mujoco.mjtIntegrator.mjINT_IMPLICITFAST
+        )
         assert obs.shape == env.observation_space.shape == (1, 42)
         assert obs.dtype == np.float32
         assert env.single_action_space.shape == (8,)
@@ -81,6 +91,37 @@ def test_public_pick_cube_fixed_action_and_success() -> None:
         np.testing.assert_array_equal(info["is_robot_static"], [True])
     finally:
         env.close()
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
+)
+def test_pick_cube_accepts_discrete_integrator(device: str) -> None:
+    if device == "cuda:0" and not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    config = NewtonSimConfig(integrator="discrete", use_cuda_graph=True)
+    env = _make(num_envs=2, device=device, sim_config=config)
+    try:
+        env.reset(seed=17)
+        sim = env.scene.physics_sim
+        assert isinstance(sim, NewtonSim)
+        assert (
+            sim._solver.mjw_model.opt.integrator == mujoco.mjtIntegrator.mjINT_DISCRETE
+        )
+        assert (sim._control_step_graph is not None) == (device == "cuda:0")
+
+        obs, reward, _, _, info = env.step(_hold(env))
+        assert obs.shape == (2, 42)
+        assert np.isfinite(obs).all() and np.isfinite(reward).all()
+        np.testing.assert_array_equal(info["elapsed_steps"], [1, 1])
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("integrator", ["not-an-integrator", None, 1])
+def test_newton_integrator_rejects_invalid_config(integrator: Any) -> None:
+    with pytest.raises(ValueError, match="integrator"):
+        NewtonSimConfig(integrator=integrator)
 
 
 def test_panda_delta_actions_use_live_positions_per_world() -> None:

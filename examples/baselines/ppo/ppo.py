@@ -88,6 +88,10 @@ class Args:
     success_threshold: float = 0.8
     checkpoint_every: int = 0
     """Updates between additional policy snapshots. Zero writes only policy.pt."""
+    max_episode_steps: int | None = None
+    """Override the task time limit in control steps for this run."""
+    integrator: str | None = None
+    """Newton integrator. None uses the standard task configuration."""
 
 
 def _linear(in_size: int, out_size: int, gain: float = 2**0.5) -> nn.Linear:
@@ -184,6 +188,10 @@ def train(
         raise ValueError("use a positive learning rate and gamma/GAE lambda in [0, 1]")
     if min(args.sim_freq, args.control_freq) <= 0 or args.sim_freq % args.control_freq:
         raise ValueError("sim_freq must be a positive multiple of control_freq")
+    if args.max_episode_steps is not None and (
+        type(args.max_episode_steps) is not int or args.max_episode_steps < 1
+    ):
+        raise ValueError("max_episode_steps must be a positive integer or None")
     if args.eval_num_envs < 0 or args.eval_every < 1 or args.checkpoint_every < 0:
         raise ValueError(
             "use nonnegative eval_num_envs and checkpoint_every, and positive eval_every"
@@ -223,10 +231,26 @@ def train(
             with _preserve_rng(device):
                 eval_env = factory(args, args.eval_num_envs)
             resources.callback(eval_env.close)
+        timing = _environment_timing(env, args)
+        if eval_env is not None and _environment_timing(eval_env, args) != timing:
+            raise ValueError(
+                "evaluation and training need matching clocks and episode limits"
+            )
         if env_factory is None:
+            from mujoco import mjtIntegrator
+
             from mani_skill import __version__
             from mani_skill.envs import BaseEnv
+            from mani_skill.sim.newton.sim import NewtonSim
 
+            sim = cast(BaseEnv, env).scene.physics_sim
+            assert isinstance(sim, NewtonSim)
+            enum = mjtIntegrator(int(sim._solver.mjw_model.opt.integrator))
+            effective_integrator = enum.name.removeprefix("mjINT_").lower()
+            if args.integrator is not None and effective_integrator != args.integrator:
+                raise ValueError(
+                    "compiled Newton integrator differs from the requested integrator"
+                )
             config.update(
                 physics_backend=f"newton.mj_warp:{args.device}",
                 render_backend=f"newton.warp:{args.device}",
@@ -235,7 +259,8 @@ def train(
                 newton=_package_version("newton"),
                 warp=_package_version("warp-lang"),
                 mujoco_warp=_package_version("mujoco-warp"),
-                effective_sim_config=asdict(cast(BaseEnv, env).sim_config),
+                effective_sim_config=asdict(sim.cfg),
+                effective_integrator=effective_integrator,
             )
         if metadata is not None:
             config.update(metadata)
@@ -244,13 +269,38 @@ def train(
             action_shape=(args.num_envs, *env.single_action_space.shape),
             action_low=env.single_action_space.low.tolist(),
             action_high=env.single_action_space.high.tolist(),
-            max_episode_steps=env.max_episode_steps,
+            requested_max_episode_steps=args.max_episode_steps,
+            **timing,
         )
         (args.output_dir / "config.json").write_text(
             json.dumps(config, indent=2, default=str) + "\n", encoding="utf-8"
         )
         with (args.output_dir / "metrics.jsonl").open("w", encoding="utf-8") as metrics:
             _train_loop(env, args, device, metrics, eval_env=eval_env)
+
+
+def _environment_timing(env: TrainingEnv, args: Args) -> dict[str, int | float | None]:
+    """Read the effective clock and episode limit from the backend adapter."""
+    clock = getattr(env, "sim_config", env)
+    sim_freq: int = getattr(clock, "sim_freq", args.sim_freq)
+    control_freq: int = getattr(clock, "control_freq", args.control_freq)
+    if (sim_freq, control_freq) != (args.sim_freq, args.control_freq):
+        raise ValueError(
+            f"environment clock {sim_freq}/{control_freq} Hz differs from "
+            f"requested {args.sim_freq}/{args.control_freq} Hz"
+        )
+    steps = env.max_episode_steps
+    if args.max_episode_steps is not None and steps != args.max_episode_steps:
+        raise ValueError(
+            f"environment episode limit {steps} differs from requested limit"
+        )
+    return {
+        "effective_sim_freq": sim_freq,
+        "effective_control_freq": control_freq,
+        "physics_steps_per_control": sim_freq // control_freq,
+        "max_episode_steps": steps,
+        "episode_seconds": None if steps is None else steps / control_freq,
+    }
 
 
 def _package_version(name: str) -> str | None:
@@ -262,16 +312,21 @@ def _package_version(name: str) -> str | None:
 
 def _make_newton_env(args: Args, num_envs: int) -> TrainingEnv:
     from mani_skill.envs import make
-    from mani_skill.sim.newton.sim import NewtonSimConfig
+    from mani_skill.sim.newton.sim import MUJOCO_INTEGRATORS, NewtonSimConfig
 
     sim_config = None
-    if (args.sim_freq, args.control_freq) != (240, 60):
+    if (args.sim_freq, args.control_freq) != (240, 60) or args.integrator is not None:
         sim_config = NewtonSimConfig(
             viewer_backend="viser",
             sim_freq=args.sim_freq,
             control_freq=args.control_freq,
+            integrator=(
+                NewtonSimConfig.integrator
+                if args.integrator is None
+                else cast(MUJOCO_INTEGRATORS, args.integrator)
+            ),
         )
-    return make(
+    env = make(
         "PickCube-v1",
         obs_mode="state",
         reward_mode="normalized_dense",
@@ -282,6 +337,9 @@ def _make_newton_env(args: Args, num_envs: int) -> TrainingEnv:
         render_backend=f"newton.warp:{args.device}",
         sim_config=sim_config,
     )
+    if args.max_episode_steps is not None:
+        env.max_episode_steps = args.max_episode_steps
+    return env
 
 
 @contextmanager

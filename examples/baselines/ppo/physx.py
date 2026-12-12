@@ -13,6 +13,7 @@ import numpy as np
 import sapien
 import torch
 import tyro
+from mani_skill.utils.registration import TimeLimitWrapper
 from ppo import Args, train
 
 import mani_skill
@@ -23,6 +24,8 @@ class PickCubePhysX:
     """Expose the same batched state and reset interface used by the trainer."""
 
     def __init__(self, args: Args, num_envs: int):
+        if args.integrator is not None:
+            raise ValueError("integrator is only supported by the Newton backend")
         self.num_envs = num_envs
         self._env = gym.make(
             "PickCube-v1",
@@ -30,14 +33,22 @@ class PickCubePhysX:
             reward_mode="normalized_dense",
             control_mode=args.control_mode,
             num_envs=num_envs,
+            max_episode_steps=args.max_episode_steps,
             sim_backend=f"physx_{args.device}",
             render_backend="none",
             sim_config={"sim_freq": args.sim_freq, "control_freq": args.control_freq},
         )
+        # MS3 replaces Gymnasium's TimeLimit with a per-world elapsed-step check.
+        if (
+            not isinstance(self._env, TimeLimitWrapper)
+            or self._env._max_episode_steps is None
+        ):
+            self._env.close()
+            raise RuntimeError("PickCube-v1 requires the ManiSkill batched time limit")
+        self.max_episode_steps = int(self._env._max_episode_steps)
         self._base: Any = self._env.unwrapped
-        horizon = gym.spec("PickCube-v1").max_episode_steps
-        assert horizon is not None
-        self.max_episode_steps = horizon
+        self.sim_freq = int(self._base.sim_freq)
+        self.control_freq = int(self._base.control_freq)
         self.single_observation_space = gym.spaces.Box(
             -np.inf, np.inf, (42,), dtype=np.float32
         )
