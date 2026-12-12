@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
+import warp as wp
 
 from mani_skill.envs import make
 from mani_skill.vision.env import make_vision
@@ -50,16 +51,28 @@ def _watch(owner: Any, raw: Any) -> dict[str, weakref.ReferenceType[Any]]:
 
 
 def probe(
-    mode: Backend | Literal["raw"], cycles: int, trim: bool
+    mode: Backend | Literal["raw"],
+    cycles: int,
+    trim: bool,
+    device: str = "cpu",
+    worlds: int = 1,
 ) -> list[dict[str, Any]]:
     """Compare equal native rebuilds and camera rebuilds with explicit collection checkpoints."""
     if not 1 <= cycles <= 24:
         raise ValueError("use 1 to 24 rebuilds per collection interval")
+    if not 1 <= worlds <= 64 or device not in ("cpu", "cuda:0"):
+        raise ValueError("use 1–64 worlds on CPU or one visible GPU")
+    if mode == "osmesa" and device != "cpu":
+        raise ValueError("the OSMesa control uses CPU physics")
+    target = wp.get_device(device)
+    physics = f"newton.mj_warp:{device}"
     samples: list[dict[str, Any]] = []
     refs: list[dict[str, weakref.ReferenceType[Any]]] = []
     libc = ctypes.CDLL(None) if trim else None
 
     def sample(stage: str) -> None:
+        if target.is_cuda:
+            wp.synchronize_device(target)
         status = Path("/proc/self/status").read_text("utf8").splitlines()
         rss = next(int(s.split()[1]) * 1024 for s in status if s.startswith("VmRSS:"))
         alive = {k: sum(r[k]() is not None for r in refs) for k in refs[0]}
@@ -67,6 +80,12 @@ def probe(
             {
                 "stage": stage,
                 "rss_bytes": rss,
+                "device": device,
+                "worlds": worlds,
+                "mode": mode,
+                "warp_pool_bytes": int(wp.get_mempool_used_mem_current(target))
+                if target.is_cuda and wp.is_mempool_enabled(target)
+                else None,
                 "alive": alive,
                 "gc_count": list(gc.get_count()),
             }
@@ -76,10 +95,13 @@ def probe(
 
     if mode == "raw":
         owner: Any = make(
-            "PickCube-v1", physics_backend="newton.mj_warp:cpu", obs_mode="none"
+            "PickCube-v1", num_envs=worlds, physics_backend=physics, obs_mode="none"
         )
     else:
         owner = make_vision(
+            num_envs=worlds,
+            physics_backend=physics,
+            use_cuda_graph=target.is_cuda,
             cameras=pick_cube_cameras(64, 64),
             render_mode="rgb_array",
             output="numpy" if mode == "osmesa" else "warp",
@@ -113,10 +135,12 @@ def main() -> None:
     parser.add_argument("--mode", choices=("raw", "newton", "osmesa"), required=True)
     parser.add_argument("--cycles", type=int, default=5)
     parser.add_argument("--trim", action="store_true")
+    parser.add_argument("--device", choices=("cpu", "cuda:0"), default="cpu")
+    parser.add_argument("--worlds", type=int, default=1)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    data = probe(args.mode, args.cycles, args.trim)
+    data = probe(args.mode, args.cycles, args.trim, args.device, args.worlds)
     with args.out.open("x", encoding="utf8") as stream:
         json.dump(data, stream, indent=2)
         stream.write("\n")

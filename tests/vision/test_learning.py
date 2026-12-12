@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 import warp as wp
 
+from benchmarks.vision.repeatability import check
 from examples.vision.learn_pixels import Settings, pixels, targets, train
 from mani_skill.vision.env import make_vision
 from mani_skill.vision.pick_cube import pick_cube_cameras
@@ -126,3 +127,12 @@ def test_learning_artifacts(device: str, tmp_path: Path) -> None:
         assert sum(1 for _ in reader) == settings.evaluation_steps
     finally:
         reader.close()
+    audit = check(out)
+    assert audit["replayed_controls"] == 6
+    assert audit["same_tensor_action_max_error"] == 0
+    assert audit["same_state_input_max_error"] == 0
+    assert audit["open_loop_max_error"]["flags"] == 0
+    assert audit["open_loop_max_error"]["prediction"] < 1e-4
+    (out / "policy.pt").write_bytes(b"truncated")
+    with pytest.raises(ValueError, match="policy digest"):
+        check(out)

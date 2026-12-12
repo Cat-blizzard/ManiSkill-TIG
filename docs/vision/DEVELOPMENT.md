@@ -368,3 +368,21 @@ summarizes measured scope and unsupported capabilities.
   synchronization. Offline SQL and matrix tests passed. Strict Pyright passed.
   Only the summary is distributed. The local capture remains in
   `phase2/artifacts/bench-v2/events.nsys-rep`.
+
+## Phase 2 · 2026-12-13 · reproducibility controls
+
+- Runtime candidate `22f64512` passed 120 pinned CPU tests. Two lease
+  checks and the optional Torch module ran separately. The newer integrated
+  archive (`e1d83c83`, `e12c6855`) passed 173 CPU tests and 13 GPU tests in
+  its integration, lifecycle and device group. The pinned vision-only GPU
+  selection passed 13, plus two tests in the separate Torch environment.
+  Both CPU geometry files were identical to the earlier reports.
+- CPU-only state control, fresh processes with and without vision files, all
+  produced the same digest. An unpinned timing outlier prompted a repeat on
+  a single initially idle logical CPU. No optional image packages were loaded.
+- Observations motivating two additional benchmarks. In 1,500 steps the GPU
+  process stayed at 760 MiB, while eight consecutive rebuilds reached 952 MiB.
+  Repeated mean-policy rollout differed by up to 4.64e-6 on CUDA. Added
+  a matched no-camera GPU reference probe and fixed-action checkpoint audit.
+  Initial CPU replay, damaged checkpoint rejection and strict Pyright passed.
+  The runtime and training source are unchanged since `22f64512`.
