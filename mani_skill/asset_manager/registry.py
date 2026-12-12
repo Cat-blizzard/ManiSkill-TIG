@@ -45,6 +45,7 @@ class AssetRegistry:
         self.local_root = Path(local_root).expanduser().resolve()
         self.package_root = Path(package_root).expanduser().resolve()
         self._specs: dict[AssetRef, AssetSpec] = {}
+        self._versions: dict[str, list[AssetRef]] = {}
         self._roots: dict[AssetRef, Path] = {}
         for spec in assets:
             self.register(spec)
@@ -65,6 +66,7 @@ class AssetRegistry:
                 raise CatalogError("only local assets accept a root override")
             self._roots[spec.ref] = Path(root).expanduser().resolve()
         self._specs[spec.ref] = spec
+        self._versions.setdefault(spec.id, []).append(spec.ref)
 
     def list(
         self,
@@ -86,13 +88,13 @@ class AssetRegistry:
         if isinstance(selection, AssetRef) and selection in self._specs:
             return self._specs[selection]
         key = selection.id if isinstance(selection, AssetRef) else selection
-        matches = sorted(ref for ref in self._specs if ref.id == key)
+        matches = self._versions.get(key)
         if not matches:
             raise UnknownAssetError(f"unknown asset {key!r}")
         if isinstance(selection, str) and len(matches) == 1:
             return self._specs[matches[0]]
         reason = "ambiguous ID" if isinstance(selection, str) else "unavailable version"
-        choices = ", ".join(map(str, matches))
+        choices = ", ".join(map(str, sorted(matches)))
         raise VersionError(f"{selection}: {reason}, select one of {choices}")
 
     def plan(self, *selections: Selection) -> tuple[AssetSpec, ...]:
@@ -126,8 +128,18 @@ class AssetRegistry:
         return tuple(ordered.values())
 
     def validate(self) -> None:
-        for ref in self._specs:
-            self.plan(ref)
+        """Validate disconnected graphs without re-walking every dependency prefix."""
+        if len(self._versions) == len(self._specs):
+            self.plan(*self._specs)
+            return
+        # Distinct roots may legitimately require different versions. Plan them
+        # separately, then cover any rootless components (including hidden cycles).
+        children = {ref for s in self._specs.values() for ref in s.dependencies}
+        roots = [ref for ref in self._specs if ref not in children]
+        checked: set[AssetRef] = set()
+        for ref in (*roots, *self._specs):
+            if ref not in checked:
+                checked.update(asset.ref for asset in self.plan(ref))
 
     def root(self, selection: Selection) -> Path:
         """Return a bound local or package directory. Remote paths belong to the cache."""
@@ -166,6 +178,7 @@ class AssetRegistry:
             staged.register(spec, root=root if spec.origin == "local" else None)
         staged.validate()
         self._specs = staged._specs
+        self._versions = staged._versions
         self._roots.update(staged._roots)
 
     def include(self, path: Path, *, local_root: Path | None = None) -> None:

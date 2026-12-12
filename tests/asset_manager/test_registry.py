@@ -266,3 +266,23 @@ def test_remote_invariants():
             replace(f, urls=(url,))
     with pytest.raises(CatalogError, match="SHA-256"):
         AssetFile("file", "123")
+
+
+def test_catalog_validation_distinguishes_separate_roots_and_hidden_cycles():
+    items = [
+        model("lib", "a"),
+        model("lib", "b"),
+        model("first", "x", "lib@a"),
+        model("second", "y", "lib@b"),
+    ]
+    r = AssetRegistry(items)
+    restored = AssetRegistry.loads(r.dumps())
+    assert restored.get("first").dependencies == (AssetRef("lib", "a"),)
+    with pytest.raises(VersionError, match="ambiguous"):
+        restored.get("lib")
+    r.register(model("combined", "bundle", "first@x", "second@y"))
+    with pytest.raises(VersionError, match="dependency conflict"):
+        r.validate()
+    restored.register(model("loop", "l", "loop@l"))
+    with pytest.raises(CatalogError, match="cycle"):
+        restored.validate()

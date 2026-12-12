@@ -118,3 +118,14 @@ records and requires explicit selections. Observing an already running environme
 can only hash its mesh files at observation time. The experiment checksum detects
 accidental edits and provides no signature. Runtime settings and inline procedural
 geometry still belong in the core runtime report.
+
+## Scale check after stage 4
+
+A synthetic chain exposed repeated validation of every prefix. Added an ID index
+and reused a single plan for catalogs with unique IDs. Catalogs with multiple
+versions check roots independently and also examine rootless components for cycles.
+The same one-off 1,500-node Linux check fell from 1.93 s to 0.0071 s for validation
+and 0.056 s to 0.00081 s for all bare-ID lookups. A 10,000-node chain validated
+in 0.044 s in this run. These are diagnostic samples, not a performance guarantee.
+See `05-registry-before.txt` and `05-registry-after.txt`. All 38 registry tests
+passed, including independent conflicting roots and a disjoint cycle.
