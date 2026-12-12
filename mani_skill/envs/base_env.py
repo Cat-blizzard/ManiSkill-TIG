@@ -230,6 +230,7 @@ class BaseEnv:
                 previous targets.
         """
         self._require_open()
+        self.scene.physics_sim.check_observation_boundary()
         if action is not None and self.agent is not None:
             self.agent.set_action(action)
         self.step_action()
@@ -284,6 +285,8 @@ class BaseEnv:
 
     def get_obs(self, info: EpisodeInfo | None = None) -> StateObservation:
         """Return the current observations for all worlds."""
+        self._require_open()
+        self.scene.physics_sim.check_observation_boundary()
         if self.obs_mode == "none":
             return None
         state = self._get_state_dict(self.get_info() if info is None else info)
@@ -388,6 +391,10 @@ class BaseEnv:
         full = len(selected) == self.num_envs
         if reconfigure and not full:
             raise ValueError("rebuilding the scene requires resetting all environments")
+        if not reconfigure:
+            # Check before reseeding any world. Interrupted physics can be
+            # recovered with a snapshot or a complete scene rebuild.
+            self.scene.physics_sim.check_observation_boundary()
         # Keep full resets working for tasks written for the original no-argument hook.
         legacy = not inspect.signature(self._initialize_episode).parameters
         if legacy and (not full or settings):

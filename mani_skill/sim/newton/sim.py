@@ -256,6 +256,8 @@ class NewtonSim(BaseSim):
     physics_device: str | None
     render_device: str | None
     actors: dict[str, NewtonActor]
+    state: newton.State
+    _next_state: newton.State
     articulations: dict[str, NewtonArticulation]
     _viewer: ViewerBase | None
     """The viewer for the Newton scene."""
@@ -310,6 +312,7 @@ class NewtonSim(BaseSim):
         self._control_step_graph = None
         self._model_token = object()
         self._inside_control_step = False
+        self._interrupted_step = False
         self._steel: SteelAdapter | None = None
         self._capacity_monitor: CapacityMonitor | SteelAdapter | None = None
         self._check_capacity_after_control_step = True
@@ -944,6 +947,7 @@ class NewtonSim(BaseSim):
 
     def reset_episode(self, env_idx: Sequence[int]) -> None:
         """Discard the previous episode's solver history, inputs and contact forces."""
+        self.check_observation_boundary()
         selected_ids = world_indices(env_idx, self.num_envs)
         if len(selected_ids) == 0:
             return
@@ -1014,13 +1018,15 @@ class NewtonSim(BaseSim):
             raise RuntimeError("observation requires a compiled scene")
         if self._inside_control_step:
             raise RuntimeError("capture requires a committed physics boundary")
+        if self._interrupted_step:
+            raise RuntimeError(
+                "physics step interrupted after solving began, restore a snapshot "
+                "or call reset(reconfigure=True)"
+            )
 
     def capture_state(self) -> NewtonSnapshot:
         """Copy all worlds at a control boundary without retaining the scene."""
-        if not self._compiled or self._inside_control_step:
-            raise RuntimeError(
-                "capture requires a compiled scene between control steps"
-            )
+        self.check_observation_boundary()
         warp: Any = wp
         return NewtonSnapshot(
             self._model_token,
@@ -1046,6 +1052,7 @@ class NewtonSim(BaseSim):
         for key, buf in buffers.items():
             warp.copy(buf, snapshot.buffers[key])
         self._physics_steps = snapshot.steps
+        self._interrupted_step = False
 
     def get_runtime_config(self) -> dict[str, Any]:
         """Read the bound model, solver options, workspace and execution mode."""
@@ -1148,8 +1155,16 @@ class NewtonSim(BaseSim):
     def control_step(self) -> None:
         """Step the simulation forward by one control step, which contains (sim_freq / control_freq)
         physics steps."""
+        self.check_observation_boundary()
         if self._control_step_graph is not None:
-            wp.capture_launch(self._control_step_graph)
+            self._inside_control_step = True
+            try:
+                wp.capture_launch(self._control_step_graph)
+            except BaseException:
+                self._interrupted_step = True
+                raise
+            finally:
+                self._inside_control_step = False
         else:
             self._control_step()
         self._physics_steps += self.cfg.sim_freq // self.cfg.control_freq
@@ -1181,23 +1196,35 @@ class NewtonSim(BaseSim):
         finally:
             self._check_capacity_after_control_step = check_after_step
 
-    def _control_step(self, *, contacts_ready: bool = False) -> None:
-        """Capture-safe control interval, also used by the split profiler."""
-        # Keep public substep hooks working for instrumented simulations. Only
-        # the outer operation accounts time, including during CUDA capture.
+    def _control_step(
+        self, *, contacts_ready: bool = False, single_tick: bool = False
+    ) -> None:
+        """Capture-safe interval shared with the split profiler and manual ticks."""
+        steps = 1 if single_tick else self.cfg.sim_freq // self.cfg.control_freq
+        assert isinstance(self.cfg, (NewtonSimConfig, SteelSimConfig))
+        # Keep public substep hooks for instrumented control steps. The outer
+        # caller accounts time, including when replaying a CUDA graph.
+        advance = self._integrate_tick if single_tick else self.physics_step
+        initial = self.state
         self._inside_control_step = True
         try:
-            steps = self.cfg.sim_freq // self.cfg.control_freq
-            assert isinstance(self.cfg, (NewtonSimConfig, SteelSimConfig))
             if not contacts_ready:
                 self._collision_pipeline.collide(self.state, self._contacts)
+            # A failure in the initial collision can be retried. Once a solve
+            # starts, buffers and solver history may have changed independently.
+            self._interrupted_step = True
             for i in range(steps):
                 if i > 0 and self.cfg.collide_every_substep:
                     self._collision_pipeline.collide(self.state, self._contacts)
-                self.physics_step()
+                advance()
             if steps % 2:
                 self._restore_buffer_order()
+            self._interrupted_step = False
         finally:
+            if self.state is not initial:
+                # Restore the physical buffer identities expected by a captured
+                # graph. A snapshot or rebuild must restore the contents.
+                self.state, self._next_state = self._next_state, self.state
             self._inside_control_step = False
 
     def _advance_from_contacts(self) -> None:
@@ -1215,14 +1242,9 @@ class NewtonSim(BaseSim):
         if self._inside_control_step:
             self._integrate_tick()
             return
-        self._inside_control_step = True
-        try:
-            self._collision_pipeline.collide(self.state, self._contacts)
-            self._integrate_tick()
-            self._restore_buffer_order()
-            self._physics_steps += 1
-        finally:
-            self._inside_control_step = False
+        self.check_observation_boundary()
+        self._control_step(single_tick=True)
+        self._physics_steps += 1
         if self._check_capacity_after_control_step:
             self.check_capacity()
 
