@@ -900,6 +900,7 @@ class NewtonSim(BaseSim):
 
     def render_human(self) -> ViewerBase:
         """Render the Newton scene for human viewing."""
+        self.check_observation_boundary()
         if self._viewer is None:
             if self.render_mode is None:
                 logger.warning(
@@ -932,6 +933,10 @@ class NewtonSim(BaseSim):
         self, first: Actor | Link, second: Actor | Link
     ) -> NDArray[np.float32]:
         """Return the last-step force per world for two links or actors with bodies."""
+        # Substep probes sample the completed tick from inside a control step.
+        # Once control returns to the caller, reject interrupted intervals.
+        if not self._inside_control_step:
+            self.check_observation_boundary()
         first_bodies = self._contact_bodies(first)
         second_bodies = self._contact_bodies(second)
         assert self.model.shape_body is not None

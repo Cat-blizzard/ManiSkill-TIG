@@ -255,6 +255,8 @@ class BaseEnv:
         return {}
 
     def get_info(self) -> EpisodeInfo:
+        self._require_open()
+        self.scene.physics_sim.check_observation_boundary()
         return {**self.evaluate(), "elapsed_steps": self.elapsed_steps}
 
     def _get_obs_extra(self, info: EpisodeInfo) -> dict[str, NDArray[Any]]:

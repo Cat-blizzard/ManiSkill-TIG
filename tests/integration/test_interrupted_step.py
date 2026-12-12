@@ -1,12 +1,14 @@
 """An interrupted solve must never look like a committed observation."""
 
 from typing import Any, cast
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 import warp as wp
 
 from mani_skill.envs import make
+from mani_skill.envs.tasks.pick_cube import PickCube
 from mani_skill.vision.newton_source import NewtonSource
 
 
@@ -24,6 +26,7 @@ def test_restore_after_incomplete_step(
     device = "cuda:0" if graph else "cpu"
     env = make("PickCube-v1", physics_backend=f"newton.{solver}:{device}", num_envs=2)
     try:
+        assert isinstance(env, PickCube)
         env.reset(seed=22)
         sim: Any = env.scene.physics_sim
         source = NewtonSource(env)
@@ -35,12 +38,17 @@ def test_restore_after_incomplete_step(
         launch = cast(Any, wp).capture_launch if graph else sim._integrate_tick
         advance = sim.physics_step if interrupt == "manual" else env.step_action
 
+        def contact_force() -> None:
+            env.scene.get_pairwise_contact_forces(env.cube, env.table)
+
         def fail() -> None:
             ticks = 0
 
             def inject(*args: Any, **kwargs: Any) -> None:
                 nonlocal ticks
                 launch(*args, **kwargs)
+                if not graph:
+                    contact_force()  # Probes can still read each finished tick.
                 ticks += 1
                 if ticks == (2 if interrupt == "even" else 1):
                     raise RuntimeError("injected after solve")
@@ -59,10 +67,17 @@ def test_restore_after_incomplete_step(
             env.get_observation_clock,
             source.read,
             env.get_obs,
+            env.get_info,
+            env.evaluate,
+            contact_force,
             env.capture_episode,
         ):
             with pytest.raises(RuntimeError, match="interrupted"):
                 read()
+        with monkeypatch.context() as patch:
+            patch.setattr(sim, "_viewer", Mock())
+            with pytest.raises(RuntimeError, match="interrupted"):
+                env.render_human()
         for step in (sim.physics_step, sim.control_step):
             with pytest.raises(RuntimeError, match="interrupted"):
                 step()
