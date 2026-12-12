@@ -207,11 +207,16 @@ def main() -> None:
         "--max-episode-steps", type=int, help="Set the horizon in control steps"
     )
     parser.add_argument(
+        "--newton-solver", choices=("mj_warp", "steel"), default="mj_warp"
+    )
+    parser.add_argument(
         "--newton-integrator",
         choices=NEWTON_INTEGRATORS,
         help="Override the Newton integrator for this comparison",
     )
     args = parser.parse_args()
+    if args.newton_solver == "steel" and args.newton_integrator is not None:
+        parser.error("Steel uses a fixed integration scheme. Omit --newton-integrator.")
     if min(args.sim_freq, args.control_freq) <= 0 or args.sim_freq % args.control_freq:
         parser.error("--sim-freq must be a positive multiple of --control-freq")
 
@@ -324,6 +329,7 @@ def main() -> None:
         "physx": [str(ms3_python), str(EXAMPLE / "physx.py")],
         "newton": [sys.executable, "-m", "examples.baselines.ppo.ppo"],
     }
+    commands["newton"].extend(["--solver", args.newton_solver])
     if args.newton_integrator is not None:
         commands["newton"].extend(["--integrator", args.newton_integrator])
     if args.newton_collide_every_substep:
@@ -338,6 +344,11 @@ def main() -> None:
             name, commands[name], pair_dir, common
         )
         verify_clock(name, configs[name], clock)
+        if (
+            name == "newton"
+            and configs[name].get("effective_solver") != args.newton_solver
+        ):
+            raise ValueError("Newton solver readback did not match --newton-solver")
         if name == "newton" and args.newton_integrator is not None:
             effective = configs[name].get("effective_integrator")
             if effective != args.newton_integrator:
@@ -350,6 +361,7 @@ def main() -> None:
         **revision,
         "order": order,
         "clock": clock,
+        "newton_solver": configs["newton"]["effective_solver"],
         "newton_integrator": configs["newton"]["effective_integrator"],
         "newton_runtime": configs["newton"]["runtime"],
         "newton_eval_runtime": configs["newton"]["eval_runtime"],

@@ -27,6 +27,8 @@ class PickCubePhysX:
     """Expose the same batched state and reset interface used by the trainer."""
 
     def __init__(self, args: Args, num_envs: int):
+        if args.solver is not None:
+            raise ValueError("--solver is only supported by the Newton backend")
         if args.integrator is not None:
             raise ValueError("integrator is only supported by the Newton backend")
         if args.collide_every_substep:

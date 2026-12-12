@@ -92,6 +92,8 @@ class Args:
     """Updates between additional policy snapshots. Zero writes only policy.pt."""
     max_episode_steps: int | None = None
     """Override the task time limit in control steps for this run."""
+    solver: Literal["mj_warp", "steel"] | None = None
+    """Newton solver. Omit to keep MuJoCo Warp or use a separate PhysX adapter."""
     integrator: str | None = None
     """Newton integrator. None uses the standard task configuration."""
     collide_every_substep: bool = False
@@ -188,6 +190,10 @@ def train(
     env_factory: Callable[[Args, int], TrainingEnv] | None = None,
     metadata: Mapping[str, object] | None = None,
 ) -> None:
+    if args.solver not in (None, "mj_warp", "steel"):
+        raise ValueError("unsupported Newton solver")
+    if args.solver == "steel" and args.integrator is not None:
+        raise ValueError("Steel uses a fixed integration scheme. Omit --integrator.")
     if min(args.num_envs, args.rollout_steps, args.updates, args.update_epochs) < 1:
         raise ValueError(
             "environment, rollout, update, and epoch counts must be positive"
@@ -258,6 +264,15 @@ def train(
             simulation = report["simulation"]
             compiled = simulation["compiled"]
             versions = report["versions"]
+            solver = args.solver or "mj_warp"
+            implementation = "SolverSteel" if solver == "steel" else "SolverMuJoCo"
+            if (
+                report["backend"]["physics_backend"] != f"newton.{solver}"
+                or compiled["solver_implementation"] != implementation
+            ):
+                raise ValueError(
+                    "compiled solver differs from the requested Newton solver"
+                )
             if (
                 args.integrator is not None
                 and compiled["integrator"] != args.integrator
@@ -285,6 +300,7 @@ def train(
                 warp=versions["warp-lang"],
                 mujoco_warp=versions["mujoco-warp"],
                 effective_sim_config=simulation["config"],
+                effective_solver=solver,
                 effective_integrator=compiled["integrator"],
             )
         config.update(
@@ -329,9 +345,17 @@ def _environment_timing(env: TrainingEnv, args: Args) -> dict[str, int | float |
 def _make_newton_env(args: Args, num_envs: int) -> TrainingEnv:
     from mani_skill.envs import make
     from mani_skill.sim.newton.sim import MUJOCO_INTEGRATORS, NewtonSimConfig
+    from mani_skill.sim.newton.steel import SteelSimConfig
 
+    solver = args.solver or "mj_warp"
     sim_config = None
-    if (
+    if solver == "steel":
+        sim_config = SteelSimConfig(
+            collide_every_substep=args.collide_every_substep,
+            sim_freq=args.sim_freq,
+            control_freq=args.control_freq,
+        )
+    elif (
         (args.sim_freq, args.control_freq) != (240, 60)
         or args.integrator is not None
         or args.collide_every_substep
@@ -354,7 +378,7 @@ def _make_newton_env(args: Args, num_envs: int) -> TrainingEnv:
         render_mode=None,
         num_envs=num_envs,
         control_mode=args.control_mode,
-        physics_backend=f"newton.mj_warp:{args.device}",
+        physics_backend=f"newton.{solver}:{args.device}",
         render_backend=f"newton.warp:{args.device}",
         sim_config=sim_config,
         max_episode_steps=args.max_episode_steps,

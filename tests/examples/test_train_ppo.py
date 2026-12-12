@@ -322,3 +322,32 @@ def test_terminal_objective_and_timeout_overlap(mode, expected):
     trunc = torch.tensor([[False, True, True], [False, False, False]])
     a = _advantages(reward, values, values, term, trunc, 0.8, 0.9, mode)
     torch.testing.assert_close(a[0], torch.tensor([expected, expected, 0.5]))
+
+
+def test_steel_ppo_records_actual_solver_and_rejects_mujoco_options(tmp_path):
+    pytest.importorskip("torch")
+    from examples.baselines.ppo.ppo import Args, train
+
+    args = Args(
+        output_dir=tmp_path / "steel",
+        device="cpu",
+        solver="steel",
+        num_envs=2,
+        rollout_steps=2,
+        update_epochs=1,
+        num_minibatches=1,
+        updates=1,
+        max_episode_steps=2,
+        control_mode="pd_joint_delta_pos",
+    )
+    with pytest.raises(ValueError, match="integrator"):
+        train(replace(args, integrator="discrete"))
+    assert not args.output_dir.exists()
+    train(args)
+    config = json.loads((args.output_dir / "config.json").read_text())
+    assert config["effective_solver"] == "steel"
+    assert config["effective_integrator"] == "symplectic_euler"
+    compiled = config["runtime"]["simulation"]["compiled"]
+    assert compiled["solver_implementation"] == "SolverSteel"
+    assert compiled["capacity_check"]
+    assert (args.output_dir / "policy.pt").is_file()
