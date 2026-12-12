@@ -13,6 +13,36 @@ from .output import CHANNELS, CameraFrame, Channel, select_names, validate_reque
 from .scene import Scene, SceneFrame, Visual, host_poses
 
 
+def _quadratic_entry(origin: Matrix, direction: Matrix, radius: float) -> Matrix:
+    """Solve a sphere (three coordinates) or an infinite cylinder (two coordinates)."""
+    a = np.sum(direction**2, axis=-1)
+    b = direction @ origin
+    c = origin @ origin - radius**2
+    discriminant = b * b - a * c
+    z = (-b - np.sqrt(np.maximum(discriminant, 0))) / np.where(a > 1e-28, a, 1)
+    return np.where((a > 1e-28) & (discriminant >= 0) & (z > 0), z, np.inf)
+
+
+def _round_solid(item: Visual, origin: Matrix, direction: Matrix) -> Matrix:
+    """Intersect the radial wall and either circular end faces or spherical caps."""
+    radius, half, _ = item.scale
+    wall = _quadratic_entry(origin[:2], direction[..., :2], radius)
+    dz = direction[..., 2]
+    z_at_wall = origin[2] + dz * np.where(np.isfinite(wall), wall, 0)
+    entry = np.where(np.abs(z_at_wall) <= half, wall, np.inf)
+    for sign in (-1, 1):
+        if item.kind == "capsule":
+            sphere = _quadratic_entry(origin - (0, 0, sign * half), direction, radius)
+            entry = np.minimum(entry, sphere)
+        else:
+            face = (sign * half - origin[2]) / np.where(np.abs(dz) > 1e-14, dz, 1)
+            xy = origin[:2] + direction[..., :2] * face[..., None]
+            inside = xy[..., 0] * xy[..., 0] + xy[..., 1] * xy[..., 1] <= radius**2
+            hit = inside & (face > 0) & (dz * sign < -1e-14)
+            entry = np.minimum(entry, np.where(hit, face, np.inf))
+    return entry
+
+
 def _hit(item: Visual, pose: Matrix, eye: Matrix, rays: Matrix) -> Matrix:
     """Solve first intersections in object space using unnormalized camera rays."""
     origin = (eye - pose[:3, 3]) @ pose[:3, :3]
@@ -27,12 +57,9 @@ def _hit(item: Visual, pose: Matrix, eye: Matrix, rays: Matrix) -> Matrix:
         outside = np.any(parallel & (np.abs(origin) > size), axis=-1)
         return np.where((entry <= exit_z) & (entry > 0) & ~outside, entry, np.inf)
     if item.kind == "sphere":
-        a = np.sum(direction**2, axis=-1)
-        b = direction @ origin
-        c = origin @ origin - size[0] ** 2
-        discriminant = b * b - a * c
-        z = (-b - np.sqrt(np.maximum(discriminant, 0))) / a
-        return np.where((discriminant >= 0) & (z > 0), z, np.inf)
+        return _quadratic_entry(origin, direction, item.scale[0])
+    if item.kind in ("cylinder", "capsule"):
+        return _round_solid(item, origin, direction)
     dz = direction[..., 2]
     z = -origin[2] / np.where(np.abs(dz) < 1e-14, 1, dz)
     xy = origin[:2] + direction[..., :2] * z[..., None]
@@ -41,7 +68,7 @@ def _hit(item: Visual, pose: Matrix, eye: Matrix, rays: Matrix) -> Matrix:
 
 
 class ReferenceRenderer:
-    """Slow CPU oracle for front-facing boxes, spheres and planes with flat albedo.
+    """Slow CPU oracle for the front surfaces of opaque analytic primitives.
 
     Uses one world at a time, allocates new NumPy outputs even when copy=False,
     and rejects unsupported shapes before producing a partial view.
@@ -61,7 +88,7 @@ class ReferenceRenderer:
                 "reference renderer does not handle dynamic surfaces"
             )
         for visual in scene.visuals:
-            if visual.kind not in ("box", "sphere", "plane"):
+            if visual.kind not in ("box", "sphere", "plane", "cylinder", "capsule"):
                 raise NotImplementedError(
                     f"reference renderer does not handle {visual.kind}"
                 )

@@ -171,3 +171,75 @@ def test_single_channel(channels: tuple[Channel, ...]) -> None:
         image = renderer.capture(frame)["cam"].numpy()
         assert set(image) == set(channels)
         assert np.isfinite(image[channels[0]]).all() and image[channels[0]].any()
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
+)
+def test_cylinder_capsule_and_bounded_plane(device: str) -> None:
+    """Measure axial, grazing and oblique rays through round solids and a finite floor."""
+    if device.startswith("cuda") and not wp.get_cuda_device_count():
+        pytest.skip("CUDA device required")
+    scene = Scene(
+        worlds=3,
+        bodies=(),
+        pose_count=3,
+        visuals=(
+            Visual(0, "drum", "cylinder", (0.115, 0.185, 0), (1, 0, 0), 0),
+            Visual(1, "pad", "capsule", (0.115, 0.185, 0), (0, 1, 0), 1),
+            Visual(2, "sheet", "plane", (0.42, 0.288, 0), (0, 0, 1), 2),
+        ),
+    )
+    poses = np.zeros((3, 7), np.float32)
+    poses[:, 6] = 1
+    frame = SceneFrame(
+        scene,
+        wp.array(np.empty((0, 7), np.float32), dtype=wp.transformf, device=device),
+        wp.array(poses, dtype=wp.transformf, device=device),
+        0.0,
+    )
+    cal = Intrinsics(119, 101, 121.7, 131.3, 59, 50, far=1.75)
+    cameras = (
+        Camera("axial", cal, look_at((0, 0, 1), (0, 0, 0), (0, 1, 0))),
+        Camera("side", cal, look_at((1, 0, 0), (0, 0, 0))),
+        Camera("oblique", cal, look_at((0.53, -0.55, 0.57), (0, 0, 0))),
+    )
+    oracle = ReferenceRenderer(scene, cameras)
+    truth = oracle.capture(frame)
+    oracle.close()
+    with NewtonRenderer(scene, cameras, device=device) as rig:
+        samples = rig.capture(frame)
+    np.testing.assert_allclose(
+        samples["axial"].numpy()["depth"][:, 50, 59, 0], [0.815, 0.7, 1.0], atol=2e-6
+    )
+    np.testing.assert_allclose(
+        samples["side"].numpy()["depth"][:, 50, 59, 0], [0.885, 0.885, 0.0], atol=2e-6
+    )
+    for cam in cameras:
+        expected = truth[cam.name].numpy()
+        actual = samples[cam.name].numpy()
+        labels = expected["segmentation"][..., 0]
+        interior = labels > 0
+        for axis in (1, 2):
+            for shift in (-1, 1):
+                interior &= labels == np.roll(labels, shift, axis)
+        same = labels == actual["segmentation"][..., 0]
+        assert same[interior].all() and same.mean() > 0.999
+        dz = np.abs(actual["depth"][interior] - expected["depth"][interior])
+        dp = np.linalg.norm(
+            actual["pointcloud"][interior] - expected["pointcloud"][interior], axis=1
+        )
+        print(
+            "round",
+            device,
+            cam.name,
+            "interior",
+            int(interior.sum()),
+            "max_z",
+            dz.max(),
+            "max_xyz",
+            dp.max(),
+            "label agreement",
+            same.mean(),
+        )
+        assert dz.max() < 1e-4 and dp.max() < 2e-4

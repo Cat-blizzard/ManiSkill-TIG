@@ -29,6 +29,11 @@ with 100 × 76 images, CPU and CUDA rendering of the **same poses** agreed on al
 instance labels on both cameras. The 99th percentile depth difference on matching
 labels was at most 3.58e-7 m. This does not imply equal CPU and GPU physics.
 
+An additional analytic fixture checked a cylinder, a capsule and a finite
+plane from axial, lateral and oblique directions. At 119 × 101 on CPU, all
+labels matched the reference. Across 11,491 interior pixels the maximum
+absolute axial error was 2.742e-6 m and Euclidean XYZ error was 2.743e-6 m.
+
 ## Timing and memory
 
 The table uses 128 × 96 RGB-D with textures, no shadows, one front camera, one

@@ -211,3 +211,25 @@ OSMesa paths enabled. In `artifacts/random-newton.json` and
 and blue cube means differed as requested. Depth, labels, cloud and state
 matched the original exactly, and a second capture from the unmodified
 renderer reproduced its initial RGB. Static checks passed.
+
+## 2026-12-13 · 10. Curved primitives and branch compatibility
+
+The NumPy oracle now solves finite cylinder walls, circular caps and spherical
+caps independently. `logs/10_round2.cpu` records 100% label agreement from
+all three views. The [results](RESULTS.md) include the separate round-solid
+counts. No renderer geometry or solver behavior was changed by this extension.
+
+Clean overlays on the advancing development branch used separate source
+directories. The `3f00ca31` overlay with `d4636778` passed 418 native CPU
+checks and 64 optional checks. The `1b48a58b` overlay with `77949c29`
+passed 424 native CPU checks (5 skips, 1 expected failure, 63 deselections),
+67 checks with private Gymnasium and 9 CUDA checks. Test sets overlap.
+Both overlays exercised the immutable clock and new simulator factory.
+The latter also checked shared geometry and scene-index validation. Logs are
+under `08_compat_*`, `09_compat_*` and `09_compat_retry.gpu`. The GPU guard
+aborted a busy run before launching Python. Retried after three idle readings.
+
+The no-cache Linux formatter identified a long function-local SciPy import
+that passed on the newer local Ruff. Shortening the import fixed it for
+both versions and the strict type checker. The four CPU Python snippets in
+the usage guide were executed directly from Markdown in `logs/10_docs.cpu`.

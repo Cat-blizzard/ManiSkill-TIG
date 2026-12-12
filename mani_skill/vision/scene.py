@@ -94,12 +94,12 @@ class Appearance:
 
 def host_poses(buffer: Any) -> NDArray[np.float64]:
     """Convert a packed xyzw pose stream to double-precision homogeneous matrices."""
-    from scipy.spatial.transform import Rotation  # pyright: ignore[reportMissingTypeStubs]
+    from scipy.spatial import transform  # pyright: ignore[reportMissingTypeStubs]
 
     rows = np.asarray(buffer.numpy(), np.float64)
     result = np.broadcast_to(np.eye(4), (len(rows), 4, 4)).copy()
     if len(rows):
-        result[:, :3, :3] = Rotation.from_quat(rows[:, 3:]).as_matrix()
+        result[:, :3, :3] = transform.Rotation.from_quat(rows[:, 3:]).as_matrix()
         result[:, :3, 3] = rows[:, :3]
     return result
 
