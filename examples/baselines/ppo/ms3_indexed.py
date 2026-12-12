@@ -8,7 +8,8 @@ This module runs only inside the MS3 process. No global registration changes.
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Callable
+from typing import Any, cast
 
 import sapien
 import torch
@@ -26,15 +27,20 @@ class _IndexedScene(ManiSkillScene):
         if self._robot_rows is None:
             (panda,) = self.articulations.values()
             order = torch.arange(len(self.sub_scenes), device=self.device)
-            if not torch.equal(panda._scene_idxs, order):
+            if not torch.equal(panda._scene_idxs, order):  # pyright: ignore[reportPrivateUsage]
                 raise RuntimeError("unexpected MS3 PickCube scene index mapping")
-            self._robot_rows = panda._data_index
+            self._robot_rows = panda._data_index  # pyright: ignore[reportPrivateUsage]
         self._selected = self._robot_rows[ids].to(torch.int32).contiguous()
+
+    def clear_selection(self) -> None:
+        self._selected = None
 
     def _gpu_apply_all(self) -> None:
         if self._selected is None:
             super()._gpu_apply_all()
             return
+        if not isinstance(self.px, sapien.physx.PhysxGpuSystem):
+            raise RuntimeError("indexed PhysX reset requires a GPU scene")
         if self._needs_fetch:
             raise RuntimeError("PhysX must fetch before applying a second reset")
         # Preserve MS3's masked writes and full apply for the other channels.
@@ -67,13 +73,22 @@ class IndexedPickCube(PickCubeEnv):
             backend=self.backend,
         )
 
-    def reset(self, *, seed: Any = None, options: dict[str, Any] | None = None):
+    def reset(
+        self, seed: int | list[int] | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[Any, dict[str, Any]]:
+        # Keep the positional and keyword forms accepted by the MS3 base class.
+        reset = cast(
+            Callable[..., tuple[Any, dict[str, Any]]],
+            super().reset,  # pyright: ignore[reportUnknownMemberType]
+        )
         ids = (options or {}).get("env_idx")
         if ids is None or len(ids) == self.num_envs:
-            return super().reset(seed=seed, options=options)
+            return reset(seed=seed, options=options)
         scene = self.scene
+        if not isinstance(scene, _IndexedScene):
+            raise RuntimeError("expected the indexed MS3 scene")
         scene.select(ids)
         try:
-            return super().reset(seed=seed, options=options)
+            return reset(seed=seed, options=options)
         finally:
-            scene._selected = None
+            scene.clear_selection()

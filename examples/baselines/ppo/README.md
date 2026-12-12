@@ -199,8 +199,20 @@ CUDA_VISIBLE_DEVICES=0 "$MS3_PYTHON" examples/baselines/ppo/check_physx_resets.p
 
 For CPU PhysX on machines with a GPU, leave a usable rendering device
 visible to SAPIEN during construction. Some builds still create a render
-material for the cube when headless. Newton's CPU smoke test does not
-require SAPIEN.
+material for the cube when headless. In MS3 3.0.1 with SAPIEN 3.0.3 on
+Linux, hiding all GPUs without a usable Vulkan driver caused a native crash
+inside `build_cube` even with `render_backend="none"`. On a headless machine
+with Mesa lavapipe installed, we verified this per-process alternative.
+Substitute the ICD manifest path on your machine. Newton's CPU smoke test
+has no SAPIEN dependency.
+
+```sh
+CUDA_VISIBLE_DEVICES= VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json \
+    "$MS3_PYTHON" examples/baselines/ppo/physx.py --device cpu --num-envs 1 \
+    --rollout-steps 8 --num-minibatches 2 --update-epochs 2 --updates 1 \
+    --max-episode-steps 4 --control-mode pd_joint_delta_pos \
+    --sim-freq 100 --control-freq 20 --eval-num-envs 0 --output-dir runs/physx-cpu
+```
 
 
 ### Solver choice and late-training diagnostics

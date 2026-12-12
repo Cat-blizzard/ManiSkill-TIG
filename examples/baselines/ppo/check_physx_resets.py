@@ -8,21 +8,23 @@ import argparse
 import json
 import tempfile
 from pathlib import Path
+from typing import Any, cast
 
 import gymnasium as gym
 import numpy as np
 import torch
+from numpy.typing import NDArray
 from physx import PickCubePhysX
 from ppo import Args
 
 import mani_skill
 
 
-def sibling_drift(env, repeats: int) -> float:
+def sibling_drift(env: gym.Env[Any, Any], repeats: int) -> float:
+    base: Any = env.unwrapped
     env.reset(seed=7)
     for _ in range(16):
-        env.step(np.full((env.unwrapped.num_envs, 8), 0.1, dtype=np.float32))
-    base = env.unwrapped
+        env.step(np.full((base.num_envs, 8), 0.1, dtype=np.float32))
     position = base.agent.robot.pose.p[1:].clone()
     ids = torch.tensor([0], device=base.device, dtype=torch.long)
     for _ in range(repeats):
@@ -30,12 +32,12 @@ def sibling_drift(env, repeats: int) -> float:
     return float((base.agent.robot.pose.p[1:] - position).abs().max().item())
 
 
-def selected_samples(env) -> np.ndarray:
-    base = env.unwrapped
+def selected_samples(env: gym.Env[Any, Any]) -> NDArray[np.float32]:
+    base: Any = env.unwrapped
     env.reset(seed=789)
     ids = torch.tensor([base.num_envs - 1, 0, base.num_envs // 3], device=base.device)
     env.reset(seed=321, options={"env_idx": ids})
-    return (
+    return np.asarray(
         torch.cat(
             (
                 base.agent.robot.get_qpos(),
@@ -44,23 +46,25 @@ def selected_samples(env) -> np.ndarray:
                 base.goal_site.pose.p,
             ),
             dim=1,
-        )[ids]
-        .cpu()
-        .numpy()
+        )[ids].cpu(),
+        dtype=np.float32,
     )
 
 
 def check(worlds: int, repeats: int) -> dict[str, float | int | str]:
     if mani_skill.__version__ != "3.0.1" or worlds < 4 or repeats < 1:
         raise ValueError("requires MS3 3.0.1, at least four worlds and one reset")
-    ref = gym.make(
-        "PickCube-v1",
-        num_envs=worlds,
-        control_mode="pd_joint_delta_pos",
-        obs_mode="state_dict",
-        sim_backend="physx_cuda",
-        render_backend="none",
-        sim_config={"sim_freq": 100, "control_freq": 20},
+    ref = cast(
+        gym.Env[Any, Any],
+        gym.make(  # pyright: ignore[reportUnknownMemberType]
+            "PickCube-v1",
+            num_envs=worlds,
+            control_mode="pd_joint_delta_pos",
+            obs_mode="state_dict",
+            sim_backend="physx_cuda",
+            render_backend="none",
+            sim_config={"sim_freq": 100, "control_freq": 20},
+        ),
     )
     try:
         original = sibling_drift(ref, repeats)
@@ -80,9 +84,11 @@ def check(worlds: int, repeats: int) -> dict[str, float | int | str]:
             worlds,
         )
         try:
-            actual = selected_samples(adapter._env)
+            # Probe the MS3 object directly so adapter conversions cannot hide drift.
+            raw = cast(gym.Env[Any, Any], adapter._env)  # pyright: ignore[reportPrivateUsage]
+            actual = selected_samples(raw)
             np.testing.assert_array_equal(actual, expected)
-            drift = sibling_drift(adapter._env, repeats)
+            drift = sibling_drift(raw, repeats)
             if drift != 0:
                 raise AssertionError(
                     f"indexed writes displaced an idle base by {drift} m"
@@ -97,9 +103,9 @@ def check(worlds: int, repeats: int) -> dict[str, float | int | str]:
             if np.any((new[changed] == obs[changed]).all(axis=1)):
                 raise AssertionError("a selected world retained its initial draw")
             expected_elapsed = kept.astype(np.int64)
-            np.testing.assert_array_equal(
-                adapter._base.elapsed_steps.cpu().numpy(), expected_elapsed
-            )
+            base: Any = raw.unwrapped
+            elapsed = base.elapsed_steps.cpu().numpy()
+            np.testing.assert_array_equal(elapsed, expected_elapsed)
         finally:
             adapter.close()
     return {

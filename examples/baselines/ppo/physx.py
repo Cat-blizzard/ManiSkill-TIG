@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
-from typing import Any
+from typing import Any, Protocol, cast
 
 import gymnasium as gym
 import numpy as np
@@ -16,11 +16,31 @@ import sapien
 import torch
 import tyro
 from mani_skill.utils.registration import TimeLimitWrapper
-from physx_state import ResetAudit
+from numpy.typing import NDArray
+from physx_state import FloatArray, ResetAudit
 from ppo import Args, train
 
 import mani_skill
-import mani_skill.envs  # noqa: F401  Register PickCube-v1 with Gymnasium.
+import mani_skill.envs  # noqa: F401  # pyright: ignore[reportUnusedImport]
+
+
+class _TensorBatch(Protocol):
+    """MS3 3.0.1 returns per-world tensors even though Gym types scalar episodes."""
+
+    @property
+    def unwrapped(self) -> Any: ...
+
+    def reset(
+        self, *, seed: int | None, options: dict[str, Any]
+    ) -> tuple[dict[str, Any], dict[str, Any]]: ...
+
+    def step(
+        self, action: FloatArray
+    ) -> tuple[
+        dict[str, Any], torch.Tensor, torch.Tensor, torch.Tensor, dict[str, Any]
+    ]: ...
+
+    def close(self) -> None: ...
 
 
 class PickCubePhysX:
@@ -36,7 +56,7 @@ class PickCubePhysX:
                 "collide_every_substep is only supported by the Newton backend"
             )
         self.num_envs = num_envs
-        options = dict(
+        options: dict[str, Any] = dict(
             obs_mode="state_dict",
             reward_mode="normalized_dense",
             control_mode=args.control_mode,
@@ -49,21 +69,25 @@ class PickCubePhysX:
             from ms3_indexed import IndexedPickCube
 
             limit = args.max_episode_steps or gym.spec("PickCube-v1").max_episode_steps
-            self._env = TimeLimitWrapper(
+            if limit is None:
+                raise ValueError("MS3 PickCube must have a finite time limit")
+            env: gym.Env[Any, Any] = TimeLimitWrapper(
                 IndexedPickCube(**options), max_episode_steps=limit
             )
         else:
-            self._env = gym.make(
-                "PickCube-v1", **options, max_episode_steps=args.max_episode_steps
+            env = cast(
+                gym.Env[Any, Any],
+                gym.make(  # pyright: ignore[reportUnknownMemberType]
+                    "PickCube-v1", **options, max_episode_steps=args.max_episode_steps
+                ),
             )
         # MS3 replaces Gymnasium's TimeLimit with a per-world elapsed-step check.
-        if (
-            not isinstance(self._env, TimeLimitWrapper)
-            or self._env._max_episode_steps is None
-        ):
-            self._env.close()
+        horizon = getattr(env, "_max_episode_steps", None)
+        if not isinstance(env, TimeLimitWrapper) or horizon is None:
+            env.close()
             raise RuntimeError("PickCube-v1 requires the ManiSkill batched time limit")
-        self.max_episode_steps = int(self._env._max_episode_steps)
+        self.max_episode_steps = int(horizon)
+        self._env = cast(_TensorBatch, env)
         self._base: Any = self._env.unwrapped
         self.sim_freq = int(self._base.sim_freq)
         self.control_freq = int(self._base.control_freq)
@@ -71,7 +95,7 @@ class PickCubePhysX:
             -np.inf, np.inf, (42,), dtype=np.float32
         )
         self.single_action_space = self._base.single_action_space
-        self._last_observation: np.ndarray | None = None
+        self._last_observation: FloatArray | None = None
         self._audit = ResetAudit()
         self._audit_path = args.output_dir / "physx_reset_audit.json"
         self._offsets = (
@@ -80,10 +104,10 @@ class PickCubePhysX:
             else np.zeros((num_envs, 3), dtype=np.float32)
         )
 
-    def _physical_state(self) -> np.ndarray:
+    def _physical_state(self) -> FloatArray:
         # MS3's flattened scene state omits drive targets and its episode clock.
         robot = self._base.agent.robot
-        return (
+        return np.asarray(
             torch.cat(
                 (
                     self._base.get_state(),
@@ -92,17 +116,15 @@ class PickCubePhysX:
                     self._base.elapsed_steps.reshape(self.num_envs, 1),
                 ),
                 dim=1,
-            )
-            .cpu()
-            .numpy()
-            .copy()
-        )
+            ).cpu(),
+            dtype=np.float32,
+        ).copy()
 
-    def _observation(self, state: dict[str, Any]) -> np.ndarray:
+    def _observation(self, state: dict[str, Any]) -> FloatArray:
         agent, extra = state["agent"], state["extra"]
         # Match the field order and xyzw quaternion convention of MS4.
         pose_order = [0, 1, 2, 4, 5, 6, 3]
-        return (
+        return np.asarray(
             torch.cat(
                 (
                     agent["qpos"],
@@ -117,13 +139,13 @@ class PickCubePhysX:
                 dim=1,
             )
             .float()
-            .cpu()
-            .numpy()
+            .cpu(),
+            dtype=np.float32,
         )
 
     def reset(
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
-    ) -> tuple[np.ndarray, dict[str, Any]]:
+    ) -> tuple[FloatArray, dict[str, Any]]:
         settings = dict(options or {})
         if "env_idx" in settings:
             settings["env_idx"] = torch.as_tensor(
@@ -154,16 +176,18 @@ class PickCubePhysX:
         return obs, info
 
     def step(
-        self, action: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
+        self, action: FloatArray
+    ) -> tuple[
+        FloatArray, FloatArray, NDArray[np.bool_], NDArray[np.bool_], dict[str, Any]
+    ]:
         state, reward, terminated, truncated, info = self._env.step(action)
         obs = self._observation(state)
         self._last_observation = obs.copy()
         return (
             obs,
-            reward.cpu().numpy(),
-            terminated.cpu().numpy(),
-            truncated.cpu().numpy(),
+            np.asarray(reward.cpu(), dtype=np.float32),
+            np.asarray(terminated.cpu(), dtype=np.bool_),
+            np.asarray(truncated.cpu(), dtype=np.bool_),
             {
                 **info,
                 "success": info["success"].cpu().numpy(),
