@@ -77,6 +77,8 @@ class Args:
     num_minibatches: int = 4
     gamma: float = 0.8
     gae_lambda: float = 0.9
+    bootstrap_mode: Literal["timeout_only", "ms3_final_value"] = "timeout_only"
+    """MS3 final-value ablation bootstraps even genuine terminations. Changes the objective."""
     control_mode: Literal["pd_joint_pos", "pd_joint_delta_pos"] = "pd_joint_pos"
     sim_freq: int = 240
     control_freq: int = 60
@@ -157,9 +159,18 @@ def _advantages(
     truncated: Tensor,
     gamma: float,
     gae_lambda: float,
+    bootstrap_mode: Literal["timeout_only", "ms3_final_value"] = "timeout_only",
 ) -> Tensor:
     """Bootstrap from the observation before reset, and stop traces at every reset."""
-    deltas = rewards + gamma * final_values * ~terminated - values
+    # Use the actual pre-reset observation in both cases. The MS3 reference
+    # continues its value estimate at success but stops the advantage trace.
+    if bootstrap_mode == "timeout_only":
+        bootstrap = final_values * ~terminated
+    elif bootstrap_mode == "ms3_final_value":
+        bootstrap = final_values
+    else:
+        raise ValueError("unknown bootstrap mode")
+    deltas = rewards + gamma * bootstrap - values
     continues = ~(terminated | truncated)
     advantages = torch.empty_like(rewards)
     next_advantage = torch.zeros_like(rewards[0])
@@ -587,6 +598,13 @@ def _train_loop(
                 truncated,
                 args.gamma,
                 args.gae_lambda,
+                args.bootstrap_mode,
+            )
+            terminal_advantages = advantages[terminated]
+            terminal_advantage_mean = (
+                float(terminal_advantages.mean().item())
+                if terminal_advantages.numel()
+                else None
             )
             returns = (advantages + values).flatten()
             advantages = advantages.flatten()
@@ -636,6 +654,10 @@ def _train_loop(
             "completed_episodes": len(episode_returns),
             "terminated": int(terminated.sum().item()),
             "truncated": int(truncated.sum().item()),
+            "termination_bootstraps": int(terminal_advantages.numel())
+            if args.bootstrap_mode == "ms3_final_value"
+            else 0,
+            "mean_termination_advantage": terminal_advantage_mean,
             "time_limit_bootstraps": int((truncated & ~terminated).sum().item()),
             "reset_calls": reset_calls,
             "partial_reset_calls": partial_reset_calls,

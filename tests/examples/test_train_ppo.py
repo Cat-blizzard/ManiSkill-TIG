@@ -304,3 +304,21 @@ def test_invalid_pair_schedule_does_not_create_run(tmp_path, monkeypatch, flag, 
         compare.main()
     assert exc.value.code == 2
     assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected"), [("timeout_only", -1.5), ("ms3_final_value", 0.5)]
+)
+def test_terminal_objective_and_timeout_overlap(mode, expected):
+    torch = pytest.importorskip("torch")
+    from examples.baselines.ppo.ppo import _advantages
+
+    # At gamma=.8 and V=2.5 a reward of 1 at success yields negative
+    # advantage under the episodic objective. Success takes priority over
+    # timeout even at the horizon. Neither trace reaches the next episode.
+    values = torch.full((2, 3), 2.5)
+    reward = torch.tensor([[1.0, 1.0, 1.0], [30.0, 30.0, 30.0]])
+    term = torch.tensor([[True, True, False], [False, False, False]])
+    trunc = torch.tensor([[False, True, True], [False, False, False]])
+    a = _advantages(reward, values, values, term, trunc, 0.8, 0.9, mode)
+    torch.testing.assert_close(a[0], torch.tensor([expected, expected, 0.5]))

@@ -119,6 +119,7 @@ def verify_match(physx: dict[str, Any], newton: dict[str, Any]) -> None:
         "learning_rate",
         "gamma",
         "gae_lambda",
+        "bootstrap_mode",
         "update_epochs",
         "num_minibatches",
         "success_threshold",
@@ -181,6 +182,11 @@ def main() -> None:
     parser.add_argument("--gamma", type=float, default=0.8)
     parser.add_argument("--gae-lambda", type=float, default=0.9)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument(
+        "--bootstrap-mode",
+        choices=("timeout_only", "ms3_final_value"),
+        default="timeout_only",
+    )
     parser.add_argument("--newton-collide-every-substep", action="store_true")
     parser.add_argument("--eval-every", type=int, default=8)
     parser.add_argument("--eval-num-envs", type=int)
@@ -287,6 +293,8 @@ def main() -> None:
         str(args.gamma),
         "--gae-lambda",
         str(args.gae_lambda),
+        "--bootstrap-mode",
+        args.bootstrap_mode,
         "--learning-rate",
         str(args.learning_rate),
         "--updates",

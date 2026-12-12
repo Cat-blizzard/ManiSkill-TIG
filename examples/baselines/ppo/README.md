@@ -34,7 +34,7 @@ corresponding `agent` and `extra` fields.
 `step` returns observation, reward, termination, truncation and info. A world
 terminates on success and, by default, has a limit of 50 control steps. The
 example accepts an explicit experiment limit via `--max-episode-steps`. Either
-flag can signal a reset. The trainer bootstraps timeouts from the final
+flag can signal a reset. By default the trainer bootstraps timeouts from the final
 observation and resets the finished worlds using
 `reset(options={"env_idx": ...})`. Partial reset returns a full batch and
 preserves the episode state of the other worlds.
@@ -43,6 +43,23 @@ preserves the episode state of the other worlds.
 CUDA_VISIBLE_DEVICES= python -m pytest -q tests/envs/test_pick_cube_training.py
 python -m pytest -q tests/examples/test_train_ppo.py
 ```
+
+### Success and timeout value targets
+
+Both trainers and the paired runner accept `--bootstrap-mode`.
+
+| Mode | Success, including success on the last step | Timeout without success |
+|---|---|---|
+| `timeout_only` (default, episodic) | `r` | `r + gamma * V(final_obs)` |
+| `ms3_final_value` (experiment) | `r + gamma * V(final_obs)` | `r + gamma * V(final_obs)` |
+
+Both modes stop the advantage trace at either reset flag and use the actual
+pre-reset observation. The second mode isolates the terminal-value choice
+in the MS3 PPO reference. It changes the optimization objective. The
+environment reward, success criterion and reset rules stay fixed. Record
+the mode when comparing curves. `mean_termination_advantage` reports the
+unnormalized mean at true terminations (`null` when there are none).
+`termination_bootstraps` counts terminal transitions with value added.
 
 ## Paired PhysX and Newton runs
 
