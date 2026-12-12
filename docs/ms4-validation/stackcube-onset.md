@@ -9,8 +9,9 @@ matter.
 
 These are Linux measurements with Newton 1.8.0, MuJoCo and MuJoCo Warp
 3.17.0 and Warp 1.19.0. StackCube here is a recorded benchmark scene.
-Only [the replay](../../benchmarks/scenes/physical_replay.py) supplies this
-task. For the registered PickCube task see the [integration guide](integration.md).
+Use [the recorded input loader](../../benchmarks/scenes/physical_replay.py)
+for these runs. StackCube has no native environment registration here.
+See the [integration guide](integration.md) for the registered PickCube task.
 
 ## Reproduce the paired tick
 
@@ -95,6 +96,17 @@ With the first approach, the median maximum penetration per finger was
 limit with the `implicitfast` probe. Every remaining finger (74 CPU, 76
 GPU) still had zero net pair force. No outer iteration limit or capacity
 overflow occurred in this one-tick comparison.
+
+We repeated both approaches using the final commands. At `b3a6b5a6` the
+CPU inputs and every reported sample matched the original run exactly.
+At `8799ed43` the CUDA commands and sampling times matched, but none of
+the 33 full input hashes per approach matched the previous CUDA run.
+Within each new pair the contact multiset still matched. Raw row order
+differed at every CUDA boundary. The zero-force counts reproduced in
+all four cells. On the `implicitfast` approach the new CUDA `discrete`
+median was 10.55661 N. The line-search count for `implicitfast` changed
+from 12 worlds to 11. Seeds 25 and 31 lost the flag and seed 12 gained
+it. Retain the original counts above when comparing archived runs.
 
 In a separate CPU control, the 50 closing states were assembled into one
 batch with common relative time. Increasing outer iterations from 30 to 100
@@ -328,6 +340,117 @@ new. The cycle count stayed at 47. Under `discrete` one of 24,249 ticks
 exceeded 0.1 N and no load was low. This control uses the same initial
 states, commands and targets. As soon as the trajectories deviate, the
 later collision inputs may differ too.
+
+## Why 11 and 12 CPU successes can both be correct
+
+The [full task benchmark](../../benchmarks/scenes/tasks.py) replays the
+50 plans **serially in one CPU world**. It scored 11 successes for
+StackCube at 240/60 Hz with `implicitfast`. The carry investigation ran
+**50 CPU worlds together** and scored 12 at the individual endpoints.
+Seed 21 alone changed verdict. Both used the archive above and the
+[same success test](../../benchmarks/ms3/task_success.py).
+
+At `5c12f2e4` we loaded seed 21 with its 287 original commands. Each
+row below used the same initial joint positions, object poses, velocities
+and every sampled drive target for that seed. A slot is zero-based. The
+end separation is the horizontal distance between the cube centres.
+
+| World arrangement | End separation | Upper cube speed | Success |
+| --- | ---: | ---: | --- |
+| Alone, including a repeat after reset | 193.905 mm | 44.97 mm/s | No |
+| With seed 0, in either order | 193.905 mm | 44.97 mm/s | No |
+| Original 50 worlds, slot 21 | 0.710 mm | 1.65 mm/s | Yes |
+| Same 50, move seed 21 to the front, keep the rest in order | 193.905 mm | 44.97 mm/s | No |
+
+In every unsuccessful arrangement the arm joint coordinates and targets,
+both cube poses and both linear and angular velocities matched the solo
+run at every control boundary. The unmodified 50-world reconstruction
+matched the original batch. The permutation of those 50 seeds changed
+the outcome without changing the size of the batch.
+
+### First differing physics tick
+
+The [paired trace](stackcube-roster.csv) covers the first 608 physics
+ticks of the natural solo and original batch runs. Counts include the
+whole target world. `active` counts contact rows with a nonnegative
+constraint address. Forces are the two finger–cube A pair norms. The
+force difference is the largest absolute component difference across
+the two vectors. The other `max_abs` columns compare generalized solver
+arrays and mix units. `cubeA_max_axis_mm` measures the largest difference
+on any Cartesian axis.
+
+- At tick 385 the order of the converted contact rows first differed.
+  Their geometry and material multiset still matched through tick 516.
+  The comparison ignores global world IDs and preserves duplicate rows.
+- At tick 514 the two instances still agreed on positions, velocities,
+  warm start, controls and applied forces. Both had 107 rows, 16 active,
+  one solver iteration and no flags. The largest difference in generalized
+  constraint force was 4.65e−11, in acceleration 5.97e−10 and in the
+  resulting velocity 2.50e−12. Smooth acceleration remained equal.
+- The first different finger force was at tick 526. The first different
+  line-search flag was at 582 and the first different active count at 601.
+  At 604 the cube centres for object A differed by at most 0.121 mm
+  per axis. At 606 the solo finger forces were 44.54 N and zero, compared
+  with two zero forces in the batch. The position difference reached
+  11.66 mm on one axis. By 608 it was 10.81 mm.
+
+To isolate the cause of the first numerical split, re-create the two
+runs to tick 514. After Newton converts the contacts and before MuJoCo
+Warp advances, match complete rows within the selected world. Use the
+other run's order, keeping each value and the multiplicity of each row
+local to the current run. In each direction all 107 rows changed position.
+The resulting generalized constraint force, acceleration, position,
+velocity, iteration count and flags matched the opposite run exactly.
+These two one-tick probes stopped at the solve and discarded the model.
+
+### Did order change the episode outcome?
+
+**Yes for seed 21 on this CPU stack.** A separate diagnostic ran all 287
+controls (1,148 physics ticks) with the original success test and the
+original scoring time. At a selected tick, use only the opposite
+trajectory's ordered **row digests**. Within the current world, map
+each digest to a queue of existing row indices. Reject the comparison
+if any row or multiplicity differs. Permute the local rows just for
+the solve and invert the mapping, including constraint addresses, before
+returning to Newton. The row key covers signed distance, position,
+contact frame, inclusion margin, friction, both reference fields,
+impedance, dimension, geometry pair and pre-solve constraint addresses.
+The world slot stays fixed. This instrument used no collision sensor.
+Keep the solver's own history. Never copy a position,
+force, warm start or action from the opposite run.
+
+| Arrangement | Ticks reordered | End separation | Success | Control trajectory reproduced |
+| --- | ---: | ---: | --- | --- |
+| Solo | 0 | 193.905 mm | No | Solo reference |
+| Original batch, slot 21 | 0 | 0.710 mm | Yes | Batch reference |
+| Solo using batch order at tick 514 only | 1 | 0.713 mm | Yes | Neither reference |
+| Solo following batch order | 344 | 0.710 mm | Yes | Batch reference |
+| Batch slot 21 following solo order | 344 | 193.905 mm | No | Solo reference |
+
+For the last two rows, the probe enforced matching order at every step.
+Only ticks 385 through 728 required a permutation. Each reproduced the
+other run's input and response digests at **all 1,148 ticks** and its
+five saved control arrays exactly. With only tick 514 changed, the
+response already differed from the batch again at 515, despite the same
+final success verdict.
+
+The [five-run table](stackcube-order.csv) includes SHA-256 digests of
+the 287 samples of joint positions, drive targets, cube poses, linear
+velocities and angular velocities. Hash contiguous little-endian float32
+arrays in time order. Their trailing shapes are `(9,)`, `(9,)`,
+`(2, 7)`, `(2, 3)` and `(2, 3)`, with cube A before B and quaternion
+order `wxyz`. The last two digests each hash the sequence of 1,148 raw
+32-byte per-tick SHA-256 values. Normalize floating-point zeros before
+hashing solver fields. Input fields in order are `qpos`, `qvel`,
+`qacc_warmstart`, `ctrl`, `qfrc_applied` and `xfrc_applied`. Response
+fields are `qpos`, `qvel`, `qacc`, `qfrc_constraint`, `qacc_smooth`,
+`qfrc_smooth`, `qacc_warmstart`, `solver_niter` and `overflow`.
+
+The probe uses private, CPU-specific solver storage. It establishes
+sensitivity to row order for this case. Matching another run requires
+knowing its order in advance. These results do not select a physically
+correct order, demonstrate a general fix for load loss or justify any
+default change. Keep the world roster and its order with replay evidence.
 
 ## Reconstructing a carry and restoring a snapshot
 
