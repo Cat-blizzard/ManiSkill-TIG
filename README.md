@@ -1,4 +1,14 @@
-# ManiSkill 3
+# ManiSkill 4 development branch
+
+Start with the [Linux quick start and migration guide](maniskill_3_to_maniskill_4_migration.md).
+It covers Newton setup, supported environments, controller units and the
+live configuration report. See the [PPO example](examples/baselines/ppo/README.md)
+and [consistency benchmarks](benchmarks/README.md) for separate training
+and replay workflows.
+
+## ManiSkill 3 release information
+
+The installation, platform support and task catalogue below refer to the MS3 release.
 
 
 ![teaser](figures/teaser.jpg)

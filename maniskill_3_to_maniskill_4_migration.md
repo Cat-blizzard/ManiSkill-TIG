@@ -1,43 +1,197 @@
-# Migration guide from ManiSkill 3 to ManiSkill 4
+# Running the ManiSkill 4 development tree
 
-A guide for migrating code from ManiSkill 3 to ManiSkill 4, in addition to (strong) recommendations of things to be aware of when upgrading to ManiSkill 4, ranging from changes in default values like sim/control frequencies to TODO
+This branch contains a Linux development build. The MS3 release, examples
+and training checkpoints have different interfaces. Check out the revision
+you intend to run and install the Newton extra from that checkout. The
+commands below use the repository lockfile.
 
-## Things that you **must** change or be aware of
+```sh
+uv sync --frozen --extra newton --extra gymnasium
+source .venv/bin/activate
+python -m mani_skill.examples.demo_random_action -n 2 -s 7 --steps 1 --config-out runtime.json
+```
 
-- There is no guarantee any randomness / RNG in maniskill 3 will return the same expected randomness in maniskill 4.
+The example uses CPU and no viewer by default. Use `--steps 0` to inspect
+the environment or `--quiet --config-out runtime.json` to keep Warp logs
+separate from the JSON.
 
-- State in maniskill 4 now includes joint targets and joint target velocities if available. Previously these were not included, which can sometimes lead to differences when setting state and taking `None` actions.
+## Create, reset and take one step
 
-- Simulation and rendering backends are not limited to those provided by [Sapien](https://github.com/haosulab/sapien). Going forward, all backends are named with the following format: `<package_name:backend_name>`. So `physx_cuda` is now `sapien.physx_cuda` and the rendering backend `cuda` is now `sapien.cuda`. With the newton support since mujoco warp is used via newton, the mujoco warp backend is named `newton.mujoco_warp`. For a full list of possible backends and their details see TODO(stao). We will still provide backwards compatability however. Device IDs can still be specified as before e.g. `physx_cuda:0` becomes `sapien.physx_cuda:0` to run physx simulation on the `cuda:0` device.
+```python
+import json
+import numpy as np
+from mani_skill.envs import make
 
-- `mani_skill.sensors` module has been moved to `mani_skill.sim.sensors` instead. Moreover the StereoDepthSensor class is deprecated.
+env = make("PickCube-v1", num_envs=2, physics_backend="newton.mj_warp:cpu")
+try:
+    obs, info = env.reset(seed=20000)
+    assert obs.shape == (2, 42)
+    print(json.dumps(env.get_runtime_config(), indent=2, allow_nan=False))
+    obs, reward, terminated, truncated, info = env.step(None)
+    assert info["elapsed_steps"].tolist() == [1, 1]
+    done = np.flatnonzero(terminated | truncated)
+    if done.size:
+        obs, info = env.reset(env_idx=done.tolist())
+finally:
+    env.close()
+```
 
-- There is no `px` field anymore in `self.scene`, a ManiSkillScene object. Calls to `self.scene.px.gpu_update_articulation_kinematics()` should change to `self.scene.physics_sim._gpu_update_articulation_kinematics()`
+`step(None)` holds the existing drive targets. A vector of zeros would command
+absolute arm positions of zero in the default controller.
 
-- The function `sapien_utils.look_at` has been moved to `camera_utils.look_at`. The module `camera_utils` can be imported via `from mani_skill.utils import camera_utils`. You can still use `sapien_utils.look_at` but it will be deprecated.
+| Entry point | What it provides |
+| --- | --- |
+| `make("PickCube-v1")` | Panda state task, reward, termination and time limit |
+| `make("Empty-v1")` | Robot and ground plane for control tests. Reset and step return placeholders. There is no episodic reward or time limit. |
+| `benchmarks` | Includes frozen Pick, Push, Pull and Stack motions. A replay name does not register a task with `make`. |
+| `examples/baselines/ppo/physx.py` | Separate MS3 reference process. Installing SAPIEN does not enable a PhysX backend in this factory. |
 
-## Strong recommendations
+## Read the actual configuration
 
-- `SimConfig`, `DefaultMaterialsConfig` configs moved from `mani_skill/utils/structs/types.py` to `mani_skill/sim/base_sim.py`. They are now also frozen dataclasses meaning once created, you generally can't edit it (and shouldn't) unless you know what you are doing.
+| Argument or field | Meaning |
+| --- | --- |
+| `physics_backend` | `newton.mj_warp:cpu` or `newton.mj_warp:cuda[:index]`. The factory default is `newton.mj_warp:cuda`. A *bare* `newton.mj_warp` selects CPU. |
+| `render_backend` | Defaults to `newton.warp` on the physics device. Explicit names use the same suffix rules. Both must refer to the same device. |
+| `render_mode` | `None` for headless use. `human` starts the configured viewer and requires its dependencies. `rgb_array` is unsupported. |
+| `requested` | Factory arguments before resolution, including any explicitly supplied simulation settings and episode limit. |
+| `backend`, `simulation.config` | Canonical names, logical devices and resolved settings. CUDA ordinals are relative to `CUDA_VISIBLE_DEVICES`. |
+| `simulation.compiled` | Readback from the bound model and execution path. Includes integrator, solver, capacity, CUDA graph, active viewer and device. A headless render device is `null`. |
+| `simulation.limitations` | Settings the solver cannot enforce. A requested joint velocity limit is not a speed cap in SolverMuJoCo. Material patch radii have no Newton mapping. |
+| `single_action`, `task`, `episode` | Controller mapping and live drive data, success thresholds and active horizon. `episode.seconds` is simulated time. |
+| `versions`, `source` | Package versions and, in a source checkout, Git commit and local changes under `mani_skill/`. Unavailable information is `null`. Record your training script and local changes separately. |
 
-- The default control and simulation frequencies are now set to 60 and 120, matching a more typical ratio used in timekeeping (e.g. 60s per minute) and more typical values used in robotics for control frequencies. Previously they were 20 and 100, which is still a reasonable choice for many tasks when running simulation RL. Default maniskill tasks and baselines will update to be tuned for the 60 120 control/sim frequencies.
+The legacy spelling `newton.mujoco_warp` emits a warning and resolves to
+`newton.mj_warp`. Other names, mismatched devices and invalid settings raise
+during construction. `BaseSimConfig` provides only the shared clock and
+spacing. Use a complete `NewtonSimConfig` for Newton-specific choices. A
+supplied configuration replaces the task's simulation defaults.
 
-- Default tasks have a new environment ID version of `-v4` (to reflect maniskill v4). They are currently all `-v1`. I am not sure why we chose `-v1`.
+## Clocks and actions
 
-- `Actor.px_body_type` is renamed to `Actor.body_type` since we support more than just physx.
+| Path | Panda arm | Integrator | Physics / control | Episode limit |
+| --- | --- | --- | --- | --- |
+| Direct PickCube creation | `pd_joint_pos` | `implicitfast` | 240 / 60 Hz | 50 steps, 0.833 s |
+| Example experiment below | `pd_joint_delta_pos` | `discrete` | 240 / 60 Hz | 150 steps, 2.5 s |
 
+```python
+from mani_skill.envs import make
+from mani_skill.sim.newton.sim import NewtonSimConfig
 
+env = make(
+    "PickCube-v1",
+    physics_backend="newton.mj_warp:cpu",
+    control_mode="pd_joint_delta_pos",
+    max_episode_steps=150,
+    sim_config=NewtonSimConfig(integrator="discrete", check_capacity=True),
+)
+try:
+    env.reset(seed=7)
+    cfg = env.get_runtime_config()
+    assert cfg["simulation"]["compiled"]["integrator"] == "discrete"
+    assert cfg["episode"]["seconds"] == 2.5
+    env.step(None)
+finally:
+    env.close()
+```
 
-## Full list of breaking changes including internal changes and deprecations not included in above
+Each environment step applies one command and advances four physics ticks at
+240/60 Hz. By default Newton refreshes contacts before the first tick. The
+experimental `collide_every_substep=True` refreshes before every tick, which
+can affect penetration, forces and throughput. Compare these configurations
+separately. Calling `physics_step()` directly detects collisions before that
+single tick. It advances simulation time without incrementing the task's
+episode counter. `check_capacity=True` checks contact and constraint workspace
+overflow. When omitted, `MANISKILL_NEWTON_CHECK_CAPACITY=1` enables it.
+A line-search iteration warning is a separate solver diagnostic.
 
+### Input, target and physical limit
 
-### Changes:
+- `step` accepts `(N, 8)` or a single `(8,)` broadcast command for Panda.
+  Use `action_space.contains(batch)` to check the complete batch. Nonfinite
+  actions are rejected. In the native controller, absolute arm targets in
+  `pd_joint_pos` pass through in radians, including finite values outside
+  the declared box. Callers must stay within the box.
+- In `pd_joint_delta_pos` the seven arm inputs are clipped to `[-1, 1]`,
+  scaled to `[-0.1, 0.1]` radians and added to the **current** joint angles.
+  Replaying the same relative action after a trajectory diverges produces
+  different targets. Record drive targets for a fixed-target comparison.
+- Both modes map the clipped eighth input to two finger targets in
+  `[-0.01, 0.04]` m. A negative closing target creates preload. The solver
+  handles mechanical limits and drive effort. Targets can extend beyond
+  the mechanical limits. Actuator effort is in N for a slider and N·m for
+  a hinge. A joint's applied `qf` is an additional generalized force.
+- `single_action.joint_targets` records the source column and transform per
+  joint. `single_action.articulation_drives` reads limits, stiffness, damping
+  and force limits from the articulation. World zero is the reference and
+  `overrides` lists differing worlds. Open bounds are encoded as `null`.
+  Changing mechanical limits after construction leaves the controller's
+  action space unchanged.
 
-- To support multiple simulation backends beyond just SAPIEN, we now have a new general `BaseSim` class that defines all the standard functionalities of a simulator needed by ManiSkill, primarily physics (sub) stepping, rendering, and building objects/scenes with model builder type approaches as done by newton and SAPIEN. These simulator backend classes like `NewtonSim` and `SapienSim` are now located in `mani_skill/sim`. The hierarchcy of classes now from top (user interface) to bottom (sim/rendering code) is now mostly organized as `BaseEnv` > `ManiSkillScene` > `BaseSim`. While `BaseEnv` and `ManiSkillScene` both do not have simulator specific code anymore, we keep these two separate classes for organizational purposes. All robot learning, gymnasium-interface, and generic task building related code are in `BaseEnv`, with all code for managing different physics/rendering engines and exposing their data moved to `ManiSkillScene`.
+### State and contact samples
 
-- `BaseSim` class comes with a `BaseSimConfig` class which defines all the most typically important simulation configurations needed in ManiSkill that spread across backends. If a simulator backend doesn't support one of these configuration attributes (e.g. physics/simulation frequency), we probably will not support that simulator. If the attribute is not used (e.g. perhaps a GPU parallelized simulator has no concept of spacing if designed that way), that backend can simply choose to not parse that attribute. These configs are also more often than not frozen dataclasses now, making it harder to make the mistake of assuming some properties can be changed while a GPU sim is running.
+Pose arrays are `[x, y, z, qx, qy, qz, qw]` in metres with unit **xyzw**
+quaternions. Reorder MS3 **wxyz** data at the boundary. Host inputs are
+checked for finite values and quaternion norm. Call `pose.validate()` to
+check a raw Warp view. Linear velocity refers to the centre of mass in
+the world frame (m/s). Angular velocity uses world axes (rad/s).
+`scene.get_pairwise_contact_forces(a, b)` returns the last physics tick's
+world-frame force **on a from b** in N. Multiply by the physics timestep
+for that tick's impulse. A control-interval impulse needs all ticks.
 
-### Deprecations
+PickCube flat state uses `float32` and includes, in order, qpos (9), qvel
+(9), grasp flag (1), tool pose (7), goal position (3), object pose (7),
+tool-to-object vector (3) and object-to-goal vector (3). `state_dict` keeps
+the groups `agent` and `extra`. `none` suppresses observations. The default
+reward is `normalized_dense`. A successful step needs the cube centre
+within 25 mm of the goal and every arm joint speed at most 0.2 rad/s in
+magnitude. The grasp flag uses both fingers' force and angle tests. It
+does not certify a stable lift.
 
-- `ManiSkillScene`, all sapien specific functions/properties are moved to `SapienSim`. Deprecate `timestep` property and setters/getters.
-- `ActorBuilder` functions that add collisions no longer have a `patch_radius` or `min_patch_radius` option. These are physx specific and are only available if you specifically are using SAPIEN/physx backends. `is_trigger` is also no longer an argument, it was never used to begin with.
+## Episode ownership
+
+Native arrays keep a leading world axis, including when `num_envs=1`.
+`reset` returns `(observation, info)`. `step` returns separate boolean
+arrays for termination and time-limit truncation. Both can be true on
+the same step. Store the final observation before resetting. Bootstrap
+a pure timeout from that observation and stop the advantage trace at
+either boundary. There is no automatic reset.
+
+- `reset(seed=7)` creates a per-world stream derived from the scalar and
+  world index. A sequence supplies one seed per selected world in index
+  order. Equal seed numbers across MS3 and MS4 do not imply equal starts.
+- `reset(env_idx=[1])` and `reset(options={"reset_mask": [False, True]})`
+  both reset only world 1 of a two-world environment. They return the
+  **full batch**. Supply one selection form. Built-in tasks reject misspelled
+  options. Reconfiguration requires all worlds. After a failed initialization
+  hook or `close()`, call a full `reset()` before stepping.
+- `snapshot = env.capture_episode()` and `env.restore_episode(snapshot)`
+  replay all worlds in the same live PickCube environment between steps.
+  This includes task arrays, sampling streams, counters, targets, physical
+  state, warm starts and the last force sample. Treat snapshots as read-only.
+  They are device-local, can be large and expire after reconfiguration or
+  model edits. GPU contact order can vary. Save initial states and action
+  prefixes for portable comparisons. Capacity diagnostics remain cumulative.
+
+### Gymnasium extra
+
+For a single state-based task, explicitly adapt an existing environment.
+The adapter owns it, removes the world axis and enforces action bounds.
+It requires a new reset at an episode boundary. Observation space limits
+are infinite, so Gymnasium's environment checker emits two warnings.
+
+```python
+from mani_skill.envs import make
+from mani_skill.envs.gymnasium import GymnasiumEnv
+
+raw = make("PickCube-v1", physics_backend="newton.mj_warp:cpu")
+with GymnasiumEnv(raw) as env:
+    obs, info = env.reset(seed=7)
+    assert obs.shape == (42,)
+    obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+    assert isinstance(reward, float)
+```
+
+Use the native interface for batches. The adapter does not register a
+global Gymnasium ID. See the [PPO guide](examples/baselines/ppo/README.md)
+for training configuration and [benchmark guide](benchmarks/README.md)
+for replay archives, tolerances and comparison procedures.
