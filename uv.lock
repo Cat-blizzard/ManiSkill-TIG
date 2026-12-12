@@ -698,7 +698,7 @@ requires-dist = [
     { name = "imgui-bundle", marker = "extra == 'newton'", specifier = ">=1.92.801" },
     { name = "mujoco", marker = "extra == 'newton'", specifier = "==3.17" },
     { name = "mujoco-warp", marker = "extra == 'newton'", specifier = "==3.17.0" },
-    { name = "newton", marker = "extra == 'newton'", specifier = ">=1.8.0" },
+    { name = "newton", marker = "extra == 'newton'", specifier = ">=1.8.0,<1.9" },
     { name = "numpy", specifier = ">=2.4.6" },
     { name = "opencv-python", specifier = ">=4.13.0.92" },
     { name = "pyglet", marker = "extra == 'newton'", specifier = ">2" },

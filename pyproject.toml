@@ -47,7 +47,8 @@ newton = [
     "imgui-bundle>=1.92.801",
     "mujoco==3.17",
     "mujoco-warp==3.17.0",
-    "newton>=1.8.0",
+    # Newton 1.9's SolverMuJoCo expects the MuJoCo Warp 4.1 model layout.
+    "newton>=1.8.0,<1.9",
     "pyglet>2",
 ]
 gymnasium = [

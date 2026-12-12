@@ -11,6 +11,12 @@ source .venv/bin/activate
 python -m mani_skill.examples.demo_random_action -n 2 -s 7 --steps 1 --config-out runtime.json
 ```
 
+The tested solver stack pairs Newton 1.8.0 with MuJoCo and MuJoCo Warp
+3.17.0. Use the same lockfile in a clean environment. Newton 1.9 requires
+a different MuJoCo Warp model layout. Mixing it with 3.17.0 fails while
+building the solver (`max_efc_J_rownnz`). Reinstall the Newton extra
+from this checkout if you previously installed it without the upper bound.
+
 The example uses CPU and no viewer by default. Use `--steps 0` to inspect
 the environment or `--quiet --config-out runtime.json` to keep Warp logs
 separate from the JSON.
