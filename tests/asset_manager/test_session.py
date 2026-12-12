@@ -144,7 +144,10 @@ def test_generation_order(native: tuple[AssetManager, Task], tmp_path: Path):
     ]
     assert events[2]["details"]["reset"]["worlds"] == [1]
     assert events[-1]["details"]["generation"] == 1
-    assert "observation" not in path.read_text()
+    assert all(
+        "observation" not in c
+        for c in json.loads(path.read_text())["runtime_configs"].values()
+    )
 
 
 @pytest.mark.parametrize(
@@ -359,6 +362,25 @@ def test_live_session_on_cpu(backend: str, solver: str, tmp_path: Path):
     assert [e["details"].get("generation", 0) for e in events] == [0, 0, 0, 0, 1, 1]
     assert events[2]["details"]["reset"]["worlds"] == [1]
     assert events[4]["details"]["reset"]["reconfigure_requested"]
+    assert len(run["topologies"]) == 1
+    native_parts = run["topologies"][events[0]["topology_sha256"]]["parts"]
+    fingers = [
+        p
+        for p in native_parts
+        if "finger" in (p["link"] or "") and p["role"] == "visual"
+    ]
+    assert len(fingers) == 2 and all(f["worlds"] == "all" for f in fingers)
+    assert fingers[0]["sources"] == fingers[1]["sources"]
+    table = [p for p in native_parts if p["instance"] == "table-workspace"]
+    assert any(p["role"] == "visual" and p["sources"] for p in table)
+    assert any(p["role"] == "collision" and not p["sources"] for p in table)
+    if hasattr(env, "get_observation_clock"):
+        clocks = [e["observation_clock"] for e in events]
+        assert [c["scene_generation"] for c in clocks] == [1, 1, 1, 1, 2, 2]
+        assert clocks[2]["elapsed_steps"] == [1, 0] and clocks[2]["physics_steps"] > 0
+        assert clocks[4]["physics_steps"] == 0
+    else:
+        assert all(e["observation_clock"] is None for e in events)
     for cfg in run["runtime_configs"].values():
         assert (
             cfg["num_envs"] == 2
@@ -461,3 +483,79 @@ def test_unpinned_drift_blocked_before_native_rebuild(
         assert not task.log
     assert task.log == ["native.close"]
     assert len(r.run_record()["events"]) == 1
+
+
+def test_wrapper_that_owns_on_entry_closes_once(native: tuple[AssetManager, Task]):
+    manager, task = native
+    r = AssetRecorder(manager, history=True)
+
+    def own(env: Task) -> Owner:
+        env.close()
+        raise ValueError("wrapper construction failed after takeover")
+
+    with pytest.raises(ValueError, match="after takeover"):
+        with r.environment(lambda: task, "item") as session:
+            session.bind(own, owns_on_entry=True)
+    assert task.log == ["native.close"]
+    assert len(r.run_record()["events"]) == 1
+
+
+def test_builder_scope_multiplicity_and_role_protection(
+    native: tuple[AssetManager, Task], tmp_path: Path
+):
+    manager, task = native
+    actor = task.scene.physics_sim.actors["object"]
+    actor.worlds = (1,)
+    actor.is_shared = False
+    actor.builder.collision_records = actor.builder.visual_records.copy()
+    actor.builder.visual_records *= 2
+    r = AssetRecorder(manager, history=True)
+    r.observe_environment(task, "item")
+    path = tmp_path / "topology.json"
+    r.save_run(path)
+    verify_run(path, manager).require_match()
+    run = r.run_record()
+    topo = run["topologies"].pop(run["events"][0]["topology_sha256"])
+    parts = topo["parts"]
+    assert [(p["role"], p["part"]) for p in parts] == [
+        ("visual", 0),
+        ("visual", 1),
+        ("collision", 0),
+    ]
+    assert all(
+        p["worlds"] == [1] and p["sources"] == parts[0]["sources"] for p in parts
+    )
+    parts[2]["sources"] = []
+    key = digest(topo)
+    run["events"][0]["topology_sha256"] = key
+    run["topologies"][key] = topo
+    run.pop("run_sha256")
+    run["run_sha256"] = digest(run)
+    path.write_text(json.dumps(run))
+    assert "builder file coverage" in str(verify_run(path, manager).errors)
+
+
+def test_observation_clock_is_a_boundary_not_a_cache_key(
+    native: tuple[AssetManager, Task],
+):
+    manager, task = native
+
+    class InFlight(Task):
+        ticks = 0
+
+        def get_observation_clock(self):
+            self.ticks += 1
+            return {
+                "scene_generation": 1,
+                "physics_steps": self.ticks,
+                "elapsed_steps": [0, 0],
+                "sim_time_seconds": self.ticks / 240,
+            }
+
+    in_progress = InFlight(task.entry)
+    r = AssetRecorder(manager, history=True)
+    with pytest.raises(IntegrityError, match="observation clock changed"):
+        r.build_environment(lambda: in_progress, "item")
+    assert in_progress.log == ["native.close"]
+    with pytest.raises(ManifestError, match="no successful"):
+        r.run_record()

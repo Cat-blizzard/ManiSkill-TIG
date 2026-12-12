@@ -8,6 +8,7 @@ from typing import Any, cast
 from ._history import RUN_SCHEMA, resource_index, snapshot
 from ._io import canonical, digest, read_json
 from ._snapshot import Record
+from ._topology import match_parts, validate_topology
 from .errors import AssetError, ManifestError
 from .manager import AssetManager
 from .model import AssetRef
@@ -18,6 +19,7 @@ from .verification import (
     records,
     verify_document,
 )
+from .visual import binding_manifest, validate_visual
 
 _RUN_KEYS = {
     "schema",
@@ -28,6 +30,7 @@ _RUN_KEYS = {
     "resources",
     "metadata",
     "runtime_configs",
+    "topologies",
 }
 _EVENT_KEYS = {
     "operation",
@@ -35,6 +38,8 @@ _EVENT_KEYS = {
     "uses",
     "runtime_sha256",
     "reader_sha256",
+    "topology_sha256",
+    "observation_clock",
     "observed_reads",
     "integrity",
     "details",
@@ -113,36 +118,73 @@ def _check_reset(value: Any, count: int) -> None:
         raise ManifestError("invalid reset option names")
 
 
+def _clock(event: Record, worlds: int) -> int | None:
+    if event["observation_clock"] is None:
+        return None
+    time = as_record(event["observation_clock"], "observation clock")
+    elapsed: list[int] = time["elapsed_steps"]
+    generation: int = time["scene_generation"]
+    if (
+        type(generation) is not int
+        or generation < 1
+        or type(time["physics_steps"]) is not int
+        or time["physics_steps"] < 0
+        or type(time["sim_time_seconds"]) not in (int, float)
+        or time["sim_time_seconds"] < 0
+        or type(elapsed) is not list
+        or len(elapsed) != worlds
+        or any(type(n) is not int or n < 0 for n in elapsed)
+    ):
+        raise ManifestError("invalid observation clock")
+    return generation
+
+
 class _Sessions:
     def __init__(self) -> None:
         self.builds: dict[int, Record] = {}
         self.generations: dict[int, int] = {}
         self.bound: set[int] = set()
+        self.initial: dict[int, tuple[int, int | None]] = {}
 
     def validate(self, index: int, event: Record, config: Record) -> bool:
         op, fields = event["operation"], event["details"]
+        generation = _clock(event, config["num_envs"])
         if op == "build":
             self.builds[index] = event
             self.generations[index] = 0
+            self.initial[index] = (config["num_envs"], generation)
             return True
         if op == "observe":
             return False
-        if set(fields) != {"session", "generation", "reset", "scene_changed"}:
+        if set(fields) - {"visual"} != {
+            "session",
+            "generation",
+            "reset",
+            "scene_changed",
+        }:
             raise ManifestError("unexpected lifecycle fields")
         start = fields["session"]
         if type(start) is not int or start not in self.builds:
             raise ManifestError("missing previous session build")
+        if "visual" in fields and (op != "checkpoint" or start not in self.bound):
+            raise ManifestError("visual evidence requires a bound checkpoint")
         if self.builds[start]["requests"] != event["requests"]:
             raise ManifestError("session requests changed")
         changed: bool = fields["scene_changed"]
         if type(changed) is not bool or (changed and op != "reset"):
             raise ManifestError("unexpected scene change")
+        if changed:
+            self.builds[start] = event
         self.generations[start] += int(changed)
         if (
             type(fields["generation"]) is not int
             or fields["generation"] != self.generations[start]
         ):
             raise ManifestError("scene generation mismatch")
+        worlds, first = self.initial[start]
+        expected = None if first is None else first + self.generations[start]
+        if config["num_envs"] != worlds or generation != expected:
+            raise ManifestError("session world count or core scene generation differs")
         if op == "reset":
             _check_reset(fields["reset"], config["num_envs"])
         elif fields["reset"] is not None:
@@ -185,7 +227,11 @@ def _event(
         built = sessions.validate(index, event, configs[runtime])
         kind = "environment" if built else "observed"
     elif op in ("callback", "parse", "read"):
-        if runtime is not None or len(event["requests"]) != 1:
+        if (
+            runtime is not None
+            or event["observation_clock"] is not None
+            or len(event["requests"]) != 1
+        ):
             raise ManifestError("unexpected runtime or requests for a single loader")
         kind = "callback" if op == "read" else op
     else:
@@ -230,6 +276,11 @@ def _check_history(data: Record, manager: AssetManager, live: Record | None) -> 
     for key, config in configs.items():
         if digest(as_record(config, "runtime")) != key:
             raise ManifestError(f"runtime configuration SHA-256 mismatch {key}")
+    topologies = as_record(data["topologies"], "topologies")
+    for key, topology in topologies.items():
+        if digest(as_record(topology, "topology")) != key:
+            raise ManifestError(f"topology SHA-256 mismatch {key}")
+    seen_topologies: set[str] = set()
     events = records(data, "events")
     used: set[str] = set()
     runtimes: set[str] = set()
@@ -238,12 +289,44 @@ def _check_history(data: Record, manager: AssetManager, live: Record | None) -> 
     for index, event in enumerate(events):
         try:
             _event(sessions, index, event, evidence, configs, files, manager)
+            details = event["details"]
+            uses = [evidence[k] for k in event["uses"]]
+            topology_key = event["topology_sha256"]
+            if event["runtime_sha256"] is not None:
+                if topology_key not in topologies:
+                    raise ManifestError("missing topology")
+                validate_topology(
+                    topologies[topology_key],
+                    configs[event["runtime_sha256"]]["num_envs"],
+                    uses,
+                )
+                seen_topologies.add(topology_key)
+            elif topology_key is not None:
+                raise ManifestError("unexpected topology")
+            if "visual" in details:
+                if type(topology_key) is not str or event["runtime_sha256"] is None:
+                    raise ManifestError("missing visual runtime or topology")
+                refs = {
+                    str(a.ref)
+                    for a in manager.registry.plan(*(u["asset"] for u in uses))
+                }
+                scoped = binding_manifest(
+                    manifest, refs, sessions.builds[details["session"]], uses
+                )
+                validate_visual(
+                    as_record(details["visual"], "visual parts"),
+                    scoped,
+                    configs[event["runtime_sha256"]],
+                )
+                match_parts(topologies[topology_key], details["visual"])
         except (AssetError, KeyError, IndexError, TypeError, ValueError) as exc:
             raise ManifestError(f"event {index}: {exc}") from exc
         used.update(event["uses"])
         if event["runtime_sha256"] is not None:
             latest = event["runtime_sha256"]
             runtimes.add(latest)
+    if seen_topologies != topologies.keys():
+        raise ManifestError("unreferenced topology")
     if not events or used != evidence.keys() or runtimes != configs.keys():
         raise ManifestError("incomplete history or unreferenced evidence")
     if canonical(data["resources"]) != canonical(resource_index(manifest, events)):

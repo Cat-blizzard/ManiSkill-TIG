@@ -302,3 +302,29 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
   XML bytes also match the parser hashes. The callback checkpoint was not
   traced. Byte totals can include repeat reads and do not establish coverage
   of every byte range, specific instances, pixels or device uploads.
+
+### Phase 2 · Native topology and optional visual checkpoints
+
+* Each history-enabled native observation stores a content-addressed builder
+  topology. File roles, local parts and world scope are independent. A scene
+  clock is captured when publicly available. Empty fields stay unknown.
+  A before/after boundary check rejects a moving clock during readback.
+* The optional checkpoint exporter consumes a generation-scoped v1 manifest
+  and exact leased roots. It validates `ms4.vision.parts/v1` without importing
+  the vision package. Fingerprints, file roles, world scope, segmentation,
+  texture and UV declarations are checked against the live report. The visual
+  exporter owns the decoded attribution. No display metadata is interpreted
+  as a contact material, a sampled pixel or a device upload.
+* Core `75836858` and vision `9c3d1ba`, `04-visual` and `04-combined`. Two
+  worlds exported 27 parts, 11 unique mesh fingerprints, 20 textured parts
+  per generation. Four finger occurrences shared one file with two labels.
+  All 62 combined tests passed. Latest vision `d7fd0eb` passed 45 asset and
+  vision cases in `04-vision-latest` including both lease ownership tests.
+* Integration `30ed875`, archive with only the four unchanged phase-one
+  asset directories replaced. An initial test made a substring assertion
+  against the JSON after adding `observation_clock`. It now checks the exact
+  configuration field. `04-integration-b` passed 28 CPU cases, 2 GPU cases
+  deselected. 35 quick tests and strict Pyright passed. Local scene generation
+  starts at zero. The coordinator clock and visual binding start at one.
+  Archived `abcf45a5` lacks a public visual origin contract and cannot provide
+  the same per-part evidence.

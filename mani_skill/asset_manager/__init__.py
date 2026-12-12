@@ -28,6 +28,7 @@ from .resources import Reference, Resource, ResourceGraph, ResourceScanner
 from .run import verify_run
 from .session import EnvironmentSession
 from .verification import VerificationReport, verify_manifest
+from .visual import VisualExporter
 
 __all__ = [
     "AssetCache",
@@ -69,5 +70,6 @@ __all__ = [
     "verify_manifest",
     "verify_run",
     "VersionError",
+    "VisualExporter",
     "ZipSource",
 ]

@@ -9,6 +9,7 @@ from typing import Any, Generic, TypeVar
 from ._history import Capture
 from ._snapshot import Record
 from .errors import ManifestError
+from .visual import VisualExporter
 
 _Env = TypeVar("_Env")
 _Result = TypeVar("_Result")
@@ -52,7 +53,7 @@ class EnvironmentSession(Generic[_Env]):
         native: _Env,
         start: int | None,
         capture: Callable[[], Capture],
-        publish: Callable[[Capture, str, Any, Record], None],
+        publish: Callable[[Capture, str, Any, Record, VisualExporter | None], None],
     ) -> None:
         self.native = native
         self._native: Any = native
@@ -84,7 +85,11 @@ class EnvironmentSession(Generic[_Env]):
             raise ManifestError("scene changed outside session.reset")
 
     def _operate(
-        self, operation: str, call: Callable[[], _Result], kwargs: Record | None = None
+        self,
+        operation: str,
+        call: Callable[[], _Result],
+        kwargs: Record | None = None,
+        visual: VisualExporter | None = None,
     ) -> _Result:
         self._require_live()
         try:
@@ -106,7 +111,7 @@ class EnvironmentSession(Generic[_Env]):
             }
             if kwargs is not None:
                 details["reset"] = _reset_request(kwargs, self._native.num_envs)
-            self._publish(capture, operation, self._owner, details)
+            self._publish(capture, operation, self._owner, details, visual)
             self._generation = generation
             self._scene = scene
             return result
@@ -114,13 +119,20 @@ class EnvironmentSession(Generic[_Env]):
             self._failed = True
             raise
 
-    def bind(self, factory: Callable[[_Env], _Result]) -> _Result:
-        """Transfer close responsibility to a wrapper with a public env attribute."""
+    def bind(
+        self, factory: Callable[[_Env], _Result], *, owns_on_entry: bool = False
+    ) -> _Result:
+        """Bind an owning wrapper. Set owns_on_entry if it closes on factory error."""
         if self._owner is not self.native:
             raise ManifestError("an owning wrapper is already bound")
 
         def create() -> _Result:
-            wrapper = factory(self.native)
+            try:
+                wrapper = factory(self.native)
+            except BaseException:
+                if owns_on_entry:
+                    self._closed = True
+                raise
             if (
                 wrapper is self.native
                 or getattr(wrapper, "env", None) is not self.native
@@ -139,9 +151,9 @@ class EnvironmentSession(Generic[_Env]):
         """Forward the request unchanged and check resources across the reset."""
         return self._operate("reset", lambda: self._owner.reset(**kwargs), kwargs)
 
-    def checkpoint(self) -> None:
-        """Recheck the live configuration without resetting or advancing the task."""
-        self._operate("checkpoint", lambda: None)
+    def checkpoint(self, *, visual: VisualExporter | None = None) -> None:
+        """Check the live task, optionally exporting current visual parts under lease."""
+        self._operate("checkpoint", lambda: None, visual=visual)
 
     def close(self) -> None:
         """Release the owner once. The enclosing context releases leases last."""

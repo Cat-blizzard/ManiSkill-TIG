@@ -58,6 +58,8 @@ class Capture:
         }
         self.selections = selections
         self.observer = observer
+        self.topology: Record | None = None
+        self.clock: Record | None = None
         self.reader: dict[str, str] = {}
         self.io: list[Record] = []
         self.paths: dict[tuple[str, str], Path] = {}
@@ -106,12 +108,16 @@ class Capture:
         resolved = {asset.spec.id: str(asset.spec.ref) for asset in self.assets}
         return {
             "operation": operation,
+            "observation_clock": self.clock,
             "requests": [
                 {"requested": str(s), "resolved": resolved[str(s).partition("@")[0]]}
                 for s in self.selections
             ],
             "uses": [digest(u.to_dict()) for u in uses],
             "runtime_sha256": digest(runtime) if runtime is not None else None,
+            "topology_sha256": digest(self.topology)
+            if self.topology is not None
+            else None,
             "reader_sha256": self.reader,
             "observed_reads": self.io if self.observer is not None else None,
             "integrity": "matched_endpoints",
@@ -175,6 +181,7 @@ class History:
     def __init__(self) -> None:
         self.events: list[Record] = []
         self.runtimes: dict[str, Record] = {}
+        self.topologies: dict[str, Record] = {}
 
     def append(
         self,
@@ -188,6 +195,8 @@ class History:
         event = capture.event(operation, evidence, config, details)
         if config is not None:
             self.runtimes[event["runtime_sha256"]] = config
+        if capture.topology is not None:
+            self.topologies[event["topology_sha256"]] = capture.topology
         self.events.append(event)
         return len(self.events) - 1
 
@@ -197,6 +206,7 @@ class History:
             "manifest": manifest,
             "manifest_sha256": manifest["manifest_sha256"],
             "runtime_configs": deepcopy(self.runtimes),
+            "topologies": deepcopy(self.topologies),
             "events": deepcopy(self.events),
             "resources": resource_index(manifest, self.events),
             "metadata": snapshot(metadata or {}),

@@ -10,9 +10,10 @@ from threading import RLock
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from ._evidence import Evidence, from_environment, from_loader
-from ._history import Capture, History, ReadObserver
+from ._history import Capture, History, ReadObserver, snapshot
 from ._io import canonical
 from ._snapshot import Record, document, framework, record, write_atomic
+from ._topology import builder_topology, match_parts, validate_topology
 from .errors import AssetError, IntegrityError, ManifestError, VersionError
 from .integration import ParsedModel, parse_model
 from .manager import AssetManager, ResolvedAsset
@@ -20,7 +21,8 @@ from .reader import AssetReader
 from .registry import Selection
 from .resources import ResourceGraph
 from .session import EnvironmentSession
-from .verification import compare_records
+from .verification import as_record, compare_records
+from .visual import VisualExporter, binding_manifest, validate_visual
 
 if TYPE_CHECKING:
     from mani_skill.envs.scene import ManiSkillScene
@@ -163,9 +165,13 @@ class AssetRecorder:
         *,
         existing: bool,
         owner: Any = None,
+        visual: VisualExporter | None = None,
         details: Record | None = None,
     ) -> int | None:
         selected = {self.manager.registry.get(s).ref for s in capture.selections}
+        read_clock = getattr(env, "get_observation_clock", None)
+        if self._history is not None and callable(read_clock):
+            capture.clock = snapshot(as_record(read_clock(), "observation clock"))
         runtime = (owner if owner is not None else env).get_runtime_config()
         uses = from_environment(
             env,
@@ -175,6 +181,64 @@ class AssetRecorder:
             existing=existing,
             info=runtime,
         )
+        if self._history is not None:
+            capture.topology = builder_topology(
+                env.scene.physics_sim,
+                runtime["num_envs"],
+                capture.assets,
+                uses,
+            )
+            validate_topology(
+                capture.topology, runtime["num_envs"], [u.to_dict() for u in uses]
+            )
+        if visual is not None:
+            if (
+                self._history is None
+                or details is None
+                or owner is None
+                or owner is env
+            ):
+                raise ManifestError(
+                    "a visual checkpoint requires a bound session with history"
+                )
+            roots = {str(a.spec.ref): a.root for a in capture.assets}
+            with self._lock:
+                start: int = details["session"]
+                events = self._history.events
+                build = next(
+                    (
+                        event
+                        for event in reversed(events)
+                        if event["details"].get("session") == start
+                        and event["details"].get("scene_changed")
+                    ),
+                    events[start],
+                )
+                scoped = binding_manifest(
+                    self.manifest(),
+                    set(roots),
+                    build,
+                    [u.to_dict() for u in uses],
+                )
+            runtime = snapshot(runtime)
+            scene = env.scene
+            parts = snapshot(visual(deepcopy(scoped), roots))
+            if env.scene is not scene or canonical(runtime) != canonical(
+                owner.get_runtime_config()
+            ):
+                raise IntegrityError(
+                    "configuration or scene changed during visual export"
+                )
+            validate_visual(parts, scoped, runtime)
+            assert capture.topology is not None
+            match_parts(capture.topology, parts)
+            details["visual"] = parts
+        if (
+            callable(read_clock)
+            and capture.clock is not None
+            and canonical(capture.clock) != canonical(read_clock())
+        ):
+            raise IntegrityError("observation clock changed during asset readback")
         return self._commit(capture, uses, operation, runtime, details)
 
     def build_environment(
@@ -220,7 +284,11 @@ class AssetRecorder:
             env, start = self._construct(factory, capture())
 
             def publish(
-                transaction: Capture, op: str, owner: Any, details: Record
+                transaction: Capture,
+                op: str,
+                owner: Any,
+                details: Record,
+                visual: VisualExporter | None,
             ) -> None:
                 self._environment_evidence(
                     env,
@@ -229,6 +297,7 @@ class AssetRecorder:
                     existing=not details["scene_changed"],
                     owner=owner,
                     details=details,
+                    visual=visual,
                 )
 
             session = EnvironmentSession(env, start, capture, publish)
