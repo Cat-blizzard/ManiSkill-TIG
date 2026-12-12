@@ -751,6 +751,8 @@ class NewtonSim(BaseSim):
                 reduce_contacts=True,
                 rigid_contact_max=contact_max * self.num_envs,
                 broad_phase="nxn",
+                deterministic=isinstance(params, SteelSimConfig)
+                and params.deterministic_solve,
             )
             self._next_state = self.model.state()
             self.control = self.model.control()
@@ -1005,6 +1007,9 @@ class NewtonSim(BaseSim):
                     viewer=self._viewer is not None,
                 )
             )
+            result["compiled"]["deterministic_contacts"] = (
+                self._collision_pipeline.deterministic
+            )
             return result
         import mujoco  # pyright: ignore[reportMissingTypeStubs]
 
@@ -1033,6 +1038,7 @@ class NewtonSim(BaseSim):
                 "cuda_graph": self._control_step_graph is not None,
                 "capacity_check": self._capacity_monitor is not None,
                 "solver_implementation": type(self._solver).__name__,
+                "deterministic_contacts": self._collision_pipeline.deterministic,
                 "solver": str(mj.mjtSolver(int(opt.solver)).name)
                 .removeprefix("mjSOL_")
                 .lower(),

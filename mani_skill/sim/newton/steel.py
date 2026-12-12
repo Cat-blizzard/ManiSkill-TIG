@@ -38,6 +38,9 @@ class SteelSimConfig(BaseSimConfig):
     friction_anchor_beta: float = 0.2
     enable_joint_velocity_limits: bool = True
     check_capacity: bool = True
+    deterministic_solve: bool = False
+    """Request sorted Newton contacts and Steel's RUN_TO_RUN row ordering.
+    This does not guarantee bitwise repeatability of the full environment."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -57,6 +60,7 @@ class SteelSimConfig(BaseSimConfig):
             "collide_every_substep",
             "enable_joint_velocity_limits",
             "check_capacity",
+            "deterministic_solve",
         ):
             if type(getattr(self, key)) is not bool:
                 raise ValueError(f"{key} must be a boolean")
@@ -115,6 +119,9 @@ class SteelAdapter:
         self.solver: Any = newton.solvers.SolverSteel(
             model,
             solve_mode="serial",
+            deterministic=wp.DeterministicMode.RUN_TO_RUN
+            if cfg.deterministic_solve
+            else None,
             iterations=cfg.solver_iterations,
             enable_joint_limits=True,
             enable_joint_velocity_limits=cfg.enable_joint_velocity_limits,
@@ -291,6 +298,7 @@ class SteelAdapter:
             "Newton material patch radii and MuJoCo solver parameters are not supported.",
             "Steel uses the arithmetic mean of the two friction coefficients.",
             "Joint friction rows are disabled.",
+            "Solver ordering does not cover pairwise force reductions or policy inference.",
         ]
         if not s.enable_joint_velocity_limits:
             limitations.append("Joint velocity limits are disabled.")
@@ -310,6 +318,7 @@ class SteelAdapter:
                 capacity_check=cfg.check_capacity,
                 solver_implementation=type(s).__name__,
                 solver="steel",
+                solver_determinism=s.deterministic.name,
                 integrator="symplectic_euler",
                 solver_iterations=int(s.iterations),
                 rigid_contact_capacity_total=int(self.contacts.rigid_contact_max),

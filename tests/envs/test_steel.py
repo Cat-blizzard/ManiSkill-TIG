@@ -258,3 +258,35 @@ def test_restore_steel_sliding_friction_history(device: str) -> None:
         )
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_steel_ordering_is_local_to_one_environment(device: str) -> None:
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    default = wp.config.deterministic
+    cfg = SteelSimConfig(deterministic_solve=True)
+    env = PickCube(
+        num_envs=4,
+        physics_backend=f"newton.steel:{device}",
+        sim_config=cfg,
+        control_mode="pd_joint_delta_pos",
+    )
+    try:
+        actual = env.get_runtime_config()["simulation"]["compiled"]
+        assert actual["solver_determinism"] == "RUN_TO_RUN"
+        assert actual["deterministic_contacts"] is True
+        sequence = (
+            np.random.default_rng(48).uniform(-1, 1, (10, 4, 8)).astype(np.float32)
+        )
+
+        def repeat():
+            env.reset(seed=102)
+            return np.stack([env.step(a)[0].copy() for a in sequence])
+
+        first, second = repeat(), repeat()
+        np.testing.assert_array_equal(first, second)
+    finally:
+        env.close()
+    assert wp.config.deterministic == default
+    assert not SteelSimConfig().deterministic_solve
