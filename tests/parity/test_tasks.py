@@ -457,3 +457,24 @@ def test_runtime_metadata_round_trip(tmp_path):
     ]:
         with pytest.raises(ValueError):
             tasks.run_ms4(rec, data, device, [run])
+
+
+def test_replay_steel_preserves_inputs_and_reports_actual_solver() -> None:
+    from mani_skill.sim.newton.steel import SteelSimConfig
+
+    recording = tasks.Recording("PickCube-v1", 100, 20)
+    data = _solutions(recording).head(1)
+    data.actions = [data.actions[0][:4].copy()]
+    data.steps = np.array([4])
+    original = data.actions[0].copy()
+    runs = [tasks.ReplayRun("case", finals=True)]
+    cfg = SteelSimConfig(sim_freq=100, control_freq=20)
+    with pytest.raises(ValueError, match="stiff_table"):
+        tasks.run_ms4(recording, data, "cpu", runs, sim_config=cfg, stiff_table=True)
+    result = tasks.run_ms4(recording, data, "cpu", runs, sim_config=cfg)
+    compiled = result.runtime_groups[0]["runtime"]["simulation"]["compiled"]
+    assert compiled["solver_implementation"] == "SolverSteel"
+    assert compiled["integrator"] == "symplectic_euler"
+    assert compiled["constraint_row_watermarks"]["articulation_raw_high_water"] > 0
+    assert result.finals("case")["finger_force"].shape == (1, 2, 3)
+    np.testing.assert_array_equal(data.actions[0], original)

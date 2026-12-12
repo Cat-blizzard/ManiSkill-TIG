@@ -25,6 +25,7 @@ from mani_skill.sim.core.builders.actor import ActorBuilder
 from mani_skill.sim.core.builders.records import PhysicalMaterialRecord
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.newton.sim import NewtonSimConfig
+from mani_skill.sim.newton.steel import SteelSimConfig
 
 Array = np.ndarray[Any, Any]
 
@@ -413,9 +414,20 @@ def _rotate(q: Array, v: Array) -> Array:
 
 
 def _finger_contact_forces(env: ParityEnv, cube: str) -> Array:
-    """Per world: the force on each finger from ``cube`` (N, 2, 3), from MuJoCo Warp's
-    contacts of the last physics step."""
+    """World forces on each finger from ``cube`` at the last tick, shape (N, 2, 3)."""
     sim: Any = env.scene.physics_sim
+    if isinstance(sim.cfg, SteelSimConfig):
+        assert env.agent is not None
+        return np.stack(
+            [
+                env.scene.get_pairwise_contact_forces(
+                    env.agent.robot.find_link_by_name(name), env.parity_actors[cube]
+                )
+                for name in FINGER_LINKS
+            ],
+            axis=1,
+        ).astype(np.float64)
+    # Keep the historical independent MuJoCo contact decoding for parity.
     solver = sim._solver  # pyright: ignore[reportPrivateUsage]
     m, d = solver.mjw_model, solver.mjw_data
     n = int(d.nacon.numpy()[0])
@@ -496,7 +508,7 @@ def run_ms4(
     fingers: FingerSet | None = None,
     *,
     stiff_table: bool = False,
-    sim_config: NewtonSimConfig | None = None,
+    sim_config: NewtonSimConfig | SteelSimConfig | None = None,
 ) -> SideResult:
     """Replay ``data`` in MS4 once per run, as ``benchmarks/ms3/run.py replay`` does on
     PhysX, all in one environment: on the CPU one world and the seeds one after
@@ -510,6 +522,11 @@ def run_ms4(
         recording.control_freq,
     ):
         raise ValueError("replay frequencies must match the recorded actions")
+    steel = isinstance(sim_config, SteelSimConfig)
+    if steel and (fingers is not None or stiff_table):
+        raise ValueError(
+            "MuJoCo finger presets and stiff_table are not supported by Steel"
+        )
     if not runs or not seeds:
         raise ValueError("replay requires runs and seeds")
     if len({r.name for r in runs}) != len(runs):
@@ -585,12 +602,22 @@ def run_ms4(
                     fingers_set = True
                 if runtime is None:
                     runtime = env.get_runtime_config()
-                    requested = (
-                        sim_config.integrator
-                        if sim_config is not None
-                        else "implicitfast"
-                    )
-                    if runtime["simulation"]["compiled"]["integrator"] != requested:
+                    if isinstance(sim_config, SteelSimConfig):
+                        requested = "symplectic_euler"
+                    else:
+                        requested = (
+                            sim_config.integrator
+                            if sim_config is not None
+                            else "implicitfast"
+                        )
+                    compiled = runtime["simulation"]["compiled"]
+                    if compiled["solver_implementation"] != (
+                        "SolverSteel" if steel else "SolverMuJoCo"
+                    ):
+                        raise RuntimeError(
+                            "replay did not compile the requested solver"
+                        )
+                    if compiled["integrator"] != requested:
                         raise RuntimeError(
                             "replay did not compile the requested integrator"
                         )
@@ -616,6 +643,10 @@ def run_ms4(
                 arrays[f"{run.name}__pose_steps"] = np.asarray(
                     [f[0] for seed in frames for f in seed], np.int32
                 )
+        if steel:
+            # Steel has cumulative row watermarks. Report actual occupancy
+            # after all replays along with the initial configuration checks.
+            runtime = env.get_runtime_config()
     finally:
         env.close()
     assert runtime is not None

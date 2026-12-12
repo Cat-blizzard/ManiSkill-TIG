@@ -17,6 +17,7 @@ from benchmarks.common.ms3 import load_manifest, sha256
 from benchmarks.ms3.replay_input import read_recording
 from benchmarks.scenes import tasks
 from mani_skill.sim.newton.sim import MUJOCO_INTEGRATORS, NewtonSimConfig
+from mani_skill.sim.newton.steel import SteelSimConfig
 
 Array = np.ndarray[Any, Any]
 REFERENCE = Path(__file__).resolve().parents[1] / "reference/ms3-3.0.1/tasks"
@@ -236,6 +237,7 @@ def replay_commands(
     *,
     integrators: Sequence[str] = ("implicitfast", "discrete"),
     include_original: bool = False,
+    include_steel: bool = False,
 ) -> dict[str, Any]:
     """Score exactly the same frozen commands under each integrator."""
     if (
@@ -262,7 +264,17 @@ def replay_commands(
         "steps": data.steps.tolist(),
         "runs": {},
     }
-    for name in integrators:
+    for name in [*integrators, *(["steel"] if include_steel else [])]:
+        if name == "steel":
+            config = SteelSimConfig(
+                sim_freq=recording.sim_freq,
+                control_freq=recording.control_freq,
+                use_cuda_graph=device != "cpu",
+            )
+            expected = "symplectic_euler"
+        else:
+            config = replay_config(recording, graph=device != "cpu", integrator=name)
+            expected = name
         results: dict[str, Any] = {}
         for label, trajectories in configs.items():
             result = tasks.run_ms4(
@@ -270,19 +282,20 @@ def replay_commands(
                 trajectories,
                 device,
                 [tasks.ReplayRun(label, finals=True)],
-                sim_config=replay_config(
-                    recording, graph=device != "cpu", integrator=name
-                ),
+                sim_config=config,
             )
             runtime = result.runtime_groups[0]["runtime"]
             compiled = runtime["simulation"]["compiled"]["integrator"]
-            if compiled != name:
+            if compiled != expected:
                 raise RuntimeError(
-                    f"Requested integrator {name} compiled as {compiled}"
+                    f"Requested integrator {expected} compiled as {compiled}"
                 )
             success = result.success(label)
             results[label] = {
-                "compiled_integrator": INTEGRATORS[compiled],
+                # Preserve the MuJoCo enum for existing consumers. Steel
+                # has no MuJoCo enum. Its fixed scheme is in runtime.
+                "compiled_integrator": INTEGRATORS.get(compiled),
+                "integrator_name": compiled,
                 "runtime": runtime,
                 "success": int(success.sum()),
                 "success_by_seed": success.tolist(),
@@ -300,6 +313,11 @@ def main() -> None:
     parser.add_argument("--source", type=Path)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--include-original", action="store_true")
+    parser.add_argument(
+        "--include-steel",
+        action="store_true",
+        help="also replay with experimental Newton Steel",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     inputs: list[Path] = [args.commands]
@@ -321,6 +339,7 @@ def main() -> None:
         args.device,
         args.source,
         include_original=args.include_original,
+        include_steel=args.include_steel,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

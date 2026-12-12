@@ -22,6 +22,7 @@ from mani_skill.sim.core.entities.actor import Actor
 from mani_skill.sim.core.entities.articulation import Articulation
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.newton.sim import NewtonSimConfig
+from mani_skill.sim.newton.steel import SteelSimConfig
 
 ROBOT_ROOT_HEIGHT = 0.5
 """The robot root is raised so the comparison sequences never reach the ground (M1)."""
@@ -135,7 +136,7 @@ class ParityEnv(BaseEnv):
         *,
         num_envs: int = 1,
         device: str = "cuda",
-        sim_config: NewtonSimConfig | None = None,
+        sim_config: NewtonSimConfig | SteelSimConfig | None = None,
         control_mode: str | None = None,
     ) -> None:
         """Build the scene.
@@ -154,11 +155,12 @@ class ParityEnv(BaseEnv):
         self.mjcf_articulations: dict[str, Articulation] = {}
         self.parity_actors: dict[str, Actor] = {}
         self.parity_articulations: dict[str, Articulation] = {}
+        solver = "steel" if isinstance(sim_config, SteelSimConfig) else "mj_warp"
         super().__init__(
             obs_mode="none",
             reward_mode="none",
             num_envs=num_envs,
-            physics_backend=f"newton.mj_warp:{device}",
+            physics_backend=f"newton.{solver}:{device}",
             render_backend=f"newton.warp:{device}",
             robot_uids=spec.robot,
             control_mode=control_mode,
