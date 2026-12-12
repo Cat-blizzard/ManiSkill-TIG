@@ -259,6 +259,14 @@ either boundary. There is no automatic reset.
   **full batch**. Supply one selection form. Built-in tasks reject misspelled
   options. Reconfiguration requires all worlds. After a failed initialization
   hook or `close()`, call a full `reset()` before stepping.
+- A shared static actor has one global pose. Omit `env_idx` when moving
+  it, or select all worlds with a single pose. A partial move is rejected.
+  Use `build_static()` for independently movable copies. For a static actor
+  built with `set_scene_idxs([2, 0])`, pose row 0 belongs to world 2.
+  Pass **world IDs** to `set_pose(..., env_idx=[0])` to update world 0.
+  Newton currently requires every world in natural order for dynamic
+  actors, kinematic actors and articulations. Boolean, fractional,
+  repeated or out-of-range scene IDs are rejected before registration.
 - `snapshot = env.capture_episode()` and `env.restore_episode(snapshot)`
   replay all worlds in the same live PickCube environment between steps.
   This includes task arrays, sampling streams, counters, targets, physical

@@ -17,7 +17,7 @@ from mani_skill.sim.core.builders.articulation import ArticulationBuilder
 from mani_skill.sim.core.builders.records import DEFAULT_COLLISION_BITS
 from mani_skill.sim.core.entities.actor import Actor
 from mani_skill.sim.core.entities.link import Link
-from mani_skill.sim.core.utils.worlds import world_indices
+from mani_skill.sim.core.utils.worlds import scene_indices, world_indices
 from mani_skill.sim.newton.builders.actor import (
     add_collision_records,
     add_visual_records,
@@ -353,16 +353,7 @@ class NewtonSim(BaseSim):
         if builder.name in self.actors or builder.name in self.articulations:
             raise ValueError(f"an entity named {builder.name!r} already exists")
         if builder.scene_idxs is not None:
-            worlds = builder.scene_idxs
-            if (
-                not worlds
-                or len(set(worlds)) != len(worlds)
-                or min(worlds) < 0
-                or max(worlds) >= self.num_envs
-            ):
-                raise ValueError(
-                    "scene_idxs must be nonempty, unique, in-range world IDs"
-                )
+            worlds = scene_indices(builder.scene_idxs, self.num_envs)
             if builder.body_type != "static" and worlds != list(range(self.num_envs)):
                 raise NotImplementedError(
                     "dynamic and kinematic actors require all worlds"
@@ -432,7 +423,9 @@ class NewtonSim(BaseSim):
             raise RuntimeError("cannot add an articulation after the scene is compiled")
         if builder.name in self.articulations or builder.name in self.actors:
             raise ValueError(f"an entity named {builder.name!r} already exists")
-        if builder.scene_idxs is not None:
+        if builder.scene_idxs is not None and scene_indices(
+            builder.scene_idxs, self.num_envs
+        ) != list(range(self.num_envs)):
             raise NotImplementedError(
                 "Articulations restricted to some environments (heterogeneous worlds) "
                 "are not implemented yet; planned for milestone M6."

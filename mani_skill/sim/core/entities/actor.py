@@ -60,7 +60,8 @@ class Actor(BaseEntity):
 
         Args:
             value: One pose per selected environment, or a single pose for all of them.
-            env_idx: Environments to write (default: all).
+            env_idx: World IDs to write (default: all). A shared static actor
+                has one global pose and cannot be moved in a subset of worlds.
         """
         self.physics_actor.set_pose(value, env_idx)
         if self.render_actor is not self.physics_actor and getattr(

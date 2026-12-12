@@ -238,6 +238,14 @@ class NewtonActor:
             ids = np.arange(count, dtype=np.int64)
         else:
             ids = world_indices(env_idx, self.sim.num_envs)
+            if self.is_shared and ids.size:
+                # The global shape has one pose. Its sole buffer row is not world 0.
+                if ids.size != self.sim.num_envs:
+                    raise ValueError(
+                        f"shared static actor {self._name!r} cannot move in a subset of worlds; "
+                        "use build_static() for per-world poses"
+                    )
+                ids = np.zeros(1, dtype=np.int64)
             if self.worlds is not None:
                 local_row = {world: row for row, world in enumerate(self.worlds)}
                 try:

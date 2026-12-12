@@ -90,16 +90,16 @@ class ActorBuilder:
         """Explicit mass properties. If None, mass and inertia follow from the collision
         shapes and their densities."""
 
-    def set_scene_idxs(self, scene_idxs: list[int]) -> Self:
+    def set_scene_idxs(self, scene_idxs: list[int] | None) -> Self:
         """Restrict this actor to selected parallel scene indices.
 
         Args:
-            scene_idxs: Parallel scene IDs in the desired actor batch order.
+            scene_idxs: Parallel scene IDs in the desired actor batch order, or None for all worlds.
 
         Returns:
             This builder.
         """
-        self.scene_idxs = scene_idxs
+        self.scene_idxs = None if scene_idxs is None else list(scene_idxs)
         return self
 
     @validate_pose

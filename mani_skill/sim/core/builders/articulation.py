@@ -331,7 +331,7 @@ class ArticulationBuilder:
         Returns:
             This builder.
         """
-        self.scene_idxs = scene_idxs
+        self.scene_idxs = None if scene_idxs is None else list(scene_idxs)
         return self
 
     @validate_pose
@@ -606,6 +606,8 @@ class ArticulationBuilder:
             render_articulation=render_articulation,
         )
         articulation.scene_idxs = (
-            range(physics_sim.num_envs) if self.scene_idxs is None else self.scene_idxs
+            range(physics_sim.num_envs)
+            if self.scene_idxs is None
+            else list(self.scene_idxs)
         )
         return articulation
