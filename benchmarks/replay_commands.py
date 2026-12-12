@@ -27,6 +27,72 @@ from mani_skill.envs import make
 from mani_skill.envs.tasks.pick_cube import PickCube
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.newton.sim import NewtonSimConfig
+from mani_skill.sim.newton.steel import SteelSimConfig
+
+
+def _steel_contact_rows(
+    sim: Any, body_ids: Array, direct: bool
+) -> tuple[Array, Array, Array]:
+    """Project the last contact force onto the Steel normal on shape 0.
+
+    Steel has no MuJoCo EFC addresses. Count contacts with positive normal
+    load. Direct execution retains the pre-step transforms needed to compute
+    the separation of the two collision witnesses (including thickness).
+    """
+    c = sim._contacts
+    n = int(c.rigid_contact_count.numpy()[0])
+    if not 0 <= n <= c.rigid_contact_max:
+        raise RuntimeError("Steel contact count outside the collision buffer")
+    size = len(body_ids)
+    impulse = np.zeros((size, 3), np.float64)
+    counts = np.zeros((size, 3), np.int32)
+    distance = np.full((size, 3), np.inf if direct else np.nan)
+    if not n:
+        return impulse, counts, distance
+    first = c.rigid_contact_shape0.numpy()[:n]
+    second = c.rigid_contact_shape1.numpy()[:n]
+    shape_body = sim.model.shape_body.numpy()
+    if np.any(first < 0) or np.any(second < 0):
+        raise RuntimeError("negative shape in live Steel contact")
+    a, b = shape_body[first], shape_body[second]
+    worlds = sim.model.shape_world.numpy()
+    w = worlds[first]
+    normal = -c.rigid_contact_normal.numpy()[:n]
+    force = sim._steel.force.numpy()[:n, :3]
+    load = (normal * force).sum(-1)
+    if not np.isfinite(load).all():
+        raise RuntimeError("non-finite Steel contact load")
+    # All tracked bodies have a per-world index. Discard shared scenery.
+    candidate = (
+        (w >= 0) & (w < size) & (w == worlds[second]) & (a >= 0) & (b >= 0) & (load > 0)
+    )
+    if not candidate.any():
+        return impulse, counts, distance
+    a, b, w, load, normal = (x[candidate] for x in (a, b, w, load, normal))
+    dist = np.full(len(w), np.nan)
+    if direct:
+        q = sim._next_state.body_q.numpy()
+
+        def point(body: Array, local: Any) -> Array:
+            p = local.numpy()[:n][candidate]
+            return q[body, :3] + np.einsum("nij,nj->ni", rotation(q[body, 3:]), p)
+
+        pa = point(a, c.rigid_contact_point0)
+        pb = point(b, c.rigid_contact_point1)
+        thickness = (
+            c.rigid_contact_margin0.numpy()[:n][candidate]
+            + c.rigid_contact_margin1.numpy()[:n][candidate]
+        )
+        dist = ((pa - pb) * normal).sum(-1) - thickness
+    cube = body_ids[w, 0]
+    for j in range(3):
+        other = body_ids[w, j + 1]
+        take = ((a == cube) & (b == other)) | ((b == cube) & (a == other))
+        np.add.at(impulse[:, j], w[take], load[take] * sim.timestep)
+        np.add.at(counts[:, j], w[take], 1)
+        if direct:
+            np.minimum.at(distance[:, j], w[take], dist[take])
+    return impulse, counts, distance
 
 
 def _contact_rows(sim: Any, body_ids: Array) -> tuple[Array, Array, Array]:
@@ -98,6 +164,8 @@ def _direct_tick(sim: Any, refresh: bool) -> None:
     if refresh:
         sim._collision_pipeline.collide(sim.state, sim._contacts)
     sim.state.clear_forces()
+    if isinstance(sim.cfg, SteelSimConfig):
+        sim._steel.prepare(sim.state)
     monitor = sim._capacity_monitor
     sim._solver.step(
         sim.state,
@@ -167,7 +235,10 @@ def _record(
                     axis=1,
                 ),
             )
-            impulse, count, dist = _contact_rows(sim, ids)
+            if isinstance(sim.cfg, SteelSimConfig):
+                impulse, count, dist = _steel_contact_rows(sim, ids, direct)
+            else:
+                impulse, count, dist = _contact_rows(sim, ids)
             store("normal_impulse", impulse)
             store("rows", count)
             store("solver_dist", dist)
@@ -197,21 +268,46 @@ def replay(args: argparse.Namespace) -> None:
         raise ValueError("invalid replay length")
     if args.out.exists():
         raise FileExistsError(args.out)
-    cfg = NewtonSimConfig(
-        sim_freq=args.sim_freq,
-        control_freq=60,
-        integrator=args.integrator,
-        viewer_backend="viser",
-        collide_every_substep=args.refresh,
-        use_cuda_graph=args.execution == "graph",
-        check_capacity=True,
-    )
+    solver = getattr(args, "solver", "mj_warp")
+    ordered = getattr(args, "deterministic_solve", False)
+    disable_limits = getattr(args, "disable_steel_velocity_limits", False)
+    damping = getattr(args, "steel_angular_damping", None)
+    if solver == "steel":
+        if args.integrator is not None:
+            raise ValueError("Steel does not take a MuJoCo integrator")
+        expected = "symplectic_euler"
+        cfg = SteelSimConfig(
+            sim_freq=args.sim_freq,
+            control_freq=60,
+            collide_every_substep=args.refresh,
+            use_cuda_graph=args.execution == "graph",
+            deterministic_solve=ordered,
+            enable_joint_velocity_limits=not disable_limits,
+            free_body_angular_damping=SteelSimConfig.free_body_angular_damping
+            if damping is None
+            else damping,
+        )
+    else:
+        if solver != "mj_warp" or ordered or disable_limits or damping is not None:
+            raise ValueError(
+                "expected mj_warp or steel. Steel solver options require --solver steel"
+            )
+        expected = args.integrator or "discrete"
+        cfg = NewtonSimConfig(
+            sim_freq=args.sim_freq,
+            control_freq=60,
+            integrator=expected,
+            viewer_backend="viser",
+            collide_every_substep=args.refresh,
+            use_cuda_graph=args.execution == "graph",
+            check_capacity=True,
+        )
     env = make(
         "PickCube-v1",
         num_envs=len(worlds),
         control_mode="pd_joint_delta_pos",
         max_episode_steps=len(commands.action),
-        physics_backend=f"newton.mj_warp:{args.device}",
+        physics_backend=f"newton.{solver}:{args.device}",
         sim_config=cfg,
     )
     assert isinstance(env, PickCube)
@@ -220,8 +316,10 @@ def replay(args: argparse.Namespace) -> None:
         runtime = env.get_runtime_config()
         compiled = runtime["simulation"]["compiled"]
         if (
-            compiled["integrator"] != args.integrator
-            or compiled["friction_cone"] != "elliptic"
+            compiled["integrator"] != expected
+            or (solver == "mj_warp" and compiled["friction_cone"] != "elliptic")
+            or compiled["solver_implementation"]
+            != ("SolverSteel" if solver == "steel" else "SolverMuJoCo")
         ):
             raise RuntimeError("unexpected integrator or contact cone")
         if args.execution == "graph" and not compiled["cuda_graph"]:
@@ -263,7 +361,12 @@ def replay(args: argparse.Namespace) -> None:
         central = (np.abs(arrays["cube"][..., :2]) < 0.2).all(-1)
         minimum = np.where(central, arrays["gap"], np.inf).min(axis=0)
         record = {
-            "runtime": runtime,
+            "runtime": env.get_runtime_config() if solver == "steel" else runtime,
+            "contact_measurement": (
+                "Positive normal load, witness separation before direct step only"
+                if solver == "steel"
+                else "Active elliptic normal row, solver distance"
+            ),
             "worlds": worlds,
             "mode": args.mode,
             "execution": args.execution,
@@ -297,8 +400,14 @@ def main() -> None:
     p.add_argument("--device", default="cpu")
     p.add_argument("--execution", choices=("graph", "eager", "direct"), default="eager")
     p.add_argument("--mode", choices=("target", "delta"), default="target")
+    p.add_argument("--solver", choices=("mj_warp", "steel"), default="mj_warp")
+    p.add_argument("--deterministic-solve", action="store_true")
+    p.add_argument("--disable-steel-velocity-limits", action="store_true")
+    p.add_argument("--steel-angular-damping", type=float)
     p.add_argument(
-        "--integrator", choices=("implicitfast", "discrete"), default="discrete"
+        "--integrator",
+        choices=("implicitfast", "discrete"),
+        help="MuJoCo only. Defaults to discrete.",
     )
     p.add_argument("--refresh", action="store_true")
     p.add_argument("--sim-freq", type=int, default=240)

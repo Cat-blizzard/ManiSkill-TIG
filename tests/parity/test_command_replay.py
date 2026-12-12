@@ -43,10 +43,13 @@ def test_archive_requires_consistent_measured_targets(tmp_path: Path):
         Commands.load(path, changed)
 
 
-def test_direct_solver_and_public_control_match_on_a_frozen_prefix(tmp_path: Path):
+@pytest.mark.parametrize("solver", ["mj_warp", "steel"])
+def test_direct_solver_and_public_control_match_on_a_frozen_prefix(
+    tmp_path: Path, solver: str
+):
     source = make(
         "PickCube-v1",
-        physics_backend="newton.mj_warp:cpu",
+        physics_backend=f"newton.{solver}:cpu",
         num_envs=2,
         control_mode="pd_joint_delta_pos",
     )
@@ -81,7 +84,8 @@ def test_direct_solver_and_public_control_match_on_a_frozen_prefix(tmp_path: Pat
                 mode=mode,
                 execution=impl,
                 sim_freq=240,
-                integrator="implicitfast",
+                solver=solver,
+                integrator="implicitfast" if solver == "mj_warp" else None,
                 refresh=False,
                 out=out,
             )
@@ -118,8 +122,18 @@ def test_direct_solver_and_public_control_match_on_a_frozen_prefix(tmp_path: Pat
         "gap",
         "finger_gap",
     ):
+        if key == "solver_dist" and solver == "steel":
+            assert np.isnan(traces["eagertarget"][key]).all()
+            assert np.isfinite(direct[key][-1, :, 0]).all()
+            continue
         np.testing.assert_allclose(
             direct[key][3::4], traces["eagertarget"][key], atol=1e-5
+        )
+    if solver == "steel":
+        np.testing.assert_allclose(
+            direct["normal_impulse"][-1, :, 0] * 240,
+            direct["forces"][-1, :, 0, 2],
+            atol=1e-5,
         )
     np.testing.assert_allclose(
         traces["eagerdelta"]["drive"], np.stack(targets)[:, ::-1], atol=1e-5
