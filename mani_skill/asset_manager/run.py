@@ -72,7 +72,91 @@ def _runtime(config: Record, uses: list[Record]) -> None:
         raise ManifestError("runtime robot description differs from parser hashes")
 
 
+def _check_reset(value: Any, count: int) -> None:
+    req = as_record(value, "reset")
+    if set(req) != {
+        "scope",
+        "worlds",
+        "seed",
+        "reconfigure_requested",
+        "other_option_names",
+    }:
+        raise ManifestError("invalid reset request fields")
+    worlds: list[int] | None = req["worlds"]
+    if worlds is not None and (
+        type(worlds) is not list
+        or any(type(w) is not int or not 0 <= w < count for w in worlds)
+        or len(worlds) != len(set(worlds))
+    ):
+        raise ManifestError("invalid reset world selection")
+    n = count if worlds is None else len(worlds)
+    scope = "full" if n == count else "partial" if n else "empty"
+    if (
+        req["scope"] != scope
+        or type(req["reconfigure_requested"]) is not bool
+        or (req["reconfigure_requested"] and scope != "full")
+    ):
+        raise ManifestError("inconsistent reset scope or reconfiguration")
+    seeds: list[int] | int | None = req["seed"]
+    if (
+        seeds is not None
+        and type(seeds) is not int
+        and (
+            type(seeds) is not list
+            or len(seeds) != n
+            or any(type(s) is not int for s in seeds)
+        )
+    ):
+        raise ManifestError("invalid reset seed")
+    names: list[str] = req["other_option_names"]
+    if type(names) is not list or not all(type(name) is str for name in names):
+        raise ManifestError("invalid reset option names")
+
+
+class _Sessions:
+    def __init__(self) -> None:
+        self.builds: dict[int, Record] = {}
+        self.generations: dict[int, int] = {}
+        self.bound: set[int] = set()
+
+    def validate(self, index: int, event: Record, config: Record) -> bool:
+        op, fields = event["operation"], event["details"]
+        if op == "build":
+            self.builds[index] = event
+            self.generations[index] = 0
+            return True
+        if op == "observe":
+            return False
+        if set(fields) != {"session", "generation", "reset", "scene_changed"}:
+            raise ManifestError("unexpected lifecycle fields")
+        start = fields["session"]
+        if type(start) is not int or start not in self.builds:
+            raise ManifestError("missing previous session build")
+        if self.builds[start]["requests"] != event["requests"]:
+            raise ManifestError("session requests changed")
+        changed: bool = fields["scene_changed"]
+        if type(changed) is not bool or (changed and op != "reset"):
+            raise ManifestError("unexpected scene change")
+        self.generations[start] += int(changed)
+        if (
+            type(fields["generation"]) is not int
+            or fields["generation"] != self.generations[start]
+        ):
+            raise ManifestError("scene generation mismatch")
+        if op == "reset":
+            _check_reset(fields["reset"], config["num_envs"])
+        elif fields["reset"] is not None:
+            raise ManifestError("unexpected reset evidence")
+        if op == "bind":
+            if start in self.bound:
+                raise ManifestError("duplicate wrapper binding")
+            self.bound.add(start)
+        return changed
+
+
 def _event(
+    sessions: _Sessions,
+    index: int,
     event: Record,
     evidence: dict[str, Record],
     configs: Record,
@@ -90,13 +174,16 @@ def _event(
     requested = _requests(event, uses)
     op = event["operation"]
     runtime = event["runtime_sha256"]
-    if as_record(event["details"], "details"):
+    details = as_record(event["details"], "details")
+    lifecycle = op in ("bind", "reset", "checkpoint")
+    if not lifecycle and details:
         raise ManifestError("unexpected event details")
-    if op in ("build", "observe"):
+    if lifecycle or op in ("build", "observe"):
         if runtime not in configs:
             raise ManifestError("missing runtime configuration")
         _runtime(configs[runtime], uses)
-        kind = "environment" if op == "build" else "observed"
+        built = sessions.validate(index, event, configs[runtime])
+        kind = "environment" if built else "observed"
     elif op in ("callback", "parse", "read"):
         if runtime is not None or len(event["requests"]) != 1:
             raise ManifestError("unexpected runtime or requests for a single loader")
@@ -113,7 +200,7 @@ def _event(
         if key not in files or sha != files[key]:
             raise ManifestError(f"receipt for {path} differs from resource")
     if event["observed_reads"] is not None:
-        if op == "observe":
+        if op in ("observe", "checkpoint"):
             raise ManifestError("retrospective observation cannot establish new reads")
         closure = {str(s.ref) for s in manager.registry.plan(*sorted(requested))}
         seen: set[tuple[str, str]] = set()
@@ -147,9 +234,10 @@ def _check_history(data: Record, manager: AssetManager, live: Record | None) -> 
     used: set[str] = set()
     runtimes: set[str] = set()
     latest = None
+    sessions = _Sessions()
     for index, event in enumerate(events):
         try:
-            _event(event, evidence, configs, files, manager)
+            _event(sessions, index, event, evidence, configs, files, manager)
         except (AssetError, KeyError, IndexError, TypeError, ValueError) as exc:
             raise ManifestError(f"event {index}: {exc}") from exc
         used.update(event["uses"])

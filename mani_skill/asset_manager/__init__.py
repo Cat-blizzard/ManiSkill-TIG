@@ -26,6 +26,7 @@ from .recording import AssetRecorder
 from .registry import CATALOG_SCHEMA, AssetRegistry
 from .resources import Reference, Resource, ResourceGraph, ResourceScanner
 from .run import verify_run
+from .session import EnvironmentSession
 from .verification import VerificationReport, verify_manifest
 
 __all__ = [
@@ -44,6 +45,7 @@ __all__ = [
     "check_backend",
     "DownloadError",
     "DownloadPolicy",
+    "EnvironmentSession",
     "IntegrityError",
     "MANIFEST_SCHEMA",
     "ManifestError",

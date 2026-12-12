@@ -10,7 +10,7 @@ from typing import Any
 
 from ._evidence import Evidence
 from ._io import canonical, digest, parse_json
-from ._snapshot import Record
+from ._snapshot import Record, record
 from .errors import IntegrityError, ManifestError, ResourceError
 from .manager import ResolvedAsset
 from .registry import Selection
@@ -53,6 +53,9 @@ class Capture:
     ) -> None:
         self.assets = assets
         self.graphs = graphs
+        self.entries = {
+            a.spec.id: record(a, g) for a, g in zip(assets, graphs, strict=True)
+        }
         self.selections = selections
         self.observer = observer
         self.reader: dict[str, str] = {}

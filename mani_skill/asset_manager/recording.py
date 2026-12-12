@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
 from threading import RLock
@@ -12,12 +13,13 @@ from ._evidence import Evidence, from_environment, from_loader
 from ._history import Capture, History, ReadObserver
 from ._io import canonical
 from ._snapshot import Record, document, framework, record, write_atomic
-from .errors import IntegrityError, ManifestError, VersionError
+from .errors import AssetError, IntegrityError, ManifestError, VersionError
 from .integration import ParsedModel, parse_model
 from .manager import AssetManager, ResolvedAsset
 from .reader import AssetReader
 from .registry import Selection
 from .resources import ResourceGraph
+from .session import EnvironmentSession
 from .verification import compare_records
 
 if TYPE_CHECKING:
@@ -58,13 +60,33 @@ class AssetRecorder:
     def _capture(
         self, assets: tuple[ResolvedAsset, ...], selections: tuple[Selection, ...]
     ) -> Capture:
-        return Capture(
+        transaction = Capture(
             assets,
             self._scan(assets),
             selections,
             history=self._history is not None,
             observer=self._observer,
         )
+        with self._lock:
+            self._consistent(transaction)
+        return transaction
+
+    def _consistent(self, capture: Capture) -> None:
+        # Check before handing out local files and again at commit. A concurrent
+        # transaction may have completed during the consumer call.
+        for asset in capture.assets:
+            key = asset.spec.id
+            old = self._entries.get(key)
+            item = capture.entries[key]
+            if old and old["version"] != item["version"]:
+                raise VersionError(
+                    f"{key}: experiment already uses {old['version']}, got {item['version']}"
+                )
+            if old and old != item:
+                reason = ", ".join(compare_records(asset.spec.ref, old, item))
+                raise IntegrityError(
+                    f"{key}: different contents within one experiment: {reason}"
+                )
 
     def _commit(
         self,
@@ -74,42 +96,31 @@ class AssetRecorder:
         runtime: Record | None = None,
         details: Record | None = None,
     ) -> int | None:
-        after = self._scan(capture.assets)
-        entries: dict[str, Record] = {}
+        try:
+            after = self._scan(capture.assets)
+        except AssetError as exc:
+            raise type(exc)(f"resource verification failed during load: {exc}") from exc
         inputs: set[Path] = set()
         for asset, first, last in zip(
             capture.assets, capture.graphs, after, strict=True
         ):
-            item = record(asset, first)
+            item = capture.entries[asset.spec.id]
             if first != last:
                 reason = ", ".join(
                     compare_records(first.asset, item, record(asset, last))
                 )
                 raise IntegrityError(f"resources changed during load: {reason}")
-            entries[asset.spec.id] = item
             inputs.update((asset.root / f.path).resolve() for f in first.files)
         capture.check()
         evidence = [u.to_dict() for u in uses]
         keyed = {canonical(e): e for e in evidence}
         with self._lock:
-            for asset in capture.assets:
-                key = asset.spec.id
-                old = self._entries.get(key)
-                item = entries[key]
-                if old and old["version"] != item["version"]:
-                    raise VersionError(
-                        f"{key}: experiment already uses {old['version']}, got {item['version']}"
-                    )
-                if old and old != item:
-                    reason = ", ".join(compare_records(asset.spec.ref, old, item))
-                    raise IntegrityError(
-                        f"{key}: different contents within one experiment: {reason}"
-                    )
+            self._consistent(capture)
             index = None
             if self._history is not None:
                 index = self._history.append(capture, operation, uses, runtime, details)
             self._inputs.update(inputs)
-            self._entries.update(entries)
+            self._entries.update(capture.entries)
             self._uses.update(keyed)
             return index
 
@@ -177,18 +188,54 @@ class AssetRecorder:
         if not selections:
             raise ManifestError("select the robot and any file-backed scene assets")
         with self.manager.acquire(*selections) as assets:
-            capture = self._capture(assets, selections)
-            env = None
+            return self._construct(factory, self._capture(assets, selections))[0]
+
+    def _construct(
+        self, factory: Callable[[], _T], capture: Capture
+    ) -> tuple[_T, int | None]:
+        env = None
+        try:
+            with capture.window():
+                env = factory()
+            index = self._environment_evidence(env, capture, "build", existing=False)
+            return env, index
+        except BaseException:
+            close = getattr(env, "close", None)
+            if callable(close):
+                close()
+            raise
+
+    @contextmanager
+    def environment(
+        self, factory: Callable[[], _T], *selections: Selection
+    ) -> Generator[EnvironmentSession[_T], None, None]:
+        """Build, observe and close one environment inside the full dependency lease."""
+        if not selections:
+            raise ManifestError("select the robot and any file-backed scene assets")
+        with self.manager.acquire(*selections) as assets:
+
+            def capture() -> Capture:
+                return self._capture(assets, selections)
+
+            env, start = self._construct(factory, capture())
+
+            def publish(
+                transaction: Capture, op: str, owner: Any, details: Record
+            ) -> None:
+                self._environment_evidence(
+                    env,
+                    transaction,
+                    op,
+                    existing=not details["scene_changed"],
+                    owner=owner,
+                    details=details,
+                )
+
+            session = EnvironmentSession(env, start, capture, publish)
             try:
-                with capture.window():
-                    env = factory()
-                self._environment_evidence(env, capture, "build", existing=False)
-            except BaseException:
-                close = getattr(env, "close", None)
-                if callable(close):
-                    close()
-                raise
-            return env
+                yield session
+            finally:
+                session.close()
 
     def observe_environment(self, env: Any, *selections: Selection) -> None:
         """Observe a live environment. No claim about when its files were read."""

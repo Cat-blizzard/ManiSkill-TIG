@@ -264,3 +264,25 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
   I/O observer is optional and consumer-supplied. A positive read count cannot
   prove full-file consumption or a renderer upload. Checksums require external
   pins or trusted storage to establish authenticity.
+
+### Phase 2 · Native session and owner lifetime
+
+* `AssetRecorder.environment` now leases the plan until the native task or
+  its owning wrapper closes. `session.reset` records successful full, selected
+  and empty resets, differentiating requested rebuilds from scene replacement.
+  Failed operations invalidate the session. Earlier successful events remain
+  intact. Unknown task options are recorded by name only. File consistency
+  is checked before the callback and again inside the commit lock.
+* Core `75836858` isolated CPU snapshot, `02-regression` passed 66 tests across
+  session, run and legacy recording. Both solvers replayed the same seeded
+  fixed action after reconstruction within absolute tolerance 2e-5. A selected
+  reset preserved the other world's state exactly. The MJWarp summary test
+  verified reported warning switches and changing world-step counts.
+* The native constructor closed on an injected episode hook error before
+  returning. The recorder closed a returned task with missing scene coverage.
+  Test doubles covered wrapper handoff and failure, output leases, cleanup,
+  preflight drift and chronology. Scene identity is a current native signal,
+  not a general proof that a model was not replaced in place.
+* Core remained at `75836858`. Read-only follow-up found the coordinator's
+  integration `0d1d53c` and vision `692f08f`, whose new `visual_scene` and
+  `binding_generation` also warrant isolated checks alongside the pinned pair.
