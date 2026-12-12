@@ -182,6 +182,9 @@ def main() -> None:
     parser.add_argument("--gamma", type=float, default=0.8)
     parser.add_argument("--gae-lambda", type=float, default=0.9)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--target-kl", type=float)
+    parser.add_argument("--steel-rows", type=int)
+    parser.add_argument("--steel-deterministic-solve", action="store_true")
     parser.add_argument(
         "--bootstrap-mode",
         choices=("timeout_only", "ms3_final_value"),
@@ -215,6 +218,14 @@ def main() -> None:
         help="Override the Newton integrator for this comparison",
     )
     args = parser.parse_args()
+    if args.target_kl is not None and not 0 < args.target_kl < float("inf"):
+        parser.error("--target-kl must be positive and finite")
+    if args.newton_solver != "steel" and (
+        args.steel_rows is not None or args.steel_deterministic_solve
+    ):
+        parser.error("Steel options require --newton-solver steel")
+    if args.steel_rows is not None and args.steel_rows < 1:
+        parser.error("--steel-rows must be positive")
     if args.newton_solver == "steel" and args.newton_integrator is not None:
         parser.error("Steel uses a fixed integration scheme. Omit --newton-integrator.")
     if min(args.sim_freq, args.control_freq) <= 0 or args.sim_freq % args.control_freq:
@@ -329,7 +340,13 @@ def main() -> None:
         "physx": [str(ms3_python), str(EXAMPLE / "physx.py")],
         "newton": [sys.executable, "-m", "examples.baselines.ppo.ppo"],
     }
+    if args.target_kl is not None:
+        common.extend(["--target-kl", str(args.target_kl)])
     commands["newton"].extend(["--solver", args.newton_solver])
+    if args.steel_rows is not None:
+        commands["newton"].extend(["--steel-rows", str(args.steel_rows)])
+    if args.steel_deterministic_solve:
+        commands["newton"].append("--steel-deterministic-solve")
     if args.newton_integrator is not None:
         commands["newton"].extend(["--integrator", args.newton_integrator])
     if args.newton_collide_every_substep:

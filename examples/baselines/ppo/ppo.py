@@ -73,6 +73,8 @@ class Args:
     updates: int = 2
     seed: int = 7
     learning_rate: float = 3e-4
+    target_kl: float | None = None
+    """If set, skip the rest of an update when the estimated minibatch KL exceeds this value."""
     update_epochs: int = 4
     num_minibatches: int = 4
     gamma: float = 0.8
@@ -94,6 +96,10 @@ class Args:
     """Override the task time limit in control steps for this run."""
     solver: Literal["mj_warp", "steel"] | None = None
     """Newton solver. Omit to keep MuJoCo Warp or use a separate PhysX adapter."""
+    steel_rows: int | None = None
+    """Override Steel's articulated constraint row capacity per world."""
+    steel_deterministic_solve: bool = False
+    """Request sorted contacts and run-to-run row ordering for Steel."""
     integrator: str | None = None
     """Newton integrator. None uses the standard task configuration."""
     collide_every_substep: bool = False
@@ -194,6 +200,16 @@ def train(
         raise ValueError("unsupported Newton solver")
     if args.solver == "steel" and args.integrator is not None:
         raise ValueError("Steel uses a fixed integration scheme. Omit --integrator.")
+    if args.solver != "steel" and (
+        args.steel_rows is not None or args.steel_deterministic_solve
+    ):
+        raise ValueError("Steel options require --solver steel")
+    if args.steel_rows is not None and (
+        type(args.steel_rows) is not int or args.steel_rows < 1
+    ):
+        raise ValueError("steel_rows must be a positive integer")
+    if args.target_kl is not None and not 0 < args.target_kl < math.inf:
+        raise ValueError("target_kl must be positive and finite")
     if min(args.num_envs, args.rollout_steps, args.updates, args.update_epochs) < 1:
         raise ValueError(
             "environment, rollout, update, and epoch counts must be positive"
@@ -316,6 +332,18 @@ def train(
         )
         with (args.output_dir / "metrics.jsonl").open("w", encoding="utf-8") as metrics:
             _train_loop(env, args, device, metrics, eval_env=eval_env)
+        if env_factory is None:
+            from mani_skill.envs import BaseEnv
+
+            final = {
+                "runtime": cast(BaseEnv, env).get_runtime_config(),
+                "eval_runtime": cast(BaseEnv, eval_env).get_runtime_config()
+                if eval_env is not None
+                else None,
+            }
+            (args.output_dir / "final_runtime.json").write_text(
+                json.dumps(final, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+            )
 
 
 def _environment_timing(env: TrainingEnv, args: Args) -> dict[str, int | float | None]:
@@ -351,6 +379,10 @@ def _make_newton_env(args: Args, num_envs: int) -> TrainingEnv:
     sim_config = None
     if solver == "steel":
         sim_config = SteelSimConfig(
+            articulation_constraint_max=SteelSimConfig.articulation_constraint_max
+            if args.steel_rows is None
+            else args.steel_rows,
+            deterministic_solve=args.steel_deterministic_solve,
             collide_every_substep=args.collide_every_substep,
             sim_freq=args.sim_freq,
             control_freq=args.control_freq,
@@ -638,13 +670,26 @@ def _train_loop(
         x_flat, actions_flat = states.flatten(0, 1), latents.flatten(0, 1)
         old_flat = old_logprobs.flatten()
         minibatch_size = len(x_flat) // args.num_minibatches
-        losses = torch.zeros(2, device=device)
+        losses = torch.zeros(3, device=device)
+        before_update = optimizer_steps
+        estimates: list[Tensor] = []
+        stopped = False
         for _ in range(args.update_epochs):
             permutation = torch.randperm(len(x_flat), device=device)
             for offset in range(0, len(x_flat), minibatch_size):
                 ids = permutation[offset : offset + minibatch_size]
                 _, new_logprob = agent.policy(x_flat[ids], actions_flat[ids])
-                ratio = (new_logprob - old_flat[ids]).exp()
+                log_ratio = new_logprob - old_flat[ids]
+                ratio = log_ratio.exp()
+                with torch.no_grad():
+                    # The sampled, pre-squash action is fixed for the ratio.
+                    # Include the triggering estimate, exclude its gradients.
+                    estimate = ((ratio - 1) - log_ratio).mean()
+                    estimates.append(estimate)
+                    if args.target_kl is not None and estimate.item() > args.target_kl:
+                        stopped = True
+                        break
+                    clipped = ((ratio - 1).abs() > 0.2).float().mean()
                 adv = advantages[ids]
                 policy_loss = -torch.minimum(
                     ratio * adv, ratio.clamp(0.8, 1.2) * adv
@@ -658,10 +703,16 @@ def _train_loop(
                     agent.parameters(), 0.5, error_if_nonfinite=True
                 )
                 optimizer.step()  # pyright: ignore[reportUnknownMemberType]
-                losses += torch.stack((policy_loss.detach(), value_loss.detach()))
+                losses += torch.stack(
+                    (policy_loss.detach(), value_loss.detach(), clipped)
+                )
                 optimizer_steps += 1
 
-        mean_losses = losses / (args.update_epochs * args.num_minibatches)
+            if stopped:
+                break
+        applied = optimizer_steps - before_update
+        mean_losses = losses / max(applied, 1)
+        kl = torch.stack(estimates)
         steps = update * n * args.rollout_steps
         params = torch.nn.utils.parameters_to_vector(
             agent.actor_mean.parameters()
@@ -695,8 +746,14 @@ def _train_loop(
             if episode_lengths
             else None,
             "reward_mean": rewards.mean().item(),
-            "policy_loss": mean_losses[0].item(),
-            "value_loss": mean_losses[1].item(),
+            "optimizer_steps_this_update": applied,
+            "stopped_by_kl": stopped,
+            "mean_minibatch_kl": kl.mean().item(),
+            "max_minibatch_kl": kl.max().item(),
+            "mean_action_std": agent.actor_logstd.detach().exp().mean().item(),
+            "clip_fraction": mean_losses[2].item() if applied else None,
+            "policy_loss": mean_losses[0].item() if applied else None,
+            "value_loss": mean_losses[1].item() if applied else None,
             "actor_parameter_delta_l2": (params - first_params)
             .square()
             .sum()

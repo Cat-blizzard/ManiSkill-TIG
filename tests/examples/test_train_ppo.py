@@ -332,9 +332,12 @@ def test_steel_ppo_records_actual_solver_and_rejects_mujoco_options(tmp_path):
         output_dir=tmp_path / "steel",
         device="cpu",
         solver="steel",
+        steel_rows=320,
+        steel_deterministic_solve=True,
+        target_kl=1e-8,
         num_envs=2,
         rollout_steps=2,
-        update_epochs=1,
+        update_epochs=4,
         num_minibatches=1,
         updates=1,
         max_episode_steps=2,
@@ -342,6 +345,11 @@ def test_steel_ppo_records_actual_solver_and_rejects_mujoco_options(tmp_path):
     )
     with pytest.raises(ValueError, match="integrator"):
         train(replace(args, integrator="discrete"))
+    with pytest.raises(ValueError, match="solver steel"):
+        train(replace(args, solver="mj_warp"))
+    for value in (0, -0.1, float("inf"), float("nan")):
+        with pytest.raises(ValueError, match="target_kl"):
+            train(replace(args, target_kl=value))
     assert not args.output_dir.exists()
     train(args)
     config = json.loads((args.output_dir / "config.json").read_text())
@@ -350,4 +358,13 @@ def test_steel_ppo_records_actual_solver_and_rejects_mujoco_options(tmp_path):
     compiled = config["runtime"]["simulation"]["compiled"]
     assert compiled["solver_implementation"] == "SolverSteel"
     assert compiled["capacity_check"]
+    assert compiled["solver_determinism"] == "RUN_TO_RUN"
+    final = json.loads((args.output_dir / "final_runtime.json").read_text())
+    settings = final["runtime"]["simulation"]["compiled"]
+    assert settings["articulation_constraint_max"] == 320
+    assert settings["constraint_row_watermarks"]["articulation_raw_high_water"] > 0
+    record = json.loads((args.output_dir / "metrics.jsonl").read_text())
+    assert record["stopped_by_kl"] and record["max_minibatch_kl"] > args.target_kl
+    assert 0 < record["optimizer_steps"] == record["optimizer_steps_this_update"] < 4
+    assert 0 <= record["clip_fraction"] <= 1
     assert (args.output_dir / "policy.pt").is_file()

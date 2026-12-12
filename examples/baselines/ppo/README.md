@@ -185,3 +185,45 @@ For CPU PhysX on machines with a GPU, leave a usable rendering device
 visible to SAPIEN during construction. Some builds still create a render
 material for the cube when headless. Newton's CPU smoke test does not
 require SAPIEN.
+
+
+### Solver choice and late-training diagnostics
+
+Use `--solver steel` with the standalone trainer and `--newton-solver steel`
+with `compare.py` to opt into Newton 1.8 Steel. Omit `--integrator` and
+`--newton-integrator` on that path. Set `--steel-rows` to increase the
+articulation row capacity, or `--steel-deterministic-solve` to request sorted
+collision contacts and repeatable solver row order. These options require
+Steel and apply only to the Newton side of a comparison. Training and
+evaluation use separate environments. Inspect `config.json` before training
+and `final_runtime.json` after a successful Newton run for capacity and
+solver readback. Hardware, material friction mixing, drive discretization,
+velocity limits and angular damping can affect transfer.
+
+For a short Linux CPU check, use a fresh output path.
+
+```sh
+python -m examples.baselines.ppo.ppo --device cpu --solver steel \
+    --control-mode pd_joint_delta_pos --num-envs 2 --rollout-steps 4 \
+    --updates 1 --num-minibatches 2 --update-epochs 1 \
+    --output-dir /tmp/pick-steel-smoke
+```
+
+Keep `--bootstrap-mode timeout_only` (default) separate from
+`--bootstrap-mode ms3_final_value`. The latter adds `gamma * V(final_obs)`
+also at a successful termination. It changes the learning objective. Both
+modes end the advantage trace at reset. Neither changes the task's rewards,
+observations, success or timeout flags. A policy can spend many steps in the
+goal region with joint speed above the stop threshold and earn a high
+episode return. Inspect success, terminal advantages and final-state
+performance alongside returns.
+
+The trainer records minibatch estimates of KL divergence, clipping fraction,
+mean latent standard deviation, actual optimizer steps and early stopping.
+`--target-kl 0.1` tests the threshold in the selected MS3 reference. The
+default has no KL cutoff. The estimate uses the sampled latent action and
+the policy ratio before each optimizer step. A minibatch above the threshold
+is counted in the KL metrics. Its update and the remaining minibatches of
+that rollout are skipped. Compare actual optimizer work as well as sample
+counts. An earlier sustained threshold does not guarantee success at the
+final checkpoint.
