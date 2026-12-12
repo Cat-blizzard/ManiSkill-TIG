@@ -215,6 +215,7 @@ def measure_ms4(
         init_s=init,
         memory_mib=own_memory_mib(),
         contacts_per_world=contacts / num_envs,
+        runtime=env.get_runtime_config(),
     )
     env.close()
     if not breakdown:
@@ -265,29 +266,28 @@ def measure_ms4(
     # the events then time the GPU's work and not the CPU launching it.
     newton_sim._collision_pipeline.collide = collide  # pyright: ignore[reportPrivateUsage,reportAttributeAccessIssue]
     newton_sim.physics_step = physics_step  # pyright: ignore[reportAttributeAccessIssue]
-    substeps = newton_sim.cfg.sim_freq // newton_sim.cfg.control_freq
 
     def collide_once() -> None:
         collide(newton_sim.state, newton_sim._contacts)  # pyright: ignore[reportPrivateUsage]
-
-    def physics_steps() -> None:
-        for _ in range(substeps):
-            physics_step()
 
     def captured(call: Callable[[], None]) -> Any:
         with wp.ScopedCapture() as capture:
             call()
         return capture.graph
 
+    # Standalone physics_step() also collides, advances host time and may
+    # read capacity counters. Split the actual control path at the first
+    # collision. Any later substep collisions stay inside the second graph.
+    start_time = newton_sim.sim_time
     plans = [
         [captured(newton_sim._control_step)],  # pyright: ignore[reportPrivateUsage]
-        [captured(collide_once), captured(physics_steps)],
+        [captured(collide_once), captured(newton_sim._advance_from_contacts)],  # pyright: ignore[reportPrivateUsage]
     ]
     marks: list[list[list[Any]]] = [[], []]
     spun = wp.zeros(1, dtype=wp.float32, device="cuda")  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
     turn = [0]
 
-    def control_step() -> None:
+    def launch_graphs() -> None:
         plan = turn[0] % 2
         turn[0] += 1
         wp.launch(_spin, dim=1, inputs=[SPIN_ITERATIONS, spun], device="cuda")  # pyright: ignore[reportUnknownMemberType]
@@ -299,10 +299,11 @@ def measure_ms4(
             wp.record_event(events[-1])
         marks[plan].append(events)
 
-    newton_sim.control_step = control_step  # pyright: ignore[reportAttributeAccessIssue]
-    for t in range(GROUP_STEPS, GROUP_STEPS + 10):
-        step(t)
-    newton_sim.check_capacity()
+    # Keep control_step's clock and check the device at each group boundary.
+    newton_sim._control_step = launch_graphs  # pyright: ignore[reportPrivateUsage,reportAttributeAccessIssue]
+    with newton_sim.defer_capacity_checks():
+        for t in range(GROUP_STEPS, GROUP_STEPS + 10):
+            step(t)
     marks[0].clear()
     marks[1].clear()
     if index is not None:
@@ -310,10 +311,11 @@ def measure_ms4(
             if not gpu_busy(index):
                 break
             time.sleep(5.0)
-    for t in range(GROUP_STEPS + 10, GROUP_STEPS + 10 + 4 * scenes.PERIOD):
-        step(t)
-    wp.synchronize()
-    newton_sim.check_capacity()
+    with newton_sim.defer_capacity_checks():
+        for t in range(GROUP_STEPS + 10, GROUP_STEPS + 10 + 4 * scenes.PERIOD):
+            step(t)
+        wp.synchronize()
+    result["replay_simulated_seconds"] = newton_sim.sim_time - start_time
 
     def mean_ms(plan: int, g: int) -> float:
         times = [wp.get_event_elapsed_time(m[g], m[g + 1]) for m in marks[plan]]

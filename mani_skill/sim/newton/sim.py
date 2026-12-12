@@ -1161,6 +1161,16 @@ class NewtonSim(BaseSim):
             self._check_capacity_after_control_step = check_after_step
 
     def _control_step(self) -> None:
+        self._collision_pipeline.collide(self.state, self._contacts)
+        self._advance_from_contacts()
+
+    def _advance_from_contacts(self) -> None:
+        """Capture-safe tail of a control step, including any later collisions.
+
+        The throughput profiler times the first collision separately. Both
+        paths must use the same buffer swaps, capacity samples and tick hooks.
+        Only the outer control_step() advances the clock and reads the device.
+        """
         # Keep public substep hooks working for instrumented simulations. Only
         # the outer operation accounts time, including during CUDA capture.
         self._inside_control_step = True
@@ -1168,7 +1178,7 @@ class NewtonSim(BaseSim):
             steps = self.cfg.sim_freq // self.cfg.control_freq
             assert isinstance(self.cfg, (NewtonSimConfig, SteelSimConfig))
             for i in range(steps):
-                if i == 0 or self.cfg.collide_every_substep:
+                if i > 0 and self.cfg.collide_every_substep:
                     self._collision_pipeline.collide(self.state, self._contacts)
                 self.physics_step()
             if steps % 2:

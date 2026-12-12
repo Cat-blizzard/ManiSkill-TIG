@@ -2,6 +2,8 @@
 # MS4's forward kinematics, and the targets must stay inside the joint limits.
 
 import numpy as np
+import pytest
+import warp as wp
 
 from benchmarks.scenes import throughput
 from benchmarks.scenes.env import ParityEnv, SceneSpec
@@ -49,3 +51,26 @@ def test_motions_stay_inside_the_joint_limits() -> None:
         z = position[2] + throughput.ROBOT_POSITION[2]
         assert abs(z - (2 * throughput.CUBE_HALF + 0.08)) < 1e-6
         assert abs(rotation[2, 2] + 1) < 1e-6
+
+
+@pytest.mark.gpu_sim
+def test_full_measurement_captures_without_reading_capacity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Exercise the split graphs that are skipped by the quick suite."""
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    from benchmarks.layers import throughput as layer
+
+    monkeypatch.setenv("MANISKILL_NEWTON_CHECK_CAPACITY", "1")
+    monkeypatch.setattr(layer, "WARMUP", 2)
+    monkeypatch.setattr(layer, "GROUP_STEPS", 2)
+    monkeypatch.setattr(layer, "GROUPS", 1)
+    result = layer.measure_ms4("T1", 1, None, breakdown=True)
+    actual = result["runtime"]["simulation"]["compiled"]
+    assert actual["capacity_check"] and actual["cuda_graph"]
+    assert result["replay_simulated_seconds"] == pytest.approx(
+        (10 + 4 * throughput.PERIOD) / 60
+    )
+    times = result["replayed_ms_per_step"]
+    assert all(np.isfinite(t) and t >= 0 for t in times.values())

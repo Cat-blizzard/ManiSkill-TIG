@@ -26,7 +26,12 @@ TOLERANCE = 1e-5
 
 
 def _falling_box(
-    sim_freq: int, control_freq: int, device: str | None, use_cuda_graph: bool = True
+    sim_freq: int,
+    control_freq: int,
+    device: str | None,
+    use_cuda_graph: bool = True,
+    *,
+    refresh: bool = False,
 ) -> tuple[NewtonSim, Actor]:
     sim = NewtonSim(
         num_envs=1,
@@ -35,6 +40,7 @@ def _falling_box(
             control_freq=control_freq,
             spacing=0.0,
             use_cuda_graph=use_cuda_graph,
+            collide_every_substep=refresh,
         ),
         physics_device=device,
     )
@@ -251,5 +257,46 @@ def test_standalone_steps_refresh_contacts_and_preserve_graph_input(
         assert sim.state is state
         assert sim.sim_time == pytest.approx(245 / 240)
         assert 0.99 < _height(cube) < 1.0
+    finally:
+        sim.close()
+
+
+@pytest.mark.parametrize("refresh", [False, True])
+@pytest.mark.parametrize("hz", [180, 240])
+def test_split_capture_uses_one_control_interval(
+    monkeypatch: pytest.MonkeyPatch, refresh: bool, hz: int
+) -> None:
+    """Splitting off collision must preserve tick order, buffer identity and host state."""
+    sim, actor = _falling_box(hz, 60, "cpu", refresh=refresh)
+    try:
+        log: list[str] = []
+        pipeline = sim._collision_pipeline
+        collide = pipeline.collide
+        advance = sim.physics_step
+        before = sim.state
+
+        def record(*args: Any, **kwargs: Any) -> Any:
+            log.append("contact")
+            return collide(*args, **kwargs)
+
+        def step() -> None:
+            log.append("physics")
+            advance()
+
+        monkeypatch.setattr(pipeline, "collide", record)
+        monkeypatch.setattr(sim, "physics_step", step)
+        monkeypatch.setattr(
+            sim, "check_capacity", lambda: pytest.fail("unexpected host read")
+        )
+        pipeline.collide(sim.state, sim._contacts)
+        sim._advance_from_contacts()
+        n = hz // 60
+        assert log == (
+            ["contact", "physics"] * n if refresh else ["contact"] + ["physics"] * n
+        )
+        assert sim.state is before and sim.sim_time == 0
+        assert _height(actor) == pytest.approx(
+            _discrete_fall(hz, 60)[0][0], abs=TOLERANCE
+        )
     finally:
         sim.close()
