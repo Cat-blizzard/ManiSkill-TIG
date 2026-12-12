@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from tools.qa.exports import ROOT
-from tools.qa.reporting import compare, receipt
+from tools.qa.reporting import Comparable, PytestReceipt, compare, receipt
 
 
 def test_receipt_includes_module_skips_and_teardown_errors(tmp_path: Path) -> None:
@@ -58,10 +58,10 @@ def test_receipt_includes_module_skips_and_teardown_errors(tmp_path: Path) -> No
     "nodes",
     [{}, {"a": "pass", "b": "skip"}, {"a": "pass"}, {"a": "xfail", "b": "xfail"}],
 )
-def test_incomplete_receipt(nodes: dict) -> None:
+def test_incomplete_receipt(nodes: dict[str, str]) -> None:
     """Zero exit status must not erase skips or missing cases."""
     result = receipt(
-        dict(
+        PytestReceipt(
             selected=["a", "b"],
             nodes={k: {"status": v} for k, v in nodes.items()},
             warnings=[],
@@ -75,12 +75,24 @@ def test_incomplete_receipt(nodes: dict) -> None:
 def test_missing_is_not_fixed() -> None:
     """Compare matched workloads and distinguish disappeared checks from repairs."""
 
-    def evidence(nodes, rate, shared=False):
+    def evidence(
+        nodes: dict[str, str], rate: float, shared: bool = False
+    ) -> Comparable:
         """Supply a compact synthetic run with a failed stage."""
         return {
             "schema": 1,
             "profile": "fast",
-            "stages": {"x": {"status": "fail", "nodes": nodes}},
+            "status": "attention",
+            "stages": {
+                "x": {
+                    "status": "fail",
+                    "severity": "high",
+                    "seconds": 1,
+                    "command": "pytest",
+                    "log": "x.log",
+                    "nodes": nodes,
+                }
+            },
             "samples": {
                 "cuda": {"metrics": {"rate": rate}, "workload": {"shared_gpu": shared}}
             },
@@ -99,7 +111,7 @@ def test_missing_is_not_fixed() -> None:
     }
     assert isinstance(compare(old, evidence({}, 8, True))["performance"]["cuda"], str)
     with pytest.raises(ValueError):
-        compare(old, dict(new, profile="full"))
+        compare(old, {**new, "profile": "full"})
 
 
 def test_only_reviewed_xfail_is_allowed() -> None:
@@ -108,7 +120,7 @@ def test_only_reviewed_xfail_is_allowed() -> None:
 
     for node in (EXPECTED_XFAIL, "new-failure"):
         result = receipt(
-            dict(
+            PytestReceipt(
                 selected=["ok", node],
                 nodes={"ok": {"status": "pass"}, node: {"status": "xfail"}},
                 deselected=[],

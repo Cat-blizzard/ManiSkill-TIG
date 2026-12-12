@@ -31,11 +31,16 @@ def test_process_memory_is_device_specific(monkeypatch: pytest.MonkeyPatch) -> N
     """Reject missing PID evidence even if another card reports the same PID."""
     pid = str(os.getpid())
     rows = [["other", pid, "123"], ["selected", "0", "14"], ["selected", pid, "47"]]
-    monkeypatch.setattr(
-        stability,
-        "nvidia_smi",
-        lambda query, **kw: rows if kw else [["selected", "31"]],
-    )
+
+    def telemetry(query: str, *, target: str = "--query-gpu") -> list[list[str]]:
+        """Serve fixture rows only for the two supported telemetry queries."""
+        if target == "--query-compute-apps":
+            assert query == "gpu_uuid,pid,used_memory"
+            return rows
+        assert target == "--query-gpu" and query == "uuid,utilization.gpu"
+        return [["selected", "31"]]
+
+    monkeypatch.setattr(stability, "nvidia_smi", telemetry)
     result = stability.gpu_resources("selected")
     assert result["vram_mib"] == 47 and result["other_compute_processes"] == 1
     assert result["gpu_util_pct"] == 31

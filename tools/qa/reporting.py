@@ -3,13 +3,117 @@
 import json
 from collections import Counter
 from pathlib import Path
+from typing import NotRequired, TypedDict
 
 EXPECTED_XFAIL = (
     "tests/sim/newton/test_actor.py::test_newton_actor_replication_respects_scene_idxs"
 )
 
 
-def receipt(data: dict) -> dict:
+class PytestReceipt(TypedDict):
+    """Fields consumed from the independent pytest hook."""
+
+    selected: list[str]
+    deselected: list[str]
+    nodes: dict[str, dict[str, str]]
+    warnings: list[dict[str, str]]
+    exit: int
+
+
+class ReceiptSummary(TypedDict):
+    """Summarize all selected tests including collection-time issues."""
+
+    counts: dict[str, int]
+    warnings: int
+    warning_categories: dict[str, int]
+    deselected: int
+    missing: list[str]
+    nodes: dict[str, str]
+    issues: dict[str, str]
+    passed: bool
+
+
+class DeviceCheck(TypedDict, total=False):
+    """Record hardware telemetry if the device lock was available."""
+
+    device_check: str
+
+
+class Stage(DeviceCheck):
+    """A process, an optional pytest result, or an unmet prerequisite."""
+
+    status: str
+    severity: str
+    log: str
+    command: str
+    seconds: float
+    cwd: NotRequired[str]
+    cuda_visible_devices: NotRequired[str]
+    exit: NotRequired[int]
+    receipt: NotRequired[str]
+    reason: NotRequired[str]
+    counts: NotRequired[dict[str, int]]
+    warnings: NotRequired[int]
+    warning_categories: NotRequired[dict[str, int]]
+    deselected: NotRequired[int]
+    missing: NotRequired[list[str]]
+    nodes: NotRequired[dict[str, str]]
+    issues: NotRequired[dict[str, str]]
+    passed: NotRequired[bool]
+
+
+class Sample(TypedDict):
+    """Compare lifetime metrics only across identical workloads."""
+
+    workload: dict[str, object]
+    metrics: dict[str, float]
+
+
+class Changes(TypedDict):
+    """Separate unresolved and missing evidence from successful repairs."""
+
+    new: list[str]
+    persistent: list[str]
+    fixed: list[str]
+    missing: list[str]
+    performance: dict[str, str | dict[str, float]]
+    warning_delta: dict[str, int]
+
+
+class Comparable(TypedDict):
+    """Minimum common fields for comparing reports of one profile."""
+
+    schema: int
+    profile: str
+    status: str
+    stages: dict[str, Stage]
+    samples: dict[str, Sample]
+
+
+class Report(Comparable):
+    """Identify a complete or interrupted run and its evidence."""
+
+    started: str
+    commit: str
+    branch: str
+    changes: str
+    host: str
+    system: str
+    python: str
+    cpu: str
+    packages: dict[str, str]
+    command: str
+    uncovered: list[str]
+    physics: str
+    comparison: str | Changes
+    output: str
+    integration_commit: NotRequired[str]
+    integration: NotRequired[dict[str, dict[str, object]]]
+    imported_quick: NotRequired[dict[str, str]]
+    previous: NotRequired[str]
+
+
+def receipt(data: PytestReceipt) -> ReceiptSummary:
     """Keep phase-level skips visible and fail closed on incomplete pytest evidence."""
     selected = data["selected"]
     nodes = {name: item["status"] for name, item in data["nodes"].items()}
@@ -34,7 +138,7 @@ def receipt(data: dict) -> dict:
     }
 
 
-def compare(previous: dict, current: dict) -> dict:
+def compare(previous: Comparable, current: Comparable) -> Changes:
     """Track changes at the stage and test level, keeping missing tests unresolved."""
     if (
         previous.get("status") == "incomplete"
@@ -43,9 +147,9 @@ def compare(previous: dict, current: dict) -> dict:
     ):
         raise ValueError("use the same profile and schema for comparison")
 
-    def statuses(report: dict) -> dict:
+    def statuses(report: Comparable) -> dict[str, str]:
         """Preserve stage failures even when a process produced no receipt."""
-        result = {}
+        result: dict[str, str] = {}
         for stage, data in report["stages"].items():
             result[stage] = data["status"]
             for node, status in data.get("nodes", {}).items():
@@ -53,24 +157,26 @@ def compare(previous: dict, current: dict) -> dict:
         return result
 
     old, new = statuses(previous), statuses(current)
-    changes = {
+    changes: Changes = {
         "new": [],
         "persistent": [],
         "fixed": [],
         "missing": sorted(old.keys() - new.keys()),
+        "performance": {},
+        "warning_delta": {},
     }
     for key, value in new.items():
         if value != "pass":
-            group = "persistent" if old.get(key) == value else "new"
-            changes[group].append(key)
+            if old.get(key) == value:
+                changes["persistent"].append(key)
+            else:
+                changes["new"].append(key)
         elif key in old and old[key] != "pass":
             changes["fixed"].append(key)
-    changes["performance"] = {}
-    changes["warning_delta"] = {
-        name: stage["warnings"] - previous["stages"][name]["warnings"]
-        for name, stage in current["stages"].items()
-        if "warnings" in stage and "warnings" in previous["stages"].get(name, {})
-    }
+    for name, stage in current["stages"].items():
+        earlier = previous["stages"].get(name)
+        if earlier and "warnings" in stage and "warnings" in earlier:
+            changes["warning_delta"][name] = stage["warnings"] - earlier["warnings"]
     for device, run in current["samples"].items():
         last = previous["samples"].get(device)
         if (
@@ -87,7 +193,7 @@ def compare(previous: dict, current: dict) -> dict:
     return changes
 
 
-def publish(out: Path, report: dict) -> None:
+def publish(out: Path, report: Report) -> None:
     """Refresh both reports after each stage so interrupted jobs stay incomplete."""
     lines = [
         f"# MS4 QA · {report['profile']} · {report['status']}",
@@ -128,8 +234,8 @@ def publish(out: Path, report: dict) -> None:
                 ]
             )
             lines.extend(f"- {s} · `{n}`" for n, s in stage.get("issues", {}).items())
-            if stage.get("reason"):
-                lines.append(stage["reason"])
+            if reason := stage.get("reason"):
+                lines.append(reason)
     for device, item in report.get("integration", {}).items():
         lines.extend(
             [
