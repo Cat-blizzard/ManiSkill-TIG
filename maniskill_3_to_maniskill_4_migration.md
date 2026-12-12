@@ -71,7 +71,12 @@ The legacy spelling `newton.mujoco_warp` emits a warning and resolves to
 `newton.mj_warp`. Other names, mismatched devices and invalid settings raise
 during construction. `BaseSimConfig` provides only the shared clock and
 spacing. Use the selected solver's configuration for solver-specific choices. A
-supplied configuration replaces the task's simulation defaults.
+supplied configuration replaces the task's simulation defaults. After creation,
+`env.sim_config` and `env.scene.physics_sim.cfg` expose the same resolved
+configuration. These bindings and `env.backend` are read-only. Reconfiguration
+rebuilds the scene with the same solver, clock and devices. To change them,
+pass the new options when creating a new environment. This keeps the compiled
+model, captured control steps, and simulator clock in agreement.
 
 ## Newton Steel on Linux (experimental)
 

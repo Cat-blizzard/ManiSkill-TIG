@@ -13,8 +13,7 @@ from mani_skill.agents.robots.panda.panda import Panda
 from mani_skill.envs.base_env import BaseEnv, EpisodeInfo, StateDict, no_reset_options
 from mani_skill.envs.registry import register_env
 from mani_skill.sim.core import Pose
-from mani_skill.sim.newton.sim import NewtonSimConfig
-from mani_skill.sim.newton.steel import SteelSimConfig
+from mani_skill.sim.core.base_sim import BaseSimConfig
 
 _TABLE_MODEL_FILE = str(PACKAGE_ASSET_DIR / "table.glb")
 _TABLE_HEIGHT = 0.9196429
@@ -38,10 +37,14 @@ class PickCube(BaseEnv):
     robot_init_qpos_noise = 0.02
 
     @property
-    def _default_sim_config(self) -> NewtonSimConfig | SteelSimConfig:
-        if self.backend.physics_backend == "newton.steel":
-            return SteelSimConfig()
-        return NewtonSimConfig(viewer_backend="viser")
+    def _default_sim_config(self) -> BaseSimConfig:
+        # Preserve the existing MuJoCo Warp viewer preference. Other backends
+        # choose their own defaults when binding the shared task configuration.
+        if self.backend.physics_backend == "newton.mj_warp":
+            from mani_skill.sim.newton.sim import NewtonSimConfig
+
+            return NewtonSimConfig(viewer_backend="viser")
+        return super()._default_sim_config
 
     def _load_agent(self, initial_agent_poses: Any = None) -> None:
         self._robot_start = (

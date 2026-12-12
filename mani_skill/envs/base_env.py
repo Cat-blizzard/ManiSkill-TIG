@@ -14,6 +14,7 @@ from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.base_sim import RENDER_MODES, BaseSim, BaseSimConfig
 from mani_skill.sim.core.utils.backend import BackendInfo, parse_sim_and_render_backend
 from mani_skill.sim.core.utils.worlds import world_indices
+from mani_skill.sim.factory import build_simulators
 
 if TYPE_CHECKING:
     from mani_skill.agents.base_agent import BaseAgent
@@ -45,11 +46,9 @@ class BaseEnv:
     reward_mode: str
     render_mode: Literal["human", "rgb_array"] | None
     num_envs: int = 1
-    backend: BackendInfo
     _physics_sim: BaseSim
     _render_sim: BaseSim
     scene: ManiSkillScene
-    sim_config: BaseSimConfig
     agent: "BaseAgent | None"
     """The robot of the task, or None for a task without robot."""
     default_robot_uids: str | None = None
@@ -122,7 +121,7 @@ class BaseEnv:
                 raise ValueError(f"unsupported observation mode {obs_mode!r}")
             if reward_mode not in ("dense", "normalized_dense", "sparse", "none"):
                 raise ValueError(f"unsupported reward mode {reward_mode!r}")
-        self.backend = parse_sim_and_render_backend(physics_backend, render_backend)
+        self._backend = parse_sim_and_render_backend(physics_backend, render_backend)
         if robot_uids is not None and not isinstance(robot_uids, str):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise NotImplementedError(
                 "Several robots (multi-agent tasks) are planned for milestone M3."
@@ -132,22 +131,21 @@ class BaseEnv:
         )
         self._control_mode = control_mode
         self.agent = None
-        from mani_skill.sim.newton.steel import SteelSimConfig
-
-        self.sim_config = self._default_sim_config if sim_config is None else sim_config
-        if self.backend.physics_backend == "newton.steel":
-            if type(self.sim_config) is BaseSimConfig:
-                self.sim_config = SteelSimConfig(
-                    spacing=self.sim_config.spacing,
-                    sim_freq=self.sim_config.sim_freq,
-                    control_freq=self.sim_config.control_freq,
-                )
-            elif not isinstance(self.sim_config, SteelSimConfig):
-                raise TypeError("newton.steel requires SteelSimConfig or BaseSimConfig")
-        elif isinstance(self.sim_config, SteelSimConfig):
-            raise TypeError("SteelSimConfig requires physics_backend='newton.steel'")
+        self._sim_config = (
+            self._default_sim_config if sim_config is None else sim_config
+        )
         self.scene = None  # type: ignore
         self.reset(seed=2026, reconfigure=True)
+
+    @property
+    def backend(self) -> BackendInfo:
+        """Resolved backend names and devices for the lifetime of the environment."""
+        return self._backend
+
+    @property
+    def sim_config(self) -> BaseSimConfig:
+        """Options bound to the live simulation. Create a new env to change them."""
+        return self._sim_config
 
     @property
     def _default_sim_config(self) -> BaseSimConfig:
@@ -475,17 +473,14 @@ class BaseEnv:
             self.scene.close()
             self.scene = None  # type: ignore
 
-        # parse_sim_and_render_backend validates the pair before any scene is built.
-        from mani_skill.sim.newton.sim import NewtonSim
-
-        self._physics_sim = NewtonSim(
+        self._physics_sim, self._render_sim = build_simulators(
+            self.backend,
             num_envs=self.num_envs,
             cfg=self.sim_config,
-            physics_device=self.backend.physics_device_id,
-            render_device=self.backend.render_device_id,
             render_mode=self.render_mode,
         )
-        self._render_sim = self._physics_sim
+        # A generic config acquires the chosen backend's defaults during binding.
+        self._sim_config = self._physics_sim.cfg
         self.scene = ManiSkillScene(
             physics_sim=self._physics_sim,
             render_sim=self._render_sim,

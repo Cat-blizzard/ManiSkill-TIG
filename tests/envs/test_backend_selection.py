@@ -75,3 +75,61 @@ def test_backend_pair() -> None:
 def test_invalid_sim_options(name: str, value: Any) -> None:
     with pytest.raises(ValueError):
         NewtonSimConfig(**{name: value})
+
+
+@pytest.mark.parametrize(
+    ("backend", "other", "solver_name"),
+    [
+        ("newton.mj_warp:cpu", "newton.steel:cpu", "SolverMuJoCo"),
+        ("newton.steel:cpu", "newton.mj_warp:cpu", "SolverSteel"),
+    ],
+)
+def test_rebuild_keeps_bound_backend_clock_and_solver(
+    backend: str, other: str, solver_name: str
+) -> None:
+    from mani_skill.sim.core.base_sim import BaseSimConfig
+    from mani_skill.sim.newton.steel import SteelSimConfig
+
+    request = BaseSimConfig(sim_freq=100, control_freq=20)
+    env = make("PickCube-v1", physics_backend=backend, sim_config=request)
+    try:
+        original = env.scene.physics_sim
+        bound = env.sim_config
+        assert bound is original.cfg
+        assert isinstance(
+            bound, SteelSimConfig if "steel" in backend else NewtonSimConfig
+        )
+        # A frozen dataclass alone does not prevent replacing the whole object.
+        other_cfg = SteelSimConfig() if "steel" in other else NewtonSimConfig()
+        for owner, key, value in (
+            (env, "backend", parse_sim_and_render_backend(other, None)),
+            (env, "sim_config", other_cfg),
+            (original, "cfg", BaseSimConfig()),
+            (original, "timestep", 0.5),
+        ):
+            with pytest.raises(AttributeError, match=key):
+                setattr(owner, key, value)
+
+        for rebuild in (False, True):
+            if rebuild:
+                env.reset(reconfigure=True)
+                assert env.scene.physics_sim is not original
+            sim = env.scene.physics_sim
+            assert env.sim_config is sim.cfg is bound
+            assert env.scene.render_sim is sim
+            env.step(None)
+            runtime = env.get_runtime_config()
+            readback = runtime["simulation"]
+            assert runtime["backend"]["physics_backend"] == backend.split(":")[0]
+            assert readback["compiled"]["solver_implementation"] == solver_name
+            assert readback["physics_steps_per_control"] == 5
+            assert readback["physics_dt_seconds"] == pytest.approx(1 / 100)
+            assert sim.sim_time == pytest.approx(1 / 20)
+            assert runtime["episode"]["seconds"] == pytest.approx(2.5)
+            assert runtime["requested"]["sim_config"] == {
+                "spacing": 2.0,
+                "sim_freq": 100,
+                "control_freq": 20,
+            }
+    finally:
+        env.close()

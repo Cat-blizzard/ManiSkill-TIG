@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
-from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal, Sequence
 
 import numpy as np
@@ -80,8 +79,6 @@ class BaseSim(ABC):
     """The torch device that the physics engine returns data on."""
     render_device: Any
     """The torch device that the renderer returns data on."""
-    cfg: BaseSimConfig
-    """The configuration for the simulation backend."""
     render_mode: RENDER_MODES | None
     """The mode of rendering to use."""
     num_envs: int
@@ -115,7 +112,7 @@ class BaseSim(ABC):
         if render_device is None:
             render_device = "cpu"
         self.num_envs = num_envs
-        self.cfg = cfg or BaseSimConfig()
+        self._cfg = cfg or BaseSimConfig()
         self.render_mode = render_mode
         self.physics_device = physics_device
         self.render_device = render_device
@@ -129,7 +126,12 @@ class BaseSim(ABC):
     # ---------------------------------------------------------------------------- #
     # Shared derived properties
     # ---------------------------------------------------------------------------- #
-    @cached_property
+    @property
+    def cfg(self) -> BaseSimConfig:
+        """The configuration used by the compiled model, step clock and graphs."""
+        return self._cfg
+
+    @property
     def timestep(self) -> float:
         """The physics timestep (dt) of the simulation in seconds."""
         return 1.0 / self.cfg.sim_freq
