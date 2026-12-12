@@ -176,6 +176,11 @@ class USDLoader:
     with ``metersPerUnit`` (1 when it is not written), masses with ``kilogramsPerUnit``,
     angles from degrees, and a Y-up stage is turned Z-up.
 
+    Optional Newton attributes override other sources only when the composed
+    stage supplies a value at default time. Registering a schema at import
+    time does not create an authored setting. Applied MjcPhysics APIs retain
+    the loader's explicit defaults even without an installed schema plugin.
+
     Structure:
 
     - Rigid bodies connected by joints become articulations, one per connected group.
@@ -790,11 +795,19 @@ class _Parser:
         return self.up @ matrix
 
     def _attr(self, prim: Any, name: str) -> Any:
-        """Value of an attribute that has one, else None."""
+        """Read a composed default-time value, excluding implicit Newton settings."""
         attribute = prim.GetAttribute(name)
-        if attribute and attribute.HasValue():
-            return attribute.Get()
-        return None
+        if not attribute or not attribute.HasValue():
+            return None
+        if name.startswith("newton:"):
+            # An optional plugin registered before the first stage can add
+            # e.g. contactMargin=0. A time sample alone can also make
+            # HasAuthoredValue() true while Get() still returns that fallback.
+            usd = self.px.Usd
+            info = attribute.GetResolveInfo(usd.TimeCode.Default())
+            if info.GetSource() == usd.ResolveInfoSourceFallback:
+                return None
+        return attribute.Get()
 
     def _mjc(self, prim: Any, name: str) -> Any:
         """An attribute's value, or the MjcPhysics fallback when its API is applied."""
@@ -1265,10 +1278,16 @@ class _Parser:
         ):
             for name in names:
                 value = self._mjc(prim, name)
-                # Newton's schema writes -inf for "the engine's default".
-                if value is not None and math.isfinite(float(value)):
-                    params[key] = float(value) * self.mpu
-                    break
+                if value is None:
+                    continue
+                # Newton uses -inf as the explicit "engine default" sentinel.
+                distance = float(value)
+                if name.startswith("newton:") and distance == -math.inf:
+                    continue
+                if not math.isfinite(distance):
+                    raise ValueError(f"{prim.GetPath()} has non-finite {name}")
+                params[key] = distance * self.mpu
+                break
         if material is not None:
             material_prim = self.stage.GetPrimAtPath(material.primPath)
             for key, frictions in (
