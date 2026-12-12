@@ -299,3 +299,21 @@ summarizes measured scope and unsupported capabilities.
   retain the results. Logs in `phase2/artifacts/calibration.SiH8cma8`.
 - The clean archive at `9c3d1ba6` also passed 52 joint tests across vision,
   asset integration and asset recording. Do not add overlapping group counts.
+
+## Phase 2 · 2026-12-13 · lease ownership and resource probes
+
+- The optional asset session in `dd8488bf` keeps the native task if wrapper
+  creation fails. Added `close_on_init_error=False` for this explicit handoff.
+  Constructor and session tests passed in the separate overlay. Direct wrapping
+  still owns initialization failure by default.
+- Added a guarded bounded matrix, activity counters, a repeated capture/rebuild
+  probe and a separate weak-reference diagnostic. The first sweep used CPU
+  Newton and OSMesa, then a shared RTX 5090 at 1, 16, 64, 128 and 256 worlds.
+  A fresh Warp cache on CPU required 63 compiled modules and 96.31 s process
+  wall time in the single-world run. Raw results live in
+  `phase2/artifacts/bench-v2`. Measure steady runs separately.
+- Both 250-step CPU runs completed six rebuilds. Replaced camera, recording,
+  display and texture objects expired promptly. Old native simulation objects
+  survived temporarily even in the no-camera control. Explicit collection
+  cleared the observed weak references. A separate glibc diagnostic returned
+  additional pages. No forced collection or trim in production code.
