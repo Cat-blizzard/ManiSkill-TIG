@@ -231,3 +231,33 @@ at the wrapper boundary only. For the core's newer capabilities, see the
 `borrow_observations=False` for normal ownership. Only enable it for a
 consumer that completes reads before the next policy draw. See the
 [training and synchronization audit](LEARNING.zh-CN.md).
+
+## Integration handoff at `8799ed43`
+
+The common Git ancestor of this branch and the integration line is
+`abcf45a5`. Comparing the two revisions with that ancestor identifies
+seven paths edited independently on both sides. This is a review list.
+No branch was merged. The `mani_skill`, `tests/integration` and
+`examples/integration` trees at `8799ed43` match `5c12f2e4` exactly.
+The additional source export excludes the old visual and asset components
+before inserting the two measured versions. Do not replace the integrated
+documentation wholesale when reviewing the changes.
+
+| Shared path | What Core should keep on integration |
+| --- | --- |
+| `mani_skill/vision/env.py` | One native clock delegate, the live graph and observation mode fields, the new binding generation and retry semantics. The wrapper supports a core without a clock through explicit failure on a clock request. |
+| `mani_skill/vision/newton_source.py` | Prefer the integrated static row and observation boundary accessors. The opt-in fallback exists for the older pinned core. Do not execute both code paths. |
+| `mani_skill/vision/newton_renderer.py` | One read-only captured-graph property. Keep visual scratch cleanup and graph invalidation. |
+| `benchmarks/vision/geometry.py` | Preserve the core's explicit float64 XYZ residual before taking the norm, plus the additional named camera frame and reprojection measurements. |
+| `docs/vision/README.md` | Preserve the platform integration navigation and the standalone Linux usage, support matrix and QA links. |
+| `docs/vision/DELIVERY.zh-CN.md` | Retain the dated first phase scope, the later platform recording links and the second phase entry. |
+| `docs/vision/INTEGRATION.md` | Distinguish the already available integrated observation checks from old-core fallbacks and the outstanding review requests. |
+
+The integration line also ships `examples/integration/pickcube.py`.
+Its construction contract explicitly retains the verified task until the
+wrapper returns. On accepting this version of Vision, specify
+`close_on_init_error=False` in that particular constructor call. This
+leaves the example's outer exception handler in charge of the task
+throughout camera argument evaluation and failed construction. On
+success, the wrapper remains the owner. A direct caller with no outer
+cleanup should leave the default enabled.

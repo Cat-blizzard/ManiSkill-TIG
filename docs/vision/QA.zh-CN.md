@@ -117,6 +117,8 @@ done
 
 交接复查使用第五行组合。第四行曾使用同一组测试，把下方两个提交替换成第四行对应值并选择新目录即可复验。该版本的核心支持求解中断保护。`probe_interrupted.py` 只通过显式文件名选择，不会在旧核心的常规回归中执行。第一次失败后恢复，第二次失败后重建。CPU 和 GPU 组都沿用原生控制间隔。
 
+**请单独选择探针文件。** 在本次 pytest 环境中，如果同一次调用同时列出 `tests/vision` 和 `tests/vision/probe_interrupted.py`，父目录的默认收集会漏掉这个非默认文件。联合 GPU 组的 23 项包含原生中断测试。对相机和录制的中断验证需要再单独运行两个 GPU 探针。可在相同命令中加 `--collect-only` 核对名称。
+
 ```bash
 (
   cd "$WORK"
@@ -127,11 +129,13 @@ done
     --vision f00f03997ccf55a8e0fe4562fa4b621be2f68071 --out "$D/combined"
   cd "$D/combined"
   export PYTHONPATH="$PWD:$RUN/phase2/pt-stack:$RUN/extra"
-  selected=(tests/vision tests/vision/probe_interrupted.py tests/integration
+  selected=(tests/vision tests/integration
     tests/asset_manager/test_visual.py tests/asset_manager/test_session.py
     tests/asset_manager/test_materials.py tests/asset_manager/test_integration.py
     tests/asset_manager/test_recording.py tests/envs/test_pick_cube_training.py)
   "$PT" -m pytest -p no:cacheprovider --tb=short -ra -q -m 'not gpu_sim' "${selected[@]}"
+  "$PT" -m pytest -p no:cacheprovider --tb=short -ra -q -m 'not gpu_sim' \
+    tests/integration/test_interrupted_step.py tests/vision/probe_interrupted.py
   export PYTHONPATH="$PWD:$RUN/extra"
   "$PY" -m pytest -p no:cacheprovider --tb=short -ra -q -m 'not gpu_sim' "${selected[@]}"
 )
@@ -202,10 +206,13 @@ done
   export PYTHONPATH="$PWD:$RUN/extra"
   run_vision_gpu env PYTHONPATH="$PWD:$RUN/phase2/pt-stack:$RUN/extra" \
     "$PT" -m pytest -p no:cacheprovider --tb=short -ra -q -m gpu_sim \
-    tests/vision tests/vision/probe_interrupted.py tests/integration \
+    tests/vision tests/integration \
     tests/asset_manager/test_visual.py tests/asset_manager/test_session.py \
     tests/asset_manager/test_materials.py tests/asset_manager/test_integration.py \
     tests/asset_manager/test_recording.py tests/envs/test_pick_cube_training.py
+  run_vision_gpu env PYTHONPATH="$PWD:$RUN/phase2/pt-stack:$RUN/extra" \
+    "$PT" -m pytest -p no:cacheprovider --tb=short -ra -vv -m gpu_sim \
+    tests/vision/probe_interrupted.py
 )
 ```
 
@@ -263,7 +270,31 @@ nsys export --type=sqlite -o "$D/events.sqlite" "$D/events.nsys-rep"
 | `logs/recovery.log`、`logs/recording-recovery.log`、`logs/vision-torch-all.log` | 第三行组合的原生中断保护、视觉异常与可选包检查 |
 | `logs/pins.log`、`logs/combined*.log` | 第四行组合的资产定向检查和双解释器选择 |
 | `logs/guards.log`、`logs/handoff-*.log` | 第五行组合的中断保护与交接复查。`handoff-usd.log` 为单独运行时的失败复现。 |
+| `logs/handoff-cuda.log`、`logs/gpu-cases.log` | 第五行 GPU 整组选项的实际执行结果和同一解释器单独收集的用例名称。仅收集时隐藏设备，实际执行时持有设备锁。 |
+| `logs/interrupt-cuda.log` | 单独选择相机 GPU 中断探针的实际执行结果，两个求解器各有一条通过记录。 |
+| `probes/test-collection.json` | Torch 环境中的联合组与单独相机探针名称。GPU 分组为 23 与 2，CPU 为 217 与 4。收集数包含运行时可能跳过的用例。 |
 | `probes/usd-evidence/` | 单独进程、无视觉副本、导入顺序及每条碰撞记录对照 |
 | `probes/fresh_check.json` | 两次独立录像的实际身份、数值数组和有效视觉部件复核 |
 
 普通回归首先按版本和解释器比较，不要只看总数。检查报告是否出现意外跳过、未选择的设备、加载其它副本、物理或视觉资源被替换、样本校验失败等情况。
+
+### 集成版本的示例关闭次数
+
+在 `8799ed43` 增量检查中，`mani_skill`、`examples/integration`、`tests/integration` 与上表第五行对应 Git 子树相同。以下命令使用本次实测的视觉提交。`EVIDENCE` 是解压后的证据包根目录。脚本记录原调用与配置失败清理选项后的不同路径，不会编辑任何被测文件。
+
+```bash
+(
+  cd "$WORK"
+  export PYTHONPATH="$PWD:$RUN/extra"
+  "$PY" -m examples.vision.joint_archive --replace-components \
+    --core 8799ed435cb48fd18ab4e1f2c3b373274db8f84d \
+    --assets 759d3a86543f9e4d9c266caf1d772147ab3821f2 \
+    --vision c367fcef87201907d9157f05f432d4d74fa26716 --out "$D/ownership"
+  cd "$D/ownership"
+  export PYTHONPATH="$PWD:$RUN/extra"
+  "$PY" -m pytest -q -p no:cacheprovider --tb=short -ra -m 'not gpu_sim' \
+    tests/integration/test_pickcube_recording.py tests/vision/test_imports.py \
+    tests/vision/probe_interrupted.py
+  "$PY" "$EVIDENCE/probes/ownership.py" "$D/counts.json"
+)
+```

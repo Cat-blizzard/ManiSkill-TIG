@@ -1,4 +1,24 @@
 {
+  "torch_selection": {
+    "gpu_sim": {
+      "main_count": 23,
+      "standalone_count": 2,
+      "standalone_names": [
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[newton-cuda:0-mj_warp]",
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[newton-cuda:0-steel]"
+      ]
+    },
+    "not gpu_sim": {
+      "main_count": 217,
+      "standalone_count": 4,
+      "standalone_names": [
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[newton-cpu-mj_warp]",
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[newton-cpu-steel]",
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[osmesa-cpu-mj_warp]",
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[osmesa-cpu-steel]"
+      ]
+    }
+  },
   "sources": {
     "22f64512b796": {
       "core": "75836858103141831531d8afb41df695d1e749a7",
@@ -34,6 +54,11 @@
       "vision": "a72b95913285320d20a29b202d721db7e286ec49",
       "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
     },
+    "c367fcef8720-contract": {
+      "core": "8799ed435cb48fd18ab4e1f2c3b373274db8f84d",
+      "vision": "c367fcef87201907d9157f05f432d4d74fa26716",
+      "assets": "759d3a86543f9e4d9c266caf1d772147ab3821f2"
+    },
     "f00f03997ccf-forward": {
       "core": "14a5eb7cf8bcf2212a9cd0f3a517ab7dc9b5e4e2",
       "vision": "f00f03997ccf55a8e0fe4562fa4b621be2f68071",
@@ -63,12 +88,16 @@
     "handoff-full.log": "212 passed, 5 skipped, 23 deselected, 6 warnings in 288.90s (0:04:48)",
     "handoff-usd.log": "1 failed, 4 passed, 9 deselected in 5.27s",
     "handoff-all-usd.log": "214 passed, 1 skipped, 21 deselected, 6 warnings in 230.60s (0:03:50)",
+    "handoff-all-repeat.log": "214 passed, 1 skipped, 21 deselected, 6 warnings in 235.71s (0:03:55)",
     "pinned-final.log": "121 passed, 3 skipped, 15 deselected, 6 warnings in 141.00s (0:02:21)",
     "minimal-recheck.log": "71 passed, 14 skipped, 13 deselected in 59.69s",
+    "contract.log": "8 passed, 4 deselected in 19.64s",
     "candidate-cuda.log": "13 passed, 1 skipped, 64 deselected in 22.49s",
     "bridge-cuda-final.log": "2 passed, 3 deselected in 13.83s",
     "forward-cuda.log": "13 passed, 22 deselected in 56.29s",
-    "torch-update-cuda-4.log": "2 passed, 3 deselected in 20.90s"
+    "torch-update-cuda-4.log": "2 passed, 3 deselected in 20.90s",
+    "handoff-cuda.log": "23 passed, 217 deselected in 75.63s (0:01:15)",
+    "interrupt-cuda.log": "2 passed, 4 deselected in 12.32s"
   },
   "open_issues": [
     {
@@ -88,6 +117,43 @@
       "direction": "Verify schema defaults and explicit values with the core loader and asset owners in both fresh-process orders."
     }
   ],
+  "example_ownership": {
+    "sources": {
+      "core": "8799ed435cb48fd18ab4e1f2c3b373274db8f84d",
+      "vision": "c367fcef87201907d9157f05f432d4d74fa26716",
+      "assets": "759d3a86543f9e4d9c266caf1d772147ab3821f2"
+    },
+    "records": [
+      {
+        "close_on_init_error": "default",
+        "flow": "invalid_camera_graph_on_cpu",
+        "error": "visual graph replay requires a rigid CUDA scene",
+        "task_close_calls": 2,
+        "scene_close_calls": 1
+      },
+      {
+        "close_on_init_error": false,
+        "flow": "invalid_camera_graph_on_cpu",
+        "error": "visual graph replay requires a rigid CUDA scene",
+        "task_close_calls": 1,
+        "scene_close_calls": 1
+      },
+      {
+        "close_on_init_error": "default",
+        "flow": "normal",
+        "error": null,
+        "task_close_calls": 1,
+        "scene_close_calls": 1
+      },
+      {
+        "close_on_init_error": false,
+        "flow": "normal",
+        "error": null,
+        "task_close_calls": 1,
+        "scene_close_calls": 1
+      }
+    ]
+  },
   "fresh_process": {
     "newton": {
       "repeat_run": "a74ac9e07a544705addca004c8303b75",

@@ -451,3 +451,51 @@ skipped in that interpreter. Static checks covered 48 Python files.
   correspondence and optional device actions. No upstream submission or
   other branch integration was performed. See the [handoff](PHASE2.zh-CN.md)
   and [reproduction guide](QA.zh-CN.md).
+
+### Independent handoff verification
+
+A connection closed after the first 3.13 handoff log had its test summary.
+The identical selection was run again in a fresh process, saving its exit
+status with the result. The repeat passed 214 cases, skipped the optional
+Torch module, deselected 21 GPU cases and exited 0. The USD order sensitivity
+remains a separate open finding. The no-assets CPU selection with optional
+extras hidden reproduced the earlier 71 passes and 14 optional skips.
+
+The first handoff at `c367fcef` was mirrored under
+`phase2/delivery-c367fcef8720`. All five extracted recordings verified against
+the respective real asset trees in the original source archives. Linux and
+Windows regenerated the performance CSV and the USD order summary identically.
+Recovery from a bare repository containing only the shallow phase-one
+baseline reproduced the same Git tree. The current bundle and ZIP file
+digests are listed next to the delivery files in `SHA256SUMS.txt`.
+
+### Cross-check at integration `8799ed43`
+
+No change in the integrated runtime or the two integration subtrees used by
+the preceding checks. The source comparison against `abcf45a5` found seven
+jointly edited files. Documented what each side needs to retain without a
+merge. Using the asset handoff and Vision `c367fcef`, eight targeted CPU
+tests passed. Four separate instrumentation runs of the integrated recording
+example counted task and native scene closes. A failed camera constructor
+caused two task close calls and one scene release. Simulating the example
+retaining failure ownership gave exactly one call at each level. See
+[the narrow caller change](INTEGRATION.md#integration-handoff-at-8799ed43).
+
+### CUDA interruption and recovery
+
+The final `5c12f2e4 / 759d3a86 / f00f0399` CUDA selection passed all
+23 cases in 75.63 seconds using the optional Torch interpreter. The guard
+deferred execution during contention. Once locked, physical GPU 0 reported
+0% and 545 MiB three times. The 23 names include native
+interruption recovery on both solvers. Inspection of the collected names
+showed that supplying a parent test directory and a nonstandard file in
+that directory together omitted the latter. The QA commands now use a
+separate invocation for camera interruptions on both CPU and GPU.
+
+After separating the probe, a fresh collection confirmed the same ordered
+23 GPU names for the main group and two disjoint camera cases. CPU collection
+gave 217 in the main group and four distinct camera cases before runtime
+skips. Both named CUDA camera cases passed in 12.32 seconds under the device
+lock. Their verbose log is `logs/interrupt-cuda.log`. The host exception was
+injected after a real native graph launch. Both paths blocked all four
+readers and reproduced every image after snapshot recovery and rebuild.
