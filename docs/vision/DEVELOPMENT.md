@@ -287,3 +287,15 @@ summarizes measured scope and unsupported capabilities.
   527 MiB including an idle resident context. The lifecycle and GPU test group
   passed 9 tests, 10 deselected. See `phase2/logs/cuda-lifecycle-1.log`.
 - [Asset workflow and interpretation](ASSETS.md) describes this evidence.
+
+## Phase 2 · 2026-12-13 · analytic calibration
+
+- Independent screen rectangles, camera-space lifting, GL/CV pose checks,
+  translated and rotated worlds, exact clipping limits, and live PickCube
+  measurements on both solvers passed on CPU, CUDA and OSMesa. The CPU
+  camera and calibration group passed 7, deselected 1. GPU clip tests and
+  both CUDA solver measurements completed under the existing idle-device gate.
+- [Geometry report](GEOMETRY.md) and [measurements](phase2-geometry.json)
+  retain the results. Logs in `phase2/artifacts/calibration.SiH8cma8`.
+- The clean archive at `9c3d1ba6` also passed 52 joint tests across vision,
+  asset integration and asset recording. Do not add overlapping group counts.
