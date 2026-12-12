@@ -74,3 +74,36 @@ materials and original PBR behaviour cannot be inferred from those buffers.
 File roles are checked separately even when paths coincide. Procedural cube
 and plane geometry has no fabricated asset ID. Keep any future deferred image
 reads under an asset lease through decoding and upload.
+
+## Optional lease API
+
+The baseline `61362a95` has the construction-only recorder used above.
+A separate compatibility run against `dd8488bf` also exercises a longer lease.
+Use the same core and pass `--assets dd8488bf` to the archive assembler.
+Run `python -m pytest tests/vision/test_asset_run.py` in that independent copy.
+
+```python
+from mani_skill.asset_manager import AssetRecorder
+from mani_skill.envs import make
+from mani_skill.vision.env import VisionEnv
+from mani_skill.vision.pick_cube import pick_cube_cameras
+
+recorder = AssetRecorder(history=True)
+with recorder.environment(
+    lambda: make("PickCube-v1", physics_backend="newton.mj_warp:cpu", obs_mode="none"),
+    "panda", "table",
+) as session:
+    view = session.bind(lambda raw: VisionEnv(
+        raw, pick_cube_cameras(), close_on_init_error=False
+    ))
+    images, info = session.reset(seed=42)
+    view.step(None)
+    session.checkpoint()
+```
+
+This session retains close responsibility until a wrapper is returned. Only
+in this arrangement set `close_on_init_error=False` to release partially built
+cameras and leave native cleanup to the session on failure. Send resets through
+the session and issue steps on the returned wrapper. A native scene generation
+starts at zero. A successful visual bind starts at one and can also advance
+during recovery when the native scene is unchanged. Record the two separately.

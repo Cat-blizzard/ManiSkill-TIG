@@ -75,10 +75,16 @@ class VisionEnv:
         output: Literal["numpy", "warp"] = "numpy",
         appearance: Appearance | None = None,
         use_cuda_graph: bool = False,
+        close_on_init_error: bool = True,
     ) -> None:
-        """Take ownership on entry, including on validation or binding failure."""
+        """Take ownership on success and normally on failure too.
+
+        Pass close_on_init_error=False only when an outer owner explicitly
+        retains the task until the wrapper factory returns successfully.
+        """
         with ExitStack() as startup:
-            startup.callback(env.close)
+            if close_on_init_error:
+                startup.callback(env.close)
             if env.render_mode is not None or render_mode not in (None, "rgb_array"):
                 raise ValueError(
                     "VisionEnv needs a headless task and supports None or rgb_array"
@@ -106,6 +112,7 @@ class VisionEnv:
             self._source: LiveSource | None = None
             self._policy: NewtonRenderer | OSMesaRenderer | None = None
             self._recording: NewtonRenderer | OSMesaRenderer | None = None
+            startup.callback(self._release)
             self._bind()
             startup.pop_all()
 

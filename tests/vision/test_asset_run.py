@@ -166,3 +166,71 @@ def test_multiple_meshes_per_actor(tmp_path: Path) -> None:
     api.verify_manifest(path, manager=manager).require_match()
     (tmp_path / "quadrants.png").write_bytes(b"changed")
     assert not api.verify_manifest(path, manager=manager).ok
+
+
+@pytest.mark.skipif(
+    not hasattr(api.AssetRecorder, "environment"), reason="needs leased session API"
+)
+@pytest.mark.parametrize("solver", ["mj_warp", "steel"])
+def test_leased_asset_session(
+    solver: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Exercise the optional later phase-2 lease API with one explicit owner."""
+    recorder = api.AssetRecorder(history=True)
+
+    def native() -> BaseEnv:
+        return make(
+            "PickCube-v1",
+            num_envs=2,
+            obs_mode="none",
+            physics_backend=f"newton.{solver}:cpu",
+        )
+
+    from mani_skill.vision.pick_cube import pick_cube_cameras
+
+    def adopt(raw: BaseEnv) -> VisionEnv:
+        return VisionEnv(raw, pick_cube_cameras(64, 48), close_on_init_error=False)
+
+    def invalid(raw: BaseEnv) -> VisionEnv:
+        return VisionEnv(raw, (), close_on_init_error=False)
+
+    with recorder.environment(native, "panda", "table") as session:
+        close = Mock(wraps=session.native.close)
+        monkeypatch.setattr(session.native, "close", close)
+        wrapped = session.bind(adopt)
+        reset = session.reset(seed=13)[0]["sensor_data"]
+        stepped = wrapped.step(None)[0]["sensor_data"]
+        partial = session.reset(seed=47, env_idx=[1])[0]["sensor_data"]
+        np.testing.assert_array_equal(
+            partial["wrist"]["depth"][0], stepped["wrist"]["depth"][0]
+        )
+        assert session.generation == 0 and wrapped.binding_generation == 1
+        rebuilt = session.reset(seed=13, reconfigure=True)[0]["sensor_data"]
+        np.testing.assert_array_equal(
+            rebuilt["wrist"]["depth"], reset["wrist"]["depth"]
+        )
+        assert session.generation == 1 and wrapped.binding_generation == 2
+        session.checkpoint()
+        output = tmp_path / "leased.json"
+        recorder.save_run(output)
+        api.verify_run(
+            output, runtime_config=wrapped.get_runtime_config()
+        ).require_match()
+        session.close()
+    close.assert_called_once_with()
+    events = json.loads(output.read_text())["events"]
+    assert [e["operation"] for e in events] == [
+        "build",
+        "bind",
+        "reset",
+        "reset",
+        "reset",
+        "checkpoint",
+    ]
+    assert events[3]["details"]["reset"]["worlds"] == [1]
+    with recorder.environment(native, "panda", "table") as session:
+        close = Mock(wraps=session.native.close)
+        monkeypatch.setattr(session.native, "close", close)
+        with pytest.raises(ValueError, match="camera"):
+            session.bind(invalid)
+    close.assert_called_once_with()
