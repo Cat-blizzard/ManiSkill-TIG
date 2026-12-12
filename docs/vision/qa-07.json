@@ -1,0 +1,221 @@
+{
+  "joint": "cabda6c43c95ce91fa3420d710be3ea0eabb5aae",
+  "before": "7e6ffed99920610c8a6cbedd61191947c77a29ae",
+  "after": "5a8469d1ef9fd84072991fb83115f784425c5eb9",
+  "qa": "fadbdac0e17e1ade6da98e93b94227315d5c2afd",
+  "task": "PickCube-v1",
+  "solver": "newton.mj_warp",
+  "size_wh": [
+    80,
+    60
+  ],
+  "seed_pairs": [
+    [
+      2800,
+      45
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      6,
+      7
+    ],
+    [
+      8,
+      9
+    ],
+    [
+      10,
+      11
+    ],
+    [
+      12,
+      13
+    ],
+    [
+      14,
+      15
+    ],
+    [
+      16,
+      17
+    ],
+    [
+      18,
+      19
+    ],
+    [
+      20,
+      21
+    ],
+    [
+      22,
+      23
+    ],
+    [
+      24,
+      25
+    ],
+    [
+      26,
+      27
+    ],
+    [
+      28,
+      29
+    ],
+    [
+      30,
+      31
+    ]
+  ],
+  "measurements": {
+    "cpu": {
+      "front": {
+        "before_rejected": [],
+        "before_max_orthogonality_error": 5.879623188320693e-08,
+        "after_rejected": [],
+        "after_max_orthogonality_error": 6.849508515927027e-08,
+        "valid_pixels": 131511,
+        "max_abs_det_minus_one": 5.192014518318189e-08,
+        "max_abs_xyz_m": 3.4673002957674726e-07,
+        "max_abs_pixel_error": 1.2761753993117964e-05
+      },
+      "wrist": {
+        "before_rejected": [
+          2800,
+          4,
+          6,
+          8,
+          11,
+          12,
+          14,
+          22,
+          23,
+          30
+        ],
+        "before_max_orthogonality_error": 3.6210662410773864e-06,
+        "after_rejected": [],
+        "after_max_orthogonality_error": 3.3434541046872823e-07,
+        "valid_pixels": 163200,
+        "max_abs_det_minus_one": 4.3631719837122773e-07,
+        "max_abs_xyz_m": 7.683499514410386e-08,
+        "max_abs_pixel_error": 1.5963991181422443e-05
+      },
+      "case_c": [
+        {
+          "status": "fail",
+          "errors_by_mode": {
+            "original": 3,
+            "restored": 3,
+            "rebuilt": 3
+          }
+        },
+        {
+          "status": "pass",
+          "errors_by_mode": {
+            "original": 0,
+            "restored": 0,
+            "rebuilt": 0
+          }
+        }
+      ],
+      "trajectory_max_abs_delta": {
+        "state": 0.0,
+        "body_q": 0.0,
+        "body_qd": 0.0,
+        "joint_q": 0.0,
+        "joint_qd": 0.0,
+        "clock": 0.0,
+        "elapsed": 0.0,
+        "reward": 0.0,
+        "success": 0.0,
+        "terminated": 0.0,
+        "truncated": 0.0
+      }
+    },
+    "cuda": {
+      "front": {
+        "before_rejected": [],
+        "before_max_orthogonality_error": 1.0274186834635657e-07,
+        "after_rejected": [],
+        "after_max_orthogonality_error": 5.879623188320693e-08,
+        "valid_pixels": 131511,
+        "max_abs_det_minus_one": 4.088637406418627e-08,
+        "max_abs_xyz_m": 2.6817679277257866e-07,
+        "max_abs_pixel_error": 1.2126733231809794e-05
+      },
+      "wrist": {
+        "before_rejected": [
+          3,
+          4,
+          7,
+          11,
+          25
+        ],
+        "before_max_orthogonality_error": 2.620140711284691e-06,
+        "after_rejected": [],
+        "after_max_orthogonality_error": 3.498152727487991e-07,
+        "valid_pixels": 163200,
+        "max_abs_det_minus_one": 4.611275195021136e-07,
+        "max_abs_xyz_m": 7.256548617551317e-08,
+        "max_abs_pixel_error": 1.3786712926844302e-05
+      },
+      "case_c": [
+        {
+          "status": "fail",
+          "errors_by_mode": {
+            "original": 1,
+            "reset": 1,
+            "restored": 1,
+            "rebuilt": 1
+          }
+        },
+        {
+          "status": "pass",
+          "errors_by_mode": {
+            "original": 0,
+            "reset": 0,
+            "restored": 0,
+            "rebuilt": 0
+          }
+        }
+      ],
+      "trajectory_max_abs_delta": {
+        "state": 2.8172507882118225e-07,
+        "body_q": 2.312024682815661e-09,
+        "body_qd": 2.501678295629972e-07,
+        "joint_q": 2.312024682815661e-09,
+        "joint_qd": 2.8172507882118225e-07,
+        "clock": 0.0,
+        "elapsed": 0.0,
+        "reward": 0.0,
+        "success": 0.0,
+        "terminated": 0.0,
+        "truncated": 0.0
+      }
+    }
+  },
+  "files": {
+    "artifacts/baseline-cpu.json": "0d37d68a0d884362623f7e07fee3277b69731a8f2b1e10a9d07d07b91a94df2d",
+    "artifacts/fixed-cpu.json": "702d83db44d24d5bbe32a0dd2234a90010f90d74a4073858306650cc2d09fae0",
+    "artifacts/qa-delta-cpu.json": "03f3185373be48f330d11b8380ff3243591aac499e5b30e3a4948b28473ad57b",
+    "artifacts/baseline-fadbdac0-cpu/runtime.json": "e182f8dafef9b625d6eab623a727a196f9ffdd1ac983abb8ed3da10c10b625b5",
+    "artifacts/fixed-fadbdac0-cpu/runtime.json": "7f2a2caa96842df9a68cffabeceb4a4b303163356c932175b4dde9f89e29ad21",
+    "artifacts/baseline-cuda.json": "b5eceb9a1e84232ed7d0dd302c4a82ac2b8211decf6a5adb3ed45583307671b0",
+    "artifacts/fixed-cuda-5a8469d1.json": "30d5944a23dbc7f28221a367491db9f86c2738fe588cadfca9c563169657cbf1",
+    "artifacts/qa-delta-cuda.json": "dffcbca1c8ed1e97f325f3ba7133105eaa808df54fcb6b957fdace3ca2a7ee2b",
+    "artifacts/baseline-fadbdac0-cuda/runtime.json": "cd24867e8a55d019b68766c1e13c3f6d614912330b5fd19efed0617914abe0c5",
+    "artifacts/fixed-fadbdac0-cuda/runtime.json": "62e21df1d2ba530971f5081729dad50df7c2174bfca7c1cd496d2c52e2acccaf"
+  }
+}
