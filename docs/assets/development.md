@@ -286,3 +286,19 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
 * Core remained at `75836858`. Read-only follow-up found the coordinator's
   integration `0d1d53c` and vision `692f08f`, whose new `visual_scene` and
   `binding_generation` also warrant isolated checks alongside the pinned pair.
+
+### Phase 2 · Scoped Linux I/O observations
+
+* Optional `examples.assets.linux_reads` runs only the new QA child under
+  `strace`. Bounded marker windows count successful positive read results
+  on unique resource paths. Unscoped opens, hashes, loader references and
+  mmap are not promoted. The trace is private and temporary.
+* `03-trace-smoke` observed 0 and 3,891,588 bytes for a no-op and a real
+  table read. Two automated tests cover open-only, seven-byte pread, full
+  read and unfinished calls. Ruff and Pyright passed.
+* `03-native-window` with core `75836858` and vision `abcf45a5` recorded 22
+  distinct resources on build and on rebuild, zero on vision bind and both
+  ordinary resets. The sole declaration-only resource is the Panda README.
+  XML bytes also match the parser hashes. The callback checkpoint was not
+  traced. Byte totals can include repeat reads and do not establish coverage
+  of every byte range, specific instances, pixels or device uploads.
