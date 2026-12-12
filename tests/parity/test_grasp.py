@@ -4,6 +4,7 @@
 
 from pathlib import Path
 from typing import Any, cast
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -96,13 +97,17 @@ def test_grasp_plan_rejects_nonfinite_actions(
     run = _run([(0.02, 0.02)] * (END + 1), [0.02] * (END + 1))
     actions = np.zeros((END, 8))
     actions[3, 0] = np.nan
+    frames = run.to_npz()
     np.savez(
         path,
-        **run.to_npz(),
+        allow_pickle=False,
+        cube=frames["cube"],
+        fingers=frames["fingers"],
+        in_tcp=frames["in_tcp"],
         marks=np.array([MARKS[name] for name in grasp.SEGMENTS]),
         actions=actions,
     )
-    monkeypatch.setattr(layer, "ms3_result", lambda *args, **kwargs: path)
+    monkeypatch.setattr(layer, "ms3_result", Mock(return_value=path))
     context = Context(
         suite="quick",
         work_dir=tmp_path,
@@ -206,7 +211,9 @@ def test_set_a_drops_the_cube_and_set_b_holds_it_as_explained() -> None:
     # benchmarks/layers/grasp.py explains set A's numbers with M1 report 5.5's light
     # fingers; set B (armature 0.1), M1's recommended setting, keeps the cube.
     plan = np.load(REFERENCE_DIR / "grasp" / "plan.npz")
-    marks = dict(zip(grasp.SEGMENTS, plan["marks"].tolist()))
+    marks: dict[str, int] = dict(
+        zip(grasp.SEGMENTS, plan["marks"].tolist(), strict=True)
+    )
     a = grasp.metrics(
         grasp.run_ms4(plan["actions"], grasp.PLAN_MASS, grasp.SET_A, 1, "cpu"), marks
     )

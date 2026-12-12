@@ -2,12 +2,12 @@
 # per axis, and that the D6 kinematics match MuJoCo's rule for several joints of a body.
 
 import math
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 import pytest
 import warp as wp
-from scipy.spatial.transform import Rotation
+from scipy.spatial.transform import Rotation  # pyright: ignore[reportMissingTypeStubs]
 
 from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.builders.records import (
@@ -23,6 +23,12 @@ from mani_skill.sim.newton.entities.articulation import NewtonArticulation
 from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
 
 Frame = tuple[np.ndarray, Rotation]
+
+
+def _numpy(value: wp.array[Any]) -> np.ndarray[Any, Any]:
+    """Expose a Warp array through its NumPy view in reference calculations."""
+    return cast(np.ndarray[Any, Any], value.numpy())
+
 
 FK_TOLERANCE = 1e-5
 """Position [m] and angle [rad] tolerance of Newton's float32 forward kinematics against
@@ -204,13 +210,13 @@ def test_multi_axis_joint_layout_and_kinematics(name: str) -> None:
     # Each axis frame's x-axis points along the axis, in the parent link frame.
     for joint, (_, direction) in zip(chain.joints[1:], axes):
         pose = joint.pose_in_parent
-        quat = np.asarray(pose.raw_pose.numpy(), dtype=np.float64)[0, 3:]
+        quat = np.asarray(_numpy(pose.raw_pose), dtype=np.float64)[0, 3:]
         x_axis = Rotation.from_quat(quat).apply([1.0, 0.0, 0.0])
         expected = Rotation.from_quat(POSE_IN_PARENT.orientation).apply(direction)
         np.testing.assert_allclose(x_axis, expected, atol=1e-6)
 
     # Per-axis drives land on the axis' own DOF.
-    stiffness = [float(joint.stiffness.numpy()[0]) for joint in chain.active_joints]
+    stiffness = [float(_numpy(joint.stiffness)[0]) for joint in chain.active_joints]
     assert stiffness == pytest.approx(
         [100.0 * (i + 1) for i in range(len(axes))] + [50.0]
     )
@@ -218,7 +224,7 @@ def test_multi_axis_joint_layout_and_kinematics(name: str) -> None:
     # Forward kinematics at random positions against the float64 reference.
     qpos = _random_qpos(axes, np.random.default_rng(7), num_envs)
     chain.qpos = qpos
-    np.testing.assert_array_equal(np.asarray(chain.qpos.numpy()), qpos)
+    np.testing.assert_array_equal(_numpy(chain.qpos), qpos)
     poses = [link.pose.numpy() for link in chain.links]
     for env in range(num_envs):
         reference = _reference_poses(axes, qpos[env].astype(np.float64))
@@ -255,7 +261,7 @@ def test_multi_axis_joint_tracks_per_axis_targets(device: str) -> None:
     chain.set_joint_drive_targets(targets)
     for _ in range(2 * sim.cfg.control_freq):
         sim.control_step()
-    qpos = np.asarray(chain.qpos.numpy(), dtype=np.float64)
+    qpos = np.asarray(_numpy(chain.qpos), dtype=np.float64)
     assert np.isfinite(qpos).all()
     np.testing.assert_allclose(qpos, targets, atol=1e-2)
     sim.close()

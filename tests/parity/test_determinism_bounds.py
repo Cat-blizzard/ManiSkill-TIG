@@ -2,7 +2,7 @@
 # spread over worlds, bitwise comparison, first differing step and bounds.
 
 import math
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -99,7 +99,7 @@ def test_nonfinite_nonreference_world_makes_determinism_check_fail() -> None:
 
 
 def test_legacy_rows_do_not_certify_raw_equality() -> None:
-    old = {"name": "old", "bitwise": True, "first_step": None, "at": {}}
+    old: dict[str, Any] = {"name": "old", "bitwise": True, "first_step": None, "at": {}}
     row = determinism.row_from_json(old)
     assert "legacy numeric" in " ".join(determinism.table([row]))
     assert determinism._validity_check("old", [row]).status == "recorded"
@@ -123,10 +123,11 @@ def test_first_velocity_failure_preserves_joint_and_contact_evidence(
     real_get = NewtonArticulation.get_qvel
 
     def read_with_invalid_velocity(robot: NewtonArticulation) -> wp.array[Any]:
+        """Inject one invalid component into a detached sample on the original device."""
         value = real_get(robot)
-        qd = value.numpy().copy()
+        qd = cast(np.ndarray[Any, Any], value.numpy()).copy()
         qd[1, 2] = np.nan
-        return wp.array(qd, dtype=value.dtype, device=value.device)
+        return wp.array(qd, dtype=value.dtype, device=cast("wp.Device", value.device))
 
     monkeypatch.setattr(determinism, "STEPS", 1)
     monkeypatch.setattr(NewtonArticulation, "get_qvel", read_with_invalid_velocity)

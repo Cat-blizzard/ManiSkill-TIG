@@ -10,7 +10,7 @@ from benchmarks.compare_reports import main
 
 
 @pytest.fixture(autouse=True)
-def _mini_suite(monkeypatch: pytest.MonkeyPatch) -> None:
+def mini_suite(monkeypatch: pytest.MonkeyPatch) -> None:
     """Give the two-section fixture a real selection boundary."""
     monkeypatch.setattr(
         report, "SECTIONS", [("compile", ("quick",)), ("speed", ("quick",))]
