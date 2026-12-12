@@ -52,6 +52,7 @@ SECTIONS: list[tuple[str, tuple[Suite, ...]]] = [
     ("basic", ("quick", "full")),
     ("limit", ("quick", "full")),
     ("impact", ("quick", "full")),
+    ("loaded_box", ("full",)),
     ("grasp", ("quick", "full")),
     ("contact_frequency", ("full",)),
     ("tasks", ("quick", "full")),

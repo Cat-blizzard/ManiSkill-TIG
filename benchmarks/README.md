@@ -460,3 +460,41 @@ A larger numerical error in an already failing row or a slower throughput
 measurement can leave the status unchanged. `recorded` rows have no pass
 criterion. The JSON diff includes input SHA-256 hashes and commit metadata.
 Inspect per-seed and per-task results before revising any default.
+
+## Normal load and support geometry
+
+The full suite includes a standalone Newton pressure test. The file also
+runs outside the repository without importing ManiSkill or loading assets.
+
+```sh
+python -m benchmarks.report --suite full --only loaded_box --out /tmp/pressure.md
+python benchmarks/loaded_box.py --support corner --loads 50 --hz 240 \
+    --integrators discrete --out /tmp/one-corner.json
+```
+
+A 64 g box starts on a face, edge or corner over the center of a level
+kinematic table. The load acts vertically through its center of mass.
+Each sample includes a post-step pose, vertical speed, clearance and load
+alongside the contact inputs and normal force from that solve. Normal force
+is comparable to the vertical momentum balance on the top face when the
+normals are vertical. Check `min_abs_normal_z` and the footprint first.
+A negative height after leaving the test area cannot measure penetration.
+After the center crosses below the surface, inspect the trace for loss of
+support. A time average over a tumble or escape has no static interpretation.
+
+The alert triggers at 10 mm of overlap (a quarter of the box's side), on
+center crossing, or if the circumscribed sphere leaves the table footprint.
+All alerts are preserved after rebound. `--guided` uses a vertical slider,
+which also changes the solver's translational inverse weight. `--mujoco-contacts`
+selects MuJoCo Warp collision detection. Keep these results separate from
+free motion with Newton collision detection. The probes and their explicit
+`--ke`, `--kd`, `--iterations` and `--ls-iterations` flags do not change task defaults.
+
+For equal active normal loads at rest, beyond the impedance width in the
+positive `solref` format, the predicted depth per row is
+`force * invweight * (1 - dmax) * (timeconst * dampratio)**2`.
+This follows from the normal regularizer and reference acceleration in
+MuJoCo Warp 3.17 (`_src/constraint.py`). The static test uses the compiled
+inverse weight, contact count, `solref` and `solimp`. The derivation does
+not apply to moving, wedged or friction-limited contacts. See the
+[MuJoCo solver parameters](https://mujoco.readthedocs.io/en/stable/modeling.html#solver-parameters).
