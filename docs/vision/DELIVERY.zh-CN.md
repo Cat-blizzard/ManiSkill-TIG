@@ -2,9 +2,12 @@
 
 # ManiSkill 4 视觉与传感器交付说明
 
+> 第一阶段归档。当前版本、接口评审和复验入口见[第二阶段交接](PHASE2.zh-CN.md)。
+
 2026 年 12 月 13 日 · Linux · 独立分支 `codex/ms4-vision` 的交付记录
 
 后续集成分支已加入[资产与双相机联合录制](../ms4-validation/integration.md)和[组合回归](../ms4-validation/integration-results.md)。下文保留独立开发时的测试范围和结果。
+
 共同基线 `6a595cf7`，本轮验收代码 `8d73938f`。后续交付提交只补充文档和验收记录。
 
 **可以接入独立视觉实验。** PickCube 已在无显示器 Linux 上跑通固定相机、腕部相机、批量 RGB-D、实例分割、世界坐标点云、录制和最小策略更新。默认使用 Newton SensorCamera。可选的 OpenGL 软件后端支持独立几何复核。所有改动位于五个新增的 `vision/` 子目录中。主线程的环境工厂、物理、控制器、任务规则、依赖和配置保持原样。

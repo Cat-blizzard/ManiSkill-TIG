@@ -67,6 +67,19 @@ class CameraFrame:
         """Return independent host images, synchronizing device work if needed."""
         return {key: _host(value) for key, value in self.data.items()}
 
+    def camera_points_numpy(self) -> NDArray[np.float32]:
+        """Lift axial depth into CV camera coordinates in metres on the host.
+
+        Request depth explicitly. Invalid samples stay at (0, 0, 0) and are
+        identified by their depth mask even when the world origin is visible.
+        This convenience method downloads the depth channel on a GPU.
+        """
+        if "depth" not in self.data:
+            raise ValueError("camera-local reconstruction requires depth")
+        z = _host(self.data["depth"])
+        rays = self.camera.intrinsics.rays().astype(np.float32)
+        return np.multiply(z, rays, dtype=np.float32)
+
     def parameters(self) -> dict[str, NDArray[Any]]:
         """Return batched K, world-to-CV and GL-to-world matrices in host memory."""
         poses = _host(self.camera_to_world).astype(np.float64)

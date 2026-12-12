@@ -2,6 +2,11 @@
 
 # Integrating visual sensors with a running MS4 scene
 
+For the current integration, read the [Phase 2 update](#phase-2-update),
+[capability inventory](INTERFACES.md) and [version matrix](PHASE2.zh-CN.md).
+Private fields below describe the fallback on the pinned core. When a
+public read check or static-shape accessor is present, the adapter uses it.
+
 ## Ownership
 
 The [integrated example](../ms4-validation/integration.md) composes the
@@ -200,3 +205,54 @@ For the OpenGL-specific cases, set `PYOPENGL_PLATFORM=osmesa` in those
 processes as shown in the [usage guide](README.md). Run GPU tests separately
 after checking available resources. Keep original CPU tests, optional
 extras and GPU test counts distinct.
+
+## Phase 2 update
+
+See [the dependency inventory and minimal proposals](INTERFACES.md). Direct
+`VisionEnv(raw, ...)` now transfers ownership at entry, even if validation
+fails. Do not close a successfully transferred task from another owner. A
+failed policy draw invalidates visual bindings. If the native step succeeded,
+retry acquisition with `capture()` or `get_obs()` to avoid a second action.
+A failed recording draw discards the recording view alone. A native task
+closed by a failed initialization needs a full reset. A rejected reset argument
+with a valid binding preserves the current scene. Close is idempotent.
+`binding_generation` identifies the local visual resource lifetime. It is
+neither a physics commit sequence nor a globally unique episode identifier.
+
+For an outer session retaining ownership through construction, follow the
+[lease example](ASSETS.md#optional-lease-api) and opt out of failure cleanup
+at the wrapper boundary only. For the core's newer capabilities, see the
+[forward contract](INTERFACES.md#additional-integration-snapshot). Keep
+`borrow_observations=False` for normal ownership. Only enable it for a
+consumer that completes reads before the next policy draw. See the
+[training and synchronization audit](LEARNING.zh-CN.md).
+
+## Integration handoff at `8799ed43`
+
+The common Git ancestor of this branch and the integration line is
+`abcf45a5`. Comparing the two revisions with that ancestor identifies
+seven paths edited independently on both sides. This is a review list.
+No branch was merged. The `mani_skill`, `tests/integration` and
+`examples/integration` trees at `8799ed43` match `5c12f2e4` exactly.
+The additional source export excludes the old visual and asset components
+before inserting the two measured versions. Do not replace the integrated
+documentation wholesale when reviewing the changes.
+
+| Shared path | What Core should keep on integration |
+| --- | --- |
+| `mani_skill/vision/env.py` | One native clock delegate, the live graph and observation mode fields, the new binding generation and retry semantics. The wrapper supports a core without a clock through explicit failure on a clock request. |
+| `mani_skill/vision/newton_source.py` | Prefer the integrated static row and observation boundary accessors. The opt-in fallback exists for the older pinned core. Do not execute both code paths. |
+| `mani_skill/vision/newton_renderer.py` | One read-only captured-graph property. Keep visual scratch cleanup and graph invalidation. |
+| `benchmarks/vision/geometry.py` | Preserve the core's explicit float64 XYZ residual before taking the norm, plus the additional named camera frame and reprojection measurements. |
+| `docs/vision/README.md` | Preserve the platform integration navigation and the standalone Linux usage, support matrix and QA links. |
+| `docs/vision/DELIVERY.zh-CN.md` | Retain the dated first phase scope, the later platform recording links and the second phase entry. |
+| `docs/vision/INTEGRATION.md` | Distinguish the already available integrated observation checks from old-core fallbacks and the outstanding review requests. |
+
+The integration line also ships `examples/integration/pickcube.py`.
+Its construction contract explicitly retains the verified task until the
+wrapper returns. On accepting this version of Vision, specify
+`close_on_init_error=False` in that particular constructor call. This
+leaves the example's outer exception handler in charge of the task
+throughout camera argument evaluation and failed construction. On
+success, the wrapper remains the owner. A direct caller with no outer
+cleanup should leave the default enabled.

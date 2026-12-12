@@ -57,3 +57,74 @@ background labels and zeros for invalid geometry. Compare integer labels exactly
 on unchanged worlds and restored frames on the same device. Characterize GPU
 boundary differences explicitly. Report measured speed and memory with units,
 resolution and batch size. There is no pre-assumed throughput target.
+
+## Phase 2 · integration and reliability · 2026-12-13
+
+Freeze the previous delivery at `abcf45a594769a29a1dd887e49390dbc622032e3`.
+Run in isolated Linux archives of core `75836858103141831531d8afb41df695d1e749a7`
+and asset manager `61362a95e965c4ee87d7ddb5190ef964b4d9ab88`.
+The second overlay contains only the optional asset package and its tests.
+Keep a second check on this branch with neither overlay. Use the existing Python
+environment read-only and place logs, caches, recordings and checkpoints under
+`ms4-vision-runs/phase2`. Never change another worktree, push or merge branches.
+
+### P0 gates
+
+1. Reproduce the previous CPU suite first. Exercise MuJoCo Warp and Steel, native
+   ownership transfer, invalid construction, failed render/close/rebuild, first
+   images, full/partial reset, pose writes at constant time, restore, step, manual
+   tick, rebuild and reopen. Require no extra physics ticks, identical unselected
+   worlds and stale binding rejection. Keep Newton checks inside an adapter.
+2. Inspect asset registry, resource graphs, observed construction and verification.
+   Bind owner, link, part, semantic class and segmentation identities separately.
+   Check collisions, textures, UVs and effective material values at runtime. Test
+   repeated instances and appearance replay. Save exact input identities with
+   time, reset selection, calibration, poses and pixels in one verifiable run.
+3. Independently calculate expected rays, first surfaces and silhouettes for
+   off-axis cameras, clipping, occlusion, translated worlds and moving links.
+   Apply the numerical gates above per backend. Quantify invalid pixels and
+   both camera and world coordinates, including the distinction between axial
+   distance and range. Investigate discrepancies before performance work.
+4. Classify dependencies by adapter, core, asset and deferred ownership. Give
+   evidence, compatibility, cost and tests for each public request.
+
+### P1 gates
+
+5. After checking load and participating in the shared lock, benchmark a bounded
+   matrix of 1/16/64/128/256 worlds, 1/2/3 cameras, 64² to 320×240 and selective
+   channels. Separate setup, first use, physics, acquisition and end-to-end
+   timings, borrowed/owned outputs, D2H costs, graph reuse, repeated cycles and
+   sustained memory samples. Preserve the device, driver, load and warmup context.
+6. Demonstrate a bounded pixel-only policy loop with device input, terminal
+   observations, timeouts, partial resets, gradient updates, deterministic
+   evaluation, replay video and a machine-readable record. Audit transfers and
+   tensor lifetime. Do not tune the task or change shared training code.
+7. Rerun against frozen archives, compare local and server trees, and publish
+   independent QA commands, reports, support matrix, failure evidence and
+   continuation notes. Keep skipped or unsupported combinations explicit.
+
+Defer new renderers, heavy materials, solver work, event/tactile sensors, broad
+training and speculative public abstractions. Preserve all phase 1 reports.
+
+### Phase 2 disposition · 2026-12-13
+
+The pinned integration is ready for independent review. The evidence applies
+to the exported revision triples in [the handoff](PHASE2.zh-CN.md).
+The public factory, core, task, shared packages and asset code were left intact.
+
+| Gate | Vision work | Evidence |
+| --- | --- | --- |
+| 1 | `692f08fb`, `64214150`, `f00f0399` | [Lifetime and failed-solve recovery](LIFECYCLE.zh-CN.md) |
+| 2 | `9c3d1ba6`, `d7fd0eb1`, `7309d672` | [Provenance, lease ownership and replay](ASSETS.md) |
+| 3 | `33f4ea26` | [Analytic and live calibration](GEOMETRY.md) |
+| 4 | `64214150`, `a72b9591` | [Dependency classification](INTERFACES.md), [USD initialization order](USD-ORDER.zh-CN.md) |
+| 5 | `47b65095`, `22f64512`, `6c615fd5` | [Timing, transfers and lifetimes](PERFORMANCE.zh-CN.md) |
+| 6 | `ab0cfeaf`, `22f64512`, `6c615fd5` | [Bounded training and fixed-action replay](LEARNING.zh-CN.md) |
+| 7 | Frozen archives, optional environments and independently checked artifacts | [Reproduction](QA.zh-CN.md) and [measured summary](phase2-summary.json) |
+
+For the next integration revision, export to a fresh directory and record
+the three source IDs. Check the read boundary and session ownership first.
+Rerun the same camera and calibration checks before comparing throughput.
+Ask Core to investigate native model retention on rebuild and device-side
+action handoff. Agree on a scoped owner-to-part mapping with the asset and
+core maintainers before claiming support for another scene compiler.

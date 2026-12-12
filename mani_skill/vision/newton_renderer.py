@@ -273,47 +273,54 @@ class NewtonRenderer:
         self._graph: Any = None
         self._graph_inputs: tuple[Any, Any] | None = None
         self._staging: dict[str, Any] = {}
-        with wp.ScopedDevice(self.device):
-            self._views = {
-                c.name: _View(scene, c, self.device, channels) for c in cameras
-            }
-            model, ordered = _compile(display, self.device)
-            self._model: newton.Model | None = model
-            self._state: newton.State | None = model.state()
-            self._parents = _warp.array(
-                [v.parent for v in ordered], dtype=wp.int32, device=self.device
-            )
-            self._indices = _warp.array(
-                [v.pose_index for v in ordered], dtype=wp.int32, device=self.device
-            )
-            ids = scene.labels
-            self._labels = _warp.array(
-                [ids[v.name] for v in ordered], dtype=wp.int32, device=self.device
-            )
-            surface_ids = np.zeros(scene.worlds, np.int32)
-            for surface in scene.surfaces:
-                surface_ids[surface.world] = ids[surface.name]
-            self._surface_labels = _warp.array(
-                surface_ids, dtype=wp.int32, device=self.device
-            )
-            textures = appearance.textures and "rgb" in channels
-            config = SensorCamera.RenderConfig(
-                enable_textures=textures,
-                enable_shadows=appearance.shadows,
-                enable_particles=False,
-                enable_fast_math=False,
-                max_distance=max(v.max_distance for v in self._views.values()),
-            )
-            self._sensor: SensorCamera | None = SensorCamera(
-                model, default_render_config=config, load_textures=textures
-            )
-            if "rgb" in channels:
-                direction = appearance.light_direction
-                self._sensor.create_default_light(
-                    enable_shadows=appearance.shadows,
-                    direction=None if direction is None else wp.vec3f(*direction),
-                    color=appearance.light_color,
+        self._views: dict[str, _View] = {}
+        try:
+            with wp.ScopedDevice(self.device):
+                self._views = {
+                    c.name: _View(scene, c, self.device, channels) for c in cameras
+                }
+                model, ordered = _compile(display, self.device)
+                self._model: newton.Model | None = model
+                self._state: newton.State | None = model.state()
+                self._parents = _warp.array(
+                    [v.parent for v in ordered], dtype=wp.int32, device=self.device
                 )
+                self._indices = _warp.array(
+                    [v.pose_index for v in ordered], dtype=wp.int32, device=self.device
+                )
+                ids = scene.labels
+                self._labels = _warp.array(
+                    [ids[v.name] for v in ordered], dtype=wp.int32, device=self.device
+                )
+                surface_ids = np.zeros(scene.worlds, np.int32)
+                for surface in scene.surfaces:
+                    surface_ids[surface.world] = ids[surface.name]
+                self._surface_labels = _warp.array(
+                    surface_ids, dtype=wp.int32, device=self.device
+                )
+                textures = appearance.textures and "rgb" in channels
+                config = SensorCamera.RenderConfig(
+                    enable_textures=textures,
+                    enable_shadows=appearance.shadows,
+                    enable_particles=False,
+                    enable_fast_math=False,
+                    max_distance=max(v.max_distance for v in self._views.values()),
+                )
+                self._sensor: SensorCamera | None = SensorCamera(
+                    model, default_render_config=config, load_textures=textures
+                )
+                if "rgb" in channels:
+                    direction = appearance.light_direction
+                    self._sensor.create_default_light(
+                        enable_shadows=appearance.shadows,
+                        direction=None if direction is None else wp.vec3f(*direction),
+                        color=appearance.light_color,
+                    )
+        except BaseException:
+            # Constructor failures can retain this instance via the traceback.
+            # Drop references to any successfully allocated display resources.
+            self.close()
+            raise
 
     def _poses(self, key: str, source: Any) -> Any:
         """Reuse a pose buffer across captures, including split CPU/CUDA placements."""
@@ -419,7 +426,7 @@ class NewtonRenderer:
 
     @property
     def cuda_graph_captured(self) -> bool:
-        """Whether this renderer currently owns a captured visual graph."""
+        """Report the live policy graph, including invalidation on close."""
         return self._graph is not None
 
     def close(self) -> None:

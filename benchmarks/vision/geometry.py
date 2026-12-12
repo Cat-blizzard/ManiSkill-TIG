@@ -44,14 +44,20 @@ def measure(
             "this independent reference expects linear pinhole calibration"
         )
     images = sample.numpy()
-    world_poses = np.linalg.inv(sample.parameters()["extrinsic_cv"])
+    params = sample.parameters()
+    world_poses = np.linalg.inv(params["extrinsic_cv"])
+    local = sample.camera_points_numpy()
     cube = env.cube.pose.numpy()
     hands = env.agent.robot.find_link_by_name("panda_hand").pose.numpy()
     errors: list[NDArray[np.float64]] = []
     counts: list[int] = []
     transform_error = 0.0
     for w, row in enumerate(cube):
-        pose = camera.world_pose(_pose(hands[w]) if camera.mount else None)
+        pose = _pose(hands[w]) @ camera.pose if camera.mount else camera.pose
+        expected_gl = pose @ np.diag([1, -1, -1, 1])
+        np.testing.assert_allclose(
+            params["cam2world_gl"][w], expected_gl, atol=2e-6, rtol=0
+        )
         transform_error = max(
             transform_error, float(np.abs(pose - world_poses[w]).max())
         )
@@ -85,13 +91,15 @@ def measure(
         points = images["pointcloud"][w, y, x]
         delta_xyz = np.asarray(points - expected_xyz, dtype=np.float64)
         pe = np.linalg.norm(delta_xyz, axis=-1)
-        projected, _ = k.project(points, pose)
+        cv = (points - pose[:3, 3]) @ pose[:3, :3]
+        projected = cv[:, :2] / cv[:, 2:] * [k.fx, k.fy] + [k.cx, k.cy]
         uv = np.max(np.abs(projected - np.column_stack((x, y))), axis=-1)
-        errors.append(np.column_stack((de, pe, uv)))
+        ce = np.linalg.norm(local[w, y, x] - ray * z[:, None], axis=-1)
+        errors.append(np.column_stack((de, pe, uv, ce)))
     if not errors:
         raise AssertionError(f"no visible cube interior in {camera.name}")
     residuals = np.concatenate(errors, axis=0)
-    limits = np.array([1e-4, 2e-4, 1e-3])
+    limits = np.array([1e-4, 2e-4, 1e-3, 2e-4])
     maxima = np.max(residuals, axis=0)
     if not np.all(maxima < limits) or transform_error >= 2e-6:
         raise AssertionError(
@@ -103,7 +111,7 @@ def measure(
         **{
             name: {"mean": float(col.mean()), "max": float(col.max())}
             for name, col in zip(
-                ("axial_depth_m", "world_xyz_m", "reprojection_px"),
+                ("axial_depth_m", "world_xyz_m", "reprojection_px", "camera_xyz_m"),
                 residuals.T,
                 strict=True,
             )

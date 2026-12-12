@@ -253,3 +253,249 @@ tests. These sets overlap. See `logs/10_compat*` and
 `logs/11_handoff_31d.{cpu,gpu}`. No public task, solver, dependencies or
 main-thread checkout were changed. The [handoff](DELIVERY.zh-CN.md)
 summarizes measured scope and unsupported capabilities.
+
+## Phase 2 · 2026-12-13 · pinned integration baseline and lifetime
+
+- Compared the three requested refs in both repositories. The core diff from
+  `31d901be` to `75836858` is validation documentation only. Clean archives of
+  core, the optional asset module plus tests, and vision formed a joint copy.
+  Original suite on CPU with Gymnasium and OSMesa passed 41, deselected 10.
+- Added live model checks, all-resource cleanup and a generation counter that
+  tracks binding changes only. Direct construction now transfers ownership on
+  entry even on validation failures. A failed policy draw invalidates display
+  resources and preserves the already committed step. Retry with `capture()`.
+- During fault injection, replacing the entire SensorCamera class also removed
+  its configuration type. The corrected test fails its constructor after the
+  display model is created. CPU lifecycle and synchronization tests then passed
+  17, deselected 2. Strict Pyright passed. Logs under `phase2/logs/` include
+  `v1-cpu.log`, `lifecycle-1.log` (fixture error) and `lifecycle-2.log`.
+- [Interface inventory](INTERFACES.md) lists remaining dependencies and proposals.
+  Kept physical integration, task semantics, configuration and asset code intact.
+
+## Phase 2 · 2026-12-13 · asset integration and stable segmentation
+
+- Added a pinned archive assembler, an opt-in visual part manifest, appearance
+  replay and an end-to-end checked PickCube recording. No asset-manager import
+  occurs during normal visual use. The live Newton adapter maps compiler-order
+  records to scoped parts. Reserved IDs survive topology changes in one wrapper.
+- CPU joint tests passed the repeated OBJ/MTL texture case, role checks, changed
+  texture rejection, recorder and wrapper ownership, appearance replay, rejection
+  of mixed-run frames and changed actor sets. A first Newton MJ record and a
+  second Steel OSMesa record each verified seven dual-view samples across two
+  bindings. The Panda's finger file supplies two distinct link labels.
+- Shared RTX 5090, existing device 1 lock, three prelaunch readings at 0% and
+  527 MiB including an idle resident context. The lifecycle and GPU test group
+  passed 9 tests, 10 deselected. See `phase2/logs/cuda-lifecycle-1.log`.
+- [Asset workflow and interpretation](ASSETS.md) describes this evidence.
+
+## Phase 2 · 2026-12-13 · analytic calibration
+
+- Independent screen rectangles, camera-space lifting, GL/CV pose checks,
+  translated and rotated worlds, exact clipping limits, and live PickCube
+  measurements on both solvers passed on CPU, CUDA and OSMesa. The CPU
+  camera and calibration group passed 7, deselected 1. GPU clip tests and
+  both CUDA solver measurements completed under the existing idle-device gate.
+- [Geometry report](GEOMETRY.md) and [measurements](phase2-geometry.json)
+  retain the results. Logs in `phase2/artifacts/calibration.SiH8cma8`.
+- The clean archive at `9c3d1ba6` also passed 52 joint tests across vision,
+  asset integration and asset recording. Do not add overlapping group counts.
+
+## Phase 2 · 2026-12-13 · lease ownership and resource probes
+
+- The optional asset session in `dd8488bf` keeps the native task if wrapper
+  creation fails. Added `close_on_init_error=False` for this explicit handoff.
+  Constructor and session tests passed in the separate overlay. Direct wrapping
+  still owns initialization failure by default.
+- Added a guarded bounded matrix, activity counters, a repeated capture/rebuild
+  probe and a separate weak-reference diagnostic. The first sweep used CPU
+  Newton and OSMesa, then a shared RTX 5090 at 1, 16, 64, 128 and 256 worlds.
+  A fresh Warp cache on CPU required 63 compiled modules and 96.31 s process
+  wall time in the single-world run. Raw results live in
+  `phase2/artifacts/bench-v2`. Measure steady runs separately.
+- Both 250-step CPU runs completed six rebuilds. Replaced camera, recording,
+  display and texture objects expired promptly. Old native simulation objects
+  survived temporarily even in the no-camera control. Explicit collection
+  cleared the observed weak references. A separate glibc diagnostic returned
+  additional pages. No forced collection or trim in production code.
+
+## Phase 2 · 2026-12-13 · bounded training
+
+- Added opt-in borrowed Warp observations, a stream-checked Torch bridge and
+  a small online pixel actor-critic. The CPU RGB-D trial with four worlds ran
+  256 transitions, four updates, real staggered timeouts and checkpoint replay.
+  The two deterministic action sequences agreed exactly. A separate fixed-seed
+  terminal probe exercised success and a single-row reset.
+- A Torch-enabled interpreter is optional. The default interpreter remains
+  unchanged. The initial CPU Torch group passed 4 tests, 2 GPU tests deselected.
+  Added action-space and artifact checks for the final archive rerun.
+- Keep the native action transfer and host reward/flag interface visible.
+  This exercise measures the data path. It does not establish task convergence.
+
+## Phase 2 · 2026-12-13 · forward integration check
+
+- Read the new integrated core at `e2f6a1cf` and asset extensions at
+  `e5f78bb0` without changing either checkout. Added capability checks for the
+  read boundary and static actor IDs, optional clock delegation, graph status
+  and recording-time clock checks. Preserved the pinned compatibility path.
+- Added explicit Git archive exclusions for integrated sources. The isolated
+  test confirms component replacement, no stale files, refusal to overwrite
+  and exclusion of unrelated uncommitted changes. Pinned lifecycle and
+  recorder group passed 15, skipped 2 optional session cases. Strict Pyright
+  passed. These counts precede the joint forward run.
+
+## Phase 2 · 2026-12-13 · combined verification and offline inspection
+
+- The extra archive at `64214150`, integration `e2f6a1cf`, assets
+  `e5f78bb0` passed 122 CPU tests across vision, integration, optional
+  sessions, material inputs and parts. One optional module skipped, 17 GPU
+  cases deselected. A fresh recording verified all seven native-clock events.
+- The optional Torch interpreter separately passed two CUDA tests on
+  `ab0cfeaf`, including pointer aliases, the negative stream case, updates,
+  real timeouts, checkpoint reload and decoding every evaluation frame.
+- Packed all 42 frame/camera/world combinations into an offline inspector.
+  Linux byte comparison and rejection of a foreign recording passed. Sampled
+  browser readings against the original tensors matched within display rounding.
+
+## Phase 2 · 2026-12-13 · transfer audit
+
+- Five Nsight Systems repeats with nine disjoint host ranges each. The borrowed
+  policy draw, normalization and forward pass had no attributed host transfers
+  or named synchronize calls. The native host action required a stream sync.
+  The step itself issued 12 D2H operations per repeat. The separate image
+  download accounted for exactly 458,752 bytes per repeat at 16 × 64² RGB-D.
+  The trace does not expose all CUDA graph internals or every kind of blocking.
+- The trace parser includes positive controls for byte volume and explicit
+  synchronization. Offline SQL and matrix tests passed. Strict Pyright passed.
+  Only the summary is distributed. The local capture remains in
+  `phase2/artifacts/bench-v2/events.nsys-rep`.
+
+## Phase 2 · 2026-12-13 · reproducibility controls
+
+- Runtime candidate `22f64512` passed 120 pinned CPU tests. Two lease
+  checks and the optional Torch module ran separately. The newer integrated
+  archive (`e1d83c83`, `e12c6855`) passed 173 CPU tests and 13 GPU tests in
+  its integration, lifecycle and device group. The pinned vision-only GPU
+  selection passed 13, plus two tests in the separate Torch environment.
+  Both CPU geometry files were identical to the earlier reports.
+- CPU-only state control, fresh processes with and without vision files, all
+  produced the same digest. An unpinned timing outlier prompted a repeat on
+  a single initially idle logical CPU. No optional image packages were loaded.
+- Observations motivating two additional benchmarks. In 1,500 steps the GPU
+  process stayed at 760 MiB, while eight consecutive rebuilds reached 952 MiB.
+  Repeated mean-policy rollout differed by up to 4.64e-6 on CUDA. Added
+  a matched no-camera GPU reference probe and fixed-action checkpoint audit.
+  Initial CPU replay, damaged checkpoint rejection and strict Pyright passed.
+  The runtime and training source are unchanged since `22f64512`.
+
+## Phase 2 · 2026-12-13 · handoff checks
+
+- `6c615fd5` fixed-action replay checked all three training runs. Inputs
+  repeated at identical physics state and inference repeated on identical
+  tensors were bitwise equal. Across CUDA rollouts, the same mean policy
+  showed differences below 4.64e-6. Both updated GPU learning tests passed.
+- The matched 16-world rebuild probe found the same approximately 25.39 MiB
+  per old native model with and without cameras before cyclic collection.
+  Prior camera owners were already gone. No change to shared GC or simulation.
+- CPU integration `14a5eb7c` plus assets `e1a2dcb6` passed 82 selected cases.
+  Four real-tick failure injections also passed. The dedicated 3.12 process
+  with the leased session and Torch passed all 67 selected vision CPU tests.
+  Assets `ed01a11d` passed 71 targeted tests and a fresh verification.
+- `f00f0399` turns interruption recovery into an explicit integration probe.
+  A first attempt called the zero-argument native control interval with an
+  extra argument. Corrected before commit. Four CPU cases exercised the
+  actual solve, uncached read rejection, restoration, reconfiguration and
+  independent movie output. At integration `5c12f2e4`, ten selected core and
+  camera interruption checks passed, including the broader native read guard.
+- The pinned setup and run sections of the QA guide were executed in a
+  fresh directory. Its 120 CPU passes and two calibration reports reproduced
+  the main run. The seven captures of each solver/renderer pairing contained
+  112 arrays identical to the earlier process. The recording IDs were distinct.
+  Scripts, field names and per-event hashes are in `probes/fresh_check.*`.
+- The sample package includes two primary and three forward recordings.
+  A separate NumPy/OpenCV verifier checked every valid point, the embedded
+  identities and restored rows, four preview PLY files, three checkpoints
+  by digest and 72 decoded evaluation frames. The browser readback comparison
+  covered all 84 main views. Matrix reduction reconstructed 24 configurations
+  and 2,502 latency samples, byte-identical to the checked-in CSV.
+
+## Phase 2 · 2026-12-13 · known USD integration failure
+
+A filtered USD run produced one failure although the earlier full selection
+passed. Running the asset integration file with no vision source reproduced
+it. An isolated rejection probe passed. The same test after a USD parse
+failed. A 22-process comparison across the pinned and forward stacks linked
+the discrepancy to whether the USD stage was opened before Newton loaded.
+All 17 collision records either received a zero-valued margin or omitted it.
+No asset or solver code changed. See the [reproduction](USD-ORDER.zh-CN.md).
+
+`a72b9591` added a regression for high-level imports. The standalone test
+passed with both existing Python interpreters in three source contexts.
+Pinned acceptance then passed 121 CPU tests, with Torch and two lease cases
+skipped in that interpreter. Static checks covered 48 Python files.
+
+## Phase 2 · 2026-12-13 · resume from these revisions
+
+- Pinned core and asset tests use `75836858` and `61362a95`. The
+  integration rehearsal additionally uses `5c12f2e4`, `759d3a86` and
+  `f00f0399`. No public files were changed. For both
+  `14a5eb7c / ed01a11d` and the latter rehearsal, Python 3.12 with Torch
+  passed 212, skipping five USD cases, and Python 3.13 with USD passed 214,
+  skipping one Torch module. Retain the separate filtered failure above.
+- Lab root `ms4-work/ms4-vision-runs/phase2`. Inspect
+  `archives/a72b95913285/VISION_SOURCES.json` for the final pinned code
+  and `archives/f00f03997ccf-handoff/VISION_SOURCES.json` for the additional
+  integration run. Build new archives for further work. Save each new
+  recording in a fresh directory and include both the asset and frame digests.
+- The public review items are the distinction between schema defaults and
+  authored values, native model lifetime across rebuilds, stable part
+  correspondence and optional device actions. No upstream submission or
+  other branch integration was performed. See the [handoff](PHASE2.zh-CN.md)
+  and [reproduction guide](QA.zh-CN.md).
+
+### Independent handoff verification
+
+A connection closed after the first 3.13 handoff log had its test summary.
+The identical selection was run again in a fresh process, saving its exit
+status with the result. The repeat passed 214 cases, skipped the optional
+Torch module, deselected 21 GPU cases and exited 0. The USD order sensitivity
+remains a separate open finding. The no-assets CPU selection with optional
+extras hidden reproduced the earlier 71 passes and 14 optional skips.
+
+The first handoff at `c367fcef` was mirrored under
+`phase2/delivery-c367fcef8720`. All five extracted recordings verified against
+the respective real asset trees in the original source archives. Linux and
+Windows regenerated the performance CSV and the USD order summary identically.
+Recovery from a bare repository containing only the shallow phase-one
+baseline reproduced the same Git tree. The current bundle and ZIP file
+digests are listed next to the delivery files in `SHA256SUMS.txt`.
+
+### Cross-check at integration `8799ed43`
+
+No change in the integrated runtime or the two integration subtrees used by
+the preceding checks. The source comparison against `abcf45a5` found seven
+jointly edited files. Documented what each side needs to retain without a
+merge. Using the asset handoff and Vision `c367fcef`, eight targeted CPU
+tests passed. Four separate instrumentation runs of the integrated recording
+example counted task and native scene closes. A failed camera constructor
+caused two task close calls and one scene release. Simulating the example
+retaining failure ownership gave exactly one call at each level. See
+[the narrow caller change](INTEGRATION.md#integration-handoff-at-8799ed43).
+
+### CUDA interruption and recovery
+
+The final `5c12f2e4 / 759d3a86 / f00f0399` CUDA selection passed all
+23 cases in 75.63 seconds using the optional Torch interpreter. The guard
+deferred execution during contention. Once locked, physical GPU 0 reported
+0% and 545 MiB three times. The 23 names include native
+interruption recovery on both solvers. Inspection of the collected names
+showed that supplying a parent test directory and a nonstandard file in
+that directory together omitted the latter. The QA commands now use a
+separate invocation for camera interruptions on both CPU and GPU.
+
+After separating the probe, a fresh collection confirmed the same ordered
+23 GPU names for the main group and two disjoint camera cases. CPU collection
+gave 217 in the main group and four distinct camera cases before runtime
+skips. Both named CUDA camera cases passed in 12.32 seconds under the device
+lock. Their verbose log is `logs/interrupt-cuda.log`. The host exception was
+injected after a real native graph launch. Both paths blocked all four
+readers and reproduced every image after snapshot recovery and rebuild.

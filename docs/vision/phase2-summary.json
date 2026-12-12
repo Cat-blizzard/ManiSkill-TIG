@@ -1,0 +1,1605 @@
+{
+  "torch_selection": {
+    "gpu_sim": {
+      "main_count": 23,
+      "standalone_count": 2,
+      "standalone_names": [
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[newton-cuda:0-mj_warp]",
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[newton-cuda:0-steel]"
+      ]
+    },
+    "not gpu_sim": {
+      "main_count": 217,
+      "standalone_count": 4,
+      "standalone_names": [
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[newton-cpu-mj_warp]",
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[newton-cpu-steel]",
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[osmesa-cpu-mj_warp]",
+        "tests/vision/probe_interrupted.py::test_interrupted_visual_readers[osmesa-cpu-steel]"
+      ]
+    }
+  },
+  "sources": {
+    "22f64512b796": {
+      "core": "75836858103141831531d8afb41df695d1e749a7",
+      "vision": "22f64512b796e8c4cdde8ca1f3a0bd343bfd3783",
+      "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
+    },
+    "22f64512b796-noassets": {
+      "core": "75836858103141831531d8afb41df695d1e749a7",
+      "vision": "22f64512b796e8c4cdde8ca1f3a0bd343bfd3783"
+    },
+    "22f64512b796-union": {
+      "core": "e1d83c8310cdbe63b0bb4f8ba3c569143ed4223a",
+      "vision": "22f64512b796e8c4cdde8ca1f3a0bd343bfd3783",
+      "assets": "e12c6855e93d8ae4503834b4ebc079de2105321b"
+    },
+    "6c615fd573c6": {
+      "core": "75836858103141831531d8afb41df695d1e749a7",
+      "vision": "6c615fd573c68af34034e6058fc8681676ce9031",
+      "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
+    },
+    "6c615fd573c6-pins": {
+      "core": "14a5eb7cf8bcf2212a9cd0f3a517ab7dc9b5e4e2",
+      "vision": "6c615fd573c68af34034e6058fc8681676ce9031",
+      "assets": "ed01a11d68fb743a6899dee8e72b9681263cd824"
+    },
+    "6c615fd573c6-recovery": {
+      "core": "14a5eb7cf8bcf2212a9cd0f3a517ab7dc9b5e4e2",
+      "vision": "6c615fd573c68af34034e6058fc8681676ce9031",
+      "assets": "e1a2dcb691668212c0dda1bb0ae5a9ec46c293c9"
+    },
+    "a72b95913285": {
+      "core": "75836858103141831531d8afb41df695d1e749a7",
+      "vision": "a72b95913285320d20a29b202d721db7e286ec49",
+      "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
+    },
+    "c367fcef8720-contract": {
+      "core": "8799ed435cb48fd18ab4e1f2c3b373274db8f84d",
+      "vision": "c367fcef87201907d9157f05f432d4d74fa26716",
+      "assets": "759d3a86543f9e4d9c266caf1d772147ab3821f2"
+    },
+    "f00f03997ccf-forward": {
+      "core": "14a5eb7cf8bcf2212a9cd0f3a517ab7dc9b5e4e2",
+      "vision": "f00f03997ccf55a8e0fe4562fa4b621be2f68071",
+      "assets": "ed01a11d68fb743a6899dee8e72b9681263cd824"
+    },
+    "f00f03997ccf-handoff": {
+      "core": "5c12f2e4c2e4686b560901bcc545e11af98a32c2",
+      "vision": "f00f03997ccf55a8e0fe4562fa4b621be2f68071",
+      "assets": "759d3a86543f9e4d9c266caf1d772147ab3821f2"
+    }
+  },
+  "test_groups": {
+    "cpu.log": "120 passed, 3 skipped, 15 deselected, 6 warnings in 109.95s (0:01:49)",
+    "torch.log": "4 passed, 2 deselected in 16.30s",
+    "forward.log": "173 passed, 1 skipped, 17 deselected, 6 warnings in 172.22s (0:02:52)",
+    "minimal.log": "71 passed, 14 skipped, 13 deselected in 59.31s",
+    "standalone.log": "59 passed, 2 skipped, 13 deselected, 4 warnings in 74.65s (0:01:14)",
+    "recovery.log": "82 passed, 8 deselected in 152.72s (0:02:32)",
+    "recording-recovery.log": "4 passed in 14.99s",
+    "torch-update.log": "4 passed, 2 deselected in 15.64s",
+    "vision-torch-all.log": "67 passed, 15 deselected, 4 warnings in 115.72s (0:01:55)",
+    "pins.log": "71 passed in 41.54s",
+    "combined.log": "212 passed, 5 skipped, 23 deselected, 6 warnings in 215.80s (0:03:35)",
+    "combined-usd.log": "214 passed, 1 skipped, 21 deselected, 6 warnings in 218.21s (0:03:38)",
+    "qa-from-docs.log": "120 passed, 3 skipped, 15 deselected, 6 warnings in 128.54s (0:02:08)",
+    "guards.log": "10 passed, 4 deselected in 28.92s",
+    "handoff-full.log": "212 passed, 5 skipped, 23 deselected, 6 warnings in 288.90s (0:04:48)",
+    "handoff-usd.log": "1 failed, 4 passed, 9 deselected in 5.27s",
+    "handoff-all-usd.log": "214 passed, 1 skipped, 21 deselected, 6 warnings in 230.60s (0:03:50)",
+    "handoff-all-repeat.log": "214 passed, 1 skipped, 21 deselected, 6 warnings in 235.71s (0:03:55)",
+    "pinned-final.log": "121 passed, 3 skipped, 15 deselected, 6 warnings in 141.00s (0:02:21)",
+    "minimal-recheck.log": "71 passed, 14 skipped, 13 deselected in 59.69s",
+    "contract.log": "8 passed, 4 deselected in 19.64s",
+    "candidate-cuda.log": "13 passed, 1 skipped, 64 deselected in 22.49s",
+    "bridge-cuda-final.log": "2 passed, 3 deselected in 13.83s",
+    "forward-cuda.log": "13 passed, 22 deselected in 56.29s",
+    "torch-update-cuda-4.log": "2 passed, 3 deselected in 20.90s",
+    "handoff-cuda.log": "23 passed, 217 deselected in 75.63s (0:01:15)",
+    "interrupt-cuda.log": "2 passed, 4 deselected in 12.32s"
+  },
+  "open_issues": [
+    {
+      "status": "open",
+      "reference": "USD-ORDER.zh-CN.md",
+      "record": "probes/usd-evidence/observations.json",
+      "record_sha256": "70ce8c2ea964c5618ddb1607b624b1eb208d2652aa149098a70c05b16dcae82a",
+      "asset_tree_sha256": "69a3fbd7c498caab4edc0e0372398c0266ec009859b6ed57a4f8bd7036a4c102",
+      "cases": 22,
+      "results": {
+        "compiled": 10,
+        "failed": 12
+      },
+      "first_stage_then_newton": "compiled",
+      "newton_then_first_stage": "rejected: mujoco:margin",
+      "reproduced_without_vision": true,
+      "direction": "Verify schema defaults and explicit values with the core loader and asset owners in both fresh-process orders."
+    }
+  ],
+  "example_ownership": {
+    "sources": {
+      "core": "8799ed435cb48fd18ab4e1f2c3b373274db8f84d",
+      "vision": "c367fcef87201907d9157f05f432d4d74fa26716",
+      "assets": "759d3a86543f9e4d9c266caf1d772147ab3821f2"
+    },
+    "records": [
+      {
+        "close_on_init_error": "default",
+        "flow": "invalid_camera_graph_on_cpu",
+        "error": "visual graph replay requires a rigid CUDA scene",
+        "task_close_calls": 2,
+        "scene_close_calls": 1
+      },
+      {
+        "close_on_init_error": false,
+        "flow": "invalid_camera_graph_on_cpu",
+        "error": "visual graph replay requires a rigid CUDA scene",
+        "task_close_calls": 1,
+        "scene_close_calls": 1
+      },
+      {
+        "close_on_init_error": "default",
+        "flow": "normal",
+        "error": null,
+        "task_close_calls": 1,
+        "scene_close_calls": 1
+      },
+      {
+        "close_on_init_error": false,
+        "flow": "normal",
+        "error": null,
+        "task_close_calls": 1,
+        "scene_close_calls": 1
+      }
+    ]
+  },
+  "fresh_process": {
+    "newton": {
+      "repeat_run": "a74ac9e07a544705addca004c8303b75",
+      "matched_arrays": 112,
+      "calibration_byte_identical": true
+    },
+    "osmesa": {
+      "repeat_run": "484a2f080503408082e1ac81a1097303",
+      "matched_arrays": 112,
+      "calibration_byte_identical": true
+    }
+  },
+  "runs": {
+    "newton": {
+      "source_revisions": {
+        "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88",
+        "core": "75836858103141831531d8afb41df695d1e749a7",
+        "vision": "22f64512b796e8c4cdde8ca1f3a0bd343bfd3783"
+      },
+      "run": "d9a7a63e3cc74d89b65ab1f67b6d1772",
+      "preflight": {
+        "panda@sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c": "28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c",
+        "table@sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d": "49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+      },
+      "bindings": [
+        {
+          "asset_manifest_sha256": "f100d6ebc701fc170401854194144e26521f1f4a8eef6e34bba30c370c6bd163",
+          "binding_sha256": "243ddf8c813dcf3e222cb3dd254869eca4daa780023e7ce47c3eaad282016f22",
+          "generation": 1
+        },
+        {
+          "asset_manifest_sha256": "2e8093a556b2e42b946892e9503fec38dbde7f43c0e3df7d89a3590b682514ec",
+          "binding_sha256": "6233967185d8bb2e6d1879a3d5021e397a3a9feba2a866be156226b8bcf9dddd",
+          "generation": 2
+        }
+      ],
+      "events": [
+        "constructed",
+        "reset",
+        "control",
+        "manual_tick",
+        "restore",
+        "partial",
+        "rebuilt"
+      ],
+      "times_s": [
+        0.0,
+        0.0,
+        0.016666666666666666,
+        0.020833333333333332,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "native_ticks": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "parts": 40,
+      "labels": {
+        "cube": 1,
+        "panda/panda_hand": 2,
+        "panda/panda_leftfinger": 3,
+        "panda/panda_link0": 4,
+        "panda/panda_link1": 5,
+        "panda/panda_link2": 6,
+        "panda/panda_link3": 7,
+        "panda/panda_link4": 8,
+        "panda/panda_link5": 9,
+        "panda/panda_link6": 10,
+        "panda/panda_link7": 11,
+        "panda/panda_rightfinger": 12,
+        "plane": 13,
+        "table-workspace": 14
+      },
+      "meshes": 11,
+      "partial_vs_reset_depth_pixels": {
+        "front": [
+          2622,
+          0,
+          2747
+        ],
+        "wrist": [
+          19066,
+          0,
+          19149
+        ]
+      },
+      "preview_points": {
+        "front": 15476,
+        "wrist": 19200
+      },
+      "index_sha256": "cb0f39435ee3d241397308a777503d158fe633fa20a063eecdfa537366aafd63"
+    },
+    "osmesa": {
+      "source_revisions": {
+        "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88",
+        "core": "75836858103141831531d8afb41df695d1e749a7",
+        "vision": "22f64512b796e8c4cdde8ca1f3a0bd343bfd3783"
+      },
+      "run": "f3ca4289123f4c4ca8dc80ae56c31715",
+      "preflight": {
+        "panda@sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c": "28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c",
+        "table@sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d": "49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+      },
+      "bindings": [
+        {
+          "asset_manifest_sha256": "d921846975ccb36dbeb31928cb6dba5cd425258b1dc05950f39fdfb1c4b2746f",
+          "binding_sha256": "9b121e1102e99810477ca9ffcf8314bf21f758dfaacbe4ffb1797d74b41d6c3b",
+          "generation": 1
+        },
+        {
+          "asset_manifest_sha256": "4bf1a5db3e1226e8137aa0475b8726eb6e59ed8dc99beb36fbe2bc844695441c",
+          "binding_sha256": "d7313312a29ecbea4a0c5711623c66a655b739dff8eeb3aa93ef631d7ec1bf51",
+          "generation": 2
+        }
+      ],
+      "events": [
+        "constructed",
+        "reset",
+        "control",
+        "manual_tick",
+        "restore",
+        "partial",
+        "rebuilt"
+      ],
+      "times_s": [
+        0.0,
+        0.0,
+        0.016666666666666666,
+        0.020833333333333332,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "native_ticks": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "parts": 40,
+      "labels": {
+        "cube": 1,
+        "panda/panda_hand": 2,
+        "panda/panda_leftfinger": 3,
+        "panda/panda_link0": 4,
+        "panda/panda_link1": 5,
+        "panda/panda_link2": 6,
+        "panda/panda_link3": 7,
+        "panda/panda_link4": 8,
+        "panda/panda_link5": 9,
+        "panda/panda_link6": 10,
+        "panda/panda_link7": 11,
+        "panda/panda_rightfinger": 12,
+        "plane": 13,
+        "table-workspace": 14
+      },
+      "meshes": 11,
+      "partial_vs_reset_depth_pixels": {
+        "front": [
+          2622,
+          0,
+          2748
+        ],
+        "wrist": [
+          19005,
+          0,
+          19105
+        ]
+      },
+      "preview_points": {
+        "front": 15476,
+        "wrist": 19200
+      },
+      "index_sha256": "28e8bb42aabbdb4f69e9e7d70a6de9b66a1abe167e3039fd0e6de2b2af6e4892"
+    },
+    "forward": {
+      "source_revisions": {
+        "assets": "e12c6855e93d8ae4503834b4ebc079de2105321b",
+        "core": "e1d83c8310cdbe63b0bb4f8ba3c569143ed4223a",
+        "vision": "22f64512b796e8c4cdde8ca1f3a0bd343bfd3783"
+      },
+      "run": "8fe018cb5cf843239e899b8ab4aecf87",
+      "preflight": {
+        "panda@sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c": "28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c",
+        "table@sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d": "49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+      },
+      "bindings": [
+        {
+          "asset_manifest_sha256": "f100d6ebc701fc170401854194144e26521f1f4a8eef6e34bba30c370c6bd163",
+          "binding_sha256": "243ddf8c813dcf3e222cb3dd254869eca4daa780023e7ce47c3eaad282016f22",
+          "generation": 1
+        },
+        {
+          "asset_manifest_sha256": "2e8093a556b2e42b946892e9503fec38dbde7f43c0e3df7d89a3590b682514ec",
+          "binding_sha256": "6233967185d8bb2e6d1879a3d5021e397a3a9feba2a866be156226b8bcf9dddd",
+          "generation": 2
+        }
+      ],
+      "events": [
+        "constructed",
+        "reset",
+        "control",
+        "manual_tick",
+        "restore",
+        "partial",
+        "rebuilt"
+      ],
+      "times_s": [
+        0.0,
+        0.0,
+        0.016666666666666666,
+        0.020833333333333332,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "native_ticks": [
+        0,
+        0,
+        4,
+        5,
+        0,
+        0,
+        0
+      ],
+      "parts": 40,
+      "labels": {
+        "cube": 1,
+        "panda/panda_hand": 2,
+        "panda/panda_leftfinger": 3,
+        "panda/panda_link0": 4,
+        "panda/panda_link1": 5,
+        "panda/panda_link2": 6,
+        "panda/panda_link3": 7,
+        "panda/panda_link4": 8,
+        "panda/panda_link5": 9,
+        "panda/panda_link6": 10,
+        "panda/panda_link7": 11,
+        "panda/panda_rightfinger": 12,
+        "plane": 13,
+        "table-workspace": 14
+      },
+      "meshes": 11,
+      "index_sha256": "30022e09f0fbb41e35f04325c4de28535c63216fe781269e43a715eba44e1189"
+    },
+    "recovery": {
+      "source_revisions": {
+        "assets": "e1a2dcb691668212c0dda1bb0ae5a9ec46c293c9",
+        "core": "14a5eb7cf8bcf2212a9cd0f3a517ab7dc9b5e4e2",
+        "vision": "6c615fd573c68af34034e6058fc8681676ce9031"
+      },
+      "run": "b8b431658e7e41069f2be53c9c66f613",
+      "preflight": {
+        "panda@sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c": "28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c",
+        "table@sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d": "49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+      },
+      "bindings": [
+        {
+          "asset_manifest_sha256": "f100d6ebc701fc170401854194144e26521f1f4a8eef6e34bba30c370c6bd163",
+          "binding_sha256": "243ddf8c813dcf3e222cb3dd254869eca4daa780023e7ce47c3eaad282016f22",
+          "generation": 1
+        },
+        {
+          "asset_manifest_sha256": "2e8093a556b2e42b946892e9503fec38dbde7f43c0e3df7d89a3590b682514ec",
+          "binding_sha256": "6233967185d8bb2e6d1879a3d5021e397a3a9feba2a866be156226b8bcf9dddd",
+          "generation": 2
+        }
+      ],
+      "events": [
+        "constructed",
+        "reset",
+        "control",
+        "manual_tick",
+        "restore",
+        "partial",
+        "rebuilt"
+      ],
+      "times_s": [
+        0.0,
+        0.0,
+        0.016666666666666666,
+        0.020833333333333332,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "native_ticks": [
+        0,
+        0,
+        4,
+        5,
+        0,
+        0,
+        0
+      ],
+      "parts": 40,
+      "labels": {
+        "cube": 1,
+        "panda/panda_hand": 2,
+        "panda/panda_leftfinger": 3,
+        "panda/panda_link0": 4,
+        "panda/panda_link1": 5,
+        "panda/panda_link2": 6,
+        "panda/panda_link3": 7,
+        "panda/panda_link4": 8,
+        "panda/panda_link5": 9,
+        "panda/panda_link6": 10,
+        "panda/panda_link7": 11,
+        "panda/panda_rightfinger": 12,
+        "plane": 13,
+        "table-workspace": 14
+      },
+      "meshes": 11,
+      "index_sha256": "f6903351b1ac079a0e382800cf0d96eb944000afdd79abf0fe9fda39bf704c5c"
+    },
+    "pins": {
+      "source_revisions": {
+        "assets": "ed01a11d68fb743a6899dee8e72b9681263cd824",
+        "core": "14a5eb7cf8bcf2212a9cd0f3a517ab7dc9b5e4e2",
+        "vision": "6c615fd573c68af34034e6058fc8681676ce9031"
+      },
+      "run": "4e9eecbcafd348dfae77dc2e9313e872",
+      "preflight": {
+        "panda@sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c": "28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c",
+        "table@sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d": "49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+      },
+      "bindings": [
+        {
+          "asset_manifest_sha256": "f100d6ebc701fc170401854194144e26521f1f4a8eef6e34bba30c370c6bd163",
+          "binding_sha256": "243ddf8c813dcf3e222cb3dd254869eca4daa780023e7ce47c3eaad282016f22",
+          "generation": 1
+        },
+        {
+          "asset_manifest_sha256": "2e8093a556b2e42b946892e9503fec38dbde7f43c0e3df7d89a3590b682514ec",
+          "binding_sha256": "6233967185d8bb2e6d1879a3d5021e397a3a9feba2a866be156226b8bcf9dddd",
+          "generation": 2
+        }
+      ],
+      "events": [
+        "constructed",
+        "reset",
+        "control",
+        "manual_tick",
+        "restore",
+        "partial",
+        "rebuilt"
+      ],
+      "times_s": [
+        0.0,
+        0.0,
+        0.016666666666666666,
+        0.020833333333333332,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "native_ticks": [
+        0,
+        0,
+        4,
+        5,
+        0,
+        0,
+        0
+      ],
+      "parts": 40,
+      "labels": {
+        "cube": 1,
+        "panda/panda_hand": 2,
+        "panda/panda_leftfinger": 3,
+        "panda/panda_link0": 4,
+        "panda/panda_link1": 5,
+        "panda/panda_link2": 6,
+        "panda/panda_link3": 7,
+        "panda/panda_link4": 8,
+        "panda/panda_link5": 9,
+        "panda/panda_link6": 10,
+        "panda/panda_link7": 11,
+        "panda/panda_rightfinger": 12,
+        "plane": 13,
+        "table-workspace": 14
+      },
+      "meshes": 11,
+      "index_sha256": "4eed0704759b4ae976bd47e5228893a9bfd351be1ad4ce83f6ed799ce9898bcd"
+    }
+  },
+  "inspection": {
+    "views_checked": 84,
+    "revisions": [
+      {
+        "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88",
+        "core": "75836858103141831531d8afb41df695d1e749a7",
+        "vision": "22f64512b796e8c4cdde8ca1f3a0bd343bfd3783"
+      },
+      {
+        "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88",
+        "core": "75836858103141831531d8afb41df695d1e749a7",
+        "vision": "22f64512b796e8c4cdde8ca1f3a0bd343bfd3783"
+      }
+    ],
+    "max_z_error_m": 4.967164993208151e-07,
+    "max_xyz_error_m": 4.937419891354322e-06
+  },
+  "calibration": {
+    "cuda": {
+      "identical_to_first_measurement": false,
+      "sample_sha256": "5fde4a7c3f6936d0ca4079f2e0fd2f6a57b2d840c2b530a3d5ee2753304c5be0",
+      "mj_warp": {
+        "count": 14415,
+        "maxima": {
+          "axial_depth_m": 1.5408823417495388e-06,
+          "camera_xyz_m": 1.6047874853551606e-06,
+          "world_xyz_m": 1.8172655961784094e-06,
+          "reprojection_px": 0.0001637377893644043
+        }
+      },
+      "steel": {
+        "count": 14462,
+        "maxima": {
+          "axial_depth_m": 1.5408823417495388e-06,
+          "camera_xyz_m": 1.6047874853551606e-06,
+          "world_xyz_m": 1.8172655961784094e-06,
+          "reprojection_px": 0.00012587620537374278
+        }
+      }
+    },
+    "newton": {
+      "identical_to_first_measurement": true,
+      "sample_sha256": "ceb18386f5ad1c8323eed17ff0ef7a9e639709ca0295f7f26b32bca7975eec85",
+      "mj_warp": {
+        "count": 14415,
+        "maxima": {
+          "axial_depth_m": 3.1418135093552735e-07,
+          "camera_xyz_m": 3.408845925564404e-07,
+          "world_xyz_m": 4.3819264757930315e-07,
+          "reprojection_px": 0.00010296177151758457
+        }
+      },
+      "steel": {
+        "count": 14462,
+        "maxima": {
+          "axial_depth_m": 5.678162249556085e-07,
+          "camera_xyz_m": 5.773593498918736e-07,
+          "world_xyz_m": 7.148845439530581e-07,
+          "reprojection_px": 0.00011942206766946128
+        }
+      }
+    },
+    "osmesa": {
+      "identical_to_first_measurement": true,
+      "sample_sha256": "38c89622a0efcc67e5739198aa46e8745bdfea8595ccb6517c98327942db725b",
+      "mj_warp": {
+        "count": 14416,
+        "maxima": {
+          "axial_depth_m": 3.4723229860866844e-07,
+          "camera_xyz_m": 3.551285456533757e-07,
+          "world_xyz_m": 3.5599792651662033e-07,
+          "reprojection_px": 6.063024443392351e-06
+        }
+      },
+      "steel": {
+        "count": 14462,
+        "maxima": {
+          "axial_depth_m": 5.342283919906876e-06,
+          "camera_xyz_m": 5.359605962954535e-06,
+          "world_xyz_m": 5.359330891001644e-06,
+          "reprojection_px": 6.063024443392351e-06
+        }
+      }
+    }
+  },
+  "learning": {
+    "learn-cpu": {
+      "device": "cpu",
+      "settings": {
+        "seed": 31,
+        "mode": "rgbd",
+        "worlds": 4,
+        "horizon": 16,
+        "updates": 4,
+        "device": "cpu",
+        "graph": false,
+        "evaluation_steps": 24,
+        "gamma": 0.98,
+        "sigma": 0.3,
+        "lr": 0.0005
+      },
+      "source_revisions": {
+        "core": "75836858103141831531d8afb41df695d1e749a7",
+        "vision": "22f64512b796e8c4cdde8ca1f3a0bd343bfd3783",
+        "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
+      },
+      "torch": "2.7.1+cu128",
+      "input_shape_nchw": [
+        4,
+        4,
+        64,
+        64
+      ],
+      "transitions": 256,
+      "rollout_transitions_per_s": 101.37692253579229,
+      "training_transitions_per_s": 97.78085730441317,
+      "held_action_max_change": 0.06281159818172455,
+      "parameter_change_l2": 0.2121799886226654,
+      "torch_peak_allocated_bytes": null,
+      "evaluation": {
+        "seed": 10031,
+        "reward_mean": 0.05777805298566818,
+        "video_frames": 24,
+        "action_sha256": "332d7fa4270e991b98e9646320453f10a9fe9f47045fa9427ceda0c956f6286d",
+        "max_repeat_action_delta": 0.0,
+        "video_sha256": "15d1bd023c998fb3b1e475bb8bc1180d378ea95e6fb31c681c83da3fc12aa438"
+      },
+      "policy_sha256": "ebbe4915100cf0a12912df2533c94ecd4e77da3ab0ab7c95e8c9a225e0c8cebb",
+      "open_loop": {
+        "source_revisions": {
+          "core": "75836858103141831531d8afb41df695d1e749a7",
+          "vision": "6c615fd573c68af34034e6058fc8681676ce9031",
+          "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
+        },
+        "same_tensor_action_max_error": 0.0,
+        "same_state_input_max_error": 0.0,
+        "open_loop_max_error": {
+          "pose": 0.0,
+          "image": 0.0,
+          "prediction": 0.0,
+          "reward": 0.0,
+          "flags": 0.0,
+          "rgb_channels_changed": 0.0,
+          "input_depth_m": 0.0
+        },
+        "deterministic_contacts": false,
+        "replayed_controls": 48
+      },
+      "terminations": 0,
+      "timeouts": 4,
+      "reset_batches": 2,
+      "gpu_allocated_bytes": null,
+      "gpu_reserved_bytes": null,
+      "grad_norm": {
+        "min": 1.643071174621582,
+        "max": 2.376915216445923
+      },
+      "rollout_bytes": {
+        "min": 4196608,
+        "max": 4196608
+      },
+      "feedback_bytes": {
+        "min": 384,
+        "max": 384
+      },
+      "action_host_bytes": {
+        "min": 2048,
+        "max": 2048
+      }
+    },
+    "learn-cuda-rgb": {
+      "device": "cuda:0",
+      "settings": {
+        "seed": 31,
+        "mode": "rgb",
+        "worlds": 8,
+        "horizon": 16,
+        "updates": 4,
+        "device": "cuda:0",
+        "graph": true,
+        "evaluation_steps": 24,
+        "gamma": 0.98,
+        "sigma": 0.3,
+        "lr": 0.0005
+      },
+      "source_revisions": {
+        "core": "75836858103141831531d8afb41df695d1e749a7",
+        "vision": "22f64512b796e8c4cdde8ca1f3a0bd343bfd3783",
+        "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
+      },
+      "torch": "2.7.1+cu128",
+      "input_shape_nchw": [
+        8,
+        3,
+        64,
+        64
+      ],
+      "transitions": 512,
+      "rollout_transitions_per_s": 1633.5343293875044,
+      "training_transitions_per_s": 816.4825265382772,
+      "held_action_max_change": 0.04614303261041641,
+      "parameter_change_l2": 0.18819501996040344,
+      "torch_peak_allocated_bytes": 34867200,
+      "evaluation": {
+        "seed": 10031,
+        "reward_mean": 0.05641396592060725,
+        "video_frames": 24,
+        "action_sha256": "388a11f00e4fafafa98d103dc2f2a204f1c7357094a0f5aaf83879dcd3badb3e",
+        "max_repeat_action_delta": 3.725290298461914e-07,
+        "video_sha256": "18e49f2aaf56235f603456bec2be5917135fc108a57ea2a71f3c784c22cdbd84"
+      },
+      "policy_sha256": "301f1cfc223b19805ecaf10551fb20e916c56b89dd6c31d4c1c9756c26e6bd24",
+      "open_loop": {
+        "source_revisions": {
+          "core": "75836858103141831531d8afb41df695d1e749a7",
+          "vision": "6c615fd573c68af34034e6058fc8681676ce9031",
+          "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
+        },
+        "same_tensor_action_max_error": 0.0,
+        "same_state_input_max_error": 0.0,
+        "open_loop_max_error": {
+          "pose": 4.172325134277344e-07,
+          "image": 0.003921568393707275,
+          "prediction": 1.5031546354293823e-06,
+          "reward": 1.1920928955078125e-07,
+          "flags": 0.0,
+          "rgb_channels_changed": 1.0
+        },
+        "deterministic_contacts": false,
+        "replayed_controls": 48
+      },
+      "terminations": 0,
+      "timeouts": 8,
+      "reset_batches": 2,
+      "gpu_allocated_bytes": {
+        "min": 18555392,
+        "max": 18555392
+      },
+      "gpu_reserved_bytes": {
+        "min": 52428800,
+        "max": 52428800
+      },
+      "grad_norm": {
+        "min": 0.9340451955795288,
+        "max": 1.3648192882537842
+      },
+      "rollout_bytes": {
+        "min": 6296064,
+        "max": 6296064
+      },
+      "feedback_bytes": {
+        "min": 768,
+        "max": 768
+      },
+      "action_host_bytes": {
+        "min": 4096,
+        "max": 4096
+      }
+    },
+    "learn-cuda-rgbd": {
+      "device": "cuda:0",
+      "settings": {
+        "seed": 31,
+        "mode": "rgbd",
+        "worlds": 8,
+        "horizon": 16,
+        "updates": 16,
+        "device": "cuda:0",
+        "graph": true,
+        "evaluation_steps": 24,
+        "gamma": 0.98,
+        "sigma": 0.3,
+        "lr": 0.0005
+      },
+      "source_revisions": {
+        "core": "75836858103141831531d8afb41df695d1e749a7",
+        "vision": "22f64512b796e8c4cdde8ca1f3a0bd343bfd3783",
+        "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
+      },
+      "torch": "2.7.1+cu128",
+      "input_shape_nchw": [
+        8,
+        4,
+        64,
+        64
+      ],
+      "transitions": 2048,
+      "rollout_transitions_per_s": 1456.0457145633864,
+      "training_transitions_per_s": 1132.3828087864943,
+      "held_action_max_change": 0.21510453522205353,
+      "parameter_change_l2": 0.575528621673584,
+      "torch_peak_allocated_bytes": 38019072,
+      "evaluation": {
+        "seed": 10031,
+        "reward_mean": 0.05961174517869949,
+        "video_frames": 24,
+        "action_sha256": "edf2929f4f049a1f0f8b8453a3cf9962d8a9fa61646433bbd5bbbd3f5e810c2b",
+        "max_repeat_action_delta": 4.634261131286621e-06,
+        "video_sha256": "e4433b26bcc7c6cc37d095a36031a0e3f2ad06b3ec6fb5c1eee624cfa0dbf643"
+      },
+      "policy_sha256": "bc8ed6b14e5e581edbed17679202b67bee2f96e69dc97677758a7a29f9a0ca95",
+      "open_loop": {
+        "source_revisions": {
+          "core": "75836858103141831531d8afb41df695d1e749a7",
+          "vision": "6c615fd573c68af34034e6058fc8681676ce9031",
+          "assets": "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
+        },
+        "same_tensor_action_max_error": 0.0,
+        "same_state_input_max_error": 0.0,
+        "open_loop_max_error": {
+          "pose": 2.980232238769531e-07,
+          "image": 0.003921568393707275,
+          "prediction": 2.086162567138672e-07,
+          "reward": 1.0803341865539551e-07,
+          "flags": 0.0,
+          "rgb_channels_changed": 1.0,
+          "input_depth_m": 1.385807991027832e-05
+        },
+        "deterministic_contacts": false,
+        "replayed_controls": 48
+      },
+      "terminations": 0,
+      "timeouts": 40,
+      "reset_batches": 10,
+      "gpu_allocated_bytes": {
+        "min": 18823680,
+        "max": 18823680
+      },
+      "gpu_reserved_bytes": {
+        "min": 54525952,
+        "max": 54525952
+      },
+      "grad_norm": {
+        "min": 0.9589740037918091,
+        "max": 1.6755893230438232
+      },
+      "rollout_bytes": {
+        "min": 8393216,
+        "max": 8393216
+      },
+      "feedback_bytes": {
+        "min": 768,
+        "max": 768
+      },
+      "action_host_bytes": {
+        "min": 4096,
+        "max": 4096
+      }
+    }
+  },
+  "memory": {
+    "stability-cuda": {
+      "steps": 1500,
+      "cycles": 8,
+      "elapsed_s": 36.270776566118,
+      "reset_worlds": 480,
+      "stable_buffers_checked": 4,
+      "collected_wrappers": 9,
+      "stages": {
+        "initial": {
+          "count": 1,
+          "rss_bytes": {
+            "min": 505569280,
+            "max": 505569280
+          },
+          "nvidia_process_mib": {
+            "min": 498,
+            "max": 498
+          },
+          "cuda:0_pool_bytes": {
+            "min": 0,
+            "max": 0
+          }
+        },
+        "steady": {
+          "count": 11,
+          "rss_bytes": {
+            "min": 967315456,
+            "max": 967606272
+          },
+          "nvidia_process_mib": {
+            "min": 760,
+            "max": 760
+          },
+          "cuda:0_pool_bytes": {
+            "min": 105223829,
+            "max": 105223829
+          }
+        },
+        "steady_collected": {
+          "count": 1,
+          "rss_bytes": {
+            "min": 967606272,
+            "max": 967606272
+          },
+          "nvidia_process_mib": {
+            "min": 760,
+            "max": 760
+          },
+          "cuda:0_pool_bytes": {
+            "min": 105223829,
+            "max": 105223829
+          }
+        },
+        "rebound": {
+          "count": 8,
+          "rss_bytes": {
+            "min": 1077522432,
+            "max": 1347088384
+          },
+          "nvidia_process_mib": {
+            "min": 760,
+            "max": 952
+          },
+          "cuda:0_pool_bytes": {
+            "min": 131850576,
+            "max": 318237805
+          }
+        },
+        "closed": {
+          "count": 1,
+          "rss_bytes": {
+            "min": 1347088384,
+            "max": 1347088384
+          },
+          "nvidia_process_mib": {
+            "min": 886,
+            "max": 886
+          },
+          "cuda:0_pool_bytes": {
+            "min": 239655462,
+            "max": 239655462
+          }
+        },
+        "released": {
+          "count": 9,
+          "rss_bytes": {
+            "min": 1243906048,
+            "max": 1246003200
+          },
+          "nvidia_process_mib": {
+            "min": 630,
+            "max": 630
+          },
+          "cuda:0_pool_bytes": {
+            "min": 12799,
+            "max": 12799
+          }
+        },
+        "fresh": {
+          "count": 8,
+          "rss_bytes": {
+            "min": 1243906048,
+            "max": 1246003200
+          },
+          "nvidia_process_mib": {
+            "min": 760,
+            "max": 760
+          },
+          "cuda:0_pool_bytes": {
+            "min": 105223829,
+            "max": 105223829
+          }
+        }
+      }
+    },
+    "stability-newton": {
+      "steps": 250,
+      "cycles": 6,
+      "elapsed_s": 30.791185210924596,
+      "reset_worlds": 5,
+      "stable_buffers_checked": 4,
+      "collected_wrappers": 7,
+      "stages": {
+        "initial": {
+          "count": 1,
+          "rss_bytes": {
+            "min": 384815104,
+            "max": 384815104
+          }
+        },
+        "steady": {
+          "count": 11,
+          "rss_bytes": {
+            "min": 800772096,
+            "max": 803987456
+          }
+        },
+        "steady_collected": {
+          "count": 1,
+          "rss_bytes": {
+            "min": 803987456,
+            "max": 803987456
+          }
+        },
+        "rebound": {
+          "count": 6,
+          "rss_bytes": {
+            "min": 908410880,
+            "max": 1214672896
+          }
+        },
+        "closed": {
+          "count": 1,
+          "rss_bytes": {
+            "min": 1214672896,
+            "max": 1214672896
+          }
+        },
+        "released": {
+          "count": 7,
+          "rss_bytes": {
+            "min": 1234350080,
+            "max": 1234485248
+          }
+        },
+        "fresh": {
+          "count": 6,
+          "rss_bytes": {
+            "min": 1234358272,
+            "max": 1234485248
+          }
+        }
+      }
+    },
+    "stability-osmesa": {
+      "steps": 250,
+      "cycles": 6,
+      "elapsed_s": 37.369940135627985,
+      "reset_worlds": 5,
+      "stable_buffers_checked": 0,
+      "collected_wrappers": 7,
+      "stages": {
+        "initial": {
+          "count": 1,
+          "rss_bytes": {
+            "min": 384815104,
+            "max": 384815104
+          }
+        },
+        "steady": {
+          "count": 11,
+          "rss_bytes": {
+            "min": 881963008,
+            "max": 886509568
+          }
+        },
+        "steady_collected": {
+          "count": 1,
+          "rss_bytes": {
+            "min": 886509568,
+            "max": 886509568
+          }
+        },
+        "rebound": {
+          "count": 6,
+          "rss_bytes": {
+            "min": 961044480,
+            "max": 1170882560
+          }
+        },
+        "closed": {
+          "count": 1,
+          "rss_bytes": {
+            "min": 1170776064,
+            "max": 1170776064
+          }
+        },
+        "released": {
+          "count": 7,
+          "rss_bytes": {
+            "min": 1092026368,
+            "max": 1130340352
+          }
+        },
+        "fresh": {
+          "count": 6,
+          "rss_bytes": {
+            "min": 1092141056,
+            "max": 1130446848
+          }
+        }
+      }
+    },
+    "refs-cuda-newton": {
+      "old_visual_reference_max": 0,
+      "old_native_models": [
+        1,
+        2,
+        3,
+        4,
+        0,
+        1,
+        2,
+        3,
+        4,
+        4,
+        0
+      ],
+      "stages": [
+        "rebuild-1-1",
+        "rebuild-1-2",
+        "rebuild-1-3",
+        "rebuild-1-4",
+        "collected-1",
+        "rebuild-2-1",
+        "rebuild-2-2",
+        "rebuild-2-3",
+        "rebuild-2-4",
+        "closed",
+        "collected-2"
+      ],
+      "warp_pool_bytes": [
+        97713191,
+        124339938,
+        150966685,
+        177593432,
+        71086444,
+        97713191,
+        124339938,
+        150966685,
+        177593432,
+        133148474,
+        25839039
+      ]
+    },
+    "refs-cuda-raw": {
+      "old_visual_reference_max": 0,
+      "old_native_models": [
+        1,
+        2,
+        3,
+        4,
+        0,
+        1,
+        2,
+        3,
+        4,
+        4,
+        0
+      ],
+      "stages": [
+        "rebuild-1-1",
+        "rebuild-1-2",
+        "rebuild-1-3",
+        "rebuild-1-4",
+        "collected-1",
+        "rebuild-2-1",
+        "rebuild-2-2",
+        "rebuild-2-3",
+        "rebuild-2-4",
+        "closed",
+        "collected-2"
+      ],
+      "warp_pool_bytes": [
+        62230782,
+        88857529,
+        115484276,
+        142111023,
+        35604035,
+        62230782,
+        88857529,
+        115484276,
+        142111023,
+        133148474,
+        25839039
+      ]
+    },
+    "refs-newton": {
+      "old_visual_reference_max": 0,
+      "old_native_models": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        0,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        5,
+        0,
+        0
+      ],
+      "stages": [
+        "rebuild-1-1",
+        "rebuild-1-2",
+        "rebuild-1-3",
+        "rebuild-1-4",
+        "rebuild-1-5",
+        "collected-1",
+        "trimmed-1",
+        "rebuild-2-1",
+        "rebuild-2-2",
+        "rebuild-2-3",
+        "rebuild-2-4",
+        "rebuild-2-5",
+        "closed",
+        "collected-2",
+        "trimmed-2"
+      ],
+      "warp_pool_bytes": null
+    },
+    "refs-osmesa": {
+      "old_visual_reference_max": 0,
+      "old_native_models": [
+        1,
+        1,
+        1,
+        2,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        3,
+        3,
+        0,
+        0
+      ],
+      "stages": [
+        "rebuild-1-1",
+        "rebuild-1-2",
+        "rebuild-1-3",
+        "rebuild-1-4",
+        "rebuild-1-5",
+        "collected-1",
+        "trimmed-1",
+        "rebuild-2-1",
+        "rebuild-2-2",
+        "rebuild-2-3",
+        "rebuild-2-4",
+        "rebuild-2-5",
+        "closed",
+        "collected-2",
+        "trimmed-2"
+      ],
+      "warp_pool_bytes": null
+    },
+    "refs-raw": {
+      "old_visual_reference_max": 0,
+      "old_native_models": [
+        1,
+        1,
+        1,
+        2,
+        3,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        3,
+        3,
+        0,
+        0
+      ],
+      "stages": [
+        "rebuild-1-1",
+        "rebuild-1-2",
+        "rebuild-1-3",
+        "rebuild-1-4",
+        "rebuild-1-5",
+        "collected-1",
+        "trimmed-1",
+        "rebuild-2-1",
+        "rebuild-2-2",
+        "rebuild-2-3",
+        "rebuild-2-4",
+        "rebuild-2-5",
+        "closed",
+        "collected-2",
+        "trimmed-2"
+      ],
+      "warp_pool_bytes": null
+    }
+  },
+  "state_control": {
+    "unpinned_raw": {
+      "median_ms": 27.127663499999997,
+      "process_medians_ms": [
+        28.419068,
+        24.0349905,
+        28.057128499999997
+      ],
+      "sample_count": 180,
+      "modules": {
+        "mani_skill.vision": false,
+        "mani_skill.asset_manager": false,
+        "OpenGL": false,
+        "torch": false,
+        "gymnasium": false
+      },
+      "hashes": [
+        "b57ea5795956ab271ef3cdad6c45eba42f192371db59cabd22021d076b9f360b"
+      ]
+    },
+    "unpinned_vision": {
+      "median_ms": 30.5493375,
+      "process_medians_ms": [
+        29.8004705,
+        58.8830015,
+        27.142299
+      ],
+      "sample_count": 180,
+      "modules": {
+        "mani_skill.vision": false,
+        "mani_skill.asset_manager": false,
+        "OpenGL": false,
+        "torch": false,
+        "gymnasium": false
+      },
+      "hashes": [
+        "b57ea5795956ab271ef3cdad6c45eba42f192371db59cabd22021d076b9f360b"
+      ]
+    },
+    "pinned_raw": {
+      "median_ms": 25.177357999999998,
+      "process_medians_ms": [
+        23.0306265,
+        25.7094745,
+        24.95117,
+        33.006914
+      ],
+      "sample_count": 240,
+      "modules": {
+        "mani_skill.vision": false,
+        "mani_skill.asset_manager": false,
+        "OpenGL": false,
+        "torch": false,
+        "gymnasium": false
+      },
+      "hashes": [
+        "b57ea5795956ab271ef3cdad6c45eba42f192371db59cabd22021d076b9f360b"
+      ]
+    },
+    "pinned_vision": {
+      "median_ms": 24.301695,
+      "process_medians_ms": [
+        23.314673,
+        23.144108000000003,
+        24.509075000000003,
+        32.918161999999995
+      ],
+      "sample_count": 240,
+      "modules": {
+        "mani_skill.vision": false,
+        "mani_skill.asset_manager": false,
+        "OpenGL": false,
+        "torch": false,
+        "gymnasium": false
+      },
+      "hashes": [
+        "b57ea5795956ab271ef3cdad6c45eba42f192371db59cabd22021d076b9f360b"
+      ]
+    }
+  },
+  "trace": {
+    "vision.action_to_host": {
+      "api": {
+        "cudaMemcpyAsync_v3020": 5,
+        "cudaStreamSynchronize_v3020": 5
+      },
+      "calls": 5,
+      "host_api_ns": {
+        "cudaMemcpyAsync_v3020": 115258,
+        "cudaStreamSynchronize_v3020": 39210
+      },
+      "memcpy_bytes": {
+        "Device-to-Host": 2560
+      },
+      "memcpy_calls": {
+        "Device-to-Host": 5
+      },
+      "sync_api": {
+        "cudaStreamSynchronize_v3020": 5
+      }
+    },
+    "vision.borrow": {
+      "api": {
+        "cudaGraphLaunch_v10000": 5
+      },
+      "calls": 5,
+      "host_api_ns": {
+        "cudaGraphLaunch_v10000": 177267
+      },
+      "memcpy_bytes": {},
+      "memcpy_calls": {},
+      "sync_api": {}
+    },
+    "vision.explicit_wait": {
+      "api": {
+        "cudaStreamSynchronize_v3020": 5
+      },
+      "calls": 5,
+      "host_api_ns": {
+        "cudaStreamSynchronize_v3020": 1108276
+      },
+      "memcpy_bytes": {},
+      "memcpy_calls": {},
+      "sync_api": {
+        "cudaStreamSynchronize_v3020": 5
+      }
+    },
+    "vision.input": {
+      "api": {
+        "cudaLaunchKernel_v7000": 25
+      },
+      "calls": 5,
+      "host_api_ns": {
+        "cudaLaunchKernel_v7000": 217007
+      },
+      "memcpy_bytes": {},
+      "memcpy_calls": {},
+      "sync_api": {}
+    },
+    "vision.native_step": {
+      "api": {
+        "cuEventRecord": 60,
+        "cuLaunchKernel": 85,
+        "cuStreamWaitEvent": 60,
+        "cudaFreeAsync_v11020": 80,
+        "cudaGraphLaunch_v10000": 5,
+        "cudaMallocAsync_v11020": 80,
+        "cudaMemcpyAsync_v3020": 65,
+        "cudaMemsetAsync_v3020": 10,
+        "cudaStreamIsCapturing_v10000": 80
+      },
+      "calls": 5,
+      "host_api_ns": {
+        "cuEventRecord": 80257,
+        "cuLaunchKernel": 539941,
+        "cuStreamWaitEvent": 75518,
+        "cudaFreeAsync_v11020": 155977,
+        "cudaGraphLaunch_v10000": 1407561,
+        "cudaMallocAsync_v11020": 227871,
+        "cudaMemcpyAsync_v3020": 5743565,
+        "cudaMemsetAsync_v3020": 84300,
+        "cudaStreamIsCapturing_v10000": 35039
+      },
+      "memcpy_bytes": {
+        "Device-to-Host": 21800,
+        "Host-to-Device": 2560
+      },
+      "memcpy_calls": {
+        "Device-to-Host": 60,
+        "Host-to-Device": 5
+      },
+      "sync_api": {}
+    },
+    "vision.network": {
+      "api": {
+        "cudaLaunchKernelExC_v11060": 5,
+        "cudaLaunchKernel_v7000": 90
+      },
+      "calls": 5,
+      "host_api_ns": {
+        "cudaLaunchKernelExC_v11060": 35398,
+        "cudaLaunchKernel_v7000": 508354
+      },
+      "memcpy_bytes": {},
+      "memcpy_calls": {},
+      "sync_api": {}
+    },
+    "vision.numpy": {
+      "api": {
+        "cuEventRecord": 10,
+        "cuStreamWaitEvent": 10,
+        "cudaGraphLaunch_v10000": 5,
+        "cudaMemcpyAsync_v3020": 10
+      },
+      "calls": 5,
+      "host_api_ns": {
+        "cuEventRecord": 15875,
+        "cuStreamWaitEvent": 12456,
+        "cudaGraphLaunch_v10000": 68873,
+        "cudaMemcpyAsync_v3020": 2555025
+      },
+      "memcpy_bytes": {
+        "Device-to-Host": 2293760
+      },
+      "memcpy_calls": {
+        "Device-to-Host": 10
+      },
+      "sync_api": {}
+    },
+    "vision.owned": {
+      "api": {
+        "cudaFreeAsync_v11020": 15,
+        "cudaGraphLaunch_v10000": 5,
+        "cudaMallocAsync_v11020": 15,
+        "cudaMemcpyAsync_v3020": 15,
+        "cudaStreamIsCapturing_v10000": 15
+      },
+      "calls": 5,
+      "host_api_ns": {
+        "cudaFreeAsync_v11020": 22385,
+        "cudaGraphLaunch_v10000": 120684,
+        "cudaMallocAsync_v11020": 57299,
+        "cudaMemcpyAsync_v3020": 142242,
+        "cudaStreamIsCapturing_v10000": 5700
+      },
+      "memcpy_bytes": {
+        "Device-to-Device": 2298880
+      },
+      "memcpy_calls": {
+        "Device-to-Device": 15
+      },
+      "sync_api": {}
+    },
+    "vision.reset_rows": {
+      "api": {
+        "cuEventRecord": 55,
+        "cuLaunchKernel": 270,
+        "cuStreamWaitEvent": 55,
+        "cudaFreeAsync_v11020": 240,
+        "cudaGraphLaunch_v10000": 5,
+        "cudaMallocAsync_v11020": 240,
+        "cudaMemcpyAsync_v3020": 155,
+        "cudaMemsetAsync_v3020": 10,
+        "cudaStreamIsCapturing_v10000": 240
+      },
+      "calls": 5,
+      "host_api_ns": {
+        "cuEventRecord": 74727,
+        "cuLaunchKernel": 1508212,
+        "cuStreamWaitEvent": 73961,
+        "cudaFreeAsync_v11020": 379260,
+        "cudaGraphLaunch_v10000": 115915,
+        "cudaMallocAsync_v11020": 442471,
+        "cudaMemcpyAsync_v3020": 1162913,
+        "cudaMemsetAsync_v3020": 76662,
+        "cudaStreamIsCapturing_v10000": 87600
+      },
+      "memcpy_bytes": {
+        "Device-to-Host": 19560,
+        "Host-to-Device": 1945
+      },
+      "memcpy_calls": {
+        "Device-to-Host": 55,
+        "Host-to-Device": 100
+      },
+      "sync_api": {}
+    }
+  },
+  "matrix_sha256": "4f74d0fc87b068cf76230d795000d03d0469d558fab35dfe3fb9b66a6294ae56"
+}

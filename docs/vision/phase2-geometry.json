@@ -1,0 +1,1061 @@
+{
+  "cuda": {
+    "renderer": "newton",
+    "device": "cuda:0",
+    "panels": {
+      "width": 127,
+      "height": 94,
+      "near_m": 0.25,
+      "far_m": 1.8,
+      "background_per_world": 1342,
+      "beyond_far_per_world": 1330,
+      "worlds": [
+        {
+          "world": 0,
+          "optical_pose": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.03
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              -0.06
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.08
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "label_mismatches": 0,
+          "maximum": {
+            "axial_depth_m": 3.862380981711766e-07,
+            "world_xyz_m": 4.498855438509918e-07,
+            "camera_xyz_m": 4.50363716358027e-07,
+            "reprojection_px": 9.481826452883979e-06,
+            "extrinsic_cv": 1.7881393449270533e-09,
+            "cam2world_gl": 1.7881393449270533e-09
+          }
+        },
+        {
+          "world": 1,
+          "optical_pose": [
+            [
+              2.220446049250313e-16,
+              -1.0,
+              0.0,
+              2.81
+            ],
+            [
+              1.0,
+              2.220446049250313e-16,
+              0.0,
+              -1.47
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.705
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "label_mismatches": 0,
+          "maximum": {
+            "axial_depth_m": 5.674362182350734e-07,
+            "world_xyz_m": 7.314915807794485e-07,
+            "camera_xyz_m": 6.710025771147755e-07,
+            "reprojection_px": 7.290293544315318e-05,
+            "extrinsic_cv": 2.124112750134799e-07,
+            "cam2world_gl": 5.960464477539063e-08
+          }
+        },
+        {
+          "world": 2,
+          "optical_pose": [
+            [
+              0.5064379337967577,
+              0.7215458854563322,
+              -0.4721145564295897,
+              -3.5658687796278445
+            ],
+            [
+              -0.7232683256904343,
+              0.6535659685639024,
+              0.22301222788915376,
+              1.956928970346585
+            ],
+            [
+              0.4694715627858908,
+              0.22852365285931675,
+              0.8528618832022028,
+              1.318601678368194
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "label_mismatches": 0,
+          "maximum": {
+            "axial_depth_m": 9.250640868874171e-07,
+            "world_xyz_m": 1.161214940071811e-06,
+            "camera_xyz_m": 1.1024337430310934e-06,
+            "reprojection_px": 9.36501377566401e-05,
+            "extrinsic_cv": 4.946977694153532e-07,
+            "cam2world_gl": 1.2115538883250565e-07
+          }
+        }
+      ],
+      "valid_per_world": 8208,
+      "invalid_per_world": 3730,
+      "occluded_per_world": 3163,
+      "near_blocked_per_world": 1058,
+      "valid_range_beyond_far_per_world": 6024,
+      "max_range_minus_depth_m": 0.39492012877628446,
+      "max_offset_depth_delta_m": 1.0728836059570312e-06
+    },
+    "pickcube": {
+      "mj_warp": {
+        "physics": "newton.mj_warp:cuda:0",
+        "renderer": "newton",
+        "render": "cuda:0",
+        "seed": 42,
+        "width": 320,
+        "height": 240,
+        "step_0": {
+          "front": {
+            "interior_pixels_per_world": [
+              272,
+              197,
+              245
+            ],
+            "max_pose_matrix_difference": 7.080724029329133e-08,
+            "axial_depth_m": {
+              "mean": 7.809103264500204e-08,
+              "max": 2.82117098793222e-07
+            },
+            "world_xyz_m": {
+              "mean": 9.623869166590174e-08,
+              "max": 3.1782045721865635e-07
+            },
+            "reprojection_px": {
+              "mean": 1.249722072276411e-05,
+              "max": 2.771411161006654e-05
+            },
+            "camera_xyz_m": {
+              "mean": 7.964640055360833e-08,
+              "max": 2.868657697031144e-07
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              2962,
+              1827,
+              2266
+            ],
+            "max_pose_matrix_difference": 1.0936371062086891e-06,
+            "axial_depth_m": {
+              "mean": 4.74053602284526e-08,
+              "max": 1.5408823417495388e-06
+            },
+            "world_xyz_m": {
+              "mean": 1.4020771363325281e-07,
+              "max": 1.8172655961784094e-06
+            },
+            "reprojection_px": {
+              "mean": 6.002789658540251e-05,
+              "max": 0.00012587620537374278
+            },
+            "camera_xyz_m": {
+              "mean": 5.130774867997586e-08,
+              "max": 1.6047874853551606e-06
+            }
+          }
+        },
+        "step_3": {
+          "front": {
+            "interior_pixels_per_world": [
+              270,
+              195,
+              245
+            ],
+            "max_pose_matrix_difference": 7.080724029329133e-08,
+            "axial_depth_m": {
+              "mean": 7.279937354711162e-08,
+              "max": 2.8217037251199173e-07
+            },
+            "world_xyz_m": {
+              "mean": 9.216626770122124e-08,
+              "max": 3.181248875568356e-07
+            },
+            "reprojection_px": {
+              "mean": 1.2693161136012286e-05,
+              "max": 3.406981829812139e-05
+            },
+            "camera_xyz_m": {
+              "mean": 7.433584000922676e-08,
+              "max": 2.8691979531730635e-07
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              1892,
+              1896,
+              2148
+            ],
+            "max_pose_matrix_difference": 1.5303556999413104e-06,
+            "axial_depth_m": {
+              "mean": 7.151102960270116e-08,
+              "max": 4.801502418438908e-07
+            },
+            "world_xyz_m": {
+              "mean": 1.8300226360746785e-07,
+              "max": 6.988073165269734e-07
+            },
+            "reprojection_px": {
+              "mean": 7.060371731358935e-05,
+              "max": 0.0001637377893644043
+            },
+            "camera_xyz_m": {
+              "mean": 7.981601154774093e-08,
+              "max": 5.423153291670777e-07
+            }
+          }
+        }
+      },
+      "steel": {
+        "physics": "newton.steel:cuda:0",
+        "renderer": "newton",
+        "render": "cuda:0",
+        "seed": 42,
+        "width": 320,
+        "height": 240,
+        "step_0": {
+          "front": {
+            "interior_pixels_per_world": [
+              272,
+              197,
+              245
+            ],
+            "max_pose_matrix_difference": 7.080724029329133e-08,
+            "axial_depth_m": {
+              "mean": 7.809103264500204e-08,
+              "max": 2.82117098793222e-07
+            },
+            "world_xyz_m": {
+              "mean": 9.623869166590174e-08,
+              "max": 3.1782045721865635e-07
+            },
+            "reprojection_px": {
+              "mean": 1.249722072276411e-05,
+              "max": 2.771411161006654e-05
+            },
+            "camera_xyz_m": {
+              "mean": 7.964640055360833e-08,
+              "max": 2.868657697031144e-07
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              2962,
+              1827,
+              2266
+            ],
+            "max_pose_matrix_difference": 1.0936371062086891e-06,
+            "axial_depth_m": {
+              "mean": 4.74053602284526e-08,
+              "max": 1.5408823417495388e-06
+            },
+            "world_xyz_m": {
+              "mean": 1.4020771363325281e-07,
+              "max": 1.8172655961784094e-06
+            },
+            "reprojection_px": {
+              "mean": 6.002789658540251e-05,
+              "max": 0.00012587620537374278
+            },
+            "camera_xyz_m": {
+              "mean": 5.130774867997586e-08,
+              "max": 1.6047874853551606e-06
+            }
+          }
+        },
+        "step_3": {
+          "front": {
+            "interior_pixels_per_world": [
+              272,
+              197,
+              245
+            ],
+            "max_pose_matrix_difference": 7.080724029329133e-08,
+            "axial_depth_m": {
+              "mean": 6.516364555998351e-08,
+              "max": 2.6017003584843934e-07
+            },
+            "world_xyz_m": {
+              "mean": 8.657441198401596e-08,
+              "max": 2.786477782777518e-07
+            },
+            "reprojection_px": {
+              "mean": 1.2403990152101843e-05,
+              "max": 3.4230608946472785e-05
+            },
+            "camera_xyz_m": {
+              "mean": 6.643590423284029e-08,
+              "max": 2.612429075145436e-07
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              1919,
+              1901,
+              2159
+            ],
+            "max_pose_matrix_difference": 1.0390706522978022e-06,
+            "axial_depth_m": {
+              "mean": 4.905107251125752e-08,
+              "max": 6.45219041695011e-07
+            },
+            "world_xyz_m": {
+              "mean": 1.264028807105307e-07,
+              "max": 8.517998107716187e-07
+            },
+            "reprojection_px": {
+              "mean": 4.851313438846653e-05,
+              "max": 0.0001032357722863253
+            },
+            "camera_xyz_m": {
+              "mean": 5.142011763949723e-08,
+              "max": 6.556929558951213e-07
+            }
+          }
+        }
+      }
+    }
+  },
+  "newton": {
+    "renderer": "newton",
+    "device": "cpu",
+    "panels": {
+      "width": 127,
+      "height": 94,
+      "near_m": 0.25,
+      "far_m": 1.8,
+      "background_per_world": 1342,
+      "beyond_far_per_world": 1330,
+      "worlds": [
+        {
+          "world": 0,
+          "optical_pose": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.03
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              -0.06
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.08
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "label_mismatches": 0,
+          "maximum": {
+            "axial_depth_m": 3.862380981711766e-07,
+            "world_xyz_m": 4.498855438509918e-07,
+            "camera_xyz_m": 4.6299451847610946e-07,
+            "reprojection_px": 9.481826452883979e-06,
+            "extrinsic_cv": 1.7881393449270533e-09,
+            "cam2world_gl": 1.7881393449270533e-09
+          }
+        },
+        {
+          "world": 1,
+          "optical_pose": [
+            [
+              2.220446049250313e-16,
+              -1.0,
+              0.0,
+              2.81
+            ],
+            [
+              1.0,
+              2.220446049250313e-16,
+              0.0,
+              -1.47
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.705
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "label_mismatches": 0,
+          "maximum": {
+            "axial_depth_m": 5.054473877219579e-07,
+            "world_xyz_m": 7.426958561051411e-07,
+            "camera_xyz_m": 5.867179291492804e-07,
+            "reprojection_px": 7.2807947915976e-05,
+            "extrinsic_cv": 2.837181278803058e-07,
+            "cam2world_gl": 1.1920928955078125e-07
+          }
+        },
+        {
+          "world": 2,
+          "optical_pose": [
+            [
+              0.5064379337967577,
+              0.7215458854563322,
+              -0.4721145564295897,
+              -3.5658687796278445
+            ],
+            [
+              -0.7232683256904343,
+              0.6535659685639024,
+              0.22301222788915376,
+              1.956928970346585
+            ],
+            [
+              0.4694715627858908,
+              0.22852365285931675,
+              0.8528618832022028,
+              1.318601678368194
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "label_mismatches": 0,
+          "maximum": {
+            "axial_depth_m": 1.0442733764381984e-06,
+            "world_xyz_m": 1.1970820440632473e-06,
+            "camera_xyz_m": 1.1903292335344527e-06,
+            "reprojection_px": 9.501822437130159e-05,
+            "extrinsic_cv": 4.946977694153532e-07,
+            "cam2world_gl": 1.2115538883250565e-07
+          }
+        }
+      ],
+      "valid_per_world": 8208,
+      "invalid_per_world": 3730,
+      "occluded_per_world": 3163,
+      "near_blocked_per_world": 1058,
+      "valid_range_beyond_far_per_world": 6024,
+      "max_range_minus_depth_m": 0.39492012877628446,
+      "max_offset_depth_delta_m": 1.0728836059570312e-06
+    },
+    "pickcube": {
+      "mj_warp": {
+        "physics": "newton.mj_warp:cpu",
+        "renderer": "newton",
+        "render": "cpu",
+        "seed": 42,
+        "width": 320,
+        "height": 240,
+        "step_0": {
+          "front": {
+            "interior_pixels_per_world": [
+              272,
+              197,
+              245
+            ],
+            "max_pose_matrix_difference": 7.080724029329133e-08,
+            "axial_depth_m": {
+              "mean": 8.78134249781679e-08,
+              "max": 2.920536831263476e-07
+            },
+            "world_xyz_m": {
+              "mean": 1.1621807780687034e-07,
+              "max": 3.341009225553255e-07
+            },
+            "reprojection_px": {
+              "mean": 1.6904259198475135e-05,
+              "max": 3.850152359063941e-05
+            },
+            "camera_xyz_m": {
+              "mean": 8.946974658347094e-08,
+              "max": 2.9246654126942146e-07
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              2962,
+              1827,
+              2266
+            ],
+            "max_pose_matrix_difference": 2.8144248565009633e-07,
+            "axial_depth_m": {
+              "mean": 2.1256886452331267e-08,
+              "max": 2.7541168395872617e-07
+            },
+            "world_xyz_m": {
+              "mean": 4.3355173187888033e-08,
+              "max": 3.1168145461647347e-07
+            },
+            "reprojection_px": {
+              "mean": 1.826466004044333e-05,
+              "max": 4.817975099058458e-05
+            },
+            "camera_xyz_m": {
+              "mean": 2.355667067112122e-08,
+              "max": 2.8702841386569876e-07
+            }
+          }
+        },
+        "step_3": {
+          "front": {
+            "interior_pixels_per_world": [
+              270,
+              195,
+              245
+            ],
+            "max_pose_matrix_difference": 7.080724029329133e-08,
+            "axial_depth_m": {
+              "mean": 8.879109963662567e-08,
+              "max": 3.1418135093552735e-07
+            },
+            "world_xyz_m": {
+              "mean": 1.1382892567715317e-07,
+              "max": 3.3429586619337763e-07
+            },
+            "reprojection_px": {
+              "mean": 1.6511976296700095e-05,
+              "max": 4.279086510905472e-05
+            },
+            "camera_xyz_m": {
+              "mean": 9.050717755260443e-08,
+              "max": 3.1479115764789554e-07
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              1892,
+              1896,
+              2148
+            ],
+            "max_pose_matrix_difference": 8.613536349733053e-07,
+            "axial_depth_m": {
+              "mean": 5.787787043876709e-08,
+              "max": 3.033932292340058e-07
+            },
+            "world_xyz_m": {
+              "mean": 1.332284359881447e-07,
+              "max": 4.3819264757930315e-07
+            },
+            "reprojection_px": {
+              "mean": 4.907370070705972e-05,
+              "max": 0.00010296177151758457
+            },
+            "camera_xyz_m": {
+              "mean": 6.313758682136351e-08,
+              "max": 3.408845925564404e-07
+            }
+          }
+        }
+      },
+      "steel": {
+        "physics": "newton.steel:cpu",
+        "renderer": "newton",
+        "render": "cpu",
+        "seed": 42,
+        "width": 320,
+        "height": 240,
+        "step_0": {
+          "front": {
+            "interior_pixels_per_world": [
+              272,
+              197,
+              245
+            ],
+            "max_pose_matrix_difference": 7.080724029329133e-08,
+            "axial_depth_m": {
+              "mean": 8.78134249781679e-08,
+              "max": 2.920536831263476e-07
+            },
+            "world_xyz_m": {
+              "mean": 1.1621807780687034e-07,
+              "max": 3.341009225553255e-07
+            },
+            "reprojection_px": {
+              "mean": 1.6904259198475135e-05,
+              "max": 3.850152359063941e-05
+            },
+            "camera_xyz_m": {
+              "mean": 8.946974658347094e-08,
+              "max": 2.9246654126942146e-07
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              2962,
+              1827,
+              2266
+            ],
+            "max_pose_matrix_difference": 2.8144248565009633e-07,
+            "axial_depth_m": {
+              "mean": 2.1256886452331267e-08,
+              "max": 2.7541168395872617e-07
+            },
+            "world_xyz_m": {
+              "mean": 4.3355173187888033e-08,
+              "max": 3.1168145461647347e-07
+            },
+            "reprojection_px": {
+              "mean": 1.826466004044333e-05,
+              "max": 4.817975099058458e-05
+            },
+            "camera_xyz_m": {
+              "mean": 2.355667067112122e-08,
+              "max": 2.8702841386569876e-07
+            }
+          }
+        },
+        "step_3": {
+          "front": {
+            "interior_pixels_per_world": [
+              272,
+              197,
+              245
+            ],
+            "max_pose_matrix_difference": 7.080724029329133e-08,
+            "axial_depth_m": {
+              "mean": 8.682398665806535e-08,
+              "max": 2.7974813654463304e-07
+            },
+            "world_xyz_m": {
+              "mean": 1.1518615257280647e-07,
+              "max": 3.3409674011473325e-07
+            },
+            "reprojection_px": {
+              "mean": 1.6840213251635996e-05,
+              "max": 3.850152359063941e-05
+            },
+            "camera_xyz_m": {
+              "mean": 8.859846371168872e-08,
+              "max": 2.8398925096960377e-07
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              1919,
+              1901,
+              2159
+            ],
+            "max_pose_matrix_difference": 1.1286352272765754e-06,
+            "axial_depth_m": {
+              "mean": 8.171548215680418e-08,
+              "max": 5.678162249556085e-07
+            },
+            "world_xyz_m": {
+              "mean": 2.1103239933433518e-07,
+              "max": 7.148845439530581e-07
+            },
+            "reprojection_px": {
+              "mean": 8.082912807975833e-05,
+              "max": 0.00011942206766946128
+            },
+            "camera_xyz_m": {
+              "mean": 8.76362824223908e-08,
+              "max": 5.773593498918736e-07
+            }
+          }
+        }
+      }
+    }
+  },
+  "osmesa": {
+    "renderer": "osmesa",
+    "device": "cpu",
+    "panels": {
+      "width": 127,
+      "height": 94,
+      "near_m": 0.25,
+      "far_m": 1.8,
+      "background_per_world": 1342,
+      "beyond_far_per_world": 1330,
+      "worlds": [
+        {
+          "world": 0,
+          "optical_pose": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.03
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              -0.06
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.08
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "label_mismatches": 0,
+          "maximum": {
+            "axial_depth_m": 9.05990600319484e-08,
+            "world_xyz_m": 1.652372448387904e-07,
+            "camera_xyz_m": 1.5146054810859106e-07,
+            "reprojection_px": 3.327233372374394e-06,
+            "extrinsic_cv": 0.0,
+            "cam2world_gl": 0.0
+          }
+        },
+        {
+          "world": 1,
+          "optical_pose": [
+            [
+              2.220446049250313e-16,
+              -1.0,
+              0.0,
+              2.81
+            ],
+            [
+              1.0,
+              2.220446049250313e-16,
+              0.0,
+              -1.47
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.705
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "label_mismatches": 0,
+          "maximum": {
+            "axial_depth_m": 9.05990600319484e-08,
+            "world_xyz_m": 2.5129963104451737e-07,
+            "camera_xyz_m": 1.5146054810859106e-07,
+            "reprojection_px": 4.262801215304535e-05,
+            "extrinsic_cv": 8.881784197001252e-16,
+            "cam2world_gl": 2.220446049250313e-16
+          }
+        },
+        {
+          "world": 2,
+          "optical_pose": [
+            [
+              0.5064379337967577,
+              0.7215458854563322,
+              -0.4721145564295897,
+              -3.5658687796278445
+            ],
+            [
+              -0.7232683256904343,
+              0.6535659685639024,
+              0.22301222788915376,
+              1.956928970346585
+            ],
+            [
+              0.4694715627858908,
+              0.22852365285931675,
+              0.8528618832022028,
+              1.318601678368194
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "label_mismatches": 0,
+          "maximum": {
+            "axial_depth_m": 2.5749206544745107e-07,
+            "world_xyz_m": 5.315662720372805e-07,
+            "camera_xyz_m": 2.973930001863873e-07,
+            "reprojection_px": 7.16494094490372e-05,
+            "extrinsic_cv": 1.1838026692245762e-07,
+            "cam2world_gl": 2.8693746823016397e-08
+          }
+        }
+      ],
+      "valid_per_world": 8208,
+      "invalid_per_world": 3730,
+      "occluded_per_world": 3163,
+      "near_blocked_per_world": 1058,
+      "valid_range_beyond_far_per_world": 6024,
+      "max_range_minus_depth_m": 0.39492012877628446,
+      "max_offset_depth_delta_m": 2.384185791015625e-07
+    },
+    "pickcube": {
+      "mj_warp": {
+        "physics": "newton.mj_warp:cpu",
+        "renderer": "osmesa",
+        "render": "cpu",
+        "seed": 42,
+        "width": 320,
+        "height": 240,
+        "step_0": {
+          "front": {
+            "interior_pixels_per_world": [
+              272,
+              197,
+              245
+            ],
+            "max_pose_matrix_difference": 2.220446049250313e-16,
+            "axial_depth_m": {
+              "mean": 3.588357379707585e-08,
+              "max": 2.0806264855455225e-07
+            },
+            "world_xyz_m": {
+              "mean": 3.649010875212247e-08,
+              "max": 2.1135421864794714e-07
+            },
+            "reprojection_px": {
+              "mean": 4.6257604327736374e-07,
+              "max": 1.9006341176464048e-06
+            },
+            "camera_xyz_m": {
+              "mean": 3.6814052784842383e-08,
+              "max": 2.1128998813627203e-07
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              2962,
+              1827,
+              2266
+            ],
+            "max_pose_matrix_difference": 2.220446049250313e-16,
+            "axial_depth_m": {
+              "mean": 1.7757583064690244e-08,
+              "max": 3.4723229860866844e-07
+            },
+            "world_xyz_m": {
+              "mean": 1.9771425144033607e-08,
+              "max": 3.5599792651662033e-07
+            },
+            "reprojection_px": {
+              "mean": 1.5518980225436943e-06,
+              "max": 6.063024443392351e-06
+            },
+            "camera_xyz_m": {
+              "mean": 1.9850593240794982e-08,
+              "max": 3.551285456533757e-07
+            }
+          }
+        },
+        "step_3": {
+          "front": {
+            "interior_pixels_per_world": [
+              270,
+              195,
+              245
+            ],
+            "max_pose_matrix_difference": 2.220446049250313e-16,
+            "axial_depth_m": {
+              "mean": 3.417821358560277e-08,
+              "max": 1.5520263929591493e-07
+            },
+            "world_xyz_m": {
+              "mean": 3.47271892658104e-08,
+              "max": 1.5761184212997623e-07
+            },
+            "reprojection_px": {
+              "mean": 4.699347677717629e-07,
+              "max": 1.9006341176464048e-06
+            },
+            "camera_xyz_m": {
+              "mean": 3.528933998515547e-08,
+              "max": 1.569768953301296e-07
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              1892,
+              1897,
+              2148
+            ],
+            "max_pose_matrix_difference": 1.1102230246251565e-16,
+            "axial_depth_m": {
+              "mean": 1.6480748593815144e-08,
+              "max": 1.5901659242145705e-07
+            },
+            "world_xyz_m": {
+              "mean": 1.7858178041705484e-08,
+              "max": 1.6230121513723692e-07
+            },
+            "reprojection_px": {
+              "mean": 1.3177334802479196e-06,
+              "max": 5.704343720935867e-06
+            },
+            "camera_xyz_m": {
+              "mean": 1.799131822791878e-08,
+              "max": 1.6271746781142338e-07
+            }
+          }
+        }
+      },
+      "steel": {
+        "physics": "newton.steel:cpu",
+        "renderer": "osmesa",
+        "render": "cpu",
+        "seed": 42,
+        "width": 320,
+        "height": 240,
+        "step_0": {
+          "front": {
+            "interior_pixels_per_world": [
+              272,
+              197,
+              245
+            ],
+            "max_pose_matrix_difference": 2.220446049250313e-16,
+            "axial_depth_m": {
+              "mean": 3.588357379707585e-08,
+              "max": 2.0806264855455225e-07
+            },
+            "world_xyz_m": {
+              "mean": 3.649010875212247e-08,
+              "max": 2.1135421864794714e-07
+            },
+            "reprojection_px": {
+              "mean": 4.6257604327736374e-07,
+              "max": 1.9006341176464048e-06
+            },
+            "camera_xyz_m": {
+              "mean": 3.6814052784842383e-08,
+              "max": 2.1128998813627203e-07
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              2962,
+              1827,
+              2266
+            ],
+            "max_pose_matrix_difference": 2.220446049250313e-16,
+            "axial_depth_m": {
+              "mean": 1.7757583064690244e-08,
+              "max": 3.4723229860866844e-07
+            },
+            "world_xyz_m": {
+              "mean": 1.9771425144033607e-08,
+              "max": 3.5599792651662033e-07
+            },
+            "reprojection_px": {
+              "mean": 1.5518980225436943e-06,
+              "max": 6.063024443392351e-06
+            },
+            "camera_xyz_m": {
+              "mean": 1.9850593240794982e-08,
+              "max": 3.551285456533757e-07
+            }
+          }
+        },
+        "step_3": {
+          "front": {
+            "interior_pixels_per_world": [
+              272,
+              197,
+              245
+            ],
+            "max_pose_matrix_difference": 2.220446049250313e-16,
+            "axial_depth_m": {
+              "mean": 4.576328334598527e-08,
+              "max": 5.342283919906876e-06
+            },
+            "world_xyz_m": {
+              "mean": 4.64501903587762e-08,
+              "max": 5.359330891001644e-06
+            },
+            "reprojection_px": {
+              "mean": 4.820739147304516e-07,
+              "max": 1.9006341176464048e-06
+            },
+            "camera_xyz_m": {
+              "mean": 4.695259891436339e-08,
+              "max": 5.359605962954535e-06
+            }
+          },
+          "wrist": {
+            "interior_pixels_per_world": [
+              1919,
+              1901,
+              2159
+            ],
+            "max_pose_matrix_difference": 1.1102230246251565e-16,
+            "axial_depth_m": {
+              "mean": 1.324968681986223e-08,
+              "max": 1.2437568627787776e-07
+            },
+            "world_xyz_m": {
+              "mean": 1.478674624041249e-08,
+              "max": 1.303590418289118e-07
+            },
+            "reprojection_px": {
+              "mean": 1.3260238315792958e-06,
+              "max": 5.372089077582132e-06
+            },
+            "camera_xyz_m": {
+              "mean": 1.4808808245159144e-08,
+              "max": 1.2806128024871207e-07
+            }
+          }
+        }
+      }
+    }
+  }
+}
