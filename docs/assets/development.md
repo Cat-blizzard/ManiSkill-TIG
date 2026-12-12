@@ -34,3 +34,29 @@ all shipped bytes, a 1,200-node dependency chain, ambiguity, missing versions,
 cycles, directory changes, malformed JSON, symlink escape and changed or missing
 files. The registry alone handles local and packaged paths. Remote acquisition
 and discovery of additional referenced files are the next stages.
+
+## Stage 2 · Downloads and cache
+
+Implemented AssetManager.acquire, shared read leases, a per-ID/version exclusive
+writer, SHA-256 on every cache hit, atomic file-tree publication and explicit
+eviction. Interrupted partials can resume via Range. HTTP 200 restarts, invalid
+ranges, stale 416 responses, corruption and mirror failures have independent
+tests. ZIP reads use a verified archive and individual member pins. A seed API
+accepts a local archive without network access. Cache receipts retain provenance
+and omit URL queries.
+
+Linux suite passed 72 tests (`logs/02-seed.txt`), including five spawned workers
+issuing ten reads with one GET, an injected rename failure, process exit immediately
+before publication, reader vs eviction, offline failures and unsafe ZIPs. Ruff and
+strict package types passed. The first upstream URL probe timed out. The alternate
+GitHub archive matched the documented 2,446,324 bytes and SHA-256, and all 18
+selected members matched the provenance prefixes. Created the opt-in
+[example catalog](../../examples/assets/xarm6.json). A separate manager cold
+fetch completed in 223 s on this connection. Offline recheck and fully offline
+ZIP seeding produced the same tree `b0a2b08de9b314b21ce26b6109d1c5c0299a7765d3e541ff5486959a50f2b2c7`
+(`logs/02-xarm-live.txt`, `logs/02-xarm-seed.txt`). No new binaries committed.
+
+Scope is public HTTP(S) files or ZIP archives and private Linux cache roots
+supporting flock, fsync and atomic same-filesystem rename. No credential store,
+arbitrary repository checkout, mutable refs as integrity pins or cache-wide GC.
+An explicit reader lease is needed during concurrent eviction.

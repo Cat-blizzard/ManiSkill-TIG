@@ -1,6 +1,8 @@
 """Explicit, backend-independent access to ManiSkill model and scene assets."""
 
+from ._download import DownloadPolicy
 from ._io import sha256_file, tree_digest
+from .cache import AssetCache
 from .errors import (
     AssetError,
     CatalogError,
@@ -12,10 +14,15 @@ from .errors import (
     UnknownAssetError,
     VersionError,
 )
+from .manager import AssetManager, ResolvedAsset
 from .model import AssetFile, AssetRef, AssetSpec, ZipSource
 from .registry import CATALOG_SCHEMA, AssetRegistry
 
 __all__ = [
+    "AssetCache",
+    "AssetManager",
+    "DownloadPolicy",
+    "ResolvedAsset",
     "CATALOG_SCHEMA",
     "AssetError",
     "AssetFile",

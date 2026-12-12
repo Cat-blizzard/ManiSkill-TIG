@@ -2,7 +2,7 @@
 
 - [x] Verify independent baseline, worktrees, environment, public planning and audit.
 - [x] Validate exact identities, deterministic catalogs, graph errors, paths and shipped files.
-- [ ] Verify downloads, interrupted transfers, concurrent access, atomic publication,
+- [x] Verify downloads, interrupted transfers, concurrent access, atomic publication,
       offline hits and misses, corruption, version and archive safety.
 - [ ] Resolve URDF/SRDF, MJCF, USD, material and texture graphs. Diagnose missing
       resources and report the limits of backend compatibility.
