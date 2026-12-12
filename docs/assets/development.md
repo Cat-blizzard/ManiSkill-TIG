@@ -150,3 +150,19 @@ The staged tree alone passed all 172 tests on CPython 3.13.5 with the full
 runtime. The independent CPython 3.11.13 environment with defusedxml 0.7.1 and
 usd-core 25.5 passed 139 tests, with 33 skips for absent physics libraries.
 See `logs/05-hardening.txt` and `logs/05-hardening.snapshot`.
+
+## Stage 5 · CLI and runnable examples
+
+Added a JSON command line, pre-download planning, local catalog pinning, cache
+operations, loader and backend probes, and real model and PickCube examples.
+The CLI reports ordinary failures without prompting. Global options precede
+the command. Catalog and manifest outputs guard their known input files.
+
+The exact staged code passed all 180 tests on Linux CPython 3.13.5 with the
+Newton and USD extras and two inertia warnings. Coverage 7.18 measured 92%
+combined statement and branch coverage of the package. The lightweight Python
+3.11.13 plus usd-core 25.5 check passed 144, skipping 36 for missing optional
+runtime dependencies. See `logs/05-cli-final.txt` and the accompanying tree
+snapshot. Subprocess tests used the public module CLI and example entry points.
+Ruff and strict package and example Pyright checks passed. Remaining acceptance
+work covers final wheel contents, the newer core, documentation and handoff.

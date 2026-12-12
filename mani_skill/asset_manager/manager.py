@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .cache import AssetCache
-from .model import AssetRef, AssetSpec
+from .errors import CatalogError
+from .model import AssetFile, AssetRef, AssetSpec
 from .registry import AssetRegistry, Selection, verify_files
 from .resources import ResourceGraph, ResourceScanner
 
@@ -38,6 +39,23 @@ class AssetManager:
         self.registry = registry if registry is not None else AssetRegistry.builtin()
         self.cache = cache if cache is not None else AssetCache()
         self.scanner = scanner if scanner is not None else ResourceScanner()
+
+    def pin_local(self, selection: Selection) -> AssetSpec:
+        """Freeze the current local resource graph without changing the registry.
+
+        Each dependent asset keeps its own version and must be pinned separately.
+        """
+        spec = self.registry.get(selection)
+        if spec.origin != "local":
+            raise CatalogError(f"{spec.ref} is not a local asset")
+        graph = self.inspect(selection)[-1]
+        if spec.files:
+            return spec
+        files = tuple(
+            AssetFile(item.path, item.sha256, role=item.roles[0])
+            for item in graph.files
+        )
+        return replace(spec, files=files)
 
     def inspect(self, *selections: Selection) -> tuple[ResourceGraph, ...]:
         """Check catalog pins and file dependencies for every asset in the plan."""
