@@ -367,3 +367,73 @@ reported for the last tick. Inspect the signed gap separately to assess
 physical penetration. A contact candidate can carry zero impulse.
 See [the development guide](../maniskill_3_to_maniskill_4_migration.md)
 for the different APIs used by task environments and frozen replays.
+
+## Fixed PickCube commands
+
+Freeze inputs before changing collision timing or the integrator. A policy
+will otherwise change its actions when the state changes. Save a single
+uninterrupted prefix from `PickCube-v1` using `obs_mode="state"` and
+`control_mode="pd_joint_delta_pos"`. Start at reset, with all bodies at
+rest. Do not include an automatic reset, a live policy, or a partial reset
+in the replay. For example, with a freshly built environment and a list of
+batched normalized actions, record the drive readback after each step.
+
+```python
+from hashlib import sha256
+from pathlib import Path
+import numpy as np
+
+def capture(env, actions, path: Path):
+    first, _ = env.reset(seed=20000)
+    states, commands, targets = [first.copy()], [], []
+    for a in actions:
+        commands.append(np.array(a, dtype=np.float32, copy=True))
+        obs, _, terminated, truncated, _ = env.step(commands[-1])
+        states.append(obs.copy())
+        targets.append(env.agent.robot.get_drive_targets().numpy().copy())
+        if (terminated | truncated).any():
+            break
+    with path.open("xb") as f:
+        np.savez_compressed(f, obs=np.stack(states), action=np.stack(commands),
+                            target=np.stack(targets))
+    return sha256(path.read_bytes()).hexdigest()
+```
+
+Record the returned checksum with the run. `obs`, `action` and `target` are
+float32 arrays with shapes `(T+1,N,42)`, `(T,N,8)` and `(T,N,9)`. The loader
+checks the bytes, bounds and Panda controller equations before building a
+scene. The archive represents a reset state and subsequent commands. A
+mid-episode observation cannot reconstruct body velocities or solver history.
+
+```sh
+python -m benchmarks.replay_commands commands.npz --sha256 "$TRACE_SHA256" \
+    --device cpu --mode target --execution direct --refresh --out /tmp/fixed-1
+python -m benchmarks.replay_commands commands.npz --sha256 "$TRACE_SHA256" \
+    --device cpu --mode target --execution eager --refresh --out /tmp/fixed-2
+```
+
+Use a fresh output path per condition. `target` fixes the nine drive targets.
+`delta` fixes eight normalized actions and recomputes the targets from the
+current joints. `direct` uses Newton on the bound model and bypasses the MS4
+stepping loop. `eager` and `graph` use the public step and report only control
+boundaries. Graph mode requires an active CUDA graph. Compare a common set
+of tick indices. A per-tick minimum may be lower than every control sample.
+Control runs at 60 Hz. Vary `--sim-freq` (default 240), `--integrator`
+(default `discrete` for this tool), `--refresh` (off by default), `--worlds`
+or `--steps` explicitly. The tool runs the prefix open loop without resets,
+independently of the replayed success flags.
+
+`result.json` includes runtime configuration, model and initial state hashes,
+command hashes, measured drive hash and minimum vertical clearance while
+`abs(x), abs(y) < 0.2 m`. In `samples.npz`, `drive` has a control-step axis.
+The remaining arrays share the one-based `tick` axis. `gap` is the signed
+clearance of the oriented cube above the table plane. `finger_gap` is the
+largest separating-axis gap per collision box, minimized across boxes on
+each finger. `finger_table_gap` measures each finger against the table plane.
+Negative gaps indicate overlap. `relative` is the cube center in the TCP
+frame. `velocity` contains world linear and angular velocities. `forces`
+acts on the cube, ordered by table, left finger and right finger. In the
+same order, `normal_impulse` sums active elliptic normal rows times the tick
+duration, `rows` counts those contacts and `solver_dist` stores their minimum
+input distance (+infinity for no row). Solver inputs precede the measured
+post-step poses. Lengths are in meters, forces in newtons, impulses in N s.
