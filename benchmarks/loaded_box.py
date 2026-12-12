@@ -27,7 +27,7 @@ GRAVITY = 9.81
 ALERT_MM = 2 * HALF * 1000 / 4
 
 
-def _model(
+def build_table_model(
     loads: tuple[float, ...],
     device: str,
     ke: float,
@@ -80,7 +80,7 @@ def _model(
     return builder.finalize(device=device)
 
 
-def _gap(q: NDArray[Any]) -> NDArray[Any]:
+def box_gap(q: NDArray[Any]) -> NDArray[Any]:
     """Lowest rotated vertex in world z. Newton stores xyzw quaternions."""
     x, y, z, w = q[:, 3:].T
     axis = np.stack(
@@ -116,7 +116,7 @@ def run(
         raise ValueError("invalid loads")
     if min(ke, kd, iterations, ls_iterations) <= 0 or not np.isfinite((ke, kd)).all():
         raise ValueError("expected positive stiffness, damping and iteration counts")
-    model = _model(loads, device, ke, kd, support_pose, guided)
+    model = build_table_model(loads, device, ke, kd, support_pose, guided)
     ids = np.arange(1, 2 * len(loads), 2)
     masses = model.body_mass.numpy()[ids].astype(np.float64)
     np.testing.assert_allclose(masses, 0.064, rtol=1e-6)
@@ -147,7 +147,7 @@ def run(
     ticks = 3 * frequency // 4
     data = np.empty((ticks, len(loads), 16), np.float64)
     last_v = a.body_qd.numpy()[ids, 2].astype(np.float64)
-    np.testing.assert_allclose(_gap(a.body_q.numpy()[ids]), 0.0, atol=1e-8)
+    np.testing.assert_allclose(box_gap(a.body_q.numpy()[ids]), 0.0, atol=1e-8)
     for t in range(ticks):
         load = (
             np.array(loads) * min(1.0, 8 * (t + 1) / frequency)
@@ -184,7 +184,7 @@ def run(
         data[t] = np.stack(
             (
                 load,
-                1000 * _gap(q),
+                1000 * box_gap(q),
                 vz,
                 support,
                 expected,
