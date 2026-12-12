@@ -182,11 +182,57 @@ def test_probe_cli_success_and_unsupported(tmp_path: Path):
     pytest.importorskip("newton")
     pytest.importorskip("mujoco_warp")
     success = invoke(tmp_path, "probe", "panda", "--backend", "newton.mj_warp")
-    assert json.loads(success.stdout)[0]["solver"] == "SolverMuJoCo"
+    (row,) = json.loads(success.stdout)
+    assert row["solver"] == "SolverMuJoCo"
+    assert set(row) == {"asset", "backend", "detail", "solver", "status", "tree_sha256"}
     failure = invoke(
         tmp_path, "probe", "table", "--backend", "newton.steel", "--agent", expected=1
     )
     assert json.loads(failure.stdout)[0]["status"] == "unsupported"
+
+
+@pytest.mark.slow
+def test_probe_cli_detailed_rejection(tmp_path: Path):
+    pytest.importorskip("newton")
+    pytest.importorskip("mujoco")
+    root = ROOT / "tests/assets/mjcf"
+    catalog = tmp_path / "catalog.json"
+    invoke(
+        tmp_path,
+        "--local-root",
+        root,
+        "pin",
+        "local@one",
+        "features.xml",
+        "-o",
+        catalog,
+    )
+    result = invoke(
+        tmp_path,
+        "--offline",
+        "--local-root",
+        root,
+        "--catalog",
+        catalog,
+        "probe",
+        "local",
+        "--backend",
+        "newton.steel",
+        "--evidence",
+        expected=1,
+    )
+    (row,) = json.loads(result.stdout)
+    assert row["status"] == "failed" and row["solver"] is None
+    trace = row["evidence"]
+    assert trace["stage"] == "build" and trace["scene_compile"] == "not_called"
+    assert (
+        trace["inspected_tree_sha256"]
+        == AssetRegistry.from_file(catalog, local_root=root).get("local").tree_sha256
+    )
+    assert trace["source_sha256"] is None
+    assert any(
+        r["engine_params"]["mujoco:margin"] == 0 for r in trace["parsed_collisions"]
+    )
 
 
 @pytest.mark.slow
