@@ -19,13 +19,11 @@ from .errors import (
     UnknownAssetError,
     VersionError,
 )
-from .integration import (
-    BackendCheck,
-    BackendEvidence,
-    ParsedModel,
-    check_backend,
-    parse_model,
-)
+from .integration import BackendCheck as BackendCheck
+from .integration import BackendEvidence as BackendEvidence
+from .integration import ParsedModel as ParsedModel
+from .integration import check_backend as check_backend
+from .integration import parse_model as parse_model
 from .manager import AssetManager, ResolvedAsset
 from .materials import GltfMaterialCache, GltfMaterials
 from .model import AssetFile, AssetRef, AssetSpec, ZipSource
