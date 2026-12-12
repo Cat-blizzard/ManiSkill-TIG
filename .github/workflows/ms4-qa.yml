@@ -1,0 +1,57 @@
+# Run CPU QA on demand without publishing packages or deploying to a server.
+name: MS4 Linux QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        type: choice
+        description: CPU checks
+        default: fast
+        options: [fast, standard]
+
+permissions:
+  contents: read
+
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+      PYTHONDONTWRITEBYTECODE: "1"
+      OMP_NUM_THREADS: "1"
+      PROFILE: ${{ inputs.profile }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the locked development stack
+        run: |
+          python -m pip install uv==0.11.14
+          uv sync --python "$(command -v python)" --frozen --extra newton --extra gymnasium
+      - name: Install optional CPU training dependencies
+        if: inputs.profile == 'standard'
+        run: |
+          uv pip install --python .venv/bin/python torch==2.7.1 \
+            --index-url https://download.pytorch.org/whl/cpu
+          uv pip check --python .venv/bin/python
+      - name: Check QA tooling
+        run: |
+          .venv/bin/ruff check tests/qa tools/qa
+          .venv/bin/ruff format --check tests/qa tools/qa
+      - name: Run CPU profile
+        run: .venv/bin/python -m tools.qa.run "$PROFILE" --out "$RUNNER_TEMP/qa"
+      - name: Keep evidence even after a test failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ms4-${{ inputs.profile }}-${{ matrix.python }}
+          path: ${{ runner.temp }}/qa
+          retention-days: 7
+          if-no-files-found: warn
