@@ -162,13 +162,25 @@ def test_agent_check_runs_the_default_controller(uid: str, backend: str):
 
 
 @pytest.mark.slow
+def test_converted_panda_compiles_on_steel():
+    """Joint R2 requires the real solver with no implicit plugin margin."""
+    pytest.importorskip("newton")
+    pytest.importorskip("pxr.Usd")
+    m = local(FIXTURES / "usd/converted/panda/panda.usda")
+    (graph,) = m.inspect("test")
+    result = check_backend(m, "test", STEEL)
+    assert result.status == "compiled", result.detail
+    assert result.solver == "SolverSteel"
+    assert result.tree_sha256 == graph.tree_sha256
+
+
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("uid", "backend", "message"),
     [
         ("so100", MJ, "actfrcrange"),
         ("xarm6_nogripper", STEEL, "friction"),
         ("mjcf/features.xml", STEEL, "shape engine parameters"),
-        ("usd/converted/panda/panda.usda", STEEL, "shape engine parameters"),
     ],
 )
 def test_probe_surfaces_current_backend_rejections(
@@ -177,8 +189,6 @@ def test_probe_surfaces_current_backend_rejections(
     """Baseline-specific diagnostics. Revisit if a backend gains support."""
     pytest.importorskip("newton")
     pytest.importorskip("mujoco_warp")
-    if uid.startswith("usd/"):
-        pytest.importorskip("pxr.Usd")
     m = AssetManager()
     if "/" in uid:
         m = local(FIXTURES / uid)
