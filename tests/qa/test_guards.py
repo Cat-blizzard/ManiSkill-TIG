@@ -30,7 +30,12 @@ def test_shared_lock_and_occupancy(
 ) -> None:
     """Reject a second process, a busy device and invalid telemetry."""
     row = "uuid, card, driver, 600, 0"
-    monkeypatch.setattr(run.subprocess, "check_output", lambda *a, **kw: row)
+
+    def telemetry(*args: object, **kwargs: object) -> str:
+        """Return the current simulated device reading."""
+        return row
+
+    monkeypatch.setattr(run.subprocess, "check_output", telemetry)
     with run.reserved(0, tmp_path, {}), pytest.raises(BlockingIOError):
         with run.reserved(0, tmp_path, {}):
             pytest.fail("double reservation")
@@ -43,9 +48,12 @@ def test_shared_lock_and_occupancy(
 @pytest.mark.parametrize("changed", ["diff", "status"])
 def test_matching_sources(changed: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """An untracked production module and a modified tracked file both invalidate reuse."""
-    monkeypatch.setattr(
-        run, "git", lambda cmd, *args: "changed" if cmd == changed else ""
-    )
+
+    def simulate_git(cmd: str, *args: str) -> str:
+        """Report a change in precisely one source check."""
+        return "changed" if cmd == changed else ""
+
+    monkeypatch.setattr(run, "git", simulate_git)
     with pytest.raises(ValueError, match="production"):
         run.matching_source("HEAD")
 
@@ -53,13 +61,10 @@ def test_matching_sources(changed: str, monkeypatch: pytest.MonkeyPatch) -> None
 def test_cross_device_events(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Preserve numerical evidence and block an isolated GPU success change."""
     monkeypatch.setattr(devices, "CASES", "A")
-    monkeypatch.setattr(devices, "_files", lambda case, folder: {})
+
     for device in ("cpu", "cuda"):
         path = tmp_path / device / "A"
         path.mkdir(parents=True)
-        (path / "runtime.json").write_text(
-            json.dumps(dict(device=device, case="A", seeds=devices.SEEDS, sha256={}))
-        )
         np.save(path / "actions.npy", np.zeros((3, 2, 8)))
         arrays = {
             key: np.zeros((3, 3, 2))
@@ -75,8 +80,17 @@ def test_cross_device_events(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         if device == "cuda":
             arrays["state"][0, 1, 1] = 0.25
             arrays["success"][0, 2, 0] = 1
-        np.savez(path / "trajectory.npz", **arrays)
+        np.savez(path / "trajectory.npz", allow_pickle=False, **arrays)
+        hashes = devices.evidence_files("A", path)
+        (path / "runtime.json").write_text(
+            json.dumps(
+                dict(device=device, case="A", seeds=devices.SEEDS, sha256=hashes)
+            )
+        )
     report = devices.compare_devices(tmp_path / "cpu", tmp_path / "cuda")
     assert report["discrete_and_clock"] == "fail"
     assert report["cases"]["A"]["state"]["max_abs"] == 0.25
     assert report["cases"]["A"]["success"]["status"] == "fail"
+    np.save(tmp_path / "cuda" / "A" / "actions.npy", np.ones((3, 2, 8)))
+    with pytest.raises(ValueError, match="mismatched evidence"):
+        devices.compare_devices(tmp_path / "cpu", tmp_path / "cuda")

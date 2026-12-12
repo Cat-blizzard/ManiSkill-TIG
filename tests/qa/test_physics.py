@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from benchmarks import report
 from tools.qa import physics
 
 
@@ -33,6 +34,28 @@ def test_change_to_pinned_input_requires_review(
         physics.history()
 
 
+def _limit_rows() -> dict[str, physics.Record]:
+    """Supply one-world traces matching the integrated quick report layout."""
+    return {
+        f"1 kg, 0.5 m/s / {label}": {
+            "validated_worlds": 1,
+            "samples_per_world": 481,
+            "max_position_spread_m": 0.0 if label.startswith("MS4") else None,
+            "overshoot_m": 0.004,
+            "settled": False,
+            "settle_s": None,
+            "rebound": 0.12,
+            "retreat_m": 0.01,
+        }
+        for label in (
+            "MS4 CPU, native solref (0.02 s, 1)",
+            "MS4 CPU, ke 1e5, critical",
+            "PhysX CPU",
+            "PhysX GPU",
+        )
+    }
+
+
 @pytest.mark.parametrize(
     ("mutation", "expected", "code"),
     [
@@ -40,6 +63,11 @@ def test_change_to_pinned_input_requires_review(
         ("same report", "invalid", 2),
         ("missing section", "invalid", 2),
         ("nonfinite", "invalid", 2),
+        ("limit rows", "no_new_regressions", 0),
+        ("limit omitted", "invalid", 2),
+        ("limit truncated", "invalid", 2),
+        ("limit nonfinite", "invalid", 2),
+        ("limit inconsistent", "invalid", 2),
         ("drop row", "regression", 1),
         ("execution error", "regression", 1),
         ("worse", "review", 1),
@@ -56,10 +84,39 @@ def test_quick_evidence(
     code: int,
 ) -> None:
     """Pin a synthetic report and vary evidence independently of its verdicts."""
-    data = {
+    monkeypatch.setattr(
+        report, "SECTIONS", [("limit", ("quick",)), ("task", ("quick",))]
+    )
+    git: dict[str, str | bool] = {"commit": "old", "dirty": False}
+    outcomes: list[float] = [0, 1]
+    measurements: physics.Measurements = {"task": {"push": {"outcomes": outcomes}}}
+    checks: list[dict[str, str]] = [
+        dict(
+            section=physics.LIMIT,
+            name="overshoot",
+            status="exceeds",
+            detail="3.820 mm",
+            explained_by="",
+        ),
+        dict(
+            section="task",
+            name="success",
+            status="recorded",
+            detail="1/2",
+            explained_by="",
+        ),
+        dict(
+            section="task",
+            name="input",
+            status="pass",
+            detail="verified",
+            explained_by="",
+        ),
+    ]
+    data: physics.Record = {
         "suite": "quick",
         "header": {
-            "git": {"commit": "old", "dirty": False},
+            "git": git,
             "gpu": {"uuid": "gpu"},
             "versions": {"python": "3.13"},
             "ms3": "live",
@@ -67,23 +124,8 @@ def test_quick_evidence(
             "manifest_sha256": "4002ebbf15224db0",
             "newton_capacity_check": "on",
         },
-        "checks": [
-            dict(
-                section="drawer",
-                name="overshoot",
-                status="exceeds",
-                detail="3.820 mm",
-                explained_by="",
-            ),
-            dict(
-                section="task",
-                name="success",
-                status="recorded",
-                detail="1/2",
-                explained_by="",
-            ),
-        ],
-        "measurements": {"task": {"push": {"outcomes": [0, 1]}}},
+        "checks": checks,
+        "measurements": measurements,
     }
     old, new, out = (tmp_path / name for name in ("old.json", "new.json", "out.json"))
     old.write_text(json.dumps(data))
@@ -91,25 +133,37 @@ def test_quick_evidence(
         physics, "QUICK_SHA256", hashlib.sha256(old.read_bytes()).hexdigest()
     )
     if mutation != "same report":
-        data["header"]["git"]["commit"] = "new"
+        git["commit"] = "new"
     if mutation == "truncated pair":
-        data["checks"].pop()
+        checks.pop()
         old.write_text(json.dumps(data))
     elif mutation == "missing section":
-        data["measurements"].clear()
+        measurements.clear()
+    elif mutation.startswith("limit "):
+        data["selection"] = {"limit": physics.LIMIT, "task": "task"}
+        rows = _limit_rows()
+        if mutation != "limit omitted":
+            measurements[physics.LIMIT] = rows
+        first = next(iter(rows.values()))
+        if mutation == "limit truncated":
+            rows.popitem()
+        elif mutation == "limit nonfinite":
+            first["rebound"] = float("nan")
+        elif mutation == "limit inconsistent":
+            first["settled"] = True
     elif mutation == "nonfinite":
-        data["measurements"]["task"]["push"]["outcomes"][0] = float("nan")
+        outcomes[0] = float("nan")
     elif mutation == "drop row":
-        data["checks"].pop()
+        checks.pop()
     elif mutation == "execution error":
-        data["checks"][1]["status"] = "error"
-        data["measurements"].clear()
+        checks[1]["status"] = "error"
+        measurements.clear()
     elif mutation == "worse":
-        data["checks"][0]["detail"] = "8 mm"
+        checks[0]["detail"] = "8 mm"
     elif mutation == "swapped seeds":
-        data["measurements"]["task"]["push"]["outcomes"].reverse()
+        outcomes.reverse()
     elif mutation == "fixed":
-        data["checks"][0].update(status="pass", detail="1 mm")
+        checks[0].update(status="pass", detail="1 mm")
     new.write_text(json.dumps(data))
     args = ["--baseline", str(old), "--candidate", str(new), "--out", str(out)]
     assert physics.main(args) == code
@@ -118,8 +172,11 @@ def test_quick_evidence(
     if mutation == "swapped seeds":
         assert not result["diff"]["changes"]
         assert result["diff"]["measurement_changes"][0]["after"]["outcomes"] == [1, 0]
+    if mutation == "limit rows":
+        added = result["diff"]["added_measurements"]
+        assert {row["name"]: row["after"] for row in added} == _limit_rows()
     if mutation == "fixed":
-        assert result["diff"]["fixed"] == [["drawer", "overshoot"]]
+        assert result["diff"]["fixed"] == [[physics.LIMIT, "overshoot"]]
         assert not result["diff"]["unexplained"]
     if mutation == "truncated pair":
         assert "quickClose" in result["error"]
@@ -128,7 +185,7 @@ def test_quick_evidence(
 def test_matching_source_identity_is_the_only_provenance_exception() -> None:
     """Preserve dirty or foreign IDs, physical readback and individual outcomes."""
 
-    def task(letter: str, dirty: bool = False, seed: bool = True) -> dict:
+    def task(letter: str, dirty: bool = False, seed: bool = True) -> physics.Record:
         """Generate a minimal replay with an embedded Git readback."""
         source = dict(commit=letter * 40, package_dirty=dirty)
         return dict(

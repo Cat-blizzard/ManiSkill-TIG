@@ -11,6 +11,40 @@ import pytest
 from tools.qa import pickcube as probe
 
 
+def test_rebuild_tracks_only_the_visual_binding() -> None:
+    """Keep prior cores valid and preserve the original generation as evidence."""
+    native = {"solver": "mj_warp"}
+    legacy = {**native, "vision": {"width": 80}}
+    initial = {**native, "vision": {"width": 80, "binding_generation": 1}}
+    rebuilt = {**native, "vision": {"width": 80, "binding_generation": 2}}
+    probe._check_rebuild(native, native.copy())
+    probe._check_rebuild(legacy, legacy.copy())
+    probe._check_rebuild(initial, rebuilt)
+    assert initial["vision"] == {"width": 80, "binding_generation": 1}
+    for before, after in (
+        (legacy, rebuilt),
+        (initial, legacy),
+        (initial, native),
+        (initial, {**rebuilt, "solver": "steel"}),
+        (initial, {**rebuilt, "extra": 1}),
+        (initial, {**native, "vision": {"width": 81, "binding_generation": 2}}),
+    ):
+        with pytest.raises(AssertionError):
+            probe._check_rebuild(before, after)
+
+
+@pytest.mark.parametrize(
+    "first,second", [(0, 1), (2, 3), (1, 1), (1, 3), (True, 2), (1, 2.0)]
+)
+def test_reject_invalid_binding_generations(first: int, second: int | float) -> None:
+    """Only integer generations one and two are valid for a single rebuild."""
+    with pytest.raises(AssertionError):
+        probe._check_rebuild(
+            {"vision": {"binding_generation": first}},
+            {"vision": {"binding_generation": second}},
+        )
+
+
 def test_exact_replays_detect_internal_drift_and_event_changes() -> None:
     """Flag both a difference between builds and a defect shared by every build."""
     values = np.zeros((3, 2), dtype=np.bool_)
@@ -89,7 +123,7 @@ def test_rejected_pose_keeps_evidence_and_strict_cloud_check() -> None:
         images[channel][:, 0, 0] = 1
     images["pointcloud"][:, 0, 0] = [[transform[0, 0, 0], 0, 1], [1, 0, 1]]
     obs = {"sensor_data": {"front": images, "wrist": images}}
-    errors = []
+    errors: list[probe.CameraError] = []
     probe._images(env, obs, errors)
     assert len(errors) == 4
     assert errors[2]["camera"] == "wrist" and errors[2]["world"] == 0
@@ -124,13 +158,15 @@ def test_joint_only_regression(
         if case in "CD":
             runtime["vision"] = "newton"
             np.savez(dest / "frames.npz", rgb=np.zeros((2, 3), dtype=np.uint8))
-            errors = {mode: [] for mode in probe.MODES[device]}
+            errors: dict[str, list[dict[str, str]]] = {
+                mode: [] for mode in probe.MODES[device]
+            }
             if bad_pose:
                 errors["original"].append({"camera": "wrist"})
             probe._save(dest / "camera-errors.json", errors)
         if case in "BD":
             (dest / "assets.json").write_text("{}", encoding="utf-8")
-        arrays = {
+        arrays: probe.Arrays = {
             key: np.zeros((n, 5, 2), dtype=np.float32)
             for key in (*probe.CONTINUOUS, "clock", "elapsed")
         }
@@ -139,7 +175,7 @@ def test_joint_only_regression(
         if case == "D" and field and not bad_pose:
             arrays[field][:, 1, 0] = 1
         np.save(dest / "actions.npy", np.zeros((3, 2, 8), dtype=np.float32))
-        np.savez(dest / "trajectory.npz", **arrays)
+        np.savez(dest / "trajectory.npz", allow_pickle=False, **arrays)
         probe._save(
             dest / "runtime.json",
             {

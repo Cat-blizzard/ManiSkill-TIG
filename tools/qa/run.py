@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import time
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from importlib import metadata
@@ -17,7 +18,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from tools.qa.exports import CORE, ROOT, SOURCES, git
-from tools.qa.reporting import compare, publish, receipt
+from tools.qa.reporting import DeviceCheck, Report, Stage, compare, publish, receipt
 
 FAST = [
     "tests/qa",
@@ -44,7 +45,9 @@ def matching_source(rev: str) -> str:
 
 
 @contextmanager
-def reserved(index: int, locks: Path, stage: dict):
+def reserved(
+    index: int, locks: Path, stage: DeviceCheck
+) -> Generator[None, None, None]:
     """Hold the project lock through subprocess exit, declining busy or unknown devices."""
     with (locks / f"device-{index}.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -65,7 +68,7 @@ def reserved(index: int, locks: Path, stage: dict):
         yield
 
 
-def start(args: argparse.Namespace) -> dict:
+def start(args: argparse.Namespace) -> Report:
     """Identify the initial checkout and record profile exclusions before any jobs."""
     gaps = [
         "Long soak, large PPO training, full physics suite and release qualification."
@@ -115,25 +118,34 @@ def start(args: argparse.Namespace) -> dict:
 class Suite:
     """Collect receipts even if an earlier layer has failed."""
 
-    def __init__(self, args: argparse.Namespace):
+    def __init__(self, args: argparse.Namespace) -> None:
         """Reserve a fresh evidence directory outside source control."""
         self.args = args
-        self.out = args.out
+        self.out: Path = args.out
         self.out.mkdir(parents=True, exist_ok=False)
         self.report = start(args)
         publish(self.out, self.report)
 
-    def run(self, name, command, *, root=ROOT, cuda=False, tests=False, extra=""):
+    def run(
+        self,
+        name: str,
+        command: Sequence[str | Path],
+        *,
+        root: Path = ROOT,
+        cuda: bool = False,
+        tests: bool = False,
+        extra: str = "",
+    ) -> bool:
         """Run a single stage and persist its command, return code and named evidence."""
         print(f"Starting {name}", flush=True)
-        stage = {
+        stage: Stage = {
             "status": "fail",
             "severity": "high",
+            "seconds": 0,
             "cwd": str(root),
             "command": shlex.join(list(map(str, command))),
             "log": f"{name}.log",
         }
-        self.report["stages"][name] = stage
         path = self.out / f"{name}.pytest.json"
         env = os.environ.copy()
         for key in ("PYTEST_ADDOPTS", "PYTHONOPTIMIZE", "PYTHONHOME"):
@@ -173,7 +185,7 @@ class Suite:
                 stage["exit"] = proc.returncode
                 if tests:
                     stage["receipt"] = path.name
-                    stage.update(receipt(json.loads(path.read_text())))
+                    stage = {**stage, **receipt(json.loads(path.read_text()))}
                 if not proc.returncode and stage.get("passed", True):
                     stage.update(status="pass", severity="none")
                 elif not proc.returncode:
@@ -187,14 +199,15 @@ class Suite:
                 stage.update(status="blocked", reason=str(error))
                 print(error, file=log)
         stage["seconds"] = time.monotonic() - start_time
+        self.report["stages"][name] = stage
         publish(self.out, self.report)
         return stage["status"] == "pass"
 
-    def blocked(self, name, error):
+    def blocked(self, name: str, error: Exception) -> None:
         """Retain invalid prerequisites alongside independent completed stages."""
         message = f"{type(error).__name__} {error}"
         (self.out / f"{name}.log").write_text(message + "\n")
-        self.report["stages"][name] = dict(
+        self.report["stages"][name] = Stage(
             status="blocked",
             severity="high",
             seconds=0,
@@ -203,13 +216,25 @@ class Suite:
             log=f"{name}.log",
         )
 
-    def pytest(self, name, selection, *, root=ROOT, python=PY, cuda=False, extra=""):
+    def pytest(
+        self,
+        name: str,
+        selection: Sequence[str],
+        *,
+        root: Path = ROOT,
+        python: str = PY,
+        cuda: bool = False,
+        extra: str = "",
+    ) -> None:
         """Keep Gymnasium and agent tests in one collection and capture warning details."""
         if root != ROOT:
             shutil.copyfile(
                 ROOT / "tools/qa/pytest_evidence.py",
                 root / "tools/qa/pytest_evidence.py",
             )
+        optional = getattr(self.args, "optional_dir", None)
+        if python == PY and not extra and optional:
+            extra = str(optional)
         self.run(
             name,
             [
@@ -233,7 +258,7 @@ class Suite:
             extra=extra,
         )
 
-    def stability(self, device):
+    def stability(self, device: str) -> None:
         """Keep timing and retention as samples without inferring a leak threshold."""
         name = f"stability-{device}"
         path = self.out / f"{name}.json"
@@ -254,7 +279,7 @@ class Suite:
         ):
             self.report["samples"][device] = json.loads(path.read_text())
 
-    def missing_probes(self, name, devices):
+    def missing_probes(self, name: str, devices: Sequence[str]) -> bool:
         """Block dependent stages on missing receipts, keeping each primary error intact."""
         missing = [
             f"{device}/{case}/runtime.json"
@@ -266,7 +291,7 @@ class Suite:
             self.blocked(name, FileNotFoundError(", ".join(missing)))
         return bool(missing)
 
-    def matrix(self):
+    def matrix(self) -> None:
         """Test archived sources with no imports from sibling worktrees."""
         revision = self.args.revision
         try:
@@ -285,7 +310,7 @@ class Suite:
             return
         with TemporaryDirectory() as temp:
             src = Path(temp) / "sources"
-            command = [PY, "-m", "tools.qa.exports", "--out", src]
+            command: list[str | Path] = [PY, "-m", "tools.qa.exports", "--out", src]
             if revision:
                 command.extend(["--revision", revision])
             if not self.run("exports", command):
@@ -300,6 +325,7 @@ class Suite:
                     "tests/envs",
                     "tests/agents/test_agent_core.py",
                     "tests/sim/newton/test_control_step.py",
+                    "tests/sim/newton/test_multi_axis_joint.py",
                 ]
                 if revision
                 else []
@@ -389,11 +415,11 @@ class Suite:
             ],
         )
 
-    def physics(self):
+    def physics(self) -> None:
         """Require a complete matched quick run for full QA. Never accept a stale checkout."""
         args = self.args
         path = self.out / "physics.json"
-        cmd = [PY, "-m", "tools.qa.physics", "--out", path]
+        cmd: list[str | Path] = [PY, "-m", "tools.qa.physics", "--out", path]
         if args.profile == "full":
             candidate = args.candidate or self.out / "quick.json"
             if args.candidate:
@@ -434,7 +460,7 @@ class Suite:
             if status == "review":
                 self.report["stages"]["physics"]["status"] = "review"
 
-    def execute(self):
+    def execute(self) -> int:
         """Run CPU first. Keep every requested layer visible in the final decision."""
         args = self.args
         if args.profile == "fast":
@@ -499,7 +525,7 @@ class Suite:
         return int(bad)
 
 
-def main():
+def main() -> int:
     """Parse explicit Linux prerequisites and reject ambiguous output locations."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=["fast", "standard", "full", "integration"])
@@ -510,6 +536,11 @@ def main():
     parser.add_argument("--previous", type=Path)
     parser.add_argument("--ppo-python", default=PY)
     parser.add_argument("--ppo-path", default="")
+    parser.add_argument(
+        "--optional-dir",
+        type=Path,
+        help="Explicit support directory for pytest using this Python interpreter",
+    )
     parser.add_argument("--locked-deps", action="store_true")
     parser.add_argument("--cycles", type=int, default=4)
     parser.add_argument("--gpu", type=int)
@@ -520,6 +551,10 @@ def main():
     source.add_argument("--ms3-python", type=Path)
     args = parser.parse_args()
     args.out = args.out.resolve()
+    if args.optional_dir:
+        args.optional_dir = args.optional_dir.resolve()
+        if not args.optional_dir.is_dir():
+            parser.error("--optional-dir must be an existing directory")
     if Path.cwd() != ROOT or args.out.is_relative_to(ROOT):
         parser.error("run at checkout root with a new output directory outside it")
     if (args.profile == "integration") != bool(args.revision):
