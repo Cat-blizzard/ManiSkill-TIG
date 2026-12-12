@@ -14,7 +14,7 @@ import re
 from collections import Counter
 from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 from benchmarks.common.run_info import REPO
 from benchmarks.compare_reports import Report, compare
@@ -53,25 +53,89 @@ def history() -> dict[str, Any]:
     }
 
 
-def _measurements(path: Path, report: Report) -> dict[str, Any]:
+Record = dict[str, Any]
+Measurements = dict[str, dict[str, Record]]
+LIMIT = "Layer 2: joint limit impact"
+
+
+def _object(value: object) -> TypeGuard[Record]:
+    """Identify an object decoded from JSON, whose keys are always strings."""
+    return isinstance(value, dict)
+
+
+def _check_limits(runs: dict[str, Record]) -> None:
+    """Validate quick limit measurements introduced after the historical run."""
+    for label in (
+        "MS4 CPU, native solref (0.02 s, 1)",
+        "MS4 CPU, ke 1e5, critical",
+        "PhysX CPU",
+        "PhysX GPU",
+    ):
+        name = f"1 kg, 0.5 m/s / {label}"
+        row = runs.get(name)
+        if (
+            not row
+            or type(row.get("validated_worlds")) is not int
+            or row.get("validated_worlds") != 1
+            or row.get("samples_per_world") != 481
+        ):
+            raise ValueError(f"missing or incomplete quick limit measurement: {name}")
+        fields = ["overshoot_m", "rebound", "retreat_m"]
+        if label.startswith("MS4"):
+            fields.append("max_position_spread_m")
+        elif row["max_position_spread_m"] is not None:
+            raise ValueError(f"unexpected reference spread: {name}")
+        if row.get("settled") is True:
+            fields.append("settle_s")
+        elif row.get("settled") is not False or row["settle_s"] is not None:
+            raise ValueError(f"inconsistent settling time: {name}")
+        for key in fields:
+            value = row.get(key)
+            if (
+                not isinstance(value, (int, float))
+                or isinstance(value, bool)
+                or value < 0
+            ):
+                raise ValueError(f"invalid {key}: {name}")
+
+
+def _measurements(path: Path, report: Report) -> Measurements:
     """Read the numerical evidence that the status comparison omits."""
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != report.sha256:
         raise ValueError(f"{path}: report changed during comparison")
     data = json.loads(raw)
-    measurements = data.get("measurements")
-    if not isinstance(measurements, dict):
-        raise ValueError(f"{path}: missing measurement sections")
     json.dumps(data, allow_nan=False)
+    sections = data.get("measurements")
+    if not _object(sections):
+        raise ValueError(f"{path}: missing measurement sections")
+    measurements: Measurements = {}
+    for section, runs in sections.items():
+        if (
+            not _object(runs)
+            or not runs
+            or not all(_object(v) and v for v in runs.values())
+        ):
+            raise ValueError(f"{path}: invalid measurement section: {section}")
+        measurements[section] = runs
+    selection = data.get("selection")
+    if (
+        _object(selection)
+        and selection.get("limit") == LIMIT
+        and LIMIT not in measurements
+    ):
+        raise ValueError(f"{path}: missing quick limit measurements")
+    if LIMIT in measurements:
+        _check_limits(measurements[LIMIT])
     return measurements
 
 
-def _task_payload(run: dict, commit: str) -> dict:
+def _task_payload(run: Record, commit: str) -> Record:
     """Separate only clean embedded source IDs consistent with the report header."""
     payload = deepcopy(run)
     for group in payload.get("runtime_groups", []):
         source = group.get("runtime", {}).get("source")
-        if not isinstance(source, dict):
+        if not _object(source):
             continue
         value = source.get("commit")
         if (
@@ -97,7 +161,7 @@ def compare_quick(baseline: Path, candidate: Path) -> dict[str, Any]:
         raise ValueError("candidate duplicates the historical report")
     git = new.header["git"]
     if (
-        not isinstance(git, dict)
+        not _object(git)
         or not isinstance(git.get("commit"), str)
         or not git["commit"].strip()
         or git.get("dirty") is not False
@@ -124,20 +188,27 @@ def compare_quick(baseline: Path, candidate: Path) -> dict[str, Any]:
         and old.checks[key] != check
     ]
     before, after = _measurements(baseline, old), _measurements(candidate, new)
-    changes = []
-    provenance = []
+    changes: list[Record] = []
+    provenance: list[Record] = []
+    added: list[Record] = []
+    for section, runs in after.items():
+        for name, item in runs.items():
+            if name not in before.get(section, {}):
+                added.append(dict(section=section, name=name, after=item))
     for section, runs in before.items():
         current = after.get(section)
-        if not isinstance(current, dict):
+        if current is None:
             if not diff["failures"]:
                 raise ValueError(f"missing measurement section: {section}")
             # A failed benchmark section can have no numerical data. Keep its errors.
             current = {}
         for name, recorded in runs.items():
+            if name not in current and not diff["failures"]:
+                raise ValueError(f"missing measurement: {section} / {name}")
             if recorded != current.get(name):
                 if (
                     section == "Layer 3: task replays"
-                    and isinstance(current.get(name), dict)
+                    and name in current
                     and _task_payload(recorded, old.header["git"]["commit"])
                     == _task_payload(current[name], git["commit"])
                 ):
@@ -155,6 +226,7 @@ def compare_quick(baseline: Path, candidate: Path) -> dict[str, Any]:
                 )
     diff["measurement_changes"] = changes
     diff["provenance_changes"] = provenance
+    diff["added_measurements"] = added
     return diff
 
 
