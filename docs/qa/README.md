@@ -47,6 +47,11 @@ CPU updates, evaluation and episode boundary checks. They do not estimate
 policy quality. The Gymnasium wrapper runs in both environments, so do not
 add the two pass counts to estimate unique coverage.
 
+For a read-only environment with Gymnasium installed outside site-packages,
+pass `--optional-dir /path/to/optional` to a profile. It appends only that
+directory to the source root for pytest on the main interpreter. Keep the
+separate PPO interpreter's support modules in `--ppo-path`.
+
 The default wheel mode resolves from the wheel metadata in each new venv.
 `--locked-deps` first syncs only the corresponding base or extras dependencies
 with `--frozen --no-install-project --no-dev`. This supports offline caches
@@ -90,6 +95,11 @@ identical copy of that file cannot serve as a new check. The comparator
 reuses the upstream status comparison, then checks details and raw replay
 measurements, including per-seed outcomes. Clean embedded commit IDs that
 match their respective headers are listed separately as provenance changes.
+New reports use the benchmark module selection manifest. The QA comparator
+retains newly introduced measurements in `added_measurements`. The four
+quick limit records must each describe a full 481-sample trace and consistently
+distinguish settled times from an unsettled null. Historical inputs that predate
+this section remain readable. No historical value is inferred for a new metric.
 Other measurement changes request review. A no-new-regressions verdict leaves
 all persistent tolerance violations open. With no report inputs the command
 checks only the historical table, reference manifest and tolerances.
@@ -109,8 +119,13 @@ python -m tools.qa.run integration --revision "$rev" --gpu "$GPU" \
 All four directories contain the same committed code. A uses native state,
 B enables asset recording, C enables vision and D enables both. The script
 reads the public observation clock when present. It checks module tests,
-integration tests, environment tests, agent core and control step tests on
-the exported sources. No local integration edits enter the checkout.
+integration tests, environment tests, agent core, control step and multi-axis
+joint tests on the exported sources. No local integration edits enter the checkout.
+If the revision already includes a QA probe, `sources.json` records its digest
+as `integrated_probe_sha256` alongside the actual `probe_sha256`. The runner
+installs the same probe in each temporary copy. A visual rebind must advance
+`binding_generation` from 1 to 2 while preserving all other runtime settings.
+The original and rebuilt readbacks are retained in `runtime.json`.
 For a direct check of the user example on that revision run
 `python -m examples.integration.pickcube --out "$work/recording"` from the
 integration source root with CUDA hidden.
@@ -124,6 +139,7 @@ switched. Source commits, additive file lists and the probe digest live in
 `sources.json`. The runner discards temporary exports after retaining evidence.
 
 ```bash
+# Add --revision "$rev" to check four modes of one integrated revision.
 python -m tools.qa.exports --out "$work/src"
 export CUDA_VISIBLE_DEVICES=""
 mkdir "$work/cpu"
@@ -150,7 +166,9 @@ CPU repeat and cross-combination deltas must be zero. CUDA repeats from two
 ordinary resets define observed ranges for each continuous coordinate.
 Restoration and reconstruction are evaluated separately. Disjoint ranges
 or excursions request review. Two controls cannot establish statistical
-equivalence. Events, clocks and initial states remain
+equivalence. The standalone comparator returns 2 for review and 1 for a
+failed contract. A camera error still fails when the trajectory is unchanged
+or under review. Events, clocks and initial states remain
 strict within one device. Across CPU and CUDA, `devices.json` checks event
 flags and clocks exactly and reports continuous differences at each boundary.
 

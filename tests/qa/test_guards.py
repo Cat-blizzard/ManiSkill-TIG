@@ -83,7 +83,9 @@ def test_cross_device_events(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         np.savez(path / "trajectory.npz", allow_pickle=False, **arrays)
         hashes = devices.evidence_files("A", path)
         (path / "runtime.json").write_text(
-            json.dumps(dict(device=device, case="A", seeds=devices.SEEDS, sha256=hashes))
+            json.dumps(
+                dict(device=device, case="A", seeds=devices.SEEDS, sha256=hashes)
+            )
         )
     report = devices.compare_devices(tmp_path / "cpu", tmp_path / "cuda")
     assert report["discrete_and_clock"] == "fail"
