@@ -2,7 +2,7 @@
 
 # Headless cameras and sensors for MS4
 
-This branch adds opt-in visual observations to an existing Newton scene.
+The vision module adds opt-in observations to an existing Newton scene.
 The primary path is a private Newton SensorCamera on CPU or CUDA. A second
 implementation rasterizes PickCube using software OpenGL on Linux. A small
 NumPy ray tracer checks analytic fixtures. The ordinary state environment,
@@ -13,6 +13,9 @@ still rejects native `obs_mode="rgb"` and `render_mode="rgb_array"`.
 [中文交付说明](DELIVERY.zh-CN.md) · [Plan](PLAN.md) · [Audit and selection](AUDIT.md) · [Integration](INTEGRATION.md) ·
 [Measured results](RESULTS.md) · [Acceptance](ACCEPTANCE.md) ·
 [Development log](DEVELOPMENT.md) · [Machine-readable results](measurements.json)
+
+For a run with asset verification, timestamped camera data and replay, see
+[the integrated PickCube workflow](../ms4-validation/integration.md).
 
 ## Start on Linux
 

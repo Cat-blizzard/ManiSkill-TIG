@@ -2,7 +2,9 @@
 
 # ManiSkill 4 视觉与传感器交付说明
 
-2026 年 12 月 13 日 · Linux · 分支 `codex/ms4-vision`
+2026 年 12 月 13 日 · Linux · 独立分支 `codex/ms4-vision` 的交付记录
+
+后续集成分支已加入[资产与双相机联合录制](../ms4-validation/integration.md)和[组合回归](../ms4-validation/integration-results.md)。下文保留独立开发时的测试范围和结果。
 共同基线 `6a595cf7`，本轮验收代码 `8d73938f`。后续交付提交只补充文档和验收记录。
 
 **可以接入独立视觉实验。** PickCube 已在无显示器 Linux 上跑通固定相机、腕部相机、批量 RGB-D、实例分割、世界坐标点云、录制和最小策略更新。默认使用 Newton SensorCamera。可选的 OpenGL 软件后端支持独立几何复核。所有改动位于五个新增的 `vision/` 子目录中。主线程的环境工厂、物理、控制器、任务规则、依赖和配置保持原样。
@@ -83,6 +85,6 @@ with make_vision(
 - 样例包中的 `pickcube.html` 可直接离线打开。选择后端与视角后，点击画面读取原始 RGB、深度、实例和世界坐标。点云模式可以旋转、缩放及按实例着色。预览图使用颜色映射，定量评估读取原始数组。
 - 使用 Newton CUDA 做并行训练。OSMesa 适合 CPU 复核，支持不透明盒体、平面、网格和针孔相机。该软件实现不支持阴影、非线性镜头、动态表面或 CUDA 输出。NumPy 解析参考后端只用于几何测试。
 - CPU 与 CUDA 已验证不同顶点数的合成显示网格更新。真实柔性物体求解器、跨多张 GPU、触觉、事件相机、Viser、ViewerGL、RTX 和 SAPIEN 传感器接入均未验收。视觉图回放限同设备、刚体及固定布局。
-- 当前只读桥接在首次绑定时依赖 Newton 的静态物体形状索引，并使用控制步标志判断读取时机。后续公共接口建议见[集成说明](INTEGRATION.md)。当前无需修改核心接口，也没有合并或推送分支。
+- 独立分支的只读桥接曾直接读取 Newton 静态物体形状索引和控制步标志。集成分支改用 `static_shape_indices()` 和 `check_observation_boundary()`。任务与视觉包装层均可通过 `get_observation_clock()` 读取同一观测时刻。详见[集成说明](INTEGRATION.md)。
 
 [开发计划](PLAN.md) · [架构审计与选型](AUDIT.md) · [验收清单](ACCEPTANCE.md) · [开发日志](DEVELOPMENT.md) · [误差与性能报告](RESULTS.md) · [原始数值](measurements.json)

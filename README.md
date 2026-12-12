@@ -6,6 +6,11 @@ live configuration report. See the [PPO example](examples/baselines/ppo/README.m
 and [consistency benchmarks](benchmarks/README.md) for separate training
 and replay workflows.
 
+The [integrated PickCube example](docs/ms4-validation/integration.md) records
+the assets actually used, two calibrated cameras, native states, actions and
+replay outcomes on Linux. The [asset manager](docs/assets/README.md) and
+[visual sensors](docs/vision/README.md) are opt-in.
+
 ## ManiSkill 3 release information
 
 The installation, platform support and task catalogue below refer to the MS3 release.

@@ -111,7 +111,7 @@ measured diagnostics and should be revisited when backend support changes.
 
 1. Review the scoped package, catalog, tests, examples and these documents
    together. Verify the merge base and run the acceptance commands on a clean
-   candidate. The root `PLAN.md` and development records are branch coordination
+   candidate. The [asset work plan](PLAN.md) and development records are branch coordination
    artifacts and can remain outside the public documentation landing page.
 2. Enable explicit preflight first. For built-ins, compare existing paths
    against `manager.resolve` in integration tests before changing any call sites.
@@ -142,26 +142,15 @@ python -m pytest -p no:cacheprovider -q -ra tests/asset_manager
 ruff format --check mani_skill/asset_manager tests/asset_manager examples/assets
 ruff check mani_skill/asset_manager tests/asset_manager examples/assets
 pyright mani_skill/asset_manager examples/assets tests/asset_manager
-python -m pytest -p no:cacheprovider -q -ra -m 'not gpu_sim and not menagerie' \
-  --ignore=tests/envs/test_gymnasium.py tests
-python -m pytest -p no:cacheprovider -q -ra tests/envs/test_gymnasium.py
+python -m pytest -p no:cacheprovider -q -ra -m 'not gpu_sim' tests/asset_manager \
+  tests/agents/test_agent_core.py tests/envs/test_gymnasium.py tests/integration
 ```
 
-When Gymnasium 1.3.0 is installed, these two groups need separate Python
-processes on the audited core. The following minimal reproduction also fails
-in an untouched archive of `c68f8388` without the asset package.
-
-```bash
-python -m pytest -q \
-  tests/agents/test_agent_core.py::test_box_spec_converts_to_gymnasium_lazily \
-  tests/envs/test_gymnasium.py
-```
-
-Collection of `test_gymnasium.py` imports `gymnasium.spaces`. The lazy-import
-test patches only `sys.modules["gymnasium"]` and still sees the cached submodule.
-It passes in a fresh process. For the core owner, isolating both module entries
-during that test would make its dependency simulation independent of collection
-order. This branch leaves the upstream test and production imports unchanged.
+With Gymnasium 1.3.0 the original core at `c68f8388` could fail this combined
+collection even without the asset package. The integrated tree isolates both
+`gymnasium` and `gymnasium.spaces` in the lazy-import test. The production
+imports remain optional. The [integrated example](../ms4-validation/integration.md)
+also verifies the manifest against the runtime used for camera observations.
 
 The tests use a loopback HTTP origin. They do not require GitHub, a running
 render viewer or a dataset service. The genuine upstream ZIP run is documented

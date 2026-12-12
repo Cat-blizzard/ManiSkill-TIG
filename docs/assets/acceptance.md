@@ -31,7 +31,8 @@ lightweight environment. Check the full stack separately.
 | Command-line use, examples, empty cache and malformed requests | [CLI tests](../../tests/asset_manager/test_cli.py) |
 | Live upstream request, two Python environments, packaging and newer core | [Development evidence](development.md) |
 
-Before integration, verify that the branch diff contains only new files under
-`mani_skill/asset_manager`, `tests/asset_manager`, `examples/assets`, `docs/assets`
-and the requested `PLAN.md`. Re-run probes after any loader, asset or solver
+For the independent asset branch, verify the changes under
+`mani_skill/asset_manager`, `tests/asset_manager`, `examples/assets` and `docs/assets`.
+The original [asset work plan](PLAN.md) now lives alongside this checklist.
+Re-run probes after any loader, asset or solver
 change. Keep observed rejections visible in the handoff.

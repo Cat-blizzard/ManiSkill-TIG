@@ -544,6 +544,24 @@ first divergence. Equal initial candidates do not imply equal contact
 responses after motion starts. Newton Steel and MuJoCo Warp use different
 drives, material mixing, limits and free-body damping.
 
+Use the [StackCube onset probe](../docs/ms4-validation/stackcube-onset.md)
+to compare one physics tick from identical Panda states, targets and collision
+witnesses. This probe forks the solve at a fixed event in the original fixture.
+
+```sh
+python -m benchmarks.stackcube_onset --seeds 1 10 --out onset.json
+```
+
+The [carry diagnostic](../docs/ms4-validation/stackcube-onset.md#two-ways-to-lose-support-before-opening)
+replays the original batch on CPU, with no solver overrides. It records the
+first lift, largest vertical force residual, lateral velocity change, last
+bilateral load and height before opening. Omit `--seeds` for all 50 worlds.
+
+```sh
+python -m benchmarks.stackcube_carry --seeds 1 3 10 --out carry.json
+python -m benchmarks.stackcube_carry --integrator discrete --out discrete.json
+```
+
 For task commands, `python -m benchmarks.scenes.physical_replay` accepts
 `--include-steel`. Its additional `runs.steel` entries use
 `integrator_name="symplectic_euler"` and `compiled_integrator=null` since

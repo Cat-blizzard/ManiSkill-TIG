@@ -5,6 +5,10 @@
 and aggregate measurements. Historical runs retain their original conditions.
 The evidence supports keeping the current defaults. Release qualification is open.
 
+A later [integrated PickCube workflow](integration.md) brings together the
+core, verified asset records and visual sensors. The figures below remain
+the original core checkpoint.
+
 ## Supported scope
 
 - Headless Linux with Newton 1.8.0, MuJoCo and MuJoCo Warp 3.17.0, Warp 1.19.0.
@@ -25,8 +29,8 @@ The evidence supports keeping the current defaults. Release qualification is ope
   differ between solvers. Push, Pull and Stack below are replay benchmarks.
   PhysX runs through a separate MS3 reference installation.
 - Arbitrary heterogeneous replication, deformable simulation and coupled solvers
-  remain open. Asset management and vision have independent branches. Their
-  integration with this core revision has not been tested.
+  remain open. This core checkpoint predates the asset and vision merges.
+  See the [combined tests](integration-results.md) for the later candidate.
 
 ## What passed
 

@@ -58,11 +58,11 @@ absolute arm positions of zero in the default controller.
 | --- | --- |
 | `physics_backend` | `newton.mj_warp:cpu` or `newton.mj_warp:cuda[:index]`. The factory default is `newton.mj_warp:cuda`. Experimental `newton.steel` accepts the same suffixes. Bare names select CPU. |
 | `render_backend` | Defaults to `newton.warp` on the physics device. Explicit names use the same suffix rules. Both must refer to the same device. |
-| `render_mode` | `None` for headless use. `human` starts the configured viewer and requires its dependencies. `rgb_array` is unsupported. |
+| `render_mode` | `None` for headless use. `human` starts the configured viewer and requires its dependencies. For `rgb_array`, wrap a headless task with [VisionEnv](docs/vision/README.md). |
 | `requested` | Factory arguments before resolution, including any explicitly supplied simulation settings and episode limit. |
 | `backend`, `simulation.config` | Canonical names, logical devices and resolved settings. CUDA ordinals are relative to `CUDA_VISIBLE_DEVICES`. |
 | `robot_description_sha256` | SHA-256 of the parsed robot URDF and, when loaded, its SRDF. External meshes, textures and other scene files are outside this digest. A missing agent or untracked format gives `null`. |
-| `simulation.compiled` | Readback from the bound model and execution path. Includes integrator, solver, capacity, CUDA graph, active viewer and device. A headless render device is `null`. |
+| `simulation.compiled` | Readback from the bound model and execution path. Includes integrator, solver, capacity, CUDA graph, active viewer and device. The native headless viewer device is `null`. An optional camera rig reports its own `vision.render_device`. |
 | `simulation.limitations` | Settings the solver cannot enforce. A requested joint velocity limit is not a speed cap in SolverMuJoCo. Material patch radii have no Newton mapping. |
 | `single_action`, `task`, `episode` | Controller mapping and live drive data, success thresholds and active horizon. `episode.seconds` is simulated time. |
 | `versions`, `source` | Package versions and, in a source checkout, Git commit and local changes under `mani_skill/`. Unavailable information is `null`. Record your training script and local changes separately. |
@@ -77,6 +77,12 @@ configuration. These bindings and `env.backend` are read-only. Reconfiguration
 rebuilds the scene with the same solver, clock and devices. To change them,
 pass the new options when creating a new environment. This keeps the compiled
 model, captured control steps, and simulator clock in agreement.
+
+The [PickCube recording example](docs/ms4-validation/integration.md) pairs
+this report with a separately verified asset manifest. A visual wrapper keeps
+the native `obs_mode` and adds `vision.obs_mode`, camera calibration, instance
+labels and both the requested and actual camera graph state. The simulation
+and camera graphs have independent lifetimes.
 
 ## Newton Steel on Linux (experimental)
 
@@ -144,6 +150,20 @@ separate contact generation, response, input timing and task success. Passing
 one of these checks gives no guarantee of matching the others.
 
 ## Clocks and actions
+
+Call `env.get_observation_clock()` between steps for a detached report.
+`physics_steps` and `sim_time_seconds` describe the current scene.
+`elapsed_steps` counts task actions in each episode. `scene_generation`
+starts at one and changes on rebuild. Selected resets and pose writes can
+change observations at the same simulation time. Restoring a snapshot can
+rewind both clocks.
+
+If a Newton solve raises after it starts, the next observation may mix two
+states. MS4 blocks new steps, observations and snapshot capture in that case.
+Restore a valid earlier episode snapshot on the same model, or explicitly
+rebuild all worlds with `env.reset(reconfigure=True)`. This guard covers
+synchronous exceptions. A failed device or CUDA context can require a fresh
+process. Capacity checks run separately after the completed interval.
 
 | Path | Panda arm | Integrator | Physics / control | Episode limit |
 | --- | --- | --- | --- | --- |

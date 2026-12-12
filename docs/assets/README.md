@@ -9,6 +9,9 @@ Existing tasks keep their original paths and behavior.
 [Migration and integration](migration.md) · [Audit](audit.md) ·
 [Development log](development.md) · [Acceptance](acceptance.md)
 
+For an end-to-end recording with a live sensor rig, see
+[PickCube with cameras and verified assets](../ms4-validation/integration.md).
+
 ## First checks
 
 Run from this checkout with a Linux Python 3.11+ environment for the project.

@@ -53,9 +53,9 @@ python -m mani_skill.asset_manager --catalog "$catalog" --offline inspect "$id" 
 
 用 `MS_ASSET_CACHE` 指定私有缓存目录，用 `MS_ASSET_OFFLINE=1` 禁止下载。只读挂载需保留对应锁文件。若离线检查发现损坏，保留原始诊断并在联网环境重新 `fetch`。若同一版本对应的定义发生冲突，应先核对来源和版本。`evict` 只接受精确版本。加载器有延迟读取时，在 `manager.acquire(...)` 上下文内完成构建和上传。
 
-## 给主线程的建议
+## 集成使用与限制
 
-1. 先合入独立模块、对应测试、示例和文档，保留任务原有默认行为。用 `inspect` 作为实验前检查，再用 `AssetRecorder.build_environment` 包装环境构造。
+1. 用 `inspect` 检查实验输入，再用 `AssetRecorder.build_environment` 包装环境构造。[PickCube 联合录制示例](../ms4-validation/integration.md)把资产清单摘要、实际物理参数和双相机观测关联起来。运行结束后可离线验证文件。
 2. 记录器当前通过共享 Newton 场景读取构建器证据。将来渲染与物理拆分后，建议由各自的资源读取方报告实际文件或字节摘要，并在上传完成前持有缓存读锁。
 3. CPU 实测中，Panda 的 PickCube 在两个后端都能重置并执行一步。另有同种子对照测试，覆盖开启和关闭记录器时的两组并行环境、场景重建及重建前后的三步控制。SO100 的原始描述和默认 Agent 结果有差异，Steel 对 SO100 约束容量和 xArm6 关节摩擦仍有限制。完整结论、复现命令和 Gymnasium 测试收集问题见[迁移与集成说明](migration.md)。
 

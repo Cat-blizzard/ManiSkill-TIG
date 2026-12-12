@@ -1,14 +1,13 @@
-<!-- Defines the current vision boundary and narrow requests for a later public integration. -->
+<!-- Describes how a visual sensor binds to a running MS4 environment. -->
 
 # Integrating visual sensors with a running MS4 scene
 
 ## Ownership
 
-The vision branch adds files only under `mani_skill/vision`, `tests/vision`,
-`examples/vision`, `benchmarks/vision` and `docs/vision`. No public MS4
-methods, registered task, dependency constraints or defaults were modified.
-This prototype composes with the existing state task. All optical resources
-can be omitted by using the original environment factory.
+The [integrated example](../ms4-validation/integration.md) composes the
+opt-in visual wrapper with a native state task and a verified asset record.
+The base factory still constructs the simulation. Only callers requesting
+sensors allocate the optical resources.
 
 | Owner | Responsibility |
 | --- | --- |
@@ -157,14 +156,14 @@ the packed buffer by the number of worlds.
 
 ## Requests to the core and asset maintainers
 
-**No public change is needed to use this branch.** For an upstream integration,
-the following additions would replace the remaining backend-specific accesses.
-They are proposals only.
+The integrated tree now exposes the observation clock and a boundary check.
+A scene generation identifies a compilation, so same-time edits still require
+fresh reads. The following proposals cover the remaining extension points.
 
 | Proposed opt-in access | Current implementation | Compatibility consideration |
 | --- | --- | --- |
-| Export a versioned visual description after scene compilation | `NewtonSource` reads compiled visibility, body labels, shape transforms, mesh data and static `actor._shape_indices` | Add a read-only provider. Keep stable owner names independent of internal shape IDs. Include an optional asset/material key and preserve per-world masks. |
-| Borrow a committed pose stream with device, layout, generation and an optional stream event | Reads `sim.state.body_q`, `model.shape_transform`, `sim.sim_time` and guards `sim._inside_control_step` | No per-step work for state-only tasks. A generation should advance after writes, resets, restore and scene rebuild even at identical clock times. |
+| Export a versioned visual description after scene compilation | `NewtonSource` reads compiled visibility, body labels, shape transforms, mesh data and `actor.static_shape_indices()` | Add a read-only provider. Keep stable owner names independent of internal shape IDs. Include an optional asset/material key and preserve per-world masks. |
+| Borrow a committed pose stream with device, layout, generation and an optional stream event | Reads `sim.state.body_q`, `model.shape_transform`, `sim.sim_time` after `sim.check_observation_boundary()` | No per-step work for state-only tasks. A future mutation counter would need to cover writes, resets and restores, including changes at the same time. |
 | Expose optional reset/restore notifications for history-bearing sensors | Pull after boundaries and resample all worlds | Current stateless cameras do not require notifications. Future event or contact sensors need per-world history, rollback and timestamps. |
 | Instantiate a sensor provider after a scene has a final layout | `VisionEnv` composes with a task and detects a new scene object | The later `build_simulators` factory still owns physics and viewer selection. Reuse its bound solver and clock. Avoid constructing extra solvers or overriding its renderer choice. |
 | Selective native observation and RGB return contracts | `make_vision`, `get_obs` and `render` are opt-in wrapper methods | If adopted centrally, extend supported mode validation and return types, preserve native batches and Gymnasium squeezing, and specify who closes shared resources. |
@@ -176,23 +175,19 @@ No requirement is placed on the independent asset branch for this prototype.
 
 ## Compatibility checks
 
-Test against a clean source export of the chosen main revision with the five
-vision directories overlaid, without moving its working tree or branch. First
-verify that the added paths do not already exist upstream. Use a clean process
-for the baseline and a different process for Gymnasium. The baseline's
-`test_box_spec_converts_to_gymnasium_lazily` assumes no cached
-`gymnasium.spaces`. If the optional tests import Gymnasium during collection,
-masking only the top-level package does not remove its cached submodule.
-The failure was reproduced on the original main code. The [development
-log](DEVELOPMENT.md) lists revisions and test counts.
+The original Gymnasium import-order issue is covered in the integrated tree.
+The lazy-import test now isolates the cached `gymnasium.spaces` submodule.
+Run the joint suite in one process with Gymnasium present, and check the
+optional dependency boundary in a clean environment without Gymnasium.
+The [development log](DEVELOPMENT.md) retains the original branch results.
 
 ```bash
 # With the normal MS4 Newton environment, without Gymnasium on the import path.
 python -m pytest tests/vision tests/envs tests/sim tests/agents -m 'not gpu_sim' -q -ra
 
 # In a separate process with the optional Gymnasium package.
-python -m pytest tests/vision tests/envs/test_gymnasium.py \
-  tests/envs/test_backend_selection.py -m 'not gpu_sim' -q -ra
+python -m pytest tests/vision tests/integration tests/agents/test_agent_core.py \
+  tests/envs/test_gymnasium.py tests/envs/test_backend_selection.py -m 'not gpu_sim' -q -ra
 
 # In either environment, use the same interpreter and checkout for static checks.
 paths="mani_skill/vision benchmarks/vision examples/vision tests/vision"

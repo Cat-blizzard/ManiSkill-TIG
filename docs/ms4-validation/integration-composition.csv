@@ -1,0 +1,7 @@
+platform,engine,runs,unique_digests,core_state,core_reward,core_target,core_initial,core_rng,core_flags,core_only_repeat_state,repeat_state,repeat_reward,repeat_target,repeat_initial,repeat_rng,repeat_flags,replay_state,replay_reward,replay_target,replay_done,replay_truncated,replay_info_success,replay_info_is_grasped,vision_depth,vision_pointcloud,vision_rgb,vision_segmentation,batch_initial_state,batch_saved_state,batch_saved_target,batch_saved_reward,batch_next_state,batch_next_reward
+CPU,implicitfast,32,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+CPU,discrete,32,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+CPU,steel,32,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+GPU,implicitfast,32,32,2.25752592e-06,5.96046448e-08,2.38418579e-07,0,0,0,2.25752592e-06,2.2649765e-06,5.96046448e-08,2.38418579e-07,0,0,0,2.23889947e-06,0,0,0,0,0,0,1.49011612e-08,2.98023224e-08,0,0,0,7.31088221e-08,0,0,6.70552254e-08,0
+GPU,discrete,32,32,4.37162817e-06,4.47034836e-08,2.98023224e-08,0,0,0,4.356727e-06,4.356727e-06,4.47034836e-08,2.98023224e-08,0,0,0,5.73229045e-07,3.7252903e-08,0,0,0,0,0,2.98023224e-08,4.47034836e-08,0,0,0,2.70083547e-08,0,0,5.96046448e-08,0
+GPU,steel,32,32,2.98023224e-08,7.4505806e-09,0,0,0,0,2.40840663e-08,2.98023224e-08,7.4505806e-09,0,0,0,0,6.93762739e-09,0,0,0,0,0,0,0,0,0,0,0,4.87301831e-10,0,0,4.99912028e-10,0
