@@ -24,6 +24,7 @@ from numpy.typing import NDArray
 from torch import Tensor
 
 FloatArray = NDArray[np.float32]
+BootstrapMode = Literal["timeout_only", "ms3_final_value", "absorbing_success"]
 
 
 class ObservationSpace(Protocol):
@@ -79,8 +80,9 @@ class Args:
     num_minibatches: int = 4
     gamma: float = 0.8
     gae_lambda: float = 0.9
-    bootstrap_mode: Literal["timeout_only", "ms3_final_value"] = "timeout_only"
-    """MS3 final-value ablation bootstraps even genuine terminations. Changes the objective."""
+    bootstrap_mode: BootstrapMode = "timeout_only"
+    """Experimental alternatives continue with a learned final value or an absorbing
+    success worth one normalized reward per tick. Both change the training objective."""
     control_mode: Literal["pd_joint_pos", "pd_joint_delta_pos"] = "pd_joint_pos"
     sim_freq: int = 240
     control_freq: int = 60
@@ -167,15 +169,32 @@ def _advantages(
     truncated: Tensor,
     gamma: float,
     gae_lambda: float,
-    bootstrap_mode: Literal["timeout_only", "ms3_final_value"] = "timeout_only",
+    bootstrap_mode: BootstrapMode = "timeout_only",
+    success: Tensor | None = None,
 ) -> Tensor:
     """Bootstrap from the observation before reset, and stop traces at every reset."""
-    # Use the actual pre-reset observation in both cases. The MS3 reference
-    # continues its value estimate at success but stops the advantage trace.
+    # Timeouts use the actual pre-reset state. The MS3 branch also
+    # bootstraps on true terminal states, including a timeout overlap.
     if bootstrap_mode == "timeout_only":
         bootstrap = final_values * ~terminated
     elif bootstrap_mode == "ms3_final_value":
         bootstrap = final_values
+    elif bootstrap_mode == "absorbing_success":
+        if not 0 <= gamma < 1:
+            raise ValueError("absorbing_success requires 0 <= gamma < 1")
+        if (
+            success is None
+            or success.shape != terminated.shape
+            or success.dtype != torch.bool
+        ):
+            raise ValueError(
+                "absorbing_success requires a boolean success mask matching terminated"
+            )
+        # PickCube-v1 gives 1 for success. Continue it analytically, without
+        # consuming a reset transition or reading the critic at a terminal.
+        bootstrap = torch.where(
+            terminated, success.to(rewards.dtype) / (1 - gamma), final_values
+        )
     else:
         raise ValueError("unknown bootstrap mode")
     deltas = rewards + gamma * bootstrap - values
@@ -221,6 +240,8 @@ def train(
         0 <= args.gamma <= 1 and 0 <= args.gae_lambda <= 1
     ):
         raise ValueError("use a positive learning rate and gamma/GAE lambda in [0, 1]")
+    if args.bootstrap_mode == "absorbing_success" and args.gamma >= 1:
+        raise ValueError("absorbing_success requires 0 <= gamma < 1")
     if min(args.sim_freq, args.control_freq) <= 0 or args.sim_freq % args.control_freq:
         raise ValueError("sim_freq must be a positive multiple of control_freq")
     if args.max_episode_steps is not None and (
@@ -247,6 +268,9 @@ def train(
         "env_id": "PickCube-v1",
         "obs_mode": "state",
         "reward_mode": "normalized_dense",
+        "absorbing_success_target": 1 / (1 - args.gamma)
+        if args.bootstrap_mode == "absorbing_success"
+        else None,
         "torch": str(torch.__version__),
         "numpy": np.__version__,
         "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
@@ -526,6 +550,11 @@ def _train_loop(
     final_values = torch.empty(shape, device=device)
     terminated = torch.empty(shape, device=device, dtype=torch.bool)
     truncated = torch.empty(shape, device=device, dtype=torch.bool)
+    success_mask = (
+        torch.empty_like(terminated)
+        if args.bootstrap_mode == "absorbing_success"
+        else None
+    )
     elapsed_rewards = np.zeros(n)
     elapsed_steps = np.zeros(n, dtype=np.int64)
     optimizer_steps = 0
@@ -621,6 +650,16 @@ def _train_loop(
                     )
                 if not np.isfinite(reward).all():
                     raise ValueError("environment returned non-finite rewards")
+                if success_mask is not None:
+                    reached = np.asarray(info["success"], dtype=np.bool_)
+                    if (
+                        reached.shape != term.shape
+                        or not (reward[term & reached] == 1).all()
+                    ):
+                        raise ValueError(
+                            "absorbing_success expects normalized PickCube success reward 1"
+                        )
+                    success_mask[step] = torch.as_tensor(reached, device=device)
                 rewards[step] = torch.as_tensor(reward, device=device)
                 terminated[step] = torch.as_tensor(term, device=device)
                 truncated[step] = torch.as_tensor(trunc, device=device)
@@ -655,6 +694,7 @@ def _train_loop(
                 args.gamma,
                 args.gae_lambda,
                 args.bootstrap_mode,
+                success_mask,
             )
             terminal_advantages = advantages[terminated]
             terminal_advantage_mean = (
@@ -731,6 +771,9 @@ def _train_loop(
             "truncated": int(truncated.sum().item()),
             "termination_bootstraps": int(terminal_advantages.numel())
             if args.bootstrap_mode == "ms3_final_value"
+            else 0,
+            "absorbing_successes": int((terminated & success_mask).sum().item())
+            if success_mask is not None
             else 0,
             "mean_termination_advantage": terminal_advantage_mean,
             "time_limit_bootstraps": int((truncated & ~terminated).sum().item()),

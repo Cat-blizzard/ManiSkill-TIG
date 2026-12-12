@@ -52,14 +52,30 @@ Both trainers and the paired runner accept `--bootstrap-mode`.
 |---|---|---|
 | `timeout_only` (default, episodic) | `r` | `r + gamma * V(final_obs)` |
 | `ms3_final_value` (experiment) | `r + gamma * V(final_obs)` | `r + gamma * V(final_obs)` |
+| `absorbing_success` (experiment) | `1 / (1 - gamma)` | `r + gamma * V(final_obs)` |
 
-Both modes stop the advantage trace at either reset flag and use the actual
-pre-reset observation. The second mode isolates the terminal-value choice
-in the MS3 PPO reference. It changes the optimization objective. The
-environment reward, success criterion and reset rules stay fixed. Record
-the mode when comparing curves. `mean_termination_advantage` reports the
-unnormalized mean at true terminations (`null` when there are none).
-`termination_bootstraps` counts terminal transitions with value added.
+All three modes stop the advantage trace at either reset flag. A timeout
+uses the value of the actual observation before reset. The second mode
+isolates the terminal-value choice in the MS3 PPO reference. The third
+uses a fixed continuation only on true successful termination. A failed
+termination in that mode gets `r`. Both experiments change the objective
+used by PPO. The environment reward, evaluation, success criterion and
+reset rules stay fixed.
+
+A PickCube-v1 success gives normalized reward 1. With `gamma=0.8`, five
+nonterminal rewards of 0.58 have discounted sum 1.95. Immediate success
+can have lower episodic return than staying near the goal while moving.
+`absorbing_success` treats a success as earning 1 indefinitely, so its
+one-step value target is 5 at this discount. No extra environment steps
+are taken. This diagnostic requires `0 <= gamma < 1` and a normalized
+success reward of 1. It does not prescribe a task reward or an optimizer
+setting for other environments.
+
+Record the mode when comparing curves. `mean_termination_advantage`
+reports the unnormalized mean at true terminations (`null` when there
+are none). `termination_bootstraps` counts learned value continuations at
+termination. `absorbing_successes` counts fixed success continuations.
+Episode returns and reward means use the original rewards in all cases.
 
 ## Paired PhysX and Newton runs
 
@@ -214,11 +230,8 @@ python -m examples.baselines.ppo.ppo --device cpu --solver steel \
     --output-dir /tmp/pick-steel-smoke
 ```
 
-Keep `--bootstrap-mode timeout_only` (default) separate from
-`--bootstrap-mode ms3_final_value`. The latter adds `gamma * V(final_obs)`
-also at a successful termination. It changes the learning objective. Both
-modes end the advantage trace at reset. Neither changes the task's rewards,
-observations, success or timeout flags. A policy can spend many steps in the
+Keep the [three terminal targets](#success-and-timeout-value-targets)
+separate in results. A policy can spend many steps in the
 goal region with joint speed above the stop threshold and earn a high
 episode return. Inspect success, terminal advantages and final-state
 performance alongside returns.

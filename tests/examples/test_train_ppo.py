@@ -368,3 +368,52 @@ def test_steel_ppo_records_actual_solver_and_rejects_mujoco_options(tmp_path):
     assert 0 < record["optimizer_steps"] == record["optimizer_steps_this_update"] < 4
     assert 0 <= record["clip_fraction"] <= 1
     assert (args.output_dir / "policy.pt").is_file()
+
+
+def test_absorbing_success_value_does_not_leak_across_resets():
+    torch = pytest.importorskip("torch")
+    from examples.baselines.ppo.ppo import _advantages
+
+    # Success, simultaneous success and timeout, failed terminal, pure
+    # timeout. Extreme rewards from the next episode must never propagate.
+    r = torch.tensor([[1.0, 1.0, 0.0, 0.5], [99.0, 99.0, 99.0, 99.0]])
+    v = torch.full_like(r, 2.5)
+    end = torch.tensor([[True, True, True, False], [False] * 4])
+    limit = torch.tensor([[False, True, False, True], [False] * 4])
+    success = torch.tensor([[True, True, False, False], [False] * 4])
+    before = r.clone()
+    a = _advantages(r, v, v, end, limit, 0.8, 0.9, "absorbing_success", success)
+    torch.testing.assert_close(a[0], torch.tensor([2.5, 2.5, -2.5, 0.0]))
+    torch.testing.assert_close(before, r)
+    with pytest.raises(ValueError, match="gamma"):
+        _advantages(r, v, v, end, limit, 1.0, 0.9, "absorbing_success", success)
+    with pytest.raises(ValueError, match="mask"):
+        _advantages(r, v, v, end, limit, 0.8, 0.9, "absorbing_success")
+
+
+def test_ppo_absorbing_success_is_opt_in_and_preserves_rewards(tmp_path):
+    pytest.importorskip("torch")
+    from examples.baselines.ppo.ppo import Args, train
+
+    args = Args(
+        output_dir=tmp_path / "absorb",
+        device="cpu",
+        num_envs=2,
+        rollout_steps=2,
+        updates=1,
+        update_epochs=1,
+        num_minibatches=1,
+        max_episode_steps=1,
+        bootstrap_mode="absorbing_success",
+    )
+    with pytest.raises(ValueError, match="gamma"):
+        train(replace(args, gamma=1.0))
+    assert not args.output_dir.exists()
+    train(args)
+    cfg = json.loads((args.output_dir / "config.json").read_text())
+    assert cfg["absorbing_success_target"] == pytest.approx(5)
+    assert cfg["reward_mode"] == "normalized_dense"
+    record = json.loads((args.output_dir / "metrics.jsonl").read_text())
+    assert record["absorbing_successes"] == record["terminated"]
+    assert record["termination_bootstraps"] == 0
+    assert 0 <= record["reward_mean"] <= 1

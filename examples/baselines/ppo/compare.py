@@ -187,7 +187,7 @@ def main() -> None:
     parser.add_argument("--steel-deterministic-solve", action="store_true")
     parser.add_argument(
         "--bootstrap-mode",
-        choices=("timeout_only", "ms3_final_value"),
+        choices=("timeout_only", "ms3_final_value", "absorbing_success"),
         default="timeout_only",
     )
     parser.add_argument("--newton-collide-every-substep", action="store_true")
@@ -218,6 +218,8 @@ def main() -> None:
         help="Override the Newton integrator for this comparison",
     )
     args = parser.parse_args()
+    if args.bootstrap_mode == "absorbing_success" and not 0 <= args.gamma < 1:
+        parser.error("absorbing_success requires 0 <= gamma < 1")
     if args.target_kl is not None and not 0 < args.target_kl < float("inf"):
         parser.error("--target-kl must be positive and finite")
     if args.newton_solver != "steel" and (
