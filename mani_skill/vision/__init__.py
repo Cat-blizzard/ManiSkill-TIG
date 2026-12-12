@@ -5,6 +5,9 @@ from .camera import Camera as Camera
 from .camera import Intrinsics as Intrinsics
 from .camera import change_optical_frame as change_optical_frame
 from .camera import look_at as look_at
+from .output import CameraFrame as CameraFrame
+from .output import Renderer as Renderer
+from .output import rgb_array as rgb_array
 from .scene import Scene as Scene
 from .scene import SceneFrame as SceneFrame
 from .scene import Sensor as Sensor

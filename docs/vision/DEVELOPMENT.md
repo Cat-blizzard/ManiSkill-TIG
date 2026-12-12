@@ -48,3 +48,27 @@ types. OpenCV 5.0 projected 512 points (seed 2026) independently. Max difference
 in pixels were 4.97e-13 (pinhole) and 4.83e-13 (distorted). Max inverse errors
 were 7.02e-16 m and 2.26e-13 m respectively. These are CPU float64 calibration
 checks. Rendered pixels are a separate test.
+
+## 2026-12-12 · 3. Headless sensor outputs
+
+The renderer builds an independent visual-only Newton model with no solver or
+physical bodies. A Warp kernel composes live shapes before the BVH refit. Pixel
+rays are normalized for Newton. Axial depth determines validity for every channel,
+including RGB. The NumPy oracle uses non-unit rays and double-precision slab,
+quadratic and plane intersections with flat colours. Unsupported mesh inputs fail.
+
+`logs/03_geometry_fixed.cpu` recorded 14 CPU passes. The 141 × 96 images cover
+two unequal worlds with a common floor, an oblique box, a sphere and occlusion.
+All labels agreed. Interior pixels (excluding a one-pixel silhouette band)
+gave the following maxima against float32 reference outputs.
+
+| Camera | Samples | Depth m | XYZ m | Reprojection px |
+| --- | ---: | ---: | ---: | ---: |
+| Off-centre pinhole | 26,303 | 2.3842e-6 | 2.2899e-6 | 2.3210e-5 |
+| Distorted | 26,309 | 2.6823e-6 | 2.6167e-6 | 2.4088e-5 |
+
+The locked Ruff version caught a default-construction warning missed by the
+local version. Fixed and reran formatting, lint, production types and tests.
+Warp kernels use the same restricted type-checking convention as the existing
+Newton kernels because their scalar indexing is supplied by the Warp compiler.
+`logs/03_render_probe.cpu` also records a two-camera PickCube smoke test.
