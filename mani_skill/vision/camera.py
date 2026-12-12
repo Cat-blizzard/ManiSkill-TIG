@@ -197,6 +197,8 @@ class Intrinsics:
         xy = cv[..., :2] / cv[..., 2:3]
         if self.lens is not None:
             xy = self.lens.distort(xy)
+            if xy.shape != cv[..., :2].shape or not np.isfinite(xy).all():
+                raise ValueError("lens returned invalid projected coordinates")
         return xy * (self.fx, self.fy) + (self.cx, self.cy), np.asarray(z)
 
     def rays(self, pixels: ArrayLike | None = None) -> Matrix:
@@ -210,8 +212,8 @@ class Intrinsics:
         xy = (uv - (self.cx, self.cy)) / (self.fx, self.fy)
         if self.lens is not None:
             xy = self.lens.undistort(xy)
-            if xy.shape != uv.shape or not np.isfinite(xy).all():
-                raise ValueError("lens returned invalid directions")
+        if xy.shape != uv.shape or not np.isfinite(xy).all():
+            raise ValueError("lens returned invalid directions")
         return np.concatenate((xy, np.ones_like(xy[..., :1])), axis=-1)
 
     def unproject(

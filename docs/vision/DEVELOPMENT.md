@@ -137,3 +137,21 @@ reports. `artifacts/pickcube_v2/` contains the three calibrated views, ID maps,
 coloured point clouds and a 48-frame recording. An initial narrow wrist preview
 cropped the cube. The export alone widens this view and adds an overview. The
 policy cameras, geometry benchmark and task remain unchanged.
+
+## 2026-12-12 · Isolation check and geometry import hardening
+
+At `715bfb37` a clean overlay on `c68f8388` passed 7 GPU tests.
+Without private extras, the CPU set (vision, envs, sim, agents) passed 408,
+skipped 5 and xfailed 1 existing heterogeneous-actor case. With the Gymnasium
+extra in the same process, 413 passed but the lazy-import test failed. On a
+clean copy of `c68f8388` with no vision files, running the agent case alone
+passed and combining it with `tests/envs/test_gymnasium.py` reproduced that
+failure. The test masks only the parent module after `gymnasium.spaces` is
+already cached. Keep the optional-extra run separate from the isolation suite.
+See `logs/06_main_{single,joint}.cpu` and `logs/06_compat*`.
+
+Move ownership and validation of triangle buffers to the backend-neutral mesh
+descriptor. Reject out-of-range indices, inconsistent attributes, invalid
+scales, nonfinite colours and incompatible pose streams before launching device
+code. `logs/07_inputs.cpu` has 30 vision and 3 native Gymnasium passes. Static
+checks were clean.

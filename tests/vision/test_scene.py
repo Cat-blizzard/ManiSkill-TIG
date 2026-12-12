@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -10,7 +11,7 @@ import pytest
 from mani_skill.envs import make
 from mani_skill.vision import Scene, SceneFrame, SensorSuite
 from mani_skill.vision.newton_source import NewtonSource
-from mani_skill.vision.scene import Body, Visual
+from mani_skill.vision.scene import Body, Mesh, Visual
 
 
 def test_state_import_excludes_vision() -> None:
@@ -103,3 +104,33 @@ def test_ragged_world_membership() -> None:
     foreign = Visual(0, "box", "box", (1, 2, 3), (1, 0, 0), 0, parent=2)
     with pytest.raises(ValueError, match="different world"):
         Scene(2, bodies, (foreign,), 1)
+
+
+def test_invalid_geometry_never_reaches_device() -> None:
+    """Own vertex data and check all local indices, attributes and scales on the host."""
+    vertices = np.eye(3, dtype=np.float32)
+    indices = np.array([[0, 1, 2]], np.int32)
+    mesh = Mesh(vertices, indices)
+    vertices[1] = 0
+    indices[0, 0] = 50
+    np.testing.assert_array_equal(mesh.vertices, np.eye(3))
+    np.testing.assert_array_equal(mesh.indices, [0, 1, 2])
+    assert not mesh.vertices.flags.writeable and not mesh.indices.flags.writeable
+    with pytest.raises(ValueError, match="indices"):
+        replace(mesh, indices=indices)
+    with pytest.raises(ValueError, match="indices"):
+        replace(mesh, indices=np.array([1, 2], np.int32))
+    with pytest.raises(ValueError, match="uvs"):
+        replace(mesh, uvs=np.empty((2, 2), np.float32))
+    with pytest.raises(ValueError, match="vertices"):
+        replace(mesh, vertices=np.full((3, 3), np.nan, np.float32))
+    item = Visual(0, "a", "mesh", (1, 1, 1), (0.3, 0.5, 0.7), 0, mesh=mesh)
+    with pytest.raises(ValueError, match="triangle"):
+        replace(item, mesh=None)
+    with pytest.raises(ValueError, match="scale"):
+        replace(item, scale=(1, 1, 0))
+    with pytest.raises(ValueError, match="sRGB"):
+        replace(item, color=(0.1, np.nan, 0.5))
+    with pytest.raises(ValueError, match="Warp"):
+        poses: Any = np.zeros((0, 7), np.float32)
+        SceneFrame(Scene(1, (), (), 0), poses, poses, 0.0)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -17,6 +18,19 @@ Vec3 = tuple[float, float, float]
 Kind = Literal["box", "sphere", "capsule", "cylinder", "plane", "mesh"]
 
 
+def _freeze(value: Any, dtype: Any = None) -> NDArray[Any]:
+    """Own a contiguous, immutable geometry buffer without changing caller flags."""
+    array = np.array(value, dtype=dtype, copy=True, order="C")
+    array.setflags(write=False)
+    return array
+
+
+def _check_color(value: Vec3) -> None:
+    """Validate normalized display colour before passing it to a renderer."""
+    if len(value) != 3 or not all(0.0 <= v <= 1.0 for v in value):
+        raise ValueError("expected three sRGB components in [0, 1]")
+
+
 @dataclass(frozen=True, slots=True, eq=False)
 class Mesh:
     """Shared object-space triangles and optional appearance. Treat arrays as read-only."""
@@ -27,6 +41,42 @@ class Mesh:
     uvs: NDArray[np.float32] | None = None
     texture: str | NDArray[Any] | None = None
     texture_transform: NDArray[np.float32] | None = None
+
+    def __post_init__(self) -> None:
+        """Validate vertex attributes and index bounds before any device upload."""
+        vertices = _freeze(self.vertices, np.float32)
+        if (
+            vertices.ndim != 2
+            or vertices.shape[1] != 3
+            or not len(vertices)
+            or not np.isfinite(vertices).all()
+        ):
+            raise ValueError("expected finite mesh vertices of shape (N, 3)")
+        faces = np.asarray(self.indices)
+        if (
+            faces.ndim not in (1, 2)
+            or (faces.ndim == 2 and faces.shape[1] != 3)
+            or not faces.size
+            or faces.size % 3
+            or faces.dtype.kind not in "iu"
+            or faces.min() < 0
+            or faces.max() >= len(vertices)
+        ):
+            raise ValueError("invalid local mesh triangle indices")
+        object.__setattr__(self, "vertices", vertices)
+        object.__setattr__(self, "indices", _freeze(faces.reshape(-1), np.int32))
+        for key, value, shape in (
+            ("normals", self.normals, vertices.shape),
+            ("uvs", self.uvs, (len(vertices), 2)),
+            ("texture_transform", self.texture_transform, (2, 3)),
+        ):
+            if value is not None:
+                data = _freeze(value, np.float32)
+                if data.shape != shape or not np.isfinite(data).all():
+                    raise ValueError(f"expected finite {key} of shape {shape}")
+                object.__setattr__(self, key, data)
+        if self.texture is not None and not isinstance(self.texture, str):
+            object.__setattr__(self, "texture", _freeze(self.texture))
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +106,25 @@ class Visual:
     parent: int = -1
     mesh: Mesh | None = None
 
+    def __post_init__(self) -> None:
+        """Reject invalid shapes without imposing equal topology across worlds."""
+        _check_color(self.color)
+        if len(self.scale) != 3 or not all(map(math.isfinite, self.scale)):
+            raise ValueError("expected a finite three-component shape scale")
+        x, y, z = self.scale
+        valid = {
+            "box": min(x, y, z) > 0,
+            "sphere": x > 0,
+            "capsule": x > 0 and y >= 0,
+            "cylinder": x > 0 and y > 0,
+            "plane": x >= 0 and y >= 0,
+            "mesh": all(v != 0 for v in self.scale),
+        }
+        if not valid.get(self.kind, False):
+            raise ValueError(f"invalid geometry or scale for {self.kind!r}")
+        if (self.kind == "mesh") != (self.mesh is not None):
+            raise ValueError("only mesh visuals require triangle data")
+
 
 @dataclass(frozen=True, slots=True, eq=False)
 class Surface:
@@ -69,6 +138,7 @@ class Surface:
 
     def __post_init__(self) -> None:
         """Require finite rest coordinates and nondegenerate local triangles."""
+        _check_color(self.color)
         points = np.array(self.rest, np.float32, copy=True)
         faces = np.array(self.faces, copy=True)
         if (
@@ -105,7 +175,12 @@ class Scene:
 
     def __post_init__(self) -> None:
         """Reject invalid packed references before a device kernel sees them."""
-        if type(self.worlds) is not int or self.worlds < 1 or self.pose_count < 0:
+        if (
+            type(self.worlds) is not int
+            or self.worlds < 1
+            or type(self.pose_count) is not int
+            or self.pose_count < 0
+        ):
             raise ValueError("invalid world or pose count")
         previous = -1
         for surface in self.surfaces:
@@ -126,8 +201,6 @@ class Scene:
                 raise ValueError("invalid visual parent")
             if item.parent >= 0 and self.bodies[item.parent].world != item.world:
                 raise ValueError("a visual cannot follow a body in a different world")
-            if (item.kind == "mesh") != (item.mesh is not None):
-                raise ValueError("only mesh visuals require triangle data")
 
     @property
     def labels(self) -> dict[str, int]:
@@ -174,10 +247,14 @@ class SceneFrame:
         bodies: Any = self.body_poses
         shapes: Any = self.shape_poses
         vertices: Any = self.vertices
+        if not math.isfinite(self.time):
+            raise ValueError("expected finite simulation time")
+        if not all(isinstance(value, wp.array) for value in (bodies, shapes)):
+            raise ValueError("expected Warp arrays for the pose stream")
         if self.scene.surfaces:
             count = sum(len(surface.rest) for surface in self.scene.surfaces)
             if (
-                vertices is None
+                not isinstance(self.vertices, wp.array)
                 or vertices.shape != (count,)
                 or vertices.dtype != wp.vec3f
                 or vertices.device != bodies.device

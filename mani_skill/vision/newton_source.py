@@ -25,25 +25,15 @@ _KINDS: dict[newton.GeoType, Kind] = {
 }
 
 
-def _freeze(value: Any, dtype: Any = None) -> NDArray[Any]:
-    """Own CPU geometry independently of the source and its writable flags."""
-    array = np.array(value, dtype=dtype, copy=True, order="C")
-    array.setflags(write=False)
-    return array
-
-
 def _mesh(source: Any) -> Mesh:
-    """Retain material and geometry data once per distinct mesh, excluding device handles."""
-    texture = source.texture
-    if texture is not None and not isinstance(texture, str):
-        texture = _freeze(texture)
+    """Retain one validated, independent geometry copy per distinct mesh."""
     return Mesh(
-        _freeze(source.vertices, np.float32),
-        _freeze(source.indices, np.int32),
-        None if source.normals is None else _freeze(source.normals, np.float32),
-        None if source.uvs is None else _freeze(source.uvs, np.float32),
-        texture,
-        _freeze(source.texture_transform, np.float32),
+        source.vertices,
+        source.indices,
+        source.normals,
+        source.uvs,
+        source.texture,
+        source.texture_transform,
     )
 
 
