@@ -10,13 +10,13 @@ import shutil
 import subprocess
 import sys
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from importlib import metadata
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from tools.qa.exports import ROOT, SOURCES, git
+from tools.qa.exports import CORE, ROOT, SOURCES, git
 from tools.qa.reporting import compare, publish, receipt
 
 FAST = [
@@ -29,6 +29,18 @@ FAST = [
     "tests/parity/test_reference_manifest.py",
 ]
 PY = sys.executable
+INPUT_ERRORS = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError)
+
+
+def matching_source(rev: str) -> str:
+    """Reject stale or dirty production inputs when importing external evidence."""
+    commit = git("rev-parse", "--verify", "--end-of-options", rev + "^{commit}")
+    paths = ["--", "mani_skill", "benchmarks", "pyproject.toml", "uv.lock"]
+    if git("diff", "--name-only", commit, *paths) or git(
+        "status", "--porcelain", "--untracked-files=all", *paths
+    ):
+        raise ValueError(f"production files differ from {commit}")
+    return commit
 
 
 @contextmanager
@@ -109,8 +121,6 @@ class Suite:
 
     def run(self, name, command, *, root=ROOT, cuda=False, tests=False, extra=""):
         """Run a single stage and persist its command, return code and named evidence."""
-        from contextlib import nullcontext
-
         print(f"Starting {name}", flush=True)
         stage = {
             "status": "fail",
@@ -130,6 +140,7 @@ class Suite:
             PYTHONNOUSERSITE="1",
             PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
             MS4_QA_RECEIPT=str(path),
+            CUDA_DEVICE_ORDER="PCI_BUS_ID",
             CUDA_VISIBLE_DEVICES=str(self.args.gpu) if cuda else "",
             OMP_NUM_THREADS="1",
             OPENBLAS_NUM_THREADS="1",
@@ -174,6 +185,19 @@ class Suite:
         stage["seconds"] = time.monotonic() - start_time
         publish(self.out, self.report)
         return stage["status"] == "pass"
+
+    def blocked(self, name, error):
+        """Retain invalid prerequisites alongside independent completed stages."""
+        message = f"{type(error).__name__} {error}"
+        (self.out / f"{name}.log").write_text(message + "\n")
+        self.report["stages"][name] = dict(
+            status="blocked",
+            severity="high",
+            seconds=0,
+            reason=message,
+            command=self.report["command"],
+            log=f"{name}.log",
+        )
 
     def pytest(self, name, selection, *, root=ROOT, python=PY, cuda=False, extra=""):
         """Keep Gymnasium and agent tests in one collection and capture warning details."""
@@ -228,6 +252,14 @@ class Suite:
 
     def matrix(self):
         """Test archived sources with no imports from sibling worktrees."""
+        try:
+            matching_source(CORE)
+        except INPUT_ERRORS as error:
+            self.blocked("matrix-input", error)
+            self.report["uncovered"].append(
+                "Pinned archives do not represent this checkout."
+            )
+            return
         with TemporaryDirectory() as temp:
             src = Path(temp) / "sources"
             if not self.run("exports", [PY, "-m", "tools.qa.exports", "--out", src]):
@@ -274,6 +306,43 @@ class Suite:
                         dest,
                     ],
                 )
+                comparison = dest / "comparison.json"
+                if comparison.is_file():
+                    data = json.loads(comparison.read_text())
+                    self.report.setdefault("integration", {})[device] = data
+                    stage = self.report["stages"][f"{device}-compare"]
+                    stage["nodes"] = {
+                        f"{pair}/{key}": metric["status"]
+                        for pair, metrics in data.get("pairs", {}).items()
+                        for key, metric in metrics.items()
+                    }
+                    if data["status"] == "review":
+                        stage["status"] = "review"
+                    stage["reason"] = (
+                        f"See [{device} details]({device}/comparison.json)."
+                    )
+                for case in "CD":
+                    file = dest / case / "camera-errors.json"
+                    if file.is_file():
+                        count = sum(map(len, json.loads(file.read_text()).values()))
+                        if count:
+                            self.report["stages"][f"{device}-{case}"]["reason"] = (
+                                f"{count} unprojection failures. "
+                                f"[Camera evidence]({device}/{case}/camera-errors.json)"
+                            )
+
+        self.run(
+            "devices",
+            [
+                PY,
+                "-m",
+                "tools.qa.devices",
+                "--runs",
+                self.out,
+                "--out",
+                self.out / "devices.json",
+            ],
+        )
 
     def physics(self):
         """Require a complete matched quick run for full QA. Never accept a stale checkout."""
@@ -285,23 +354,7 @@ class Suite:
             if args.candidate:
                 header = json.loads(candidate.read_text())["header"]
                 rev = header["git"]["commit"]
-                commit = git(
-                    "rev-parse", "--verify", "--end-of-options", rev + "^{commit}"
-                )
-                if git(
-                    "diff",
-                    "--name-only",
-                    commit,
-                    "HEAD",
-                    "--",
-                    "mani_skill",
-                    "benchmarks",
-                    "pyproject.toml",
-                    "uv.lock",
-                ):
-                    raise ValueError(
-                        "imported quick evidence used different production inputs"
-                    )
+                commit = matching_source(rev)
                 self.report["imported_quick"] = {
                     "path": str(candidate),
                     "commit": commit,
@@ -367,15 +420,25 @@ class Suite:
                 "gpu", ["tests", "--ignore=tests/examples", "--menagerie"], cuda=True
             )
             self.stability("cuda")
-        self.physics()
         report = self.report
+        try:
+            self.physics()
+        except INPUT_ERRORS as error:
+            self.blocked("physics-input", error)
+            report["physics"] = (
+                "Invalid quick inputs. See [details](physics-input.log)."
+            )
         if args.previous:
             report["previous"] = str(args.previous)
-            report["comparison"] = compare(
-                json.loads(args.previous.read_text()), report
-            )
+            try:
+                report["comparison"] = compare(
+                    json.loads(args.previous.read_text()), report
+                )
+            except INPUT_ERRORS as error:
+                report["comparison"] = "Invalid previous report."
+                self.blocked("previous-input", error)
         bad = any(s["status"] != "pass" for s in report["stages"].values())
-        if args.previous:
+        if isinstance(report["comparison"], dict):
             bad |= bool(report["comparison"]["missing"] or report["comparison"]["new"])
         if (
             git("rev-parse", "HEAD") != report["commit"]

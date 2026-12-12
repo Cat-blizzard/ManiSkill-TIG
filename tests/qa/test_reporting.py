@@ -95,7 +95,25 @@ def test_missing_is_not_fixed() -> None:
         "new": ["x/d"],
         "persistent": ["x", "x/c"],
         "performance": {"cuda": {"rate": -2}},
+        "warning_delta": {},
     }
     assert isinstance(compare(old, evidence({}, 8, True))["performance"]["cuda"], str)
     with pytest.raises(ValueError):
         compare(old, dict(new, profile="full"))
+
+
+def test_only_reviewed_xfail_is_allowed() -> None:
+    """An arbitrary expected failure cannot make a new defect look green."""
+    from tools.qa.reporting import EXPECTED_XFAIL
+
+    for node in (EXPECTED_XFAIL, "new-failure"):
+        result = receipt(
+            dict(
+                selected=["ok", node],
+                nodes={"ok": {"status": "pass"}, node: {"status": "xfail"}},
+                deselected=[],
+                exit=0,
+                warnings=[],
+            )
+        )
+        assert result["passed"] == (node == EXPECTED_XFAIL)

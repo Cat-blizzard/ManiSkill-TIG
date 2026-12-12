@@ -4,6 +4,10 @@ import json
 from collections import Counter
 from pathlib import Path
 
+EXPECTED_XFAIL = (
+    "tests/sim/newton/test_actor.py::test_newton_actor_replication_respects_scene_idxs"
+)
+
 
 def receipt(data: dict) -> dict:
     """Keep phase-level skips visible and fail closed on incomplete pytest evidence."""
@@ -15,13 +19,17 @@ def receipt(data: dict) -> dict:
     return {
         "counts": dict(Counter(nodes.values())),
         "warnings": len(data["warnings"]),
+        "warning_categories": dict(Counter(w["category"] for w in data["warnings"])),
         "deselected": len(data["deselected"]),
         "missing": missing,
         "nodes": nodes,
         "issues": issues,
         "passed": complete
         and not data["exit"]
-        and set(nodes.values()) <= {"pass", "xfail"}
+        and all(
+            node == EXPECTED_XFAIL and status == "xfail"
+            for node, status in issues.items()
+        )
         and "pass" in nodes.values(),
     }
 
@@ -29,7 +37,8 @@ def receipt(data: dict) -> dict:
 def compare(previous: dict, current: dict) -> dict:
     """Track changes at the stage and test level, keeping missing tests unresolved."""
     if (
-        previous["schema"] != current["schema"]
+        previous.get("status") == "incomplete"
+        or previous["schema"] != current["schema"]
         or previous["profile"] != current["profile"]
     ):
         raise ValueError("use the same profile and schema for comparison")
@@ -57,6 +66,11 @@ def compare(previous: dict, current: dict) -> dict:
         elif key in old and old[key] != "pass":
             changes["fixed"].append(key)
     changes["performance"] = {}
+    changes["warning_delta"] = {
+        name: stage["warnings"] - previous["stages"][name]["warnings"]
+        for name, stage in current["stages"].items()
+        if "warnings" in stage and "warnings" in previous["stages"].get(name, {})
+    }
     for device, run in current["samples"].items():
         last = previous["samples"].get(device)
         if (
@@ -111,6 +125,17 @@ def publish(out: Path, report: dict) -> None:
             lines.extend(f"- {s} · `{n}`" for n, s in stage.get("issues", {}).items())
             if stage.get("reason"):
                 lines.append(stage["reason"])
+    for device, item in report.get("integration", {}).items():
+        lines.extend(
+            [
+                "",
+                f"## {device} PickCube",
+                "",
+                f"Trajectory {item.get('trajectory_status', 'incomplete')}. "
+                f"Camera errors {item.get('camera_errors', {})}. "
+                f"[Comparison]({device}/comparison.json) · [Inputs](sources.json)",
+            ]
+        )
     lines.extend(
         [
             "",
