@@ -253,3 +253,21 @@ tests. These sets overlap. See `logs/10_compat*` and
 `logs/11_handoff_31d.{cpu,gpu}`. No public task, solver, dependencies or
 main-thread checkout were changed. The [handoff](DELIVERY.zh-CN.md)
 summarizes measured scope and unsupported capabilities.
+
+## Phase 2 · 2026-12-13 · pinned integration baseline and lifetime
+
+- Compared the three requested refs in both repositories. The core diff from
+  `31d901be` to `75836858` is validation documentation only. Clean archives of
+  core, the optional asset module plus tests, and vision formed a joint copy.
+  Original suite on CPU with Gymnasium and OSMesa passed 41, deselected 10.
+- Added live model checks, all-resource cleanup and a generation counter that
+  tracks binding changes only. Direct construction now transfers ownership on
+  entry even on validation failures. A failed policy draw invalidates display
+  resources and preserves the already committed step. Retry with `capture()`.
+- During fault injection, replacing the entire SensorCamera class also removed
+  its configuration type. The corrected test fails its constructor after the
+  display model is created. CPU lifecycle and synchronization tests then passed
+  17, deselected 2. Strict Pyright passed. Logs under `phase2/logs/` include
+  `v1-cpu.log`, `lifecycle-1.log` (fixture error) and `lifecycle-2.log`.
+- [Interface inventory](INTERFACES.md) lists remaining dependencies and proposals.
+  Kept physical integration, task semantics, configuration and asset code intact.

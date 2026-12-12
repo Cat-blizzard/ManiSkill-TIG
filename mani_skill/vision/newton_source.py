@@ -105,7 +105,7 @@ class NewtonSource:
         """Export topology from an initialized environment without taking ownership."""
         from mani_skill.sim.newton.sim import NewtonSim
 
-        sim = env.scene.physics_sim
+        sim = getattr(env.scene, "physics_sim", None)
         if not isinstance(sim, NewtonSim) or not hasattr(sim, "model"):
             raise ValueError("expected an open Newton environment")
         self._sim: Any = cast(Any, sim)
@@ -122,6 +122,15 @@ class NewtonSource:
     def device(self) -> wp.Device:
         """Return the pose device independently of the chosen rendering device."""
         return self._device
+
+    def is_current(self, env: BaseEnv) -> bool:
+        """Test simulator and model identity, including in-place scene recompiles."""
+        model = self._model()
+        return (
+            model is not None
+            and getattr(env.scene, "physics_sim", None) is self._sim
+            and getattr(self._sim, "model", None) is model
+        )
 
     def read(self) -> SceneFrame:
         """Read current transforms after reset, restore, control or a single physics step."""

@@ -205,3 +205,16 @@ For the OpenGL-specific cases, set `PYOPENGL_PLATFORM=osmesa` in those
 processes as shown in the [usage guide](README.md). Run GPU tests separately
 after checking available resources. Keep original CPU tests, optional
 extras and GPU test counts distinct.
+
+## Phase 2 update
+
+See [the dependency inventory and minimal proposals](INTERFACES.md). Direct
+`VisionEnv(raw, ...)` now transfers ownership at entry, even if validation
+fails. Do not close a successfully transferred task from another owner. A
+failed policy draw invalidates visual bindings. If the native step succeeded,
+retry acquisition with `capture()` or `get_obs()` to avoid a second action.
+A failed recording draw discards the recording view alone. A native task
+closed by a failed initialization needs a full reset. A rejected reset argument
+with a valid binding preserves the current scene. Close is idempotent.
+`binding_generation` identifies the local visual resource lifetime. It is
+neither a physics commit sequence nor a globally unique episode identifier.

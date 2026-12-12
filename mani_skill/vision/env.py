@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from contextlib import ExitStack
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
@@ -13,12 +14,12 @@ from mani_skill.agents.spaces import BoxSpec
 from mani_skill.envs import BaseEnv, make
 from mani_skill.envs.base_env import EpisodeSnapshot
 
+from ._binding import LiveSource, bind_source
 from .camera import BrownConrady, Camera
-from .newton_source import NewtonSource
 from .output import CHANNELS, CameraFrame, Channel, rgb_array, validate_request
 from .pick_cube import pick_cube_cameras
-from .rendering import Backend, make_renderer
-from .scene import Appearance
+from .rendering import Backend, make_renderer, resolve_device
+from .scene import Appearance, Scene
 
 if TYPE_CHECKING:
     from .newton_renderer import NewtonRenderer
@@ -75,57 +76,49 @@ class VisionEnv:
         appearance: Appearance | None = None,
         use_cuda_graph: bool = False,
     ) -> None:
-        """Bind the policy cameras. The recording renderer is lazy and separate."""
-        if env.render_mode is not None or render_mode not in (None, "rgb_array"):
-            raise ValueError(
-                "VisionEnv needs a headless task and supports None or rgb_array"
-            )
-        if output not in ("numpy", "warp"):
-            raise ValueError("choose numpy or warp image output")
-        if renderer == "osmesa" and output != "numpy":
-            raise ValueError("OSMesa writes NumPy images only")
-        self.renderer: Backend = renderer
-        self.env = env
-        self.cameras = tuple(cameras)
-        self.channels = channels_for(obs_mode)
-        validate_request(self.cameras, self.channels)
-        self.obs_mode = obs_mode
-        self.render_mode = render_mode
-        self.record_camera = record_camera or self.cameras[0]
-        self.output = output
-        self.num_envs = env.num_envs
-        self._device = render_device
-        self._appearance = appearance or Appearance()
-        self._use_graph = use_cuda_graph
-        self._closed = False
-        self._bound_scene: object | None = None
-        self._source: NewtonSource | None = None
-        self._policy: NewtonRenderer | OSMesaRenderer | None = None
-        self._recording: NewtonRenderer | OSMesaRenderer | None = None
-        self._bind()
+        """Take ownership on entry, including on validation or binding failure."""
+        with ExitStack() as startup:
+            startup.callback(env.close)
+            if env.render_mode is not None or render_mode not in (None, "rgb_array"):
+                raise ValueError(
+                    "VisionEnv needs a headless task and supports None or rgb_array"
+                )
+            if output not in ("numpy", "warp"):
+                raise ValueError("choose numpy or warp image output")
+            if renderer == "osmesa" and output != "numpy":
+                raise ValueError("OSMesa writes NumPy images only")
+            self.renderer: Backend = renderer
+            self.env = env
+            self.cameras = tuple(cameras)
+            self.channels = channels_for(obs_mode)
+            validate_request(self.cameras, self.channels)
+            self.obs_mode = obs_mode
+            self.render_mode = render_mode
+            self.record_camera = record_camera or self.cameras[0]
+            self.output = output
+            self.num_envs = env.num_envs
+            self._device = render_device
+            self._appearance = appearance or Appearance()
+            self._use_graph = use_cuda_graph
+            self._closed = False
+            self._generation = 0
+            self._source: LiveSource | None = None
+            self._policy: NewtonRenderer | OSMesaRenderer | None = None
+            self._recording: NewtonRenderer | OSMesaRenderer | None = None
+            self._bind()
+            startup.pop_all()
 
-    def _bind(self) -> tuple[NewtonSource, NewtonRenderer | OSMesaRenderer]:
-        """Replace resources only when the underlying task replaced its scene."""
+    def _bind(self) -> tuple[LiveSource, NewtonRenderer | OSMesaRenderer]:
+        """Compile once per live model, independent of its clock and pose storage."""
         if self._closed:
             raise RuntimeError("visual environment closed, call reset() first")
-        if self._bound_scene is not self.env.scene:
+        if self._source is None or not self._source.is_current(self.env):
             self._release()
-            source = NewtonSource(self.env)
-            device = self._device
-            if device is None:
-                device = "cpu" if self.renderer == "osmesa" else str(source.device)
-            if (
-                self._use_graph
-                and str(source.device) != device
-                and self.renderer == "newton"
-            ):
-                import warp as wp
-
-                if wp.get_device(device) != source.device:
-                    raise ValueError(
-                        "visual graph replay needs poses on the render device"
-                    )
-            renderer = make_renderer(
+            source = bind_source(self.env)
+            device = resolve_device(
+                self.renderer, self._device, source.device, self._use_graph
+            )
+            self._policy = make_renderer(
                 source.scene,
                 self.cameras,
                 renderer=self.renderer,
@@ -135,20 +128,30 @@ class VisionEnv:
                 use_cuda_graph=self._use_graph,
             )
             self._source = source
-            self._policy = renderer
-            self._bound_scene = self.env.scene
-        assert self._source is not None and self._policy is not None
+            self._generation += 1
+        assert self._policy is not None
         return self._source, self._policy
 
     def _release(self) -> None:
-        """Drop the binding and both sets of visual resources before a rebuild."""
-        if self._recording is not None:
-            self._recording.close()
-        if self._policy is not None:
-            self._policy.close()
-        self._recording = self._policy = None
-        self._source = None
-        self._bound_scene = None
+        """Invalidate before closing. Attempt every cleanup even if one fails."""
+        with ExitStack() as cleanup:
+            if self._policy is not None:
+                cleanup.callback(self._policy.close)
+            if self._recording is not None:
+                cleanup.callback(self._recording.close)
+            self._recording = self._policy = None
+            self._source = None
+
+    @property
+    def visual_scene(self) -> Scene:
+        """Read the current immutable visual description for experiment records."""
+        return self._bind()[0].scene
+
+    @property
+    def binding_generation(self) -> int:
+        """Count successful visual bindings, including rebinds at identical times."""
+        self._bind()
+        return self._generation
 
     @property
     def labels(self) -> dict[str, int]:
@@ -182,7 +185,14 @@ class VisionEnv:
     def capture(self, *, copy: bool = True) -> dict[str, CameraFrame]:
         """Sample live calibrated frames, with optional borrowed device arrays."""
         source, rig = self._bind()
-        return rig.capture(source.read(), copy=copy)
+        frame = source.read()
+        try:
+            return rig.capture(frame, copy=copy)
+        except BaseException:
+            # A partial draw can leave invalid scratch or graph inputs. Retain
+            # the committed task so the caller can retry without another tick.
+            self._release()
+            raise
 
     def get_obs(self) -> Observation:
         """Return owned policy images without hidden low-dimensional task state."""
@@ -197,7 +207,12 @@ class VisionEnv:
 
     def reset(self, **kwargs: Any) -> tuple[Observation, Any]:
         """Forward full or selected resets and sample all worlds after initialization."""
-        _, info = self.env.reset(**kwargs)
+        try:
+            _, info = self.env.reset(**kwargs)
+        except BaseException:
+            if self._source is not None and not self._source.is_current(self.env):
+                self._release()
+            raise
         self._closed = False
         return self.get_obs(), info
 
@@ -220,7 +235,13 @@ class VisionEnv:
                 device=str(rig.device),
                 appearance=self._appearance,
             )
-        return rgb_array(self._recording, source.read(), self.record_camera.name)
+        frame = source.read()
+        try:
+            return rgb_array(self._recording, frame, self.record_camera.name)
+        except BaseException:
+            recording, self._recording = self._recording, None
+            recording.close()
+            raise
 
     def capture_episode(self) -> EpisodeSnapshot:
         """Use the native episode snapshot. Images are derived data."""
@@ -235,6 +256,7 @@ class VisionEnv:
         source, rig = self._bind()
         config = self.env.get_runtime_config()
         config["vision"] = {
+            "binding_generation": self._generation,
             "renderer": self.renderer,
             "implementation": type(rig).__name__,
             "driver": getattr(rig, "driver", None),
@@ -255,9 +277,13 @@ class VisionEnv:
 
     def close(self) -> None:
         """Release cameras then the owned task. A future full reset can reopen it."""
-        self._release()
+        if self._closed:
+            return
         self._closed = True
-        self.env.close()
+        try:
+            self._release()
+        finally:
+            self.env.close()
 
     def __enter__(self) -> Self:
         """Enter the owning environment scope."""
@@ -301,19 +327,15 @@ def make_vision(
         obs_mode="none",
         **task_options,
     )
-    try:
-        return VisionEnv(
-            raw,
-            cameras,
-            obs_mode=obs_mode,
-            render_mode=render_mode,
-            record_camera=record_camera,
-            renderer=renderer,
-            render_device=render_device,
-            output=output,
-            appearance=appearance,
-            use_cuda_graph=use_cuda_graph,
-        )
-    except Exception:
-        raw.close()
-        raise
+    return VisionEnv(
+        raw,
+        cameras,
+        obs_mode=obs_mode,
+        render_mode=render_mode,
+        record_camera=record_camera,
+        renderer=renderer,
+        render_device=render_device,
+        output=output,
+        appearance=appearance,
+        use_cuda_graph=use_cuda_graph,
+    )
