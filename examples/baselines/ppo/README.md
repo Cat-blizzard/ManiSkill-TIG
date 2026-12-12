@@ -95,8 +95,9 @@ evaluation curves, configurations, and checkpoints. Compare samples to target
 across training seeds. Wall time also includes the environment and trainer
 interfaces used by this example.
 
-Paired runs require at least one evaluation world. On CUDA use an even number
-of training worlds so each 50-step rollout divides into four minibatches.
+Paired runs require at least one evaluation world. The default CUDA schedule
+requires an even number of training worlds so each 50-step rollout divides
+into four minibatches.
 The summary records the MS4 commit and checks for changes under `mani_skill`,
 `examples/baselines/ppo`, `pyproject.toml`, and `uv.lock`. A modified checkout
 also saves the tracked changes in `source.patch` and lists SHA-256 hashes for
@@ -123,21 +124,6 @@ For example, check `runtime.simulation.compiled.integrator`,
 `runtime.simulation.collision_refresh_hz` and `runtime.episode.seconds`.
 The paired summary keeps the reports and identifies the source revision.
 
-To run the 1,024,000-transition protocol with three separate seeds on a
-single visible GPU, start with unused output paths and an MS3 Python
-launcher as described above.
-
-```sh
-for seed in 7 8 9; do
-    CUDA_VISIBLE_DEVICES=0 python -m examples.baselines.ppo.compare \
-        --ms3-python "$MS3_PYTHON" --output-dir "runs/discrete-$seed" \
-        --seed "$seed" --control-mode pd_joint_delta_pos \
-        --num-envs 128 --rollout-steps 50 --updates 160 \
-        --sim-freq 240 --control-freq 60 --episode-seconds 2.5 \
-        --eval-num-envs 32 --eval-every 16 --newton-integrator discrete
-done
-```
-
 The sample count is `num_envs * rollout_steps * updates`. Log the exact
 arguments when reproducing a historical run. The comparison accepts
 `--update-epochs`, `--num-minibatches`, `--learning-rate`, `--gamma` and
@@ -151,3 +137,34 @@ output directories for each condition.
 two successive qualifying evaluations. A missing result is `null`.
 Reusing a fixed evaluation set helps compare checkpoints. Assess the final
 policy independently on new initial states before reporting generalization.
+
+
+### PhysX reset checks
+
+The MS3 3.0.1 adapter on CUDA uses `ms3_indexed_root_pose`. The stock
+scene writes every Panda's fetched base pose back to PhysX during an
+indexed reset. Repeating this operation can move a fixed base even without
+a simulation tick. The adapter uses SAPIEN's indexed root-pose calls in
+both reset stages. Other channels retain MS3's masked initialization and
+full-buffer submission. In [SAPIEN 3.0.3](https://github.com/haosulab/SAPIEN/blob/3.0.3/src/physx/physx_system.cpp#L802-L895),
+the indexed joint-position overload uses the supplied count with the
+default index buffer. It cannot select arbitrary joint rows here.
+
+The adapter checks unselected scene state, controls and elapsed steps
+exactly. Only after those checks can it reuse a same-time TCP pose and
+relative position affected by a bounded float32 FK reread. It rejects
+other changes. A reset world has no contact sample until its next solve,
+so a stale grasp from the previous episode is cleared. The output directory
+contains the reset audit when these checks or corrections were triggered.
+This adapter is distinct from a stock MS3 run. It leaves the installed
+package and global environment registry unchanged.
+
+```sh
+CUDA_VISIBLE_DEVICES=0 "$MS3_PYTHON" examples/baselines/ppo/check_physx_resets.py \
+    --num-envs 1024 --resets 200
+```
+
+For CPU PhysX on machines with a GPU, leave a usable rendering device
+visible to SAPIEN during construction. Some builds still create a render
+material for the cube when headless. Newton's CPU smoke test does not
+require SAPIEN.

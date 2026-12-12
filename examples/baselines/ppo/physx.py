@@ -6,6 +6,8 @@ ManiSkill 4 checkout must be absent from that interpreter's import path.
 
 from __future__ import annotations
 
+import json
+from dataclasses import asdict
 from typing import Any
 
 import gymnasium as gym
@@ -14,6 +16,7 @@ import sapien
 import torch
 import tyro
 from mani_skill.utils.registration import TimeLimitWrapper
+from physx_state import ResetAudit
 from ppo import Args, train
 
 import mani_skill
@@ -31,17 +34,26 @@ class PickCubePhysX:
                 "collide_every_substep is only supported by the Newton backend"
             )
         self.num_envs = num_envs
-        self._env = gym.make(
-            "PickCube-v1",
+        options = dict(
             obs_mode="state_dict",
             reward_mode="normalized_dense",
             control_mode=args.control_mode,
             num_envs=num_envs,
-            max_episode_steps=args.max_episode_steps,
             sim_backend=f"physx_{args.device}",
             render_backend="none",
             sim_config={"sim_freq": args.sim_freq, "control_freq": args.control_freq},
         )
+        if args.device == "cuda":
+            from ms3_indexed import IndexedPickCube
+
+            limit = args.max_episode_steps or gym.spec("PickCube-v1").max_episode_steps
+            self._env = TimeLimitWrapper(
+                IndexedPickCube(**options), max_episode_steps=limit
+            )
+        else:
+            self._env = gym.make(
+                "PickCube-v1", **options, max_episode_steps=args.max_episode_steps
+            )
         # MS3 replaces Gymnasium's TimeLimit with a per-world elapsed-step check.
         if (
             not isinstance(self._env, TimeLimitWrapper)
@@ -58,13 +70,31 @@ class PickCubePhysX:
         )
         self.single_action_space = self._base.single_action_space
         self._last_observation: np.ndarray | None = None
-        # The CUDA scenes share a grid. FK round-off grows with the world offset.
-        grid_scale = 1.0
-        if args.device == "cuda":
-            grid_scale += float(self._base.scene.scene_offsets.abs().max().item())
-        eps = np.finfo(np.float32).eps
-        self._tcp_position_tolerance = 2 * eps * grid_scale
-        self._tcp_rotation_tolerance = 8 * eps
+        self._audit = ResetAudit()
+        self._audit_path = args.output_dir / "physx_reset_audit.json"
+        self._offsets = (
+            self._base.scene.scene_offsets.cpu().numpy().copy()
+            if args.device == "cuda"
+            else np.zeros((num_envs, 3), dtype=np.float32)
+        )
+
+    def _physical_state(self) -> np.ndarray:
+        # MS3's flattened scene state omits drive targets and its episode clock.
+        robot = self._base.agent.robot
+        return (
+            torch.cat(
+                (
+                    self._base.get_state(),
+                    robot.get_drive_targets(),
+                    robot.get_drive_velocities(),
+                    self._base.elapsed_steps.reshape(self.num_envs, 1),
+                ),
+                dim=1,
+            )
+            .cpu()
+            .numpy()
+            .copy()
+        )
 
     def _observation(self, state: dict[str, Any]) -> np.ndarray:
         agent, extra = state["agent"], state["extra"]
@@ -97,24 +127,27 @@ class PickCubePhysX:
             settings["env_idx"] = torch.as_tensor(
                 settings["env_idx"], dtype=torch.long, device=self._base.device
             )
+        previous = self._last_observation
+        keep = np.zeros(self.num_envs, dtype=np.bool_)
+        if options is not None and "env_idx" in options:
+            keep[:] = True
+            keep[options["env_idx"]] = False
+        before = self._physical_state() if keep.any() and previous is not None else None
         state, info = self._env.reset(seed=seed, options=settings)
         obs = self._observation(state)
-        previous = self._last_observation
-        indices = (options or {}).get("env_idx")
-        if indices is not None and previous is not None:
-            untouched = np.ones(self.num_envs, dtype=np.bool_)
-            untouched[indices] = False
-            # MS3 reruns GPU forward kinematics for every world on indexed reset.
-            # Retain the same-time TCP observation if only float32 readback changed.
-            for fields, tolerance in (
-                (slice(19, 22), self._tcp_position_tolerance),
-                (slice(22, 26), self._tcp_rotation_tolerance),
-                (slice(36, 39), self._tcp_position_tolerance),
-            ):
-                before, after = previous[untouched, fields], obs[untouched, fields]
-                obs[untouched, fields] = np.where(
-                    np.abs(after - before) <= tolerance, before, after
-                )
+        # PhysX still exposes the last pre-reset contact impulse. As in Newton,
+        # selected worlds have no force sample until the first new physics step.
+        self._audit.begin_episode(obs, keep)
+        info = {
+            **info,
+            "is_grasped": torch.as_tensor(
+                obs[:, 18].astype(np.bool_), device=self._base.device
+            ),
+        }
+        if previous is not None and before is not None:
+            self._audit.reconcile(
+                previous, obs, keep, before, self._physical_state(), self._offsets
+            )
         self._last_observation = obs.copy()
         return obs, info
 
@@ -138,6 +171,15 @@ class PickCubePhysX:
 
     def close(self) -> None:
         self._env.close()
+        if self._audit.partial_resets or self._audit.cleared_stale_grasps:
+            # Training and evaluation adapters can share an output directory.
+            if not self._audit.partial_resets:
+                self._audit_path = self._audit_path.with_name(
+                    "physx_full_reset_audit.json"
+                )
+            self._audit_path.write_text(
+                json.dumps(asdict(self._audit), indent=2), encoding="utf-8"
+            )
 
 
 if __name__ == "__main__":
@@ -150,6 +192,9 @@ if __name__ == "__main__":
         metadata={
             "physics_backend": f"physx_{args.device}",
             "render_backend": "none",
+            "reset_implementation": "ms3_indexed_root_pose"
+            if args.device == "cuda"
+            else "ms3",
             "maniskill": mani_skill.__version__,
             "sapien": sapien.__version__,
             "maniskill_path": mani_skill.__file__,
