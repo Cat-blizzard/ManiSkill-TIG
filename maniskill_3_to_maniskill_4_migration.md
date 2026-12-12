@@ -56,7 +56,7 @@ absolute arm positions of zero in the default controller.
 
 | Argument or field | Meaning |
 | --- | --- |
-| `physics_backend` | `newton.mj_warp:cpu` or `newton.mj_warp:cuda[:index]`. The factory default is `newton.mj_warp:cuda`. A *bare* `newton.mj_warp` selects CPU. |
+| `physics_backend` | `newton.mj_warp:cpu` or `newton.mj_warp:cuda[:index]`. The factory default is `newton.mj_warp:cuda`. Experimental `newton.steel` accepts the same suffixes. Bare names select CPU. |
 | `render_backend` | Defaults to `newton.warp` on the physics device. Explicit names use the same suffix rules. Both must refer to the same device. |
 | `render_mode` | `None` for headless use. `human` starts the configured viewer and requires its dependencies. `rgb_array` is unsupported. |
 | `requested` | Factory arguments before resolution, including any explicitly supplied simulation settings and episode limit. |
@@ -69,8 +69,73 @@ absolute arm positions of zero in the default controller.
 The legacy spelling `newton.mujoco_warp` emits a warning and resolves to
 `newton.mj_warp`. Other names, mismatched devices and invalid settings raise
 during construction. `BaseSimConfig` provides only the shared clock and
-spacing. Use a complete `NewtonSimConfig` for Newton-specific choices. A
+spacing. Use the selected solver's configuration for solver-specific choices. A
 supplied configuration replaces the task's simulation defaults.
+
+## Newton Steel on Linux (experimental)
+
+The optional `newton.steel` backend runs Newton 1.8's `SolverSteel`. The
+first test targets are headless rigid scenes, `Empty-v1` and `PickCube-v1`
+with a Panda. Use `newton.steel:cuda` to run the same example on the first
+visible GPU. An explicit `:cuda:<index>` selects a logical device.
+
+```python
+import json
+import numpy as np
+from mani_skill.envs import make
+from mani_skill.sim.newton.steel import SteelSimConfig
+
+env = make(
+    "PickCube-v1",
+    num_envs=3,
+    physics_backend="newton.steel:cpu",
+    control_mode="pd_joint_delta_pos",
+    sim_config=SteelSimConfig(
+        sim_freq=100,
+        control_freq=20,
+        collide_every_substep=True,
+        deterministic_solve=True,
+    ),
+)
+try:
+    env.reset(seed=7)
+    env.step(np.zeros((3, 8), np.float32))
+    run = env.get_runtime_config()
+    compiled = run["simulation"]["compiled"]
+    assert compiled["solver_implementation"] == "SolverSteel"
+    assert compiled["integrator"] == "symplectic_euler"
+    assert compiled["solver_determinism"] == "RUN_TO_RUN"
+    print(json.dumps(run, indent=2, allow_nan=False))
+    env.reset(env_idx=[2, 0])
+finally:
+    env.close()
+```
+
+Use `SteelSimConfig` with `newton.steel`. The two solver-specific
+configuration types are intentionally distinct. To switch back, use
+`newton.mj_warp:cuda` with `NewtonSimConfig()` or omit both arguments.
+Keep the same clock, episode limit, controller and collision schedule when
+comparing runs. The default factory still selects MuJoCo Warp.
+
+| Aspect | What runs with Steel |
+| --- | --- |
+| Integration and drive | The fixed semi-implicit update is labelled `symplectic_euler`. Serial solve with drive rows and joint limits. Velocity limit rows are on unless explicitly disabled. Gravity compensation for marked links uses mass times opposite gravity as a COM force each tick. |
+| Free rigid bodies | Native angular damping is 0.05 per second, linear damping is zero. Set `free_body_angular_damping=0.0` for an undamped spin test. Inspect the actual per-body damping ranges under `compiled`. |
+| Materials | One sliding friction coefficient per shape. The solver averages the pair. Different static and dynamic coefficients, nonzero joint friction, custom joint limit response and engine parameter overrides are rejected. The adapter does not map SAPIEN contact patch radii. |
+| Contact ordering | `deterministic_solve=True` requests sorted collision candidates and Steel's `RUN_TO_RUN` row order. Check both `deterministic_contacts` and `solver_determinism`. This does not guarantee reproducible force reductions, policies, or cross-device trajectories. |
+| Capacity | The contact buffer is pooled. Articulated and free-body row budgets are per world. Checks default to on. Check `constraint_row_watermarks` after stepping. Dense contacts, velocity limits and drive rows all use space. |
+| Replay | The snapshot includes last-step contact forces and carried friction anchors for Newton 1.8. Contact warm starts and sleeping are off. Discard invalid transitions after an overflow. Rebuild with larger capacities if needed. |
+
+For example, the two-cube Stack replay exhausted 256 articulated rows on
+one of the tested inputs. Use `articulation_constraint_max=512` to reproduce
+that comparison, and verify the resulting high-water marks on the target
+scene. Increasing contact capacity alone cannot recover dropped joint rows.
+A reset clears per-world error flags. Inside a deferred checking context
+the adapter checks before reset to prevent losing an earlier error.
+
+The [solver probes and fixed-input replay](benchmarks/README.md#comparing-newton-solvers)
+separate contact generation, response, input timing and task success. Passing
+one of these checks gives no guarantee of matching the others.
 
 ## Clocks and actions
 
@@ -107,7 +172,8 @@ can affect penetration, forces and throughput. Compare these configurations
 separately. Calling `physics_step()` directly detects collisions before that
 single tick. It advances simulation time without incrementing the task's
 episode counter. `check_capacity=True` checks contact and constraint workspace
-overflow. When omitted, `MANISKILL_NEWTON_CHECK_CAPACITY=1` enables it.
+overflow. For MuJoCo Warp, `MANISKILL_NEWTON_CHECK_CAPACITY=1` enables
+checking if omitted. Steel enables checking by default.
 A line-search iteration warning is a separate solver diagnostic.
 
 ### Input, target and physical limit
@@ -176,7 +242,7 @@ either boundary. There is no automatic reset.
   state, warm starts and the last force sample. Treat snapshots as read-only.
   They are device-local, can be large and expire after reconfiguration or
   model edits. GPU contact order can vary. Save initial states and action
-  prefixes for portable comparisons. Capacity diagnostics remain cumulative.
+  prefixes for portable comparisons. Snapshot restore never rolls back capacity diagnostics.
 
 ### Gymnasium extra
 

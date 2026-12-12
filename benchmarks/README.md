@@ -501,7 +501,7 @@ not apply to moving, wedged or friction-limited contacts. See the
 
 ## Task replay provenance
 
-Task replay workers build one environment with its own `NewtonSimConfig`.
+The standard task replay workers use a separate `NewtonSimConfig` per environment.
 Each worker checks the compiled integrator after the first reset. Stack
 command generation uses `discrete`. Frozen command scoring creates one
 environment per integrator, with the same scene and absolute commands.
@@ -516,3 +516,72 @@ each worker. The copies run carries a world-to-seed index vector. MS3 and
 historical worker archives have no MS4 runtime groups. A `ParityEnv` with
 `env_id=null` is a replay scene. Only registered IDs are available through
 `mani_skill.envs.make`.
+
+
+## Comparing Newton solvers
+
+`benchmarks.solver_probe` constructs the same free cube and table or
+sliding jaws directly in Newton. Each condition gets a new model. The
+runner checks model, initial state, commands and first collision fingerprints
+before accepting a pair. For independent reruns use fresh output directories.
+
+```sh
+python -m benchmarks.solver_probe --device cpu --out /tmp/paired-240
+python -m benchmarks.solver_probe --device cpu --hz 480 --cases corner pinch \
+    --masses 0.064 0.35 --pull 0 12 --out /tmp/paired-480
+python -m benchmarks.solver_probe --device cpu --cases pinch --matched-mu 1.15 \
+    --out /tmp/equal-materials
+```
+
+The initial impact uses a downward velocity. The loaded cases add a
+vertical force at the COM, with the cube resting on a face or balanced on
+a corner. The latter can tip. The pinch rig fixes the wrist and commands
+two opposing slider drives. It ramps off gravity support, then adds a pull.
+The 5 mm slip and 40 mm drop thresholds refer to vertical displacement from
+the start of this rig. The separate 10 mm screen uses cube/table overlap.
+Use the raw NPZ files to compare forces and geometry before and after the
+first divergence. Equal initial candidates do not imply equal contact
+responses after motion starts. Newton Steel and MuJoCo Warp use different
+drives, material mixing, limits and free-body damping.
+
+For task commands, `python -m benchmarks.scenes.physical_replay` accepts
+`--include-steel`. Its additional `runs.steel` entries use
+`integrator_name="symplectic_euler"` and `compiled_integrator=null` since
+there is no MuJoCo enum. For larger scenes call `tasks.run_ms4` with a
+`SteelSimConfig` matching the recording clock and adequate row budgets.
+The MuJoCo finger presets and stiff table overrides are unavailable on this path.
+
+For a frozen PickCube input, add `--solver steel` to
+`python -m benchmarks.replay_commands` and omit `--integrator`. Optional
+`--deterministic-solve` requests both contact sorting and row ordering.
+`--steel-angular-damping 0` and `--disable-steel-velocity-limits` are
+separate ablations. On Steel, `rows` counts contacts carrying positive
+normal force. `normal_impulse` is the projected last-tick force times the
+timestep. In `direct` mode, `solver_dist` is the minimum separation of
+loaded collision witnesses transformed with the input body poses and
+margins. Missing pairs have infinite separation. At public control boundaries
+the pre-tick witnesses are unavailable, so the Steel field is NaN.
+Use `gap` for the post-step geometric box/table measurement in all modes.
+
+### Same-card performance
+
+Run each setting as a separate process. Pick an idle GPU and use the same
+physical device for every comparison. With 50 warm-up steps and five
+groups of 200 synchronized control steps, the CLI uses the same fixed
+motions as the T1–T3 suite. It checks capacity after warm-up and every
+group, outside the timing windows.
+
+```sh
+CUDA_VISIBLE_DEVICES=0 python -m benchmarks.solver_throughput --gpu 0 \
+    --scene T3 --num-envs 1024 --solver mj_warp --integrator discrete \
+    --out /tmp/t3-discrete.json
+CUDA_VISIBLE_DEVICES=0 python -m benchmarks.solver_throughput --gpu 0 \
+    --scene T3 --num-envs 1024 --solver steel --steel-rows 512 \
+    --out /tmp/t3-steel.json
+```
+
+`--collide-every-substep` changes collision timing. `--eager` disables
+graph replay. Compare `commands_sha256` before interpreting timing.
+`simulated_seconds_per_s` sums the simulated duration over all worlds.
+Memory and contact counts are samples at group boundaries, which can miss
+transient peaks. Check the complete runtime record and solver warnings.
