@@ -87,6 +87,45 @@ def _compile(scene: Scene, device: wp.Device) -> tuple[newton.Model, list[Visual
     meshes: dict[Mesh, newton.Mesh] = {}
     surfaces = {s.world: s for s in scene.surfaces}
     ordered: list[Visual] = []
+
+    def add_shapes(destination: newton.ModelBuilder, items: list[Visual]) -> None:
+        """Resolve meshes and colours once for each distinct visual template."""
+        for item in items:
+            mesh = None
+            if item.mesh is not None:
+                if item.mesh not in meshes:
+                    meshes[item.mesh] = _upload_mesh(item.mesh)
+                mesh = meshes[item.mesh]
+            destination.add_shape(
+                body=-1,
+                type=_TYPES[item.kind],
+                src=mesh,
+                cfg=cfg,
+                is_static=True,
+                scale=wp.vec3(*item.scale),
+                color=wp.vec3(*item.color),
+            )
+
+    def signature(items: list[Visual]) -> tuple[tuple[Any, ...], ...]:
+        """Include geometry and appearance. Live transforms and IDs are gathered separately."""
+        return tuple((v.kind, v.scale, v.color, v.mesh) for v in items)
+
+    # ModelBuilder.add_shape computes mesh radii on the host. Reuse those
+    # reductions when every local world has identical visible geometry.
+    first = signature(groups[0])
+    homogeneous = (
+        not surfaces
+        and first
+        and all(signature(group) == first for group in groups[1:-1])
+    )
+    if homogeneous and scene.worlds > 1:
+        template = newton.ModelBuilder()
+        add_shapes(template, groups[0])
+        builder.replicate(template, copy_count=scene.worlds, spacing=(0.0, 0.0, 0.0))
+        add_shapes(builder, groups[-1])
+        ordered = [item for group in groups for item in group]
+        return builder.finalize(device=device), ordered
+
     for world, items in enumerate(groups):
         if world < scene.worlds:
             builder.begin_world()
@@ -111,24 +150,8 @@ def _compile(scene: Scene, device: wp.Device) -> tuple[newton.Model, list[Visual
                     triangles[:, 2],
                     color=surface.color,
                 )
-        for item in items:
-            mesh = None
-            if item.mesh is not None:
-                if item.mesh not in meshes:
-                    meshes[item.mesh] = _upload_mesh(item.mesh)
-                mesh = meshes[item.mesh]
-            index = builder.add_shape(
-                body=-1,
-                type=_TYPES[item.kind],
-                src=mesh,
-                cfg=cfg,
-                is_static=True,
-                scale=wp.vec3(*item.scale),
-                color=wp.vec3(*item.color),
-            )
-            if index != len(ordered):
-                raise RuntimeError("unexpected visual shape order")
-            ordered.append(item)
+        add_shapes(builder, items)
+        ordered.extend(items)
         if world < scene.worlds:
             builder.end_world()
     return builder.finalize(device=device), ordered
@@ -231,6 +254,10 @@ class _View:
                 *(self.buffers.get(c) for c in CHANNELS),
             ],
         )
+        return self.output(time, copy)
+
+    def output(self, time: float, copy: bool) -> CameraFrame:
+        """Attach the live clock outside graph capture and optionally own the arrays."""
         matrices = _warp.clone(self.matrices) if copy else self.matrices
         data: dict[Channel, Any] = {
             k: _warp.clone(v) if copy else v for k, v in self.buffers.items()
@@ -254,6 +281,7 @@ class NewtonRenderer:
         device: str | wp.Device = "cpu",
         channels: Sequence[Channel] = CHANNELS,
         appearance: Appearance | None = None,
+        use_cuda_graph: bool = False,
     ) -> None:
         """Allocate visual resources on the requested render device, without a viewer."""
         validate_request(cameras, channels)
@@ -262,7 +290,12 @@ class NewtonRenderer:
         if not scene.visuals and not scene.surfaces:
             raise ValueError("the scene has no visible geometry")
         self.device = wp.get_device(device)
+        if use_cuda_graph and (not self.device.is_cuda or scene.surfaces):
+            raise ValueError("visual graph replay requires a rigid CUDA scene")
         self.scene = scene
+        self.use_cuda_graph = use_cuda_graph
+        self._graph: Any = None
+        self._graph_inputs: tuple[Any, Any] | None = None
         self._staging: dict[str, Any] = {}
         with wp.ScopedDevice(self.device):
             self._views = {
@@ -333,6 +366,41 @@ class NewtonRenderer:
         if frame.scene is not self.scene:
             raise ValueError("frame belongs to a different scene, rebind the renderer")
         selected = select_names(self._views, names)
+        if self.use_cuda_graph and selected == tuple(self._views):
+            return self._replay(frame, copy)
+        return self._render(frame, selected, copy)
+
+    def _replay(self, frame: SceneFrame, copy: bool) -> dict[str, CameraFrame]:
+        """Capture once for stable pose storage. Rebind when the source replaces a buffer."""
+        bodies: Any = frame.body_poses
+        shapes: Any = frame.shape_poses
+        if bodies.device != self.device:
+            raise ValueError("visual graph replay requires poses on the render device")
+        if self._graph_inputs is None or (
+            bodies.ptr != self._graph_inputs[0].ptr
+            or shapes.ptr != self._graph_inputs[1].ptr
+        ):
+            names = tuple(self._views)
+            # Warm all Warp specializations and allocate any lazy internal scratch.
+            self._render(frame, names, False)
+            with wp.ScopedCapture(device=self.device) as capture:
+                self._render(frame, names, False)
+            self._graph = capture.graph
+            self._graph_inputs = (bodies, shapes)
+        wp.capture_launch(self._graph)
+        return {
+            name: view.output(frame.time, copy) for name, view in self._views.items()
+        }
+
+    def _render(
+        self, frame: SceneFrame, selected: tuple[str, ...], copy: bool
+    ) -> dict[str, CameraFrame]:
+        """Issue the eager kernels, optionally inside a Warp capture scope."""
+        assert (
+            self._model is not None
+            and self._state is not None
+            and self._sensor is not None
+        )
         source: Any = frame.body_poses
         if source.device != self.device and source.device.is_cuda:
             wp.synchronize_device(source.device)
@@ -375,6 +443,8 @@ class NewtonRenderer:
 
     def close(self) -> None:
         """Release owned resources. Previously detached image arrays stay usable."""
+        self._graph = None
+        self._graph_inputs = None
         self._sensor = self._state = self._model = None
         self._labels = self._surface_labels = self._indices = self._parents = None
         self._views.clear()

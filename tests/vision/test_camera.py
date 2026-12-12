@@ -5,7 +5,7 @@ import math
 import cv2
 import numpy as np
 import pytest
-from scipy.spatial.transform import Rotation
+from scipy.spatial.transform import Rotation  # pyright: ignore[reportMissingTypeStubs]
 
 from mani_skill.vision import (
     BrownConrady,

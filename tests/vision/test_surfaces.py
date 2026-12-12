@@ -1,6 +1,7 @@
 """Verify packed display vertices independently of any deformable physics solver."""
 
 from dataclasses import replace
+from typing import Any
 
 import numpy as np
 import pytest
@@ -9,6 +10,8 @@ import warp as wp
 from mani_skill.vision import Camera, Intrinsics, Scene, SceneFrame, Surface, look_at
 from mani_skill.vision.newton_renderer import NewtonRenderer
 from mani_skill.vision.scene import Visual
+
+_warp: Any = wp
 
 
 @pytest.mark.parametrize("with_floor", [True, False])
@@ -36,12 +39,12 @@ def test_moving_surface_and_unequal_topology(with_floor: bool) -> None:
     )
     packed = np.concatenate([points, points[:3]])
     packed[4:, 2] = 0.1
-    bodies = wp.empty(0, dtype=wp.transformf, device="cpu")
-    shapes = wp.array([[0, 0, -0.5, 0, 0, 0, 1]], dtype=wp.transformf, device="cpu")
+    bodies = _warp.empty(0, dtype=wp.transformf, device="cpu")
+    shapes = _warp.array([[0, 0, -0.5, 0, 0, 0, 1]], dtype=wp.transformf, device="cpu")
     if not with_floor:
-        shapes = wp.empty(0, dtype=wp.transformf, device="cpu")
+        shapes = _warp.empty(0, dtype=wp.transformf, device="cpu")
     frame = SceneFrame(
-        scene, bodies, shapes, 0.25, wp.array(packed, dtype=wp.vec3f, device="cpu")
+        scene, bodies, shapes, 0.25, _warp.array(packed, dtype=wp.vec3f, device="cpu")
     )
     with NewtonRenderer(scene, [top]) as renderer:
         original = renderer.capture(frame)["top"].numpy()
@@ -55,7 +58,7 @@ def test_moving_surface_and_unequal_topology(with_floor: bool) -> None:
         displaced = packed.copy()
         displaced[2, 2] = 0.22
         moved = replace(
-            frame, vertices=wp.array(displaced, dtype=wp.vec3f, device="cpu")
+            frame, vertices=_warp.array(displaced, dtype=wp.vec3f, device="cpu")
         )
         result = renderer.capture(moved)["top"].numpy()
         assert result["depth"][0, 33, 43, 0] < 0.95

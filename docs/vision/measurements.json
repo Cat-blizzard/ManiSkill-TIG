@@ -1,0 +1,1456 @@
+{
+  "geometry": [
+    {
+      "physics": "newton.mj_warp:cpu",
+      "render": "cpu",
+      "seed": 42,
+      "width": 320,
+      "height": 240,
+      "step_0": {
+        "front": {
+          "interior_pixels_per_world": [
+            272,
+            197,
+            245
+          ],
+          "max_pose_matrix_difference": 7.080724029329133e-08,
+          "axial_depth_m": {
+            "mean": 8.78134249781679e-08,
+            "max": 2.920536831263476e-07
+          },
+          "world_xyz_m": {
+            "mean": 1.1621807780687034e-07,
+            "max": 3.341009225553255e-07
+          },
+          "reprojection_px": {
+            "mean": 1.6904259198475135e-05,
+            "max": 3.850152359063941e-05
+          }
+        },
+        "wrist": {
+          "interior_pixels_per_world": [
+            2962,
+            1827,
+            2266
+          ],
+          "max_pose_matrix_difference": 2.8144248565009633e-07,
+          "axial_depth_m": {
+            "mean": 2.1256886452331267e-08,
+            "max": 2.7541168395872617e-07
+          },
+          "world_xyz_m": {
+            "mean": 4.3355173187888033e-08,
+            "max": 3.1168145461647347e-07
+          },
+          "reprojection_px": {
+            "mean": 1.826466004044333e-05,
+            "max": 4.817975099058458e-05
+          }
+        }
+      },
+      "step_3": {
+        "front": {
+          "interior_pixels_per_world": [
+            270,
+            195,
+            245
+          ],
+          "max_pose_matrix_difference": 7.080724029329133e-08,
+          "axial_depth_m": {
+            "mean": 8.879109963662567e-08,
+            "max": 3.1418135093552735e-07
+          },
+          "world_xyz_m": {
+            "mean": 1.1382892567715317e-07,
+            "max": 3.3429586619337763e-07
+          },
+          "reprojection_px": {
+            "mean": 1.6511976296700095e-05,
+            "max": 4.279086510905472e-05
+          }
+        },
+        "wrist": {
+          "interior_pixels_per_world": [
+            1892,
+            1896,
+            2148
+          ],
+          "max_pose_matrix_difference": 8.613536349733053e-07,
+          "axial_depth_m": {
+            "mean": 5.787787043876709e-08,
+            "max": 3.033932292340058e-07
+          },
+          "world_xyz_m": {
+            "mean": 1.332284359881447e-07,
+            "max": 4.3819264757930315e-07
+          },
+          "reprojection_px": {
+            "mean": 4.907370070705972e-05,
+            "max": 0.00010296177151758457
+          }
+        }
+      }
+    },
+    {
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "seed": 42,
+      "width": 320,
+      "height": 240,
+      "step_0": {
+        "front": {
+          "interior_pixels_per_world": [
+            272,
+            197,
+            245
+          ],
+          "max_pose_matrix_difference": 7.080724029329133e-08,
+          "axial_depth_m": {
+            "mean": 7.809103264500204e-08,
+            "max": 2.82117098793222e-07
+          },
+          "world_xyz_m": {
+            "mean": 9.623869166590174e-08,
+            "max": 3.1782045721865635e-07
+          },
+          "reprojection_px": {
+            "mean": 1.249722072276411e-05,
+            "max": 2.771411161006654e-05
+          }
+        },
+        "wrist": {
+          "interior_pixels_per_world": [
+            2962,
+            1827,
+            2266
+          ],
+          "max_pose_matrix_difference": 1.0936371062086891e-06,
+          "axial_depth_m": {
+            "mean": 4.74053602284526e-08,
+            "max": 1.5408823417495388e-06
+          },
+          "world_xyz_m": {
+            "mean": 1.4020771363325281e-07,
+            "max": 1.8172655961784094e-06
+          },
+          "reprojection_px": {
+            "mean": 6.002789658540251e-05,
+            "max": 0.00012587620537374278
+          }
+        }
+      },
+      "step_3": {
+        "front": {
+          "interior_pixels_per_world": [
+            270,
+            195,
+            245
+          ],
+          "max_pose_matrix_difference": 7.080724029329133e-08,
+          "axial_depth_m": {
+            "mean": 7.274433358688521e-08,
+            "max": 2.8207621893816537e-07
+          },
+          "world_xyz_m": {
+            "mean": 9.195273650608211e-08,
+            "max": 3.1805455751038715e-07
+          },
+          "reprojection_px": {
+            "mean": 1.268816725408208e-05,
+            "max": 3.406981829812139e-05
+          }
+        },
+        "wrist": {
+          "interior_pixels_per_world": [
+            1892,
+            1896,
+            2148
+          ],
+          "max_pose_matrix_difference": 1.5303556999413104e-06,
+          "axial_depth_m": {
+            "mean": 7.154548415614852e-08,
+            "max": 4.801794297737416e-07
+          },
+          "world_xyz_m": {
+            "mean": 1.8288797105815378e-07,
+            "max": 6.988422936157772e-07
+          },
+          "reprojection_px": {
+            "mean": 7.059730904574425e-05,
+            "max": 0.0001637377893644043
+          }
+        }
+      }
+    }
+  ],
+  "performance": [
+    {
+      "seed": 42,
+      "worlds": 1,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cpu",
+      "render": "cpu",
+      "device_names": [
+        "x86_64"
+      ],
+      "physics_graph": false,
+      "render_graph": false,
+      "warmup": 4,
+      "repeats": 24,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 2.2586768469773233,
+      "bind_seconds": 0.2085364367812872,
+      "first_frame_seconds": 5.024367508944124,
+      "state_only": {
+        "mean_ms": 19.40652695833333,
+        "median_ms": 19.546588,
+        "p95_ms": 19.8477163,
+        "worlds_per_s": 51.529055257905966
+      },
+      "render_only": {
+        "mean_ms": 9.025284083333334,
+        "median_ms": 9.0244825,
+        "p95_ms": 9.049761499999999,
+        "worlds_per_s": 110.79983641142819,
+        "camera_images_per_s": 110.79983641142819,
+        "queued_images_per_s": 110.65967802847389
+      },
+      "step_and_render": {
+        "mean_ms": 27.634103541666665,
+        "median_ms": 27.2397285,
+        "p95_ms": 28.213213399999997,
+        "worlds_per_s": 36.187169903745975,
+        "camera_images_per_s": 36.187169903745975
+      },
+      "capture_to_numpy": {
+        "mean_ms": 9.073464375,
+        "median_ms": 9.056122,
+        "p95_ms": 9.149681249999999,
+        "worlds_per_s": 110.21148688865601
+      },
+      "before_bind": {
+        "rss_bytes": 646606848
+      },
+      "after_warmup": {
+        "rss_bytes": 795787264
+      },
+      "after_measurement": {
+        "rss_bytes": 796372992
+      },
+      "run": "bench-cpu-1x1"
+    },
+    {
+      "seed": 42,
+      "worlds": 8,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cpu",
+      "render": "cpu",
+      "device_names": [
+        "x86_64"
+      ],
+      "physics_graph": false,
+      "render_graph": false,
+      "warmup": 4,
+      "repeats": 24,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 2.528277736157179,
+      "bind_seconds": 0.3677244340069592,
+      "first_frame_seconds": 0.13855438958853483,
+      "state_only": {
+        "mean_ms": 27.711268416666666,
+        "median_ms": 27.523546,
+        "p95_ms": 28.727786849999994,
+        "worlds_per_s": 288.6912240793886
+      },
+      "render_only": {
+        "mean_ms": 65.94596349999999,
+        "median_ms": 65.703791,
+        "p95_ms": 67.05399704999999,
+        "worlds_per_s": 121.31144311812203,
+        "camera_images_per_s": 121.31144311812203,
+        "queued_images_per_s": 120.93969325314765
+      },
+      "step_and_render": {
+        "mean_ms": 97.51142395833331,
+        "median_ms": 95.0878305,
+        "p95_ms": 105.4965337,
+        "worlds_per_s": 82.04166932705654,
+        "camera_images_per_s": 82.04166932705654
+      },
+      "capture_to_numpy": {
+        "mean_ms": 66.011918,
+        "median_ms": 65.37544449999999,
+        "p95_ms": 68.58009405,
+        "worlds_per_s": 121.19023719322927
+      },
+      "before_bind": {
+        "rss_bytes": 651776000
+      },
+      "after_warmup": {
+        "rss_bytes": 753373184
+      },
+      "after_measurement": {
+        "rss_bytes": 753991680
+      },
+      "run": "bench-cpu-8x1"
+    },
+    {
+      "seed": 42,
+      "worlds": 1024,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": false,
+      "warmup": 4,
+      "repeats": 16,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 4.511013072915375,
+      "bind_seconds": 23.3890565992333,
+      "first_frame_seconds": 0.07633285829797387,
+      "state_only": {
+        "mean_ms": 4.2083596875,
+        "median_ms": 4.1887275,
+        "p95_ms": 4.28895425,
+        "worlds_per_s": 243325.20887926125
+      },
+      "render_only": {
+        "mean_ms": 7.692798937499999,
+        "median_ms": 7.620423499999999,
+        "p95_ms": 8.05227125,
+        "worlds_per_s": 133111.49925007383,
+        "camera_images_per_s": 133111.49925007383,
+        "queued_images_per_s": 138896.398597126
+      },
+      "step_and_render": {
+        "mean_ms": 15.768380562499999,
+        "median_ms": 13.992835499999998,
+        "p95_ms": 24.1618025,
+        "worlds_per_s": 64940.08664626305,
+        "camera_images_per_s": 64940.08664626305
+      },
+      "capture_to_numpy": {
+        "mean_ms": 63.6600583125,
+        "median_ms": 63.4860955,
+        "p95_ms": 64.88585975,
+        "worlds_per_s": 16085.439239990958
+      },
+      "before_bind": {
+        "rss_bytes": 914546688,
+        "cuda:0_pool_bytes": 610053935,
+        "cuda:0_pool_peak_bytes": 611427107,
+        "nvidia_process_mib": 1206
+      },
+      "after_warmup": {
+        "rss_bytes": 969330688,
+        "cuda:0_pool_bytes": 838045432,
+        "cuda:0_pool_peak_bytes": 839418604,
+        "nvidia_process_mib": 1416
+      },
+      "after_measurement": {
+        "rss_bytes": 969330688,
+        "cuda:0_pool_bytes": 838045432,
+        "cuda:0_pool_peak_bytes": 839418604,
+        "nvidia_process_mib": 1416
+      },
+      "run": "bench-cuda-1024x1-baseline"
+    },
+    {
+      "seed": 42,
+      "worlds": 1024,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": false,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 13.034108232706785,
+      "bind_seconds": 0.30277047399431467,
+      "first_frame_seconds": 0.0779638821259141,
+      "state_only": {
+        "mean_ms": 4.178496366666667,
+        "median_ms": 4.1719375,
+        "p95_ms": 4.240970099999999,
+        "worlds_per_s": 245064.2312791768
+      },
+      "render_only": {
+        "mean_ms": 7.577142500000002,
+        "median_ms": 7.5359015,
+        "p95_ms": 7.692349599999999,
+        "worlds_per_s": 135143.29445434076,
+        "camera_images_per_s": 135143.29445434076,
+        "queued_images_per_s": 139055.1976076205
+      },
+      "step_and_render": {
+        "mean_ms": 12.512801666666665,
+        "median_ms": 12.243052500000001,
+        "p95_ms": 14.33777809999999,
+        "worlds_per_s": 81836.18883114507,
+        "camera_images_per_s": 81836.18883114507
+      },
+      "capture_to_numpy": {
+        "mean_ms": 64.788608,
+        "median_ms": 64.24088,
+        "p95_ms": 67.22375699999999,
+        "worlds_per_s": 15805.247737380005
+      },
+      "before_bind": {
+        "rss_bytes": 916783104,
+        "cuda:0_pool_bytes": 610053935,
+        "cuda:0_pool_peak_bytes": 611427107,
+        "nvidia_process_mib": 1206
+      },
+      "after_warmup": {
+        "rss_bytes": 972181504,
+        "cuda:0_pool_bytes": 838045432,
+        "cuda:0_pool_peak_bytes": 839418604,
+        "nvidia_process_mib": 1416
+      },
+      "after_measurement": {
+        "rss_bytes": 972181504,
+        "cuda:0_pool_bytes": 838045432,
+        "cuda:0_pool_peak_bytes": 839418604,
+        "nvidia_process_mib": 1416
+      },
+      "run": "bench-cuda-1024x1-opt-eager"
+    },
+    {
+      "seed": 42,
+      "worlds": 1024,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": true,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 9.561759987846017,
+      "bind_seconds": 0.3067609081044793,
+      "first_frame_seconds": 0.08544764667749405,
+      "state_only": {
+        "mean_ms": 4.188226499999999,
+        "median_ms": 4.1815815,
+        "p95_ms": 4.2416995,
+        "worlds_per_s": 244494.89539307397
+      },
+      "render_only": {
+        "mean_ms": 7.3534231666666665,
+        "median_ms": 7.356477,
+        "p95_ms": 7.36192255,
+        "worlds_per_s": 139254.8717503202,
+        "camera_images_per_s": 139254.8717503202,
+        "queued_images_per_s": 139402.5918263523
+      },
+      "step_and_render": {
+        "mean_ms": 12.004965366666665,
+        "median_ms": 11.999585999999999,
+        "p95_ms": 12.128138499999999,
+        "worlds_per_s": 85298.03866350735,
+        "camera_images_per_s": 85298.03866350735
+      },
+      "capture_to_numpy": {
+        "mean_ms": 64.74158953333333,
+        "median_ms": 64.560643,
+        "p95_ms": 65.91839715,
+        "worlds_per_s": 15816.726271028238
+      },
+      "before_bind": {
+        "rss_bytes": 912572416,
+        "cuda:0_pool_bytes": 610053935,
+        "cuda:0_pool_peak_bytes": 611427107,
+        "nvidia_process_mib": 1206
+      },
+      "after_warmup": {
+        "rss_bytes": 971071488,
+        "cuda:0_pool_bytes": 838045432,
+        "cuda:0_pool_peak_bytes": 839418604,
+        "nvidia_process_mib": 1416
+      },
+      "after_measurement": {
+        "rss_bytes": 971071488,
+        "cuda:0_pool_bytes": 838045432,
+        "cuda:0_pool_peak_bytes": 839418604,
+        "nvidia_process_mib": 1416
+      },
+      "run": "bench-cuda-1024x1-opt-graph"
+    },
+    {
+      "seed": 42,
+      "worlds": 16,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": false,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 3.165083953179419,
+      "bind_seconds": 0.14174057077616453,
+      "first_frame_seconds": 0.07373911002650857,
+      "state_only": {
+        "mean_ms": 2.718401133333333,
+        "median_ms": 2.7184215,
+        "p95_ms": 2.75255585,
+        "worlds_per_s": 5885.812731537758
+      },
+      "render_only": {
+        "mean_ms": 0.5517507666666667,
+        "median_ms": 0.503448,
+        "p95_ms": 0.7927209999999986,
+        "worlds_per_s": 28998.600394634705,
+        "camera_images_per_s": 28998.600394634705,
+        "queued_images_per_s": 49862.73205388332
+      },
+      "step_and_render": {
+        "mean_ms": 3.326624233333334,
+        "median_ms": 3.3262944999999995,
+        "p95_ms": 3.3616207499999997,
+        "worlds_per_s": 4809.680588410712,
+        "camera_images_per_s": 4809.680588410712
+      },
+      "capture_to_numpy": {
+        "mean_ms": 0.7356324666666666,
+        "median_ms": 0.73168,
+        "p95_ms": 0.7611912999999999,
+        "worlds_per_s": 21749.991639846965
+      },
+      "before_bind": {
+        "rss_bytes": 891994112,
+        "cuda:0_pool_bytes": 35604035,
+        "cuda:0_pool_peak_bytes": 35625731,
+        "nvidia_process_mib": 662
+      },
+      "after_warmup": {
+        "rss_bytes": 957915136,
+        "cuda:0_pool_bytes": 72166252,
+        "cuda:0_pool_peak_bytes": 72187948,
+        "nvidia_process_mib": 712
+      },
+      "after_measurement": {
+        "rss_bytes": 957947904,
+        "cuda:0_pool_bytes": 72166252,
+        "cuda:0_pool_peak_bytes": 72187948,
+        "nvidia_process_mib": 712
+      },
+      "run": "bench-cuda-16x1-opt-eager"
+    },
+    {
+      "seed": 42,
+      "worlds": 16,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": true,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 3.2208636412397027,
+      "bind_seconds": 0.15329124871641397,
+      "first_frame_seconds": 0.06947470689192414,
+      "state_only": {
+        "mean_ms": 2.7740693666666663,
+        "median_ms": 2.7613525,
+        "p95_ms": 2.8697090999999997,
+        "worlds_per_s": 5767.700041050404
+      },
+      "render_only": {
+        "mean_ms": 0.31619803333333335,
+        "median_ms": 0.314287,
+        "p95_ms": 0.3212478,
+        "worlds_per_s": 50601.20023938584,
+        "camera_images_per_s": 50601.20023938584,
+        "queued_images_per_s": 52496.18828457878
+      },
+      "step_and_render": {
+        "mean_ms": 3.176359266666666,
+        "median_ms": 3.195373,
+        "p95_ms": 3.25851525,
+        "worlds_per_s": 5037.213569606915,
+        "camera_images_per_s": 5037.213569606915
+      },
+      "capture_to_numpy": {
+        "mean_ms": 0.5507773,
+        "median_ms": 0.546645,
+        "p95_ms": 0.57757445,
+        "worlds_per_s": 29049.853724908415
+      },
+      "before_bind": {
+        "rss_bytes": 891932672,
+        "cuda:0_pool_bytes": 35604035,
+        "cuda:0_pool_peak_bytes": 35625731,
+        "nvidia_process_mib": 662
+      },
+      "after_warmup": {
+        "rss_bytes": 956846080,
+        "cuda:0_pool_bytes": 72166252,
+        "cuda:0_pool_peak_bytes": 72187948,
+        "nvidia_process_mib": 712
+      },
+      "after_measurement": {
+        "rss_bytes": 956870656,
+        "cuda:0_pool_bytes": 72166252,
+        "cuda:0_pool_peak_bytes": 72187948,
+        "nvidia_process_mib": 712
+      },
+      "run": "bench-cuda-16x1-opt-graph"
+    },
+    {
+      "seed": 42,
+      "worlds": 1,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": false,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 3.083092838060111,
+      "bind_seconds": 0.1356439315713942,
+      "first_frame_seconds": 0.07300018286332488,
+      "state_only": {
+        "mean_ms": 2.5877325,
+        "median_ms": 2.574245,
+        "p95_ms": 2.6198055,
+        "worlds_per_s": 386.43870647371784
+      },
+      "render_only": {
+        "mean_ms": 0.41565890000000005,
+        "median_ms": 0.3831015,
+        "p95_ms": 0.5454578499999999,
+        "worlds_per_s": 2405.8188096056642,
+        "camera_images_per_s": 2405.8188096056642,
+        "queued_images_per_s": 3908.4678519399417
+      },
+      "step_and_render": {
+        "mean_ms": 3.0553620666666657,
+        "median_ms": 3.0591185,
+        "p95_ms": 3.0904681499999995,
+        "worlds_per_s": 327.2934526843094,
+        "camera_images_per_s": 327.2934526843094
+      },
+      "capture_to_numpy": {
+        "mean_ms": 0.46467820000000004,
+        "median_ms": 0.46058849999999996,
+        "p95_ms": 0.48179269999999996,
+        "worlds_per_s": 2152.026929604186
+      },
+      "before_bind": {
+        "rss_bytes": 891318272,
+        "cuda:0_pool_bytes": 27194645,
+        "cuda:0_pool_peak_bytes": 27196337,
+        "nvidia_process_mib": 630
+      },
+      "after_warmup": {
+        "rss_bytes": 956715008,
+        "cuda:0_pool_bytes": 60908212,
+        "cuda:0_pool_peak_bytes": 60909904,
+        "nvidia_process_mib": 680
+      },
+      "after_measurement": {
+        "rss_bytes": 956743680,
+        "cuda:0_pool_bytes": 60908212,
+        "cuda:0_pool_peak_bytes": 60909904,
+        "nvidia_process_mib": 680
+      },
+      "run": "bench-cuda-1x1-opt-eager"
+    },
+    {
+      "seed": 42,
+      "worlds": 1,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": true,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 3.202300376724452,
+      "bind_seconds": 0.14382584299892187,
+      "first_frame_seconds": 0.0741586466319859,
+      "state_only": {
+        "mean_ms": 2.6322571999999997,
+        "median_ms": 2.6039139999999996,
+        "p95_ms": 2.8220380999999994,
+        "worlds_per_s": 379.90208555607717
+      },
+      "render_only": {
+        "mean_ms": 0.19697046666666665,
+        "median_ms": 0.1910965,
+        "p95_ms": 0.21255854999999999,
+        "worlds_per_s": 5076.903237947347,
+        "camera_images_per_s": 5076.903237947347,
+        "queued_images_per_s": 5556.804807599338
+      },
+      "step_and_render": {
+        "mean_ms": 2.785348266666667,
+        "median_ms": 2.7751089999999996,
+        "p95_ms": 2.8154209999999997,
+        "worlds_per_s": 359.0215313350163,
+        "camera_images_per_s": 359.0215313350163
+      },
+      "capture_to_numpy": {
+        "mean_ms": 0.2540735333333333,
+        "median_ms": 0.2533525,
+        "p95_ms": 0.26311149999999994,
+        "worlds_per_s": 3935.8684349386517
+      },
+      "before_bind": {
+        "rss_bytes": 891113472,
+        "cuda:0_pool_bytes": 27194645,
+        "cuda:0_pool_peak_bytes": 27196337,
+        "nvidia_process_mib": 630
+      },
+      "after_warmup": {
+        "rss_bytes": 956436480,
+        "cuda:0_pool_bytes": 60908212,
+        "cuda:0_pool_peak_bytes": 60909904,
+        "nvidia_process_mib": 680
+      },
+      "after_measurement": {
+        "rss_bytes": 956452864,
+        "cuda:0_pool_bytes": 60908212,
+        "cuda:0_pool_peak_bytes": 60909904,
+        "nvidia_process_mib": 680
+      },
+      "run": "bench-cuda-1x1-opt-graph"
+    },
+    {
+      "seed": 42,
+      "worlds": 256,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": false,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 3.696131374221295,
+      "bind_seconds": 0.18146781902760267,
+      "first_frame_seconds": 0.06991770723834634,
+      "state_only": {
+        "mean_ms": 3.2751616333333335,
+        "median_ms": 3.2639869999999997,
+        "p95_ms": 3.44057305,
+        "worlds_per_s": 78164.08124549659
+      },
+      "render_only": {
+        "mean_ms": 2.105791433333333,
+        "median_ms": 2.0604905000000002,
+        "p95_ms": 2.1145543499999997,
+        "worlds_per_s": 121569.49446544588,
+        "camera_images_per_s": 121569.49446544588,
+        "queued_images_per_s": 137521.90188492747
+      },
+      "step_and_render": {
+        "mean_ms": 5.543101166666668,
+        "median_ms": 5.527917499999999,
+        "p95_ms": 5.657436649999999,
+        "worlds_per_s": 46183.533784202074,
+        "camera_images_per_s": 46183.533784202074
+      },
+      "capture_to_numpy": {
+        "mean_ms": 5.0485193666666675,
+        "median_ms": 4.7551345,
+        "p95_ms": 6.669239199999991,
+        "worlds_per_s": 50707.93660617893
+      },
+      "before_bind": {
+        "rss_bytes": 903024640,
+        "cuda:0_pool_bytes": 172489007,
+        "cuda:0_pool_peak_bytes": 172835331,
+        "nvidia_process_mib": 790
+      },
+      "after_warmup": {
+        "rss_bytes": 964833280,
+        "cuda:0_pool_bytes": 254629624,
+        "cuda:0_pool_peak_bytes": 254975948,
+        "nvidia_process_mib": 872
+      },
+      "after_measurement": {
+        "rss_bytes": 970575872,
+        "cuda:0_pool_bytes": 254629624,
+        "cuda:0_pool_peak_bytes": 254975948,
+        "nvidia_process_mib": 872
+      },
+      "run": "bench-cuda-256x1-opt-eager"
+    },
+    {
+      "seed": 42,
+      "worlds": 256,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": true,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 3.7675721491687,
+      "bind_seconds": 0.1788106570020318,
+      "first_frame_seconds": 0.06981543777510524,
+      "state_only": {
+        "mean_ms": 3.2136817,
+        "median_ms": 3.205923,
+        "p95_ms": 3.2527713,
+        "worlds_per_s": 79659.41368742274
+      },
+      "render_only": {
+        "mean_ms": 1.8553046666666668,
+        "median_ms": 1.8508449999999999,
+        "p95_ms": 1.8707559,
+        "worlds_per_s": 137982.72844316316,
+        "camera_images_per_s": 137982.72844316316,
+        "queued_images_per_s": 138804.55086624704
+      },
+      "step_and_render": {
+        "mean_ms": 5.260243133333334,
+        "median_ms": 5.138745999999999,
+        "p95_ms": 5.3925431999999995,
+        "worlds_per_s": 48666.9519851218,
+        "camera_images_per_s": 48666.9519851218
+      },
+      "capture_to_numpy": {
+        "mean_ms": 3.7219199,
+        "median_ms": 3.6047385,
+        "p95_ms": 3.6582565,
+        "worlds_per_s": 68781.70591473502
+      },
+      "before_bind": {
+        "rss_bytes": 902488064,
+        "cuda:0_pool_bytes": 172489007,
+        "cuda:0_pool_peak_bytes": 172835331,
+        "nvidia_process_mib": 790
+      },
+      "after_warmup": {
+        "rss_bytes": 964751360,
+        "cuda:0_pool_bytes": 254629624,
+        "cuda:0_pool_peak_bytes": 254975948,
+        "nvidia_process_mib": 872
+      },
+      "after_measurement": {
+        "rss_bytes": 970498048,
+        "cuda:0_pool_bytes": 254629624,
+        "cuda:0_pool_peak_bytes": 254975948,
+        "nvidia_process_mib": 872
+      },
+      "run": "bench-cuda-256x1-opt-graph"
+    },
+    {
+      "seed": 42,
+      "worlds": 64,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": false,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 3.1830864138901234,
+      "bind_seconds": 0.15163728315383196,
+      "first_frame_seconds": 0.0718751298263669,
+      "state_only": {
+        "mean_ms": 2.8269443666666665,
+        "median_ms": 2.8251844999999998,
+        "p95_ms": 2.85898495,
+        "worlds_per_s": 22639.2852843667
+      },
+      "render_only": {
+        "mean_ms": 0.7236079000000001,
+        "median_ms": 0.6789959999999999,
+        "p95_ms": 0.8916185999999989,
+        "worlds_per_s": 88445.68999315788,
+        "camera_images_per_s": 88445.68999315788,
+        "queued_images_per_s": 130056.30286373818
+      },
+      "step_and_render": {
+        "mean_ms": 3.635804299999999,
+        "median_ms": 3.643954,
+        "p95_ms": 3.66635515,
+        "worlds_per_s": 17602.707604476956,
+        "camera_images_per_s": 17602.707604476956
+      },
+      "capture_to_numpy": {
+        "mean_ms": 1.2660997,
+        "median_ms": 1.2638095,
+        "p95_ms": 1.30063085,
+        "worlds_per_s": 50548.94176185335
+      },
+      "before_bind": {
+        "rss_bytes": 895217664,
+        "cuda:0_pool_bytes": 63097775,
+        "cuda:0_pool_peak_bytes": 63186239,
+        "nvidia_process_mib": 662
+      },
+      "after_warmup": {
+        "rss_bytes": 958902272,
+        "cuda:0_pool_bytes": 108775672,
+        "cuda:0_pool_peak_bytes": 108864136,
+        "nvidia_process_mib": 744
+      },
+      "after_measurement": {
+        "rss_bytes": 958955520,
+        "cuda:0_pool_bytes": 108775672,
+        "cuda:0_pool_peak_bytes": 108864136,
+        "nvidia_process_mib": 744
+      },
+      "run": "bench-cuda-64x1-opt-eager"
+    },
+    {
+      "seed": 42,
+      "worlds": 64,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": true,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": true,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 3.245376451872289,
+      "bind_seconds": 0.15483344765380025,
+      "first_frame_seconds": 0.0739680859260261,
+      "state_only": {
+        "mean_ms": 2.877624433333333,
+        "median_ms": 2.849805,
+        "p95_ms": 2.9441037999999997,
+        "worlds_per_s": 22240.567343899278
+      },
+      "render_only": {
+        "mean_ms": 0.49762249999999997,
+        "median_ms": 0.4964785,
+        "p95_ms": 0.5014223999999999,
+        "worlds_per_s": 128611.54791031354,
+        "camera_images_per_s": 128611.54791031354,
+        "queued_images_per_s": 133092.389894988
+      },
+      "step_and_render": {
+        "mean_ms": 3.3397120666666664,
+        "median_ms": 3.3352734999999996,
+        "p95_ms": 3.3860137999999997,
+        "worlds_per_s": 19163.328670988623,
+        "camera_images_per_s": 19163.328670988623
+      },
+      "capture_to_numpy": {
+        "mean_ms": 0.9992475333333333,
+        "median_ms": 0.9927789999999999,
+        "p95_ms": 1.0441501,
+        "worlds_per_s": 64048.194131143886
+      },
+      "before_bind": {
+        "rss_bytes": 895291392,
+        "cuda:0_pool_bytes": 63097775,
+        "cuda:0_pool_peak_bytes": 63186239,
+        "nvidia_process_mib": 662
+      },
+      "after_warmup": {
+        "rss_bytes": 958537728,
+        "cuda:0_pool_bytes": 108775672,
+        "cuda:0_pool_peak_bytes": 114284792,
+        "nvidia_process_mib": 744
+      },
+      "after_measurement": {
+        "rss_bytes": 958599168,
+        "cuda:0_pool_bytes": 108775672,
+        "cuda:0_pool_peak_bytes": 114284792,
+        "nvidia_process_mib": 744
+      },
+      "run": "bench-cuda-64x1-opt-graph-copy"
+    },
+    {
+      "seed": 42,
+      "worlds": 64,
+      "cameras": [
+        "front"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": true,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 3.1646579122170806,
+      "bind_seconds": 0.1784514500759542,
+      "first_frame_seconds": 0.09855841705575585,
+      "state_only": {
+        "mean_ms": 2.981565699999999,
+        "median_ms": 2.9846310000000003,
+        "p95_ms": 3.02173035,
+        "worlds_per_s": 21465.23217650378
+      },
+      "render_only": {
+        "mean_ms": 0.49074709999999994,
+        "median_ms": 0.4846125,
+        "p95_ms": 0.5099808499999999,
+        "worlds_per_s": 130413.40437875233,
+        "camera_images_per_s": 130413.40437875233,
+        "queued_images_per_s": 134792.30086034696
+      },
+      "step_and_render": {
+        "mean_ms": 3.377992333333333,
+        "median_ms": 3.3763449999999997,
+        "p95_ms": 3.43863225,
+        "worlds_per_s": 18946.16496563985,
+        "camera_images_per_s": 18946.16496563985
+      },
+      "capture_to_numpy": {
+        "mean_ms": 1.0460425666666664,
+        "median_ms": 1.0368845,
+        "p95_ms": 1.1008972,
+        "worlds_per_s": 61182.978627670265
+      },
+      "before_bind": {
+        "rss_bytes": 895266816,
+        "cuda:0_pool_bytes": 63097775,
+        "cuda:0_pool_peak_bytes": 63186239,
+        "nvidia_process_mib": 662
+      },
+      "after_warmup": {
+        "rss_bytes": 959049728,
+        "cuda:0_pool_bytes": 108775672,
+        "cuda:0_pool_peak_bytes": 108864136,
+        "nvidia_process_mib": 744
+      },
+      "after_measurement": {
+        "rss_bytes": 959098880,
+        "cuda:0_pool_bytes": 108775672,
+        "cuda:0_pool_peak_bytes": 108864136,
+        "nvidia_process_mib": 744
+      },
+      "run": "bench-cuda-64x1-opt-graph"
+    },
+    {
+      "seed": 42,
+      "worlds": 64,
+      "cameras": [
+        "front",
+        "wrist"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth",
+        "segmentation",
+        "pointcloud"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": false,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 3.256672954186797,
+      "bind_seconds": 0.16833313088864088,
+      "first_frame_seconds": 0.07295461790636182,
+      "state_only": {
+        "mean_ms": 2.848368833333333,
+        "median_ms": 2.842253,
+        "p95_ms": 2.9056967499999997,
+        "worlds_per_s": 22469.00024007893
+      },
+      "render_only": {
+        "mean_ms": 1.1258121333333333,
+        "median_ms": 1.0811715,
+        "p95_ms": 1.1444552499999998,
+        "worlds_per_s": 56847.850636062314,
+        "camera_images_per_s": 113695.70127212463,
+        "queued_images_per_s": 144369.67298464448
+      },
+      "step_and_render": {
+        "mean_ms": 4.063159233333333,
+        "median_ms": 4.048334499999999,
+        "p95_ms": 4.1345404,
+        "worlds_per_s": 15751.290147567193,
+        "camera_images_per_s": 31502.580295134387
+      },
+      "capture_to_numpy": {
+        "mean_ms": 4.0204348,
+        "median_ms": 3.954612,
+        "p95_ms": 4.170977999999999,
+        "worlds_per_s": 15918.676258597701
+      },
+      "before_bind": {
+        "rss_bytes": 895102976,
+        "cuda:0_pool_bytes": 63097775,
+        "cuda:0_pool_peak_bytes": 63186239,
+        "nvidia_process_mib": 662
+      },
+      "after_warmup": {
+        "rss_bytes": 959045632,
+        "cuda:0_pool_bytes": 152330488,
+        "cuda:0_pool_peak_bytes": 152418952,
+        "nvidia_process_mib": 776
+      },
+      "after_measurement": {
+        "rss_bytes": 960761856,
+        "cuda:0_pool_bytes": 152330488,
+        "cuda:0_pool_peak_bytes": 152418952,
+        "nvidia_process_mib": 776
+      },
+      "run": "bench-cuda-64x2-opt-eager-full"
+    },
+    {
+      "seed": 42,
+      "worlds": 64,
+      "cameras": [
+        "front",
+        "wrist"
+      ],
+      "width": 128,
+      "height": 96,
+      "channels": [
+        "rgb",
+        "depth",
+        "segmentation",
+        "pointcloud"
+      ],
+      "textures": true,
+      "shadows": false,
+      "copy": false,
+      "physics": "newton.mj_warp:cuda:0",
+      "render": "cuda:0",
+      "device_names": [
+        "NVIDIA GeForce RTX 5090"
+      ],
+      "physics_graph": true,
+      "render_graph": true,
+      "warmup": 4,
+      "repeats": 30,
+      "versions": {
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1"
+      },
+      "env_seconds": 3.330115284305066,
+      "bind_seconds": 0.17155101988464594,
+      "first_frame_seconds": 0.11898648086935282,
+      "state_only": {
+        "mean_ms": 3.066516533333333,
+        "median_ms": 2.9621345,
+        "p95_ms": 3.179934049999999,
+        "worlds_per_s": 20870.586968735948
+      },
+      "render_only": {
+        "mean_ms": 0.8809075333333333,
+        "median_ms": 0.877078,
+        "p95_ms": 0.8964794999999999,
+        "worlds_per_s": 72652.34724219637,
+        "camera_images_per_s": 145304.69448439273,
+        "queued_images_per_s": 147677.02879971263
+      },
+      "step_and_render": {
+        "mean_ms": 3.822987733333334,
+        "median_ms": 3.8079729999999996,
+        "p95_ms": 3.9513042999999994,
+        "worlds_per_s": 16740.833208009593,
+        "camera_images_per_s": 33481.66641601919
+      },
+      "capture_to_numpy": {
+        "mean_ms": 3.8739487333333327,
+        "median_ms": 3.7964709999999995,
+        "p95_ms": 3.9765624999999996,
+        "worlds_per_s": 16520.61098519786
+      },
+      "before_bind": {
+        "rss_bytes": 895229952,
+        "cuda:0_pool_bytes": 63097775,
+        "cuda:0_pool_peak_bytes": 63186239,
+        "nvidia_process_mib": 662
+      },
+      "after_warmup": {
+        "rss_bytes": 958808064,
+        "cuda:0_pool_bytes": 152330488,
+        "cuda:0_pool_peak_bytes": 152418952,
+        "nvidia_process_mib": 776
+      },
+      "after_measurement": {
+        "rss_bytes": 960528384,
+        "cuda:0_pool_bytes": 152330488,
+        "cuda:0_pool_peak_bytes": 152418952,
+        "nvidia_process_mib": 776
+      },
+      "run": "bench-cuda-64x2-opt-graph-full"
+    }
+  ]
+}

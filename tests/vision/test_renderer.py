@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 import warp as wp
-from scipy.spatial.transform import Rotation
+from scipy.spatial.transform import Rotation  # pyright: ignore[reportMissingTypeStubs]
 
 from mani_skill.vision import (
     BrownConrady,
@@ -17,6 +17,7 @@ from mani_skill.vision import (
     rgb_array,
 )
 from mani_skill.vision.newton_renderer import NewtonRenderer
+from mani_skill.vision.output import Channel
 from mani_skill.vision.reference import ReferenceRenderer
 from mani_skill.vision.scene import Body, Visual
 
@@ -160,7 +161,7 @@ def test_range_and_ownership() -> None:
 @pytest.mark.parametrize(
     "channels", [("rgb",), ("depth",), ("segmentation",), ("pointcloud",)]
 )
-def test_single_channel(channels: tuple[str, ...]) -> None:
+def test_single_channel(channels: tuple[Channel, ...]) -> None:
     """A single channel works without requiring other output buffers."""
     frame = solid_frame()
     camera = Camera(

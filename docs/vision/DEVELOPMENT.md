@@ -99,3 +99,21 @@ and shading, left the other world untouched and restored exactly on replay.
 One display surface per world is supported by the prototype because Newton 1.8
 uses a common triangle mask ID. The rigid MS4 source rejects particle models.
 A production deformable adapter still needs explicit solver-to-display binding.
+
+## 2026-12-12 · 5. CUDA and throughput
+
+Checked utilization, power state, memory and compute processes before GPU use.
+Only one device was exposed. `logs/05_graph.gpu` recorded 6 passes covering
+cross-device transfer in both directions, CUDA DLPack aliasing, graph/eager
+pixel equality through restore, both physics graph settings, replacement input
+buffers and an every-row isolation check at 128 worlds. Graph replay attaches
+the current simulation timestamp on the host. Subsets still execute eagerly.
+
+The [measurements](RESULTS.md) cover 1–1024 worlds, build and first-frame
+times, camera throughput, control latency, CPU downloads, allocator counters
+and per-process memory. Reusing a homogeneous visual template removed repeated
+mesh reductions. The CPU checks after the change passed (21 tests), including
+heterogeneous and empty-local-world cases. Pyright and Ruff cover the vision
+module, benchmarks and tests. GPU timing does not include policy training.
+Multiple physical GPUs, GPU deformable meshes and captured shape changes remain
+outside the validated set.

@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+from typing import Any
 
 import numpy as np
 import pytest
@@ -45,7 +46,9 @@ def test_pickcube_read_only_binding() -> None:
     """Verify visual membership, shared assets, updated poses and invalidation."""
     env = make("PickCube-v1", num_envs=2, physics_backend="newton.mj_warp:cpu")
     try:
-        before = env.get_obs().copy()
+        observations = env.get_obs()
+        assert isinstance(observations, np.ndarray)
+        before = observations.copy()
         source = NewtonSource(env)
         scene = source.scene
         assert scene.worlds == 2
@@ -57,16 +60,18 @@ def test_pickcube_read_only_binding() -> None:
         assert tables[0] is not None and tables[0] is tables[1]
         assert tables[0].texture is not None and not tables[0].vertices.flags.writeable
         rows = scene.mounts("panda/panda_hand")
-        assert [scene.bodies[i].world for i in rows] == [0, 1]
+        assert [scene.bodies[int(i)].world for i in rows] == [0, 1]
         np.testing.assert_array_equal(before, env.get_obs())
         clocks = {"a": Clock(), "b": Clock()}
         with SensorSuite(source, clocks) as sensors:
             readings = sensors.capture()
             assert readings["a"] == readings["b"]
             assert readings["a"][1] == 0.0
-            prior = source.read().body_poses.numpy()[rows].copy()
+            poses: Any = source.read().body_poses
+            prior = poses.numpy()[rows].copy()
             env.reset(env_idx=[1], seed=15)
-            current = source.read().body_poses.numpy()[rows]
+            poses = source.read().body_poses
+            current = poses.numpy()[rows]
             np.testing.assert_array_equal(prior[0], current[0])
             assert not np.array_equal(prior[1], current[1])
             assert sensors.capture()["a"][1] == 0.0

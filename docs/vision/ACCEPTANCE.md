@@ -13,8 +13,8 @@ does not qualify an integration.
 - [x] First frame, one and multiple worlds, partial reset, restore and wrist motion.
 - [x] Compare paired state, reward, flags, actions and elapsed counters.
 - [x] Demonstrate vertex updates without moving a rigid root and mark scope.
-- [ ] Device-resident images, separate device selection, isolated worlds and graph checks.
-- [ ] Measure throughput, memory and end-to-end latency at stated resolutions.
+- [x] Device-resident images, separate device selection, isolated worlds and graph checks.
+- [x] Measure throughput, memory and end-to-end latency at stated resolutions.
 - [ ] Gymnasium observation_space and a real visual policy update.
 - [ ] Export reproducible PNG, raw arrays and a coloured PLY.
 - [ ] Test integration against the current main-thread revision without merging.

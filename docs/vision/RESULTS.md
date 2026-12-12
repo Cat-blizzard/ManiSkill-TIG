@@ -1,0 +1,90 @@
+<!-- Interprets the camera, timing and resource measurements preserved in measurements.json. -->
+
+# Linux results
+
+The [numeric reports](measurements.json) include both geometry runs and 16 timing
+records. These are experiment results on one shared Linux host, with a single
+lightly occupied RTX 5090 selected before launching each GPU process. Conditions
+can change between samples. Nothing here predicts another renderer's speed.
+
+## Accuracy
+
+The geometry program constructs three actual PickCube worlds with seed 42. It
+uses their cube half-size and poses, the public hand link and a calibrated wrist
+mount. It checks the reset frame and the frame after three 0.55 relative actions.
+For each segmented cube pixel at least one pixel from a silhouette it computes
+the first intersection of a ray with the oriented box. All errors are maxima.
+The fixed and wrist cameras both use 320 × 240. Occluded pixels do not contribute.
+
+| Physics and image device | Axial depth (m) | Euclidean XYZ (m) | Pixel coordinate (px) |
+| --- | ---: | ---: | ---: |
+| CPU | 3.142e-7 | 4.382e-7 | 1.030e-4 |
+| CUDA | 1.541e-6 | 1.818e-6 | 1.638e-4 |
+
+The complete analytic mask comparison is separate. It covers occlusion, lens
+distortion and heterogeneous primitives with a shared plane. See the
+[log](DEVELOPMENT.md) for projection and mask results. On another two-world test
+with 100 × 76 images, CPU and CUDA rendering of the **same poses** agreed on all
+instance labels on both cameras. The 99th percentile depth difference on matching
+labels was at most 3.58e-7 m. This does not imply equal CPU and GPU physics.
+
+## Timing and memory
+
+The table uses 128 × 96 RGB-D with textures, no shadows, one front camera, one
+control step per sample, default PickCube reward and state computation, and
+borrowed Warp arrays. Native CUDA control graphs are on for the GPU rows.
+Visual replay is opt-in. Four warm-up steps precede 30 GPU samples (24 for CPU).
+Each sample includes device synchronization. Images/s uses the arithmetic mean
+render time. Latency columns use batch medians. CPU rows predate template reuse.
+Timing excludes scene build, JIT compilation and first frame. The JSON separates
+those costs, with disk caches of varying warmth. The host column includes
+capture and an explicit copy of the image channels to NumPy.
+
+| Device | Worlds | Visual graph | Images/s | Capture ms | Step + capture ms | To host ms | GPU MiB before → warm |
+| --- | ---: | :---: | ---: | ---: | ---: | ---: | ---: |
+| CPU | 1 | off | 111 | 9.02 | 27.24 | 9.06 | — |
+| CPU | 8 | off | 121 | 65.70 | 95.09 | 65.38 | — |
+| CUDA | 1 | off | 2,406 | 0.38 | 3.06 | 0.46 | 630 → 680 |
+| CUDA | 1 | on | 5,077 | 0.19 | 2.78 | 0.25 | 630 → 680 |
+| CUDA | 16 | on | 50,601 | 0.31 | 3.20 | 0.55 | 662 → 712 |
+| CUDA | 64 | off | 88,446 | 0.68 | 3.64 | 1.26 | 662 → 744 |
+| CUDA | 64 | on | 130,413 | 0.49 | 3.38 | 1.04 | 662 → 744 |
+| CUDA | 256 | on | 137,983 | 1.85 | 5.14 | 3.60 | 790 → 872 |
+| CUDA | 1024 | off | 135,143 | 7.54 | 12.24 | 64.24 | 1206 → 1416 |
+| CUDA | 1024 | on | 139,255 | 7.36 | 12.00 | 64.56 | 1206 → 1416 |
+
+At 64 worlds with both cameras and all four channels, visual graph replay
+measured 145,305 camera images/s and 3.81 ms median step plus capture. There
+are 128 images per batch. This is a different workload from the table. A
+64-world RGB-D run with owned copies instead of borrowed buffers measured
+128,612 images/s. The latter uses a different allocation strategy.
+
+GPU memory comes from this process's `nvidia-smi` reading after native warm-up
+and again after renderer warm-up. This includes the driver, physics, compiled
+code and allocator reservations. The difference is not a peak allocation
+measurement. The Warp pool high-water mark was about 801 MiB for 1024 worlds
+including physics. Eight repetitions of graph setup, capture, double close,
+garbage collection and synchronization at 16 worlds returned Warp's used pool
+counter to the same 35,604,035-byte baseline after each iteration.
+
+The 1024-world binding initially took 23.39 s. A CPU profile showed repeated
+mesh radius reductions in Newton's shape builder. Replicating one identical
+geometry template reduced the observed GPU setup to 0.30 s in the eager test.
+Each world retains its own pose and instance rows. Different geometry, appearance
+or dynamic surfaces take the general compilation path.
+
+## Interpretation
+
+Device captures leave images resident and can be shared through DLPack. Rendering
+poses on a different device stages transforms and synchronizes transfers. At the
+largest tested resolution/batch combination here, copying RGB-D to the host can
+dominate camera latency. The native task itself still computes NumPy state and
+reward. These results cover **sensor capture and stepping**, excluding a policy
+network, data augmentation and optimizer updates.
+
+For the disabled path, an interleaved baseline/vision/vision/baseline trial used
+fresh Python processes, three CPU worlds, 6 warm-up steps and 6 blocks of 20
+steps per process. Median ms/step by process were 21.00, 21.36, 21.59 and
+21.03. The small timing difference is subject to shared-host variation.
+No vision code, Gymnasium, Torch, OpenCV, pyglet, Viser, OVRTX or SAPIEN was
+imported by those state-only processes. The state execution files were unchanged.
