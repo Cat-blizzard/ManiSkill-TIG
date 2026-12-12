@@ -149,6 +149,14 @@ class BaseSim(ABC):
             "compiled": {},
         }
 
+    def capture_state(self) -> object:
+        """Capture dynamic state at a control boundary, if supported."""
+        raise NotImplementedError("this backend has no state capture implementation")
+
+    def restore_state(self, snapshot: object) -> None:
+        """Restore a snapshot in its original compiled scene."""
+        raise NotImplementedError("this backend has no state restore implementation")
+
     def remove_actor(self, actor: Actor) -> None:
         """
         Removes an actor from the simulation scene.

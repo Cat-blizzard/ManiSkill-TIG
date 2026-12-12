@@ -228,3 +228,28 @@ def test_cuda_graph_with_contacts_at_every_physics_step() -> None:
     height = _height(cube)
     sim.close()
     assert abs(height - 0.02) < 1e-3
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
+)
+def test_standalone_steps_refresh_contacts_and_preserve_graph_input(
+    device: str,
+) -> None:
+    if device != "cpu" and not wp.is_cuda_available():
+        pytest.skip("CUDA is not available")
+    sim, cube = _cube_on_ground(True, device)
+    try:
+        state = sim.state
+        for _ in range(241):
+            sim.physics_step()
+        assert sim.sim_time == pytest.approx(241 / 240)
+        assert sim.state is state
+        assert abs(_height(cube) - 0.02) < 1e-3
+        cube.pose = Pose([0, 0, 1])
+        sim.control_step()
+        assert sim.state is state
+        assert sim.sim_time == pytest.approx(245 / 240)
+        assert 0.99 < _height(cube) < 1.0
+    finally:
+        sim.close()

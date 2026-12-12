@@ -32,6 +32,7 @@ from mani_skill.sim.newton.reset_kernels import (
     invalidate_world_contact_forces,
     restore_world_rows,
 )
+from mani_skill.sim.newton.snapshot import NewtonSnapshot, episode_buffers
 from mani_skill.utils.logging import logger
 
 if TYPE_CHECKING:
@@ -276,6 +277,8 @@ class NewtonSim(BaseSim):
         self.scene_mb.add_articulation([root_joint])
         self._compiled = False
         self._control_step_graph = None
+        self._model_token = object()
+        self._inside_control_step = False
         self._capacity_monitor: CapacityMonitor | None = None
         self._check_capacity_after_control_step = True
 
@@ -427,6 +430,7 @@ class NewtonSim(BaseSim):
         """
         solver = getattr(self, "_solver", None)
         if solver is not None:
+            self._model_token = object()
             solver.notify_model_changed(flags)
 
     def _add_articulations_to_template(
@@ -918,6 +922,38 @@ class NewtonSim(BaseSim):
                 device=device,
             )
 
+    def capture_state(self) -> NewtonSnapshot:
+        """Copy all worlds at a control boundary without retaining the scene."""
+        if not self._compiled or self._inside_control_step:
+            raise RuntimeError(
+                "capture requires a compiled scene between control steps"
+            )
+        warp: Any = wp
+        return NewtonSnapshot(
+            self._model_token,
+            self._physics_steps,
+            {key: warp.clone(buf) for key, buf in episode_buffers(self).items()},
+        )
+
+    def restore_state(self, snapshot: object) -> None:
+        """Restore in place to keep addresses bound to the CUDA graph valid."""
+        if not self._compiled or self._inside_control_step:
+            raise RuntimeError(
+                "restore requires a compiled scene between control steps"
+            )
+        if (
+            not isinstance(snapshot, NewtonSnapshot)
+            or snapshot.model_token is not self._model_token
+        ):
+            raise ValueError("snapshot requires the original, unchanged model")
+        buffers = episode_buffers(self)
+        if buffers.keys() != snapshot.buffers.keys():
+            raise ValueError("snapshot buffer layout changed")
+        warp: Any = wp
+        for key, buf in buffers.items():
+            warp.copy(buf, snapshot.buffers[key])
+        self._physics_steps = snapshot.steps
+
     def get_runtime_config(self) -> dict[str, Any]:
         """Read the bound model, solver options, workspace and execution mode."""
         if not self._compiled:
@@ -1014,27 +1050,32 @@ class NewtonSim(BaseSim):
         finally:
             self._check_capacity_after_control_step = check_after_step
 
-    def _control_step(self):
-        physics_steps = self.cfg.sim_freq // self.cfg.control_freq
-        every_step = (
-            isinstance(self.cfg, NewtonSimConfig) and self.cfg.collide_every_substep
-        )
-        if not every_step:
-            self._collision_pipeline.collide(self.state, self._contacts)
-        for _ in range(physics_steps):
-            if every_step:
-                self._collision_pipeline.collide(self.state, self._contacts)
-            self.physics_step()
-        if physics_steps % 2:
-            # Each physics step swaps the two state buffers, so after an odd number the
-            # result is in the buffer the control step did not start from. Copy it back
-            # (as Newton's State.assign documents for CUDA graphs): a captured graph
-            # always reads and writes the buffers it was captured with, so the state
-            # Python holds must be the same buffer at the start of every control step.
-            self._next_state.assign(self.state)
-            self.state, self._next_state = self._next_state, self.state
+    def _control_step(self) -> None:
+        # Keep public substep hooks working for instrumented simulations. Only
+        # the outer operation accounts time, including during CUDA capture.
+        self._inside_control_step = True
+        try:
+            steps = self.cfg.sim_freq // self.cfg.control_freq
+            assert isinstance(self.cfg, NewtonSimConfig)
+            for i in range(steps):
+                if i == 0 or self.cfg.collide_every_substep:
+                    self._collision_pipeline.collide(self.state, self._contacts)
+                self.physics_step()
+            if steps % 2:
+                self._restore_buffer_order()
+        finally:
+            self._inside_control_step = False
 
-    def physics_step(self):
+    def _restore_buffer_order(self) -> None:
+        # Captured graphs resume from the original state buffer. Copy back
+        # after an odd number of swaps, including a single manual step.
+        self._next_state.assign(self.state)
+        self.state, self._next_state = self._next_state, self.state
+
+    def physics_step(self) -> None:
+        """Advance one physics tick, with fresh contacts for a standalone call."""
+        if not self._inside_control_step:
+            self._collision_pipeline.collide(self.state, self._contacts)
         self.state.clear_forces()
         if self._viewer is not None:
             self._viewer.apply_forces(self.state)
@@ -1051,6 +1092,11 @@ class NewtonSim(BaseSim):
             monitor.sample()
 
         self.state, self._next_state = self._next_state, self.state
+        if not self._inside_control_step:
+            self._restore_buffer_order()
+            self._physics_steps += 1
+            if self._check_capacity_after_control_step:
+                self.check_capacity()
 
     def can_physics(self) -> bool:
         """Return whether the Newton physics scaffold can simulate."""
