@@ -1,0 +1,362 @@
+"""Replay the same PickCube actions in isolated core, asset, vision and joint exports."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+# One cube starts within 6 mm of its goal, the other over 20 cm away.
+SEEDS = [2800, 45]
+CASES = "ABCD"
+CHANNELS = {
+    "rgb": (3, np.uint8),
+    "depth": (1, np.float32),
+    "segmentation": (1, np.int32),
+    "pointcloud": (3, np.float32),
+}
+PHYSICS = ("body_q", "body_qd", "joint_q", "joint_qd")
+CONTINUOUS = ("state", *PHYSICS, "reward")
+
+
+def _save(path: Path, data: dict[str, Any]) -> None:
+    """Write portable readback and reject NaN or infinite summary metrics."""
+    path.write_text(
+        json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+    )
+
+
+def _digest(path: Path) -> str:
+    """Bind a file to its producing run."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _files(case: str, out: Path) -> dict[str, str]:
+    """Require the complete evidence set for the requested combination."""
+    paths = ["actions.npy", "trajectory.npz"]
+    if case in "CD":
+        paths.append("frames.npz")
+    if case in "BD":
+        paths.append("assets.json")
+    return {name: _digest(out / name) for name in paths}
+
+
+def _physics(raw: Any) -> dict[str, np.ndarray]:
+    """Copy all live rigid and joint poses and velocities before the next mutation."""
+    state = raw.scene.physics_sim.state
+    return {name: getattr(state, name).numpy().copy() for name in PHYSICS}
+
+
+def _images(env: Any, obs: Any) -> dict[str, np.ndarray]:
+    """Check both views against live timing, label and calibrated world XYZ contracts."""
+    data = obs["sensor_data"]
+    assert data.keys() == {"front", "wrist"}
+    frames = env.capture()
+    result = {}
+    for name, images in data.items():
+        frame = frames[name]
+        assert frame.time == env.env.scene.physics_sim.sim_time
+        assert images.keys() == CHANNELS.keys()
+        for channel, (width, dtype) in CHANNELS.items():
+            array = images[channel]
+            assert array.shape == (2, 60, 80, width) and array.dtype == dtype
+            assert np.isfinite(array).all()
+            result[f"{name}_{channel}"] = array
+        z = images["depth"][..., 0]
+        labels = images["segmentation"][..., 0]
+        assert set(np.unique(labels)) <= {0, *env.labels.values()}
+        np.testing.assert_array_equal(z > 0, labels > 0)
+        intr = frame.camera.intrinsics
+        for value in images.values():
+            assert not np.any(value[z == 0])
+        for world, pose in enumerate(frame.camera_to_world.numpy()):
+            y, x = np.nonzero(z[world])
+            assert len(y) and np.ptp(images["rgb"][world]) > 0
+            depth = z[world, y, x]
+            assert np.all((depth >= intr.near) & (depth <= intr.far))
+            xyz = intr.unproject(np.column_stack((x, y)), depth, pose)
+            # Same metre-scale geometric check as the vision usage example.
+            np.testing.assert_allclose(
+                images["pointcloud"][world, y, x], xyz, atol=2e-6, rtol=0
+            )
+    return result
+
+
+def _sample(
+    env: Any, raw: Any, obs: Any, step: int, elapsed: list[int]
+) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+    """Sample a committed boundary and verify that camera reads leave physics untouched."""
+    state = raw.get_obs()
+    assert state.shape == (2, 42) and state.dtype == np.float32
+    physical = _physics(raw)
+    images = {}
+    if env is raw:
+        np.testing.assert_array_equal(obs, state)
+    else:
+        images = _images(env, obs)
+        for key, value in _physics(raw).items():
+            np.testing.assert_array_equal(value, physical[key], err_msg=key)
+    clock = raw.scene.physics_sim.sim_time
+    assert clock == 4 * step * (1 / 240)
+    np.testing.assert_array_equal(raw.elapsed_steps, elapsed)
+    return dict(
+        state=state, **physical, clock=np.array(clock), elapsed=raw.elapsed_steps
+    ), images
+
+
+def _rollout(
+    env: Any, raw: Any, obs: Any, actions: np.ndarray
+) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+    """Reset only row zero after step one and drive row one to its time limit."""
+    initial, images = _sample(env, raw, obs, 0, [0, 0])
+    samples = [initial]
+    events = []
+    for step, action in enumerate(actions, 1):
+        obs, reward, done, timeout, info = env.step(action.copy())
+        elapsed = [1 if step == 1 else step - 1, step]
+        sample, views = _sample(env, raw, obs, step, elapsed)
+        samples.append(sample)
+        assert reward.shape == (2,) and reward.dtype == np.float32
+        assert np.all((reward >= 0) & (reward <= 1))
+        np.testing.assert_array_equal(info["elapsed_steps"], elapsed)
+        np.testing.assert_array_equal(done, info["success"])
+        np.testing.assert_array_equal(timeout, [False, step == 3])
+        assert done.dtype == timeout.dtype == np.bool_
+        events.append(
+            dict(
+                reward=reward,
+                success=info["success"],
+                terminated=done,
+                truncated=timeout,
+            )
+        )
+        if step == 1:
+            # No explicit seed here. Snapshot restore must recover the per-world RNG.
+            reset, _ = env.reset(env_idx=[0])
+            partial, updated = _sample(env, raw, reset, step, [0, 1])
+            samples.append(partial)
+            np.testing.assert_array_equal(partial["state"][1], sample["state"][1])
+            assert not np.array_equal(partial["state"][0], sample["state"][0])
+            for key in views:
+                np.testing.assert_array_equal(updated[key][1], views[key][1])
+            if views:
+                assert not np.array_equal(
+                    updated["wrist_rgb"][0], views["wrist_rgb"][0]
+                )
+    trace = {
+        key: np.stack([row[key] for row in rows])
+        for rows in (samples, events)
+        for key in rows[0]
+    }
+    assert all(np.isfinite(a).all() for a in trace.values())
+    return trace, images
+
+
+def _run(case: str, device: str, out: Path) -> None:
+    """Record, restore, then rebuild and replay a short trajectory from disk."""
+    from mani_skill import PACKAGE_DIR
+    from mani_skill.envs import make
+
+    assert PACKAGE_DIR == ROOT / "mani_skill", PACKAGE_DIR
+    out.mkdir(parents=True, exist_ok=True)
+    if (out / "runtime.json").exists():
+        raise FileExistsError(f"use a fresh output directory: {out}")
+    target = "cpu" if device == "cpu" else "cuda:0"
+
+    def build() -> Any:
+        """Create a native state task even when a visual policy wrapper is used."""
+        return make(
+            "PickCube-v1",
+            physics_backend=f"newton.mj_warp:{target}",
+            obs_mode="state",
+            num_envs=2,
+            control_mode="pd_joint_delta_pos",
+            max_episode_steps=3,
+        )
+
+    recorder = None
+    if case in "BD":
+        from mani_skill.asset_manager import AssetRecorder, verify_manifest
+
+        recorder = AssetRecorder()
+        raw = recorder.build_environment(build, "panda", "table")
+    else:
+        raw = build()
+    env = raw
+    evidence: dict[str, Any] = {"case": case, "device": device, "seeds": SEEDS}
+    try:
+        if case in "CD":
+            from mani_skill.vision.env import VisionEnv
+            from mani_skill.vision.pick_cube import pick_cube_cameras
+
+            env = VisionEnv(raw, pick_cube_cameras(80, 60), obs_mode="+".join(CHANNELS))
+        obs, info = env.reset(seed=SEEDS)
+        np.testing.assert_array_equal(info["success"], [True, False])
+        runtime = env.get_runtime_config()
+        compiled = runtime["simulation"]["compiled"]
+        assert compiled["model_device"] == target
+        assert compiled["solver_implementation"] == "SolverMuJoCo"
+        if env is not raw:
+            assert runtime["vision"]["render_device"] == target
+        evidence["runtime"] = runtime
+        saved = env.capture_episode()
+        actions = (
+            np.random.default_rng(36).uniform(-0.4, 0.4, (3, 2, 8)).astype(np.float32)
+        )
+        actions[0, 0] = [0] * 7 + [1]  # Hold still in the initially successful world.
+        np.save(out / "actions.npy", actions)
+        results = []
+        initial_images = {}
+        for mode in ("original", "restored", "rebuilt"):
+            if mode == "restored":
+                env.restore_episode(saved)
+                obs = env.get_obs()
+            if mode == "rebuilt":
+                old = raw.scene
+                obs, _ = env.reset(seed=SEEDS, reconfigure=True)
+                assert raw.scene is not old
+                assert env.get_runtime_config() == runtime
+                if recorder is not None:
+                    recorder.observe_environment(raw, "panda", "table")
+            trace, images = _rollout(env, raw, obs, np.load(out / "actions.npy"))
+            if results:
+                for key in ("state", *PHYSICS):
+                    np.testing.assert_array_equal(trace[key][0], results[0][key][0])
+                for key in images:
+                    np.testing.assert_array_equal(images[key], initial_images[key])
+            else:
+                initial_images = images
+                if images:
+                    np.savez_compressed(out / "frames.npz", **images)
+            results.append(trace)
+        if recorder is not None:
+            path = out / "assets.json"
+            recorder.save(path)
+            verify_manifest(path).require_match()
+            manifest = recorder.manifest()
+            versions = {a["id"]: a["version"] for a in manifest["assets"]}
+            assert versions.keys() == {"panda", "table"}
+            evidence.update(
+                assets=versions, manifest_sha256=manifest["manifest_sha256"]
+            )
+    finally:
+        env.close()
+    for owned in (raw, env):
+        try:
+            owned.get_runtime_config()
+        except RuntimeError as exc:
+            assert "closed" in str(exc)
+        else:
+            raise AssertionError("environment still usable after close")
+    arrays = {k: np.stack([row[k] for row in results]) for k in results[0]}
+    np.savez_compressed(out / "trajectory.npz", **arrays)
+    evidence["sha256"] = _files(case, out)
+    _save(out / "runtime.json", evidence)
+
+
+def _measure(left: np.ndarray, right: np.ndarray, exact: bool) -> dict[str, Any]:
+    """Compare repeated observations per coordinate, retaining unmatched CUDA ranges."""
+    if left.shape != right.shape or left.dtype != right.dtype or left.shape[0] != 3:
+        raise ValueError("incompatible replay arrays")
+    a, b = left.astype(np.float64), right.astype(np.float64)
+    if not (np.isfinite(a).all() and np.isfinite(b).all()):
+        raise ValueError("non-finite evidence")
+    lo = np.maximum(a.min(axis=0), b.min(axis=0))
+    hi = np.minimum(a.max(axis=0), b.max(axis=0))
+    span_a = float(np.ptp(a, axis=0).max())
+    span_b = float(np.ptp(b, axis=0).max())
+    delta = float(np.abs(a - b).max())
+    status = "pass"
+    if exact and max(span_a, span_b, delta) > 0:
+        status = "fail"
+    elif np.any(lo > hi):
+        status = "review"
+    return {
+        "status": status,
+        "repeat_max": [span_a, span_b],
+        "paired_max": delta,
+        "disjoint_count": int((lo > hi).sum()),
+        "gap_max": float(np.maximum(lo - hi, 0).max()),
+    }
+
+
+def _compare(device: str, out: Path) -> int:
+    """Fail on changed CPU outputs or events. Flag disjoint CUDA ranges for review."""
+    # A failed second comparison must never leave a stale success at this path.
+    _save(out / "comparison.json", dict(device=device, status="incomplete"))
+    runs, configs = {}, {}
+    for case in CASES:
+        directory = out / case
+        meta = json.loads((directory / "runtime.json").read_text(encoding="utf-8"))
+        assert (meta["case"], meta["device"], meta["seeds"]) == (case, device, SEEDS)
+        files = _files(case, directory)
+        assert meta["sha256"].keys() == files.keys(), case
+        for name, digest in files.items():
+            assert meta["sha256"][name] == digest, (case, name)
+        configs[case] = meta["runtime"]
+        with np.load(directory / "trajectory.npz") as saved:
+            runs[case] = dict(saved)
+        np.testing.assert_array_equal(
+            np.load(directory / "actions.npy"), np.load(out / "A/actions.npy")
+        )
+    for case in "BCD":
+        assert {k: v for k, v in configs[case].items() if k != "vision"} == configs["A"]
+    assert configs["C"]["vision"] == configs["D"]["vision"]
+    for filename, cases in [("assets.json", "BD"), ("frames.npz", "CD")]:
+        assert _digest(out / cases[0] / filename) == _digest(out / cases[1] / filename)
+    comparisons = {}
+    statuses = set()
+    for left, right in ("AB", "AC", "AD", "BD", "CD"):
+        metrics = {}
+        for key in (
+            *CONTINUOUS,
+            "clock",
+            "elapsed",
+            "success",
+            "terminated",
+            "truncated",
+        ):
+            a, b = runs[left][key], runs[right][key]
+            if key in ("state", *PHYSICS):
+                np.testing.assert_array_equal(a[:, 0], b[:, 0], err_msg=key)
+            item = _measure(a, b, device == "cpu" or key not in CONTINUOUS)
+            metrics[key] = item
+            statuses.add(item["status"])
+        comparisons[left + right] = metrics
+    status = (
+        "fail" if "fail" in statuses else "review" if "review" in statuses else "pass"
+    )
+    _save(
+        out / "comparison.json", dict(device=device, status=status, pairs=comparisons)
+    )
+    print(f"{device}: {status} ({out / 'comparison.json'})")
+    return {"pass": 0, "fail": 1, "review": 2}[status]
+
+
+def main() -> int:
+    """Run a single source export or compare a complete A/B/C/D evidence directory."""
+    if not __debug__:
+        raise RuntimeError("the QA probe requires Python assertions")
+    parser = argparse.ArgumentParser(description=__doc__)
+    tasks = parser.add_subparsers(required=True, dest="command")
+    run = tasks.add_parser("run")
+    run.add_argument("case", choices=list(CASES))
+    for task in (run, tasks.add_parser("compare")):
+        task.add_argument("--out", type=Path, required=True)
+        task.add_argument("--device", choices=("cpu", "cuda"), required=True)
+    args = parser.parse_args()
+    if args.command == "compare":
+        return _compare(args.device, args.out)
+    _run(args.case, args.device, args.out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT))
+    raise SystemExit(main())
