@@ -434,7 +434,7 @@ def test_warning_report_keeps_each_workers_variant_and_replay_batch(
         assert "copies__success" in results[fast, layer.MS4_GPU].arrays
 
 
-def test_runtime_metadata_round_trip(tmp_path):
+def test_runtime_metadata_round_trip(tmp_path: Path) -> None:
     rec = tasks.Recording("PickCube-v1", 100, 20)
     outcome = tasks.SideResult(
         {"plain__success": np.array([True, False])},

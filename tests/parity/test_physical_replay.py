@@ -32,7 +32,7 @@ def test_holdout_checks_template_digest_and_full_seed_order(tmp_path: Path) -> N
     archive, template = read_recording(replay.REFERENCE / "pushcube_240hz.npz")
     archive["objects0"][0, 0, 0] += 0.002
     fixture = tmp_path / "pushcube-holdout.npz"
-    np.savez_compressed(fixture, **archive)
+    np.savez_compressed(fixture, allow_pickle=False, **archive)
     with pytest.raises(ValueError, match="missing"):
         replay.recording_inputs("PushCube-v1", fixture)
 
@@ -131,7 +131,7 @@ def test_replay_rejects_malformed_commands(tmp_path: Path):
         ("commands", saved["commands"].astype(complex)),
         ("offsets", np.array([0, 2**64 - 1, 4], np.uint64)),
     ]:
-        np.savez(path, **{**saved, key: value})
+        np.savez(path, allow_pickle=False, **{**saved, key: value})
         with pytest.raises(ValueError, match="Malformed"):
             replay.read_commands(path)
 

@@ -89,7 +89,7 @@ def test_ms4_cpu_free_fall_is_within_tolerance() -> None:
     # (KNOWN): 1.2e-4 rad, the spin 3.00023 rad/s after 1 s. Notice if that changes.
     assert ("fall", "fall_rotation") in KNOWN
     assert values["fall_rotation"] < 2e-4
-    spin = float(np.linalg.norm(trajectory.w[-1, 0]))
+    spin = float(np.linalg.norm(np.asarray(trajectory.w[-1, 0], dtype=np.float64)))
     assert spin == pytest.approx(basic.FALL_SPIN[2], abs=1e-3)
 
 

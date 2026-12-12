@@ -2,7 +2,7 @@
 
 from typing import Any, cast
 
-import mujoco_warp
+import mujoco_warp  # pyright: ignore[reportMissingTypeStubs]
 import numpy as np
 import pytest
 import warp as wp

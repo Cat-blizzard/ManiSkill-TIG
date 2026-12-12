@@ -10,7 +10,9 @@ from benchmarks.loaded_box import GRAVITY, run
 @pytest.mark.parametrize(
     ("pose", "guided", "normals"), [("face", False, 4), ("corner", True, 1)]
 )
-def test_support_balances_the_load_and_predicts_the_static_gap(pose, guided, normals):
+def test_support_balances_the_load_and_predicts_the_static_gap(
+    pose: str, guided: bool, normals: int
+) -> None:
     result = run(240, "discrete", loads=(0.0, 50.0), support_pose=pose, guided=guided)
     mass = result["mass_kg"]
     empty, loaded = result["summary"]

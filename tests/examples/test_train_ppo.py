@@ -2,10 +2,13 @@ import json
 import subprocess
 import sys
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
+from typing import Literal, NamedTuple, cast
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 
 def test_gae_bootstraps_timeouts_without_carrying_the_reset_episode_reward():
@@ -29,31 +32,42 @@ def test_gae_bootstraps_timeouts_without_carrying_the_reset_episode_reward():
 
 
 def test_held_out_eval_counts_first_episodes_without_changing_training(
-    tmp_path, monkeypatch
-):
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     torch = pytest.importorskip("torch")
     from examples.baselines.ppo import ppo
 
     # A small policy exercises the actual PPO loop without spending time on matrix initialization.
     monkeypatch.setattr(ppo, "_mlp", ppo._linear)
 
+    class Box(NamedTuple):
+        shape: tuple[int, ...]
+        low: NDArray[np.float32]
+        high: NDArray[np.float32]
+
     class Env:
         max_episode_steps = 2
-        single_observation_space = SimpleNamespace(shape=(1,))
-        single_action_space = SimpleNamespace(
+        single_action_space = Box(
             shape=(1,),
             low=np.array([-2], dtype=np.float32),
             high=np.array([3], dtype=np.float32),
         )
 
-        def __init__(self, n):
+        single_observation_space = single_action_space
+
+        def __init__(self, n: int):
             self.elapsed = np.zeros(n, dtype=np.int64)
-            self.actions = []
-            self.seeds = []
+            self.actions: list[NDArray[np.float32]] = []
+            self.seeds: list[int] = []
             self.closed = False
             torch.rand(8)
 
-        def reset(self, *, seed=None, options=None):
+        def reset(
+            self,
+            *,
+            seed: int | None = None,
+            options: dict[str, list[int]] | None = None,
+        ) -> tuple[NDArray[np.float32], dict[str, object]]:
             if seed is not None:
                 self.seeds.append(seed)
                 # Mirror a backend that seeds Torch's process-wide generator on reset.
@@ -62,7 +76,15 @@ def test_held_out_eval_counts_first_episodes_without_changing_training(
             self.elapsed[ids] = 0
             return self.elapsed[:, None].astype(np.float32), {}
 
-        def step(self, action):
+        def step(
+            self, action: NDArray[np.float32]
+        ) -> tuple[
+            NDArray[np.float32],
+            NDArray[np.float32],
+            NDArray[np.bool_],
+            NDArray[np.bool_],
+            dict[str, object],
+        ]:
             self.actions.append(action.copy())
             self.elapsed += 1
             if self.elapsed.size == 3:
@@ -85,9 +107,9 @@ def test_held_out_eval_counts_first_episodes_without_changing_training(
         def close(self):
             self.closed = True
 
-    envs = []
+    envs: list[Env] = []
 
-    def create_env(args, num_envs):
+    def create_env(args: ppo.Args, num_envs: int) -> Env:
         env = Env(num_envs)
         envs.append(env)
         return env
@@ -147,7 +169,7 @@ def test_held_out_eval_counts_first_episodes_without_changing_training(
     assert not (baseline.output_dir / "checkpoints").exists()
 
 
-def test_newton_ppo_horizon_applies_to_each_world(tmp_path):
+def test_newton_ppo_horizon_applies_to_each_world(tmp_path: Path) -> None:
     pytest.importorskip("torch")
     from examples.baselines.ppo.ppo import Args, _environment_timing, _make_newton_env
 
@@ -184,22 +206,27 @@ def test_newton_ppo_horizon_applies_to_each_world(tmp_path):
         env.close()
 
 
-def test_ppo_rejects_episode_and_clock_readback_mismatch(tmp_path):
+def test_ppo_rejects_episode_and_clock_readback_mismatch(tmp_path: Path) -> None:
     pytest.importorskip("torch")
-    from examples.baselines.ppo.ppo import Args, _environment_timing
+    from examples.baselines.ppo.ppo import Args, TrainingEnv, _environment_timing
 
     args = Args(output_dir=tmp_path / "ppo", max_episode_steps=150)
     env = SimpleNamespace(sim_freq=240, control_freq=60, max_episode_steps=50)
     with pytest.raises(ValueError, match="episode limit"):
-        _environment_timing(env, args)
+        _environment_timing(cast(TrainingEnv, env), args)
     env.max_episode_steps = 150
     env.control_freq = 20
     with pytest.raises(ValueError, match="environment clock"):
-        _environment_timing(env, args)
+        _environment_timing(cast(TrainingEnv, env), args)
 
 
 @pytest.mark.parametrize("count", ["0", "-1"])
-def test_pair_requires_evaluation_before_launch(tmp_path, monkeypatch, capsys, count):
+def test_pair_requires_evaluation_before_launch(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    count: str,
+) -> None:
     from examples.baselines.ppo import compare
 
     output = tmp_path / "pair"
@@ -225,12 +252,14 @@ def test_pair_requires_evaluation_before_launch(tmp_path, monkeypatch, capsys, c
     assert not output.exists()
 
 
-def test_pair_revision_includes_staged_and_untracked_code(tmp_path, monkeypatch):
+def test_pair_revision_includes_staged_and_untracked_code(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import hashlib
 
     from examples.baselines.ppo import compare
 
-    def git(*args):
+    def git(*args: str) -> None:
         subprocess.run(["git", *args], cwd=tmp_path, check=True)
 
     git("init", "-q")
@@ -281,7 +310,9 @@ def test_pair_revision_includes_staged_and_untracked_code(tmp_path, monkeypatch)
         ("--seed", "10000"),
     ],
 )
-def test_invalid_pair_schedule_does_not_create_run(tmp_path, monkeypatch, flag, value):
+def test_invalid_pair_schedule_does_not_create_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, flag: str, value: str
+) -> None:
     from examples.baselines.ppo import compare
 
     output = tmp_path / "pair"
@@ -309,7 +340,9 @@ def test_invalid_pair_schedule_does_not_create_run(tmp_path, monkeypatch, flag, 
 @pytest.mark.parametrize(
     ("mode", "expected"), [("timeout_only", -1.5), ("ms3_final_value", 0.5)]
 )
-def test_terminal_objective_and_timeout_overlap(mode, expected):
+def test_terminal_objective_and_timeout_overlap(
+    mode: Literal["timeout_only", "ms3_final_value"], expected: float
+) -> None:
     torch = pytest.importorskip("torch")
     from examples.baselines.ppo.ppo import _advantages
 
@@ -324,7 +357,9 @@ def test_terminal_objective_and_timeout_overlap(mode, expected):
     torch.testing.assert_close(a[0], torch.tensor([expected, expected, 0.5]))
 
 
-def test_steel_ppo_records_actual_solver_and_rejects_mujoco_options(tmp_path):
+def test_steel_ppo_records_actual_solver_and_rejects_mujoco_options(
+    tmp_path: Path,
+) -> None:
     pytest.importorskip("torch")
     from examples.baselines.ppo.ppo import Args, train
 
@@ -391,7 +426,7 @@ def test_absorbing_success_value_does_not_leak_across_resets():
         _advantages(r, v, v, end, limit, 0.8, 0.9, "absorbing_success")
 
 
-def test_ppo_absorbing_success_is_opt_in_and_preserves_rewards(tmp_path):
+def test_ppo_absorbing_success_is_opt_in_and_preserves_rewards(tmp_path: Path) -> None:
     pytest.importorskip("torch")
     from examples.baselines.ppo.ppo import Args, train
 

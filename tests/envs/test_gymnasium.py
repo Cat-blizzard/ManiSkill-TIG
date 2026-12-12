@@ -9,7 +9,9 @@ gym = pytest.importorskip("gymnasium", minversion="1.3.0")
 
 
 def test_gymnasium_env_checker() -> None:
-    from gymnasium.utils.env_checker import check_env
+    from importlib import import_module
+
+    checker = import_module("gymnasium.utils.env_checker")
 
     from mani_skill.envs.gymnasium import GymnasiumEnv
 
@@ -21,7 +23,7 @@ def test_gymnasium_env_checker() -> None:
     try:
         env = GymnasiumEnv(raw)
         assert isinstance(env, gym.Env)
-        check_env(env, skip_render_check=True)
+        checker.check_env(env, skip_render_check=True)
     finally:
         raw.close()
 
@@ -31,7 +33,8 @@ def test_gymnasium_episode_boundary() -> None:
 
     raw = make("PickCube-v1", physics_backend="newton.mj_warp:cpu", max_episode_steps=1)
     try:
-        with GymnasiumEnv(raw) as env:
+        env = GymnasiumEnv(raw)
+        with env:
             a = env.action_space.sample()
             with pytest.raises(gym.error.ResetNeeded):
                 env.step(a)

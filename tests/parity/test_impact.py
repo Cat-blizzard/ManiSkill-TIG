@@ -1,5 +1,7 @@
 """Pin the first unsupported and first loaded ticks independently of PPO."""
 
+from pathlib import Path
+
 import pytest
 import warp as wp
 
@@ -30,7 +32,7 @@ def test_table_impact(integrator: Integrator, refresh: bool, device: str) -> Non
     assert result.gap_m > free_gap(4, 1 / 240)
 
 
-def test_impact_report_keeps_numerical_measurements(tmp_path):
+def test_impact_report_keeps_numerical_measurements(tmp_path: Path) -> None:
     import json
 
     from benchmarks.report import main

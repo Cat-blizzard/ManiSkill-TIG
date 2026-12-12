@@ -109,8 +109,11 @@ def test_steel_runtime_support_reset_and_snapshot(device: str) -> None:
         start, _ = env.reset(seed=127)
         action = np.zeros((3, 8), dtype=np.float32)
         action[:, 7] = 1
+        obs = start
         for _ in range(5):
             obs, *_ = env.step(action)
+        obs = cast(np.ndarray, obs)
+        start = cast(np.ndarray, start)
         # Drive the arm to its *current* position. With gravity compensation
         # outside the solver the arm must not start falling between ticks.
         np.testing.assert_allclose(obs[:, :7], start[:, :7], atol=1e-5)
@@ -201,18 +204,24 @@ def test_last_tick_force_and_graph_match_manual_steps(device: str) -> None:
         sim = cast(NewtonSim, env.scene.physics_sim)
         env.cube.pose = Pose((0.35, 0.3, 0.026))
         before = env.capture_episode()
-        samples = []
+        samples: list[float] = []
         for _ in range(16):
             sim.physics_step()
-            samples.append(sim.get_pairwise_contact_forces(env.cube, env.table)[0, 2])
+            samples.append(
+                float(sim.get_pairwise_contact_forces(env.cube, env.table)[0, 2])
+            )
         assert max(samples) - min(samples) > 1.0
-        manual = env.get_obs().copy()
+        state = env.get_obs()
+        assert isinstance(state, np.ndarray)
+        manual = state.copy()
         env.restore_episode(before)
         for tick in range(3, 16, 4):
             sim.control_step()
             force = sim.get_pairwise_contact_forces(env.cube, env.table)[0, 2]
             assert force == pytest.approx(samples[tick], abs=2e-4)
-        np.testing.assert_allclose(env.get_obs(), manual, atol=2e-5)
+        replayed = env.get_obs()
+        assert isinstance(replayed, np.ndarray)
+        np.testing.assert_allclose(replayed, manual, atol=2e-5)
     finally:
         env.close()
 
@@ -238,13 +247,15 @@ def test_restore_steel_sliding_friction_history(device: str) -> None:
         force = sim.get_pairwise_contact_forces(env.cube, env.table)
         assert force[0, 0] < 0 and force[1, 1] < 0 and force[2, 0] > 0
         sim.physics_step()
-        expected = env.cube.linear_velocity.numpy().copy()
+        expected = cast(np.ndarray, env.cube.linear_velocity.numpy()).copy()
         expected_force = sim.get_pairwise_contact_forces(env.cube, env.table)
         env.restore_episode(saved)
         env.reset(env_idx=[0, 2])
         sim.physics_step()
         np.testing.assert_allclose(
-            env.cube.linear_velocity.numpy()[1], expected[1], atol=1e-5
+            cast(np.ndarray, env.cube.linear_velocity.numpy())[1],
+            expected[1],
+            atol=1e-5,
         )
         np.testing.assert_allclose(
             sim.get_pairwise_contact_forces(env.cube, env.table)[1],
@@ -255,7 +266,7 @@ def test_restore_steel_sliding_friction_history(device: str) -> None:
         env.restore_episode(saved)
         sim.physics_step()
         np.testing.assert_allclose(
-            env.cube.linear_velocity.numpy(), expected, atol=1e-5
+            cast(np.ndarray, env.cube.linear_velocity.numpy()), expected, atol=1e-5
         )
         np.testing.assert_allclose(
             sim.get_pairwise_contact_forces(env.cube, env.table),
@@ -322,7 +333,11 @@ def test_passive_slider_uses_steel_limit_rows_without_mujoco_attributes(
         robot.set_qvel(np.ones((2, 1), np.float32))
         for _ in range(10):
             sim.control_step()
-        np.testing.assert_allclose(robot.get_qpos().numpy(), 0.1, atol=1e-3)
-        np.testing.assert_allclose(robot.get_qvel().numpy(), 0.0, atol=1e-2)
+        np.testing.assert_allclose(
+            cast(np.ndarray, robot.get_qpos().numpy()), 0.1, atol=1e-3
+        )
+        np.testing.assert_allclose(
+            cast(np.ndarray, robot.get_qvel().numpy()), 0.0, atol=1e-2
+        )
     finally:
         sim.close()

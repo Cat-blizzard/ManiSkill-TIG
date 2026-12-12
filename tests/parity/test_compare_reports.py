@@ -8,8 +8,10 @@ import pytest
 from benchmarks.compare_reports import main
 
 
-def _report(file: Path, status="pass", explanation="", **header) -> str:
-    cfg = dict(
+def _report(
+    file: Path, status: str = "pass", explanation: str = "", **header: object
+) -> str:
+    cfg: dict[str, object] = dict(
         versions={"newton": "1.8.0"},
         gpu={"uuid": "a"},
         ms3="stored reference data",
@@ -60,8 +62,8 @@ def _report(file: Path, status="pass", explanation="", **header) -> str:
     ],
 )
 def test_gate_retains_detail_even_if_status_does_not_change(
-    tmp_path, old, new, exit_code
-):
+    tmp_path: Path, old: str, new: str, exit_code: int
+) -> None:
     base = _report(tmp_path / "old.json", old)
     candidate = _report(
         tmp_path / "current.json", new, git={"commit": "def", "dirty": False}
@@ -82,7 +84,7 @@ def test_gate_retains_detail_even_if_status_does_not_change(
     "case",
     ["new", "missing", "unexplained", "duplicate", "bad", "empty", "suite", "no_suite"],
 )
-def test_gate_checks_identifiers_and_provenance(tmp_path, case):
+def test_gate_checks_identifiers_and_provenance(tmp_path: Path, case: str) -> None:
     base = _report(tmp_path / "old.json", "exceeds", "known")
     path = tmp_path / "new.json"
     candidate = _report(path, "exceeds", "known")
@@ -117,7 +119,7 @@ def test_gate_checks_identifiers_and_provenance(tmp_path, case):
     "key",
     ["gpu", "ms3", "ms3_plans", "manifest_sha256", "newton_capacity_check", "versions"],
 )
-def test_gate_rejects_incomparable_reports(key, tmp_path):
+def test_gate_rejects_incomparable_reports(key: str, tmp_path: Path) -> None:
     a = _report(tmp_path / "a.json")
     b = _report(tmp_path / "b.json", **{key: "other"})
     with pytest.raises(SystemExit) as exc:
@@ -125,7 +127,7 @@ def test_gate_rejects_incomparable_reports(key, tmp_path):
     assert exc.value.code == 2
 
 
-def test_no_incomplete_baseline_or_overwrite(tmp_path):
+def test_no_incomplete_baseline_or_overwrite(tmp_path: Path) -> None:
     a = _report(tmp_path / "a.json", "error")
     b = _report(tmp_path / "b.json")
     for args in ([a, b], [b, a, "--out", b]):

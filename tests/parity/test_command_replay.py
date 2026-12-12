@@ -4,6 +4,7 @@ import hashlib
 import json
 from argparse import Namespace
 from pathlib import Path
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -14,7 +15,7 @@ from mani_skill.envs import make
 
 
 def _archive(path: Path, **values: np.ndarray) -> str:
-    np.savez_compressed(path, **values)
+    np.savez_compressed(path, allow_pickle=False, **values)
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
@@ -61,17 +62,19 @@ def test_direct_solver_and_public_control_match_on_a_frozen_prefix(
         actions = (
             np.random.default_rng(7).uniform(-0.1, 0.1, (3, 2, 8)).astype(np.float32)
         )
-        targets = []
+        targets: list[np.ndarray] = []
         for action in actions:
             obs.append(source.step(action)[0])
-            targets.append(source.agent.robot.get_drive_targets().numpy().copy())
+            targets.append(
+                cast(np.ndarray, source.agent.robot.get_drive_targets().numpy()).copy()
+            )
         sha = _archive(
             path, obs=np.stack(obs), action=actions, target=np.stack(targets)
         )
     finally:
         source.close()
-    traces = {}
-    records = []
+    traces: dict[str, dict[str, np.ndarray]] = {}
+    records: list[dict[str, Any]] = []
     for impl, mode in (("direct", "target"), ("eager", "target"), ("eager", "delta")):
         out = tmp_path / (impl + mode)
         replay(

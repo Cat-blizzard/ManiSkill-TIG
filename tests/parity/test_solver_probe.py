@@ -1,5 +1,8 @@
 """Independent input and impulse checks for SolverSteel and SolverMuJoCo."""
 
+from pathlib import Path
+from typing import Any
+
 import numpy as np
 import pytest
 
@@ -7,8 +10,8 @@ from benchmarks.solver_probe import SOLVERS, _contact_hashes, _verify_inputs, tr
 
 
 @pytest.mark.parametrize("case", ["impact", "pinch"])
-def test_probes_use_identical_inputs_and_consistent_force_directions(case):
-    info = []
+def test_probes_use_identical_inputs_and_consistent_force_directions(case: str) -> None:
+    info: list[dict[str, Any]] = []
     for name in SOLVERS:
         row, data = trace(case, name, load=0.0)
         info.append(row)
@@ -41,7 +44,7 @@ def test_probes_use_identical_inputs_and_consistent_force_directions(case):
 
 
 @pytest.mark.parametrize("name", ["implicitfast", "discrete"])
-def test_probe_rejects_silent_clamp_and_reads_effective_criteria(name):
+def test_probe_rejects_silent_clamp_and_reads_effective_criteria(name: str) -> None:
     with pytest.raises(ValueError, match="MuJoCo Warp compiled"):
         trace("impact", name, solver_tolerance=1e-9)
     result, _ = trace("impact", name, solver_tolerance=1e-5, line_search_iterations=60)
@@ -82,7 +85,9 @@ def test_contact_order_readback_and_witness_storage():
     )
 
 
-def test_reordered_contacts_are_rejected_even_with_identical_geometry(tmp_path):
+def test_reordered_contacts_are_rejected_even_with_identical_geometry(
+    tmp_path: Path,
+) -> None:
     before = dict(
         initial_sha="s",
         model_sha="m",
