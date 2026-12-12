@@ -83,7 +83,8 @@ def measure(
         expected_xyz = pose[:3, 3] + world_dir * z[:, None]
         de = np.abs(images["depth"][w, y, x, 0] - z)
         points = images["pointcloud"][w, y, x]
-        pe = np.linalg.norm(points - expected_xyz, axis=-1)
+        delta_xyz = np.asarray(points - expected_xyz, dtype=np.float64)
+        pe = np.linalg.norm(delta_xyz, axis=-1)
         projected, _ = k.project(points, pose)
         uv = np.max(np.abs(projected - np.column_stack((x, y))), axis=-1)
         errors.append(np.column_stack((de, pe, uv)))
