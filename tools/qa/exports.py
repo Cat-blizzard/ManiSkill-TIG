@@ -5,7 +5,7 @@ import hashlib
 import json
 import subprocess
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = Path("tools/qa/pickcube.py")
@@ -55,9 +55,14 @@ def overlays(probe: Path) -> dict[str, list[str]]:
     return added
 
 
-def install_probe(dest: Path, payload: bytes) -> str | None:
-    """Install the QA probe in a disposable tree and return any embedded digest."""
-    target = dest / PROBE
+def install_probe(
+    dest: Path,
+    payload: bytes,
+    *,
+    name: Literal["pickcube.py", "packages.py", "pytest_evidence.py"] = "pickcube.py",
+) -> str | None:
+    """Install one QA file in a disposable tree and return any embedded digest."""
+    target = dest / PROBE.with_name(name)
     for path in (dest, target.parent.parent, target.parent, target):
         if path.is_symlink():
             raise ValueError(f"refusing symlink in probe path: {path}")

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import runpy
 import shlex
 import subprocess
 import sys
@@ -51,10 +52,13 @@ def probe_install(extras: bool) -> None:
     assert sys.flags.isolated and sys.prefix != sys.base_prefix
     assert Path(mani_skill.__file__).resolve() == package / "__init__.py"
     assert mani_skill.__version__ == metadata.version("mani-skill")
+    # Under -I, load only the standard-library helper by absolute path. Never
+    # expose the checkout to the temporary interpreter via sys.path.
+    helper = runpy.run_path(str(Path(__file__).with_name("packages.py")))
     evidence: dict[str, Any] = {
         "python": sys.version,
         "import": mani_skill.__file__,
-        "packages": {d.name: d.version for d in metadata.distributions()},
+        **helper["package_evidence"](),
     }
     if extras:
         from mani_skill.envs.gymnasium import GymnasiumEnv

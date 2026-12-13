@@ -13,11 +13,11 @@ import time
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
-from importlib import metadata
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from tools.qa.exports import CORE, ROOT, SOURCES, git
+from tools.qa.exports import CORE, ROOT, SOURCES, git, install_probe
+from tools.qa.packages import package_evidence
 from tools.qa.reporting import DeviceCheck, Report, Stage, compare, publish, receipt
 
 FAST = [
@@ -104,7 +104,7 @@ def start(args: argparse.Namespace) -> Report:
             ),
             platform.machine(),
         ),
-        "packages": {d.name: d.version for d in metadata.distributions()},
+        **package_evidence(),
         "command": shlex.join([PY, "-m", "tools.qa.run", *sys.argv[1:]]),
         "uncovered": gaps,
         "stages": {},
@@ -170,6 +170,7 @@ class Suite:
                 LP_NUM_THREADS="1",
             )
         stage["cuda_visible_devices"] = env["CUDA_VISIBLE_DEVICES"]
+        stage["pythonpath"] = env["PYTHONPATH"].split(os.pathsep)
         start_time = time.monotonic()
         guard = (
             reserved(self.args.gpu, self.args.lock_dir, stage)
@@ -228,10 +229,8 @@ class Suite:
     ) -> None:
         """Keep Gymnasium and agent tests in one collection and capture warning details."""
         if root != ROOT:
-            shutil.copyfile(
-                ROOT / "tools/qa/pytest_evidence.py",
-                root / "tools/qa/pytest_evidence.py",
-            )
+            for file in ("packages.py", "pytest_evidence.py"):
+                install_probe(root, (ROOT / "tools/qa" / file).read_bytes(), name=file)
         optional = getattr(self.args, "optional_dir", None)
         if python == PY and not extra and optional:
             extra = str(optional)
