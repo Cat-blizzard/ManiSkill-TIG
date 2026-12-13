@@ -2,9 +2,10 @@
 
 # MS4 Linux quality checks
 
-Use the [coverage matrix and risk register](AUDIT.md) for scope and the
-[first acceptance record](HANDOFF.zh-CN.md) and
-[R2 tool verification](R2-STAGE1.zh-CN.md) for measured outcomes. The QA
+Use the [coverage matrix and risk register](AUDIT.md) for scope. See the
+[first acceptance record](HANDOFF.zh-CN.md),
+[R2 tool verification](R2-STAGE1.zh-CN.md) and
+[R2 joint acceptance](R2-ACCEPTANCE.zh-CN.md) for measured outcomes. The QA
 branch carries tests and tools. Its Git history excludes the two development
 branches.
 
@@ -52,6 +53,16 @@ For a read-only environment with Gymnasium installed outside site-packages,
 pass `--optional-dir /path/to/optional` to a profile. It appends only that
 directory to the source root for pytest on the main interpreter. Keep the
 separate PPO interpreter's support modules in `--ppo-path`.
+
+Read `report.json` for the launcher, each `*.pytest.json` for the test
+interpreter and `wheel.json` for the isolated installs. Each records its own
+`executable`, `python_path` and `packages`. For duplicate distribution names,
+the version follows `importlib.metadata.version` and `duplicate_packages` lists
+the candidates in discovery order with their installation roots. A distribution
+name need not match an import name. Check `loaded_modules` for the actual files
+of ordinary top-level modules loaded at capture time. The collector does not
+force optional or lazy imports. The stage's `pythonpath` is the path passed to
+the child before interpreter startup. Raw receipts can include local paths.
 
 The default wheel mode resolves from the wheel metadata in each new venv.
 `--locked-deps` first syncs only the corresponding base or extras dependencies
@@ -111,7 +122,7 @@ Run from QA with the target commit available locally. Fetch the object into
 the isolated QA repository if necessary. Use the actual project lock.
 
 ```bash
-rev=0adc296df4469bc6db2aeac1f5854e4d71bfa95c
+rev=47d8bdeb092b4b1fae62244156fbf27c45807ef3
 git fetch /path/to/ms4-integration "$rev"
 python -m tools.qa.run integration --revision "$rev" --gpu "$GPU" \
   --lock-dir "$LOCK_DIR" --out "$work/integration"
@@ -124,7 +135,9 @@ integration tests, environment tests, agent core, control step and multi-axis
 joint tests on the exported sources. No local integration edits enter the checkout.
 If the revision already includes a QA probe, `sources.json` records its digest
 as `integrated_probe_sha256` alongside the actual `probe_sha256`. The runner
-installs the same probe in each temporary copy. A visual rebind must advance
+installs the same probe in each temporary copy. It also stages the pytest
+receipt plugin and its package helper in the copy used for module tests.
+A visual rebind must advance
 `binding_generation` from 1 to 2 while preserving all other runtime settings.
 The original and rebuilt readbacks are retained in `runtime.json`.
 For a direct check of the user example on that revision run
