@@ -2,6 +2,12 @@
 
 # Phase 2 interface review
 
+**R2 update.** The integrated adapter checks committed state and uses the
+observation clock, static shape lookup and immutable geometry declarations.
+Read the [binding and ownership guide](../ms4-validation/integration.md) and
+[joint review](../ms4-validation/joint-r2.zh-CN.md) for current behavior.
+The table below records the earlier design discussion.
+
 The pinned implementations are core `75836858` and assets `61362a95`.
 The proposed names below describe a contract for review. They are not calls
 required by the example. No shared type, registration or dependency changes.

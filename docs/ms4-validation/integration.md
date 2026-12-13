@@ -7,6 +7,9 @@ It records the first observation after a reset, runs a command, saves an
 episode snapshot, and runs a second command. It then resets selected worlds,
 restores the snapshot, and replays the same second command.
 
+The [joint validation report](joint-r2.zh-CN.md) lists the tested versions,
+asset evidence, camera checks and limits on GPU reproducibility.
+
 ## Run from the repository root
 
 Use a fresh output directory for each run. The example needs the Newton
@@ -45,7 +48,7 @@ digest, even if its clock matches another event.
 
 | File or field | Meaning |
 | --- | --- |
-| `assets.json` | Exact Panda and table asset versions, dependency graph, per-file digests, XML and builder evidence, framework and solver identity |
+| `assets.json` | Panda and table versions, dependency graph, per-file digests, XML reads, declared geometry inputs, framework and solver identity |
 | `run.json → asset_manifest_sha256` | The manifest's own canonical digest. The verifier also checks the referenced files offline. |
 | `runtime.requested`, `runtime.simulation.compiled` | Arguments and actual simulation settings including solver, integrator, device and physics graph |
 | `runtime.vision` | Actual camera backend, pose and render devices, requested channels, calibration, labels and visual graph status after sampling |
@@ -63,6 +66,12 @@ refer to the same saved state. The third and sixth rows test continuation.
 | `reset_selected` | 8 | 0, 2, 0 | Reset worlds 2 and 0 with a new seed |
 | `restored` | 4 | 1, 1, 1 | Restore all worlds on the same model |
 | `replayed` | 8 | 2, 2, 2 | Second execution of the same command |
+
+Verify a manifest against the same installation that produced it. A source
+checkout records its Git revision and dirty flag. An installed wheel can
+report both as null. This difference changes the manifest digest even when
+the asset trees and observations agree. Keep the wheel digest alongside the
+recording when comparing installations.
 
 The snapshot belongs to the live environment. The files contain observations
 and replay inputs. They cannot restore arbitrary solver history in a different
@@ -106,7 +115,10 @@ other capture, step, reset, restore or close. The example makes host copies.
 - For each of `front` and `wrist` the channels are `rgb`, `depth`,
   `segmentation` and `pointcloud`. The world dimension remains present at
   `--worlds 1`. Depth is forward optical z in metres. The organized cloud
-  contains world XYZ in metres. Zero depth or zero instance ID means invalid.
+  contains world XYZ in metres. Zero depth or zero instance ID marks a miss.
+  For an invalid optical pose Newton returns a non-finite pose, depth and
+  point cloud, instance ID −1 and zero RGB. RGB alone cannot diagnose this.
+  Check the pose on device or call `frame.parameters()` on the host.
 - Each view also carries `intrinsic_cv`, `extrinsic_cv` (world to optical)
   and `cam2world_gl` (GL camera to world). Read the instance labels for that
   particular scene. The labels are independent of the asset catalog IDs.
@@ -125,8 +137,10 @@ other capture, step, reset, restore or close. The example makes host copies.
    For this adapter the physics and render scene share one Newton simulation.
    Verification errors after construction close the task. Bind cameras only
    after the model and initial episode are ready.
-2. The caller owns the task until `VisionEnv` construction succeeds. The
-   wrapper then closes the camera resources and task. A low-level
+2. By default `VisionEnv` closes the task even if construction fails. This
+   example passes `close_on_init_error=False` because the surrounding block
+   handles failures during both camera creation and binding. On success the
+   wrapper closes the camera resources and task. A low-level
    `NewtonSource` only borrows the model. Use the same current Warp stream
    for stepping and capture, or explicitly sequence the streams.
 3. Read `get_observation_clock()` between steps. A manual physics tick
@@ -147,6 +161,13 @@ other capture, step, reset, restore or close. The example makes host copies.
    recorder's construction callback and return the native task. The
    [composition test](../../tests/integration/test_component_isolation.py)
    checks that the pinned manifest still matches.
+
+For a compiled scene, read `task.scene.physics_sim.get_geometry_sources()`
+at an observation boundary. Match instance, optional link, role and part
+within that scene. The frozen records retain world membership and declared
+inputs even if a builder is reused. Follow [asset evidence](../assets/api.md#probe-diagnostics)
+for verified file reads. A record can produce multiple native shapes.
+Refresh the mapping after a rebuild.
 
 The common clock exposes no Newton arrays. Static shape indices, pose
 buffers and solver history remain backend-specific. Qualification here covers

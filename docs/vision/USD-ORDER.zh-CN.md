@@ -2,7 +2,9 @@
 
 # 转换版 Panda USD 的加载顺序差异
 
-**状态为待 Core 和 Asset 评审。** 同一份转换版 Panda USD 在 Linux CPU 上经 `check_backend(..., "newton.steel")` 探测，结果取决于首次打开 USD 场景与加载 Newton 的先后。指定核心和补充集成核心都能复现。当前不应将此资产与 Steel 的组合作为稳定支持项。主验收的原生 PickCube 使用内置 Panda URDF，不经过这个 USD 文件。
+**联合 R2 已修复下述 Panda 反例。** [新进程复验](../assets/joint-r2.zh-CN.md)在两种顺序下均读到 17 条没有隐式覆盖的碰撞记录，Steel 均编译成功。显式声明的不支持参数仍会被拒绝。该结论仅覆盖所测 CPU 夹具和参数。原生 PickCube 使用内置 Panda URDF。
+
+以下保留修复前的诊断记录。同一份转换版 Panda USD 在 Linux CPU 上经 `check_backend(..., "newton.steel")` 探测，曾因首次打开 USD 场景与加载 Newton 的先后产生不同结果。
 
 ## 观察结果
 

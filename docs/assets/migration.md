@@ -30,8 +30,10 @@ known robot or visual before a run, call `manager.inspect("panda", "table")`.
 To capture actual observations, wrap the **construction** of a new environment
 with `AssetRecorder.build_environment`. Explicitly list all robot descriptions
 and file-backed scene assets visible in that environment. The adapter checks
-the agent path, available XML byte digests and retained builder records against
-the selected resource graphs. It rejects unknown observed builder files. See
+the agent path, available XML byte digests and compiled geometry sources against
+the selected resource graphs. Older adapters may read retained builders. An
+unrecognized input file fails verification. A declared file is distinct from
+an observed byte read. See
 [record_pickcube.py](../../examples/assets/record_pickcube.py) for cleanup and
 a sidecar runtime report. For an environment you do not own, use
 `observe_environment` and keep the original lifecycle.
@@ -107,7 +109,15 @@ this stack and those operations.
 | Shipped xArm6 in Empty | Stepped | Rejected joint friction |
 | Table GLB | Static visual compiled | Static visual compiled |
 | MJCF features and cartpole | Compiled | Rejected shape engine parameters |
-| Converted USD Panda, ant and humanoid | Compiled | Rejected shape engine parameters |
+| Converted Panda USD, joint R2 | Compiled | Compiled with 17 collision records |
+| Converted ant and humanoid USD, joint R2 | Both compiled | Rejected shape engine parameters on both |
+
+The [original Panda failure](../vision/USD-ORDER.zh-CN.md) depended on the
+order of USD and Newton initialization. The [joint R2 check](joint-r2.zh-CN.md)
+separates optional schema fallbacks from authored defaults. In both import
+orders the converted Panda now compiles, while the ant and humanoid retain
+their MuJoCo shape settings. Explicit zero and nonzero contact margins still
+fail Steel admission. These are raw CPU compile probes.
 
 The [paired trajectory test](../../tests/asset_manager/test_recording.py) also
 runs two parallel worlds with and without recording on each CPU backend. It

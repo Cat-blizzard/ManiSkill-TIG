@@ -5,7 +5,9 @@
 Use the [coverage matrix and risk register](AUDIT.md) for scope. See the
 [first acceptance record](HANDOFF.zh-CN.md),
 [R2 tool verification](R2-STAGE1.zh-CN.md) and
-[R2 joint acceptance](R2-ACCEPTANCE.zh-CN.md) for measured outcomes. The QA
+[R2 joint acceptance](R2-ACCEPTANCE.zh-CN.md) for measured outcomes.
+The [integration review](../ms4-validation/joint-r2.zh-CN.md) separately covers
+the main Linux suite, solver measurements and release decision. The QA
 branch carries tests and tools. Its Git history excludes the two development
 branches.
 

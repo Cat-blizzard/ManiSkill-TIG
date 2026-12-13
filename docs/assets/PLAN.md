@@ -7,9 +7,11 @@ and [acceptance checklist](acceptance.md) accompany this plan.
 
 ## Phase 2
 
-Continue from archived asset commit `61362a95`. The [phase 2 plan](docs/assets/phase2-plan.md)
-and [acceptance gates](docs/assets/phase2-acceptance.md) cover core `75836858`,
+Continue from archived asset commit `61362a95`. The [phase 2 plan](phase2-plan.md)
+and [acceptance gates](phase2-acceptance.md) cover core `75836858`,
 vision `abcf45a5`, run evidence, lifecycle, relocation and reliability.
+The [R2 asset checks](joint-r2.zh-CN.md) and [joint review](../ms4-validation/joint-r2.zh-CN.md)
+record the subsequent integrated behavior.
 The completed initial delivery plan remains below.
 
 ## Boundaries

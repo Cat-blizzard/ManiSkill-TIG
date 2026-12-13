@@ -1,5 +1,10 @@
 # Linux reliability checkpoint for ManiSkill 4
 
+For the current development candidate, see the [R2 joint review](joint-r2.zh-CN.md).
+It includes the fixed-camera and wrist reprojection results, the new joint
+limit evidence and the remaining solver and CUDA issues. The tables below
+describe the earlier baseline.
+
 **13 December 2026 · Development snapshot.** The tested core revision is
 `31d901be7654a64c8213a9bb6f3e347608b0681e`. This directory adds documentation
 and aggregate measurements. Historical runs retain their original conditions.

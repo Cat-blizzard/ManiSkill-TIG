@@ -1,0 +1,3954 @@
+{
+  "scope": "R2 Linux integration. Independent QA requires review. No release or new training.",
+  "runtime_tree": "2f62be69be352b1e3a544c8bd52fa9077a8fe484",
+  "nodes": {
+    "revisions": {
+      "rc": "47d8bdeb092b4b1fae62244156fbf27c45807ef3",
+      "tools": "0d73fcea37dc6f45ec0fa842ad1d093757e65775"
+    },
+    "results": {
+      "tools": {
+        "unique": {
+          "pass": 1291,
+          "xfail": 1
+        },
+        "suites": {
+          "CPU": {
+            "module_unavailable": 1,
+            "pass": 1159,
+            "xfail": 1
+          },
+          "GPU": {
+            "module_unavailable": 1,
+            "pass": 98
+          },
+          "TorchCPU": {
+            "pass": 3
+          },
+          "TorchGPU": {
+            "pass": 2
+          },
+          "PPO": {
+            "pass": 32
+          }
+        },
+        "duplicated": [
+          "tests/envs/test_gymnasium.py::test_gymnasium_env_checker",
+          "tests/envs/test_gymnasium.py::test_gymnasium_episode_boundary",
+          "tests/envs/test_gymnasium.py::test_gymnasium_no_silent_batch_squeeze"
+        ],
+        "added_after_revision": []
+      },
+      "rc": {
+        "unique": {
+          "pass": 1289,
+          "xfail": 1
+        },
+        "suites": {
+          "CPU": {
+            "module_unavailable": 1,
+            "pass": 1157,
+            "xfail": 1
+          },
+          "GPU": {
+            "module_unavailable": 1,
+            "pass": 98
+          },
+          "TorchCPU": {
+            "pass": 3
+          },
+          "TorchGPU": {
+            "pass": 2
+          },
+          "PPO": {
+            "pass": 32
+          }
+        },
+        "duplicated": [
+          "tests/envs/test_gymnasium.py::test_gymnasium_env_checker",
+          "tests/envs/test_gymnasium.py::test_gymnasium_episode_boundary",
+          "tests/envs/test_gymnasium.py::test_gymnasium_no_silent_batch_squeeze"
+        ],
+        "added_after_revision": [
+          "tests/qa/test_packages.py::test_duplicate_precedence",
+          "tests/qa/test_packages.py::test_optional_path_is_child_only"
+        ]
+      }
+    },
+    "sha256": {
+      "tool-nodes-main.json": "a539fbbfcaa377d465415e0d7a6cd09375604a4bfe848e30a4acfb493935e8f6",
+      "tool-nodes-vision.json": "4b8387ce83840e19237b8c9672bd92edc1ca3b7c598ea49f2c19fe69237a566f",
+      "tool-nodes-examples.json": "8ebf8cd775574ce3426e0625dd9659d7230802a174013f9bb0727b762e8443fc",
+      "toolsCPU.xml": "3fe9804831646e62a57453361fd96f2c47ee4ef2d58f538faa3b4cc3242abf3b",
+      "toolsGPU.xml": "949df4035344199c3a55ea790c0464f2b25f86337ada1795cac8d8d75f2e5b57",
+      "toolsTorchCPU.xml": "bb387e10db2e8d6b47583a7115049e7289f88c35447c1c7f5ef3f5d8738dd633",
+      "toolsTorchGPU.xml": "1ddc37e314d1ddc5e2e51db3d2db582429f284ef0d2f7b7d2e192b2e074feaa7",
+      "toolsPPO.xml": "128b92c85d7aff09e77dbe097e6880199b7cbb77246e2073493e1b0737157674",
+      "rcCPU.xml": "27e95e8e2edfaea1b44dda451295f8c7d1e21f4e95c1947352ec34f67ed279a3",
+      "rcGPU.xml": "c9ecfdd991d683c500b071acac46e9e802cebab7e2dfbfbdce39096e9a3fa241",
+      "rcTorchCPU.xml": "5fc5b0195946f22223daa496113595c0a061b43b06dcd3af05a26b546da6c687",
+      "rcTorchGPU.xml": "2fd2230f862a9cf40bf6456579069ace34058879eba9b11e8cf4c4d51726ce9a",
+      "rcPPO.xml": "398eb59cb4edd8bcc194ccc2031fd22ce68924565e3b1ca2c6b5d15512b8495e"
+    }
+  },
+  "pyright_files_by_selection": {
+    "rcTypes": {
+      "core": 175,
+      "combined": 100,
+      "extra": 10,
+      "ppo": 5,
+      "ms3": 3
+    },
+    "toolsTypes": {
+      "core": 175,
+      "combined": 102,
+      "extra": 10,
+      "ppo": 5,
+      "ms3": 3
+    }
+  },
+  "independent_records": {
+    "assets": "6b0e603ca61d7afe12ba3e057e523495b6263eda3c4687d5ceaf850410a46ca5",
+    "vision": "38ba01159bdeb14d819b5d9bea7e7f17be0672e3fbc702b7e62ee9dd8c0e29a2",
+    "qa-original": "06763ef68bcdde9ec469b268bbd4e42ab89c87bb857dd03c034c1a5b786c84d1",
+    "qa-reviewed": "077534cfa50a0722e4922ffa0a09d1a2adc6d409c8ff8c5eb84c6b165a1d804d",
+    "qa-offline": "37346c362a056de235699b5968afd52ce4f0f70b2d1e3f5a9b31407864fadadb"
+  },
+  "assets": {
+    "matched_git_blobs": 1173,
+    "orders": {
+      "all_reports_equal": true,
+      "checks_sha256": "51ded23ba5911ac6574d350c23d2463e8f31474e264fcccebde3ab5decd8f1de",
+      "panda_collisions": 17,
+      "panda_steel_solver": "SolverSteel",
+      "rejected_before_compile": [
+        "alternate",
+        "mjcf",
+        "nonzero",
+        "zero"
+      ],
+      "reports_per_process": 11
+    },
+    "identities": {
+      "mj_warp": {
+        "asset_ids": {
+          "panda": {
+            "tree_sha256": "28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c",
+            "version": "sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c"
+          },
+          "table": {
+            "tree_sha256": "49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d",
+            "version": "sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+          }
+        },
+        "binding_generation": [
+          1,
+          2
+        ],
+        "device": "cpu",
+        "geometry_count": 34,
+        "geometry_sources_equal": true,
+        "manifest_sha256": "2e8093a556b2e42b946892e9503fec38dbde7f43c0e3df7d89a3590b682514ec",
+        "offline_verify": true,
+        "old_source_error": "observation requires a compiled scene",
+        "read": {
+          "unknown": 21,
+          "verified_bytes": 2
+        },
+        "run_sha256": "42b4312f461ed9dbf0eef1d2dc9ce439e9cffccc3a2e2611a8c7698e14546e22",
+        "scene_generation": [
+          1,
+          2
+        ],
+        "session_generation": [
+          0,
+          1
+        ],
+        "solver": "SolverMuJoCo",
+        "topology_sha256": "6358ce9526a7439305c0cc04d47719d29cd81681013ee6b6fbe4ef0db611a255",
+        "visual_parts": 27,
+        "visual_sha256": "ea77362d3e47b0265eed36c9e9316ba8ff05552eca152da62c8150888fbc55e1",
+        "visuals_equal": true,
+        "worlds": 2
+      },
+      "steel": {
+        "asset_ids": {
+          "panda": {
+            "tree_sha256": "28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c",
+            "version": "sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c"
+          },
+          "table": {
+            "tree_sha256": "49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d",
+            "version": "sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+          }
+        },
+        "binding_generation": [
+          1,
+          2
+        ],
+        "device": "cpu",
+        "geometry_count": 34,
+        "geometry_sources_equal": true,
+        "manifest_sha256": "4bf1a5db3e1226e8137aa0475b8726eb6e59ed8dc99beb36fbe2bc844695441c",
+        "offline_verify": true,
+        "old_source_error": "observation requires a compiled scene",
+        "read": {
+          "unknown": 21,
+          "verified_bytes": 2
+        },
+        "run_sha256": "8948b06761e2df47f17dd32b4f67aaf2e9333d1d92997ed686bdaa42b3658282",
+        "scene_generation": [
+          1,
+          2
+        ],
+        "session_generation": [
+          0,
+          1
+        ],
+        "solver": "SolverSteel",
+        "topology_sha256": "6358ce9526a7439305c0cc04d47719d29cd81681013ee6b6fbe4ef0db611a255",
+        "visual_parts": 27,
+        "visual_sha256": "d95a3e42085bfcb2cbe64436d3577910364894fab1b7deba9f8e5c96f472d18c",
+        "visuals_equal": true,
+        "worlds": 2
+      }
+    },
+    "versions": {
+      "mujoco": "3.17.0",
+      "mujoco-warp": "3.17.0",
+      "newton": "1.8.0",
+      "usd-core": "26.8",
+      "warp-lang": "1.19.0"
+    }
+  },
+  "asset_cpu": {
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "63",
+    "time": "64.055"
+  },
+  "vision_cpu": {
+    "device": "cpu",
+    "exported_git_blobs_verified": 1173,
+    "suites": {
+      "tests.vision.test_optical_pose": 2,
+      "tests.vision.test_lifecycle": 12,
+      "tests.vision.probe_interrupted": 4,
+      "tests.vision.test_scene": 1,
+      "tests.vision.test_osmesa": 1,
+      "tests.integration.test_scene_lifetime": 5,
+      "tests.integration.test_observation_clock": 4,
+      "tests.integration.test_interrupted_step": 6,
+      "tests.integration.test_pickcube_recording": 4,
+      "tests.envs.test_episode_reset": 1,
+      "tests.envs.test_invalid_writes": 1,
+      "tests.sim.newton.test_actor": 1
+    },
+    "pytest_selected": 42,
+    "not_passed": [],
+    "qa_case_c": "pass",
+    "qa_seeds": [
+      2800,
+      45
+    ],
+    "camera_errors": {
+      "original": [],
+      "restored": [],
+      "rebuilt": []
+    },
+    "binding_generation": [
+      1,
+      2
+    ],
+    "viewer_failure_probes": 4
+  },
+  "qa": {
+    "status": "attention",
+    "target": "47d8bdeb092b4b1fae62244156fbf27c45807ef3",
+    "tree": "2f62be69be352b1e3a544c8bd52fa9077a8fe484",
+    "probe_sha256": "f66a196fd98e48847ec9040d8377e99a10fe68b05c3aa855523a420721a16f67",
+    "pooled_ordinary_cuda_controls_per_mode": 4,
+    "pooled_range_differences": {
+      "AB": {
+        "disjoint": 6,
+        "max_gap": 1.862645149230957e-09
+      },
+      "AC": {
+        "disjoint": 9,
+        "max_gap": 8.164001030763757e-09
+      },
+      "AD": {
+        "disjoint": 8,
+        "max_gap": 9.313225746154785e-10
+      },
+      "BD": {
+        "disjoint": 0,
+        "max_gap": 0.0
+      },
+      "CD": {
+        "disjoint": 4,
+        "max_gap": 1.862645149230957e-09
+      }
+    },
+    "limitations": [
+      "Three actions, two worlds. No sustained grasp or long-run measurements.",
+      "Initial camera frames retained. CUDA ranges are descriptive.",
+      "Historical physics only. No new physical benchmark or training run."
+    ]
+  },
+  "wheel_sha256": "0da290a63678a2f27605869931dd9b4b083633d2ae7de4f0a4c10fbc5807d675",
+  "wheel_and_checkout_cpu": {
+    "implicitfast": {
+      "source_manifest": "9cfd5fbc9efc89b15dea86cdfa6dda2c65a14c69db9629882ed1a94f7e07f367",
+      "wheel_manifest": "f100d6ebc701fc170401854194144e26521f1f4a8eef6e34bba30c370c6bd163",
+      "versions": {
+        "mani_skill": "4.0.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.5.1",
+        "python": "3.13.5",
+        "warp-lang": "1.19.0"
+      },
+      "arrays": 105,
+      "events": [
+        "initial",
+        "checkpoint",
+        "next",
+        "reset_selected",
+        "restored",
+        "replayed"
+      ]
+    },
+    "discrete": {
+      "source_manifest": "9cfd5fbc9efc89b15dea86cdfa6dda2c65a14c69db9629882ed1a94f7e07f367",
+      "wheel_manifest": "f100d6ebc701fc170401854194144e26521f1f4a8eef6e34bba30c370c6bd163",
+      "versions": {
+        "mani_skill": "4.0.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.5.1",
+        "python": "3.13.5",
+        "warp-lang": "1.19.0"
+      },
+      "arrays": 105,
+      "events": [
+        "initial",
+        "checkpoint",
+        "next",
+        "reset_selected",
+        "restored",
+        "replayed"
+      ]
+    },
+    "steel": {
+      "source_manifest": "c042df8fea2ad25948a0167aaf1cdea5600c038440e822cc84ed5f16b9749bba",
+      "wheel_manifest": "d921846975ccb36dbeb31928cb6dba5cd425258b1dc05950f39fdfb1c4b2746f",
+      "versions": {
+        "mani_skill": "4.0.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.5.1",
+        "python": "3.13.5",
+        "warp-lang": "1.19.0"
+      },
+      "arrays": 105,
+      "events": [
+        "initial",
+        "checkpoint",
+        "next",
+        "reset_selected",
+        "restored",
+        "replayed"
+      ]
+    },
+    "source-camera": {
+      "orth": 3.3434541046872823e-07,
+      "px": 1.5963991181422443e-05,
+      "xyz": 3.4673002957674726e-07
+    },
+    "wheel-camera": {
+      "orth": 3.3434541046872823e-07,
+      "px": 1.5963991181422443e-05,
+      "xyz": 3.4673002957674726e-07
+    },
+    "usd": {
+      "0": "failed",
+      "0.003": "failed",
+      "admitted": "SolverSteel",
+      "clean": 17
+    }
+  },
+  "usd_order_cpu": {
+    "panda": {
+      "newton.steel": {
+        "status": "compiled",
+        "solver": "SolverSteel",
+        "device": "cpu",
+        "stage": "complete",
+        "hash": "69a3fbd7c498caab4edc0e0372398c0266ec009859b6ed57a4f8bd7036a4c102",
+        "count": 17,
+        "overrides": 0
+      },
+      "newton.mj_warp": {
+        "status": "compiled",
+        "solver": "SolverMuJoCo",
+        "device": "cpu",
+        "stage": "complete",
+        "hash": "69a3fbd7c498caab4edc0e0372398c0266ec009859b6ed57a4f8bd7036a4c102",
+        "count": 17,
+        "overrides": 0
+      }
+    },
+    "ant": {
+      "newton.steel": {
+        "status": "failed",
+        "solver": null,
+        "device": null,
+        "stage": "build",
+        "hash": "0d27e567720daf47d1776bef1975f20ac0d3f8017968d41c55c12f2bb0be02b6",
+        "count": 14,
+        "overrides": 14
+      },
+      "newton.mj_warp": {
+        "status": "compiled",
+        "solver": "SolverMuJoCo",
+        "device": "cpu",
+        "stage": "complete",
+        "hash": "0d27e567720daf47d1776bef1975f20ac0d3f8017968d41c55c12f2bb0be02b6",
+        "count": 14,
+        "overrides": 14
+      }
+    },
+    "humanoid": {
+      "newton.steel": {
+        "status": "failed",
+        "solver": null,
+        "device": null,
+        "stage": "build",
+        "hash": "e8eaa7e585bc7f0e35edd3317a1b65887890dfe16766f6fc2e6ecb2d07898e57",
+        "count": 20,
+        "overrides": 20
+      },
+      "newton.mj_warp": {
+        "status": "compiled",
+        "solver": "SolverMuJoCo",
+        "device": "cpu",
+        "stage": "complete",
+        "hash": "e8eaa7e585bc7f0e35edd3317a1b65887890dfe16766f6fc2e6ecb2d07898e57",
+        "count": 20,
+        "overrides": 20
+      }
+    }
+  },
+  "cuda_pickcube_controls": {
+    "process_order": "ABDCBCADCDBADACB",
+    "ordinary_resets_per_mode": 8,
+    "boundaries": [
+      "initial",
+      "action1",
+      "partial_reset",
+      "action2",
+      "action3"
+    ],
+    "independent_of_qa": true,
+    "range_disjoint_by_pair": {
+      "AB": 0,
+      "AC": 0,
+      "AD": 0,
+      "BD": 0,
+      "CD": 0
+    },
+    "state_max_abs_by_pair": {
+      "AB": 3.450550138950348e-07,
+      "AC": 3.6368146538734436e-07,
+      "AD": 1.6763806343078613e-07,
+      "BD": 4.102475941181183e-07,
+      "CD": 4.1956081986427307e-07
+    },
+    "held_process": {
+      "original": {
+        "outside": 188,
+        "entries": 6720,
+        "held_processes_with_excursions": 16,
+        "max_gap": 1.3923272490501404e-07,
+        "outside_by_boundary": [
+          0,
+          60,
+          20,
+          49,
+          59
+        ]
+      },
+      "reset": {
+        "outside": 206,
+        "entries": 6720,
+        "held_processes_with_excursions": 16,
+        "max_gap": 5.960464477539063e-08,
+        "outside_by_boundary": [
+          0,
+          69,
+          12,
+          51,
+          74
+        ]
+      },
+      "restored": {
+        "outside": 242,
+        "entries": 6720,
+        "held_processes_with_excursions": 16,
+        "max_gap": 2.5425106287002563e-07,
+        "outside_by_boundary": [
+          0,
+          84,
+          28,
+          57,
+          73
+        ]
+      },
+      "rebuilt": {
+        "outside": 247,
+        "entries": 6720,
+        "held_processes_with_excursions": 16,
+        "max_gap": 2.761371433734894e-07,
+        "outside_by_boundary": [
+          0,
+          79,
+          15,
+          61,
+          92
+        ]
+      }
+    },
+    "conditioned_on": "Leave each process out. Bound by the six ordinary resets of the other three processes of its own case. No pass threshold."
+  },
+  "vision_lifetimes": {
+    "steps": 1500,
+    "cycles": 8,
+    "reset_worlds": 480,
+    "stable_buffers_checked": 4,
+    "collected_wrappers": 9,
+    "steady": {
+      "samples": 11,
+      "process_mib_range": [
+        760,
+        760
+      ],
+      "active_warp_mib_range": [
+        100.34926319122314,
+        100.34926319122314
+      ]
+    },
+    "rebound": {
+      "samples": 8,
+      "process_mib_range": [
+        760,
+        952
+      ],
+      "active_warp_mib_range": [
+        125.74250793457031,
+        303.4952211380005
+      ]
+    },
+    "released": {
+      "samples": 9,
+      "process_mib_range": [
+        630,
+        630
+      ],
+      "active_warp_mib_range": [
+        0.012206077575683594,
+        0.012206077575683594
+      ]
+    }
+  },
+  "rebuild_active_warp_mib": {
+    "raw": {
+      "9b691aed": [
+        33.9546537399292,
+        59.34789848327637,
+        84.74114322662354,
+        110.1343879699707,
+        135.52763271331787,
+        160.92087745666504,
+        186.3141222000122,
+        33.9546537399292
+      ],
+      "47d8bdeb": [
+        33.9546537399292,
+        59.34789848327637,
+        84.74114322662354,
+        110.1343879699707,
+        135.52763271331787,
+        160.92087745666504,
+        186.3141222000122,
+        33.9546537399292
+      ]
+    },
+    "cameras": {
+      "9b691aed": [
+        68.14780807495117,
+        93.54105281829834,
+        118.93429756164551,
+        144.32754230499268,
+        169.72078704833984,
+        195.114031791687,
+        220.50727653503418,
+        68.14780807495117
+      ],
+      "47d8bdeb": [
+        68.14780807495117,
+        93.54105281829834,
+        118.93429756164551,
+        144.32754230499268,
+        169.72078704833984,
+        195.114031791687,
+        220.50727653503418,
+        68.14780807495117
+      ]
+    },
+    "steel": {
+      "9b691aed": [
+        36.457655906677246,
+        61.003363609313965,
+        85.54907131195068,
+        110.0947790145874,
+        134.64048671722412,
+        159.18619441986084,
+        183.73190212249756,
+        36.457655906677246
+      ],
+      "47d8bdeb": [
+        36.457655906677246,
+        36.46089839935303,
+        36.46414089202881,
+        36.46738338470459,
+        36.47062587738037,
+        36.47386837005615,
+        36.477110862731934,
+        36.457655906677246
+      ]
+    }
+  },
+  "rejected_default_cuda_comparison": {
+    "saved": 20,
+    "case": "pinch-0.2-12",
+    "solver": "steel",
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      6,
+      9,
+      10,
+      11
+    ],
+    "sha256": "7f7d5ff1a201493e7b7fe775e43a0a41eb0ed2f081bc894ac2a3ac81c5fbb4be"
+  },
+  "ordered_cuda_probe_pairs_with_array_changes": {
+    "implicitfast": 9,
+    "discrete": 9,
+    "steel": 0
+  },
+  "physics": {
+    "quick": {
+      "baseline": {
+        "checks": 68,
+        "statuses": {
+          "exceeds": 22,
+          "pass": 27,
+          "recorded": 19
+        },
+        "unexplained": 5
+      },
+      "baseline_sha256": "921d3f222b8c1b3e40b3facf21b2a857f3728bf700cfe8cc4dcd0d6b30d436e3",
+      "candidate": {
+        "checks": 68,
+        "statuses": {
+          "exceeds": 22,
+          "pass": 27,
+          "recorded": 19
+        },
+        "unexplained": 5
+      },
+      "candidate_sha256": "89f0b15ec485ca62638db0be4f1719ff8eff7fc5ee56b23a37c7d329bbd6f417",
+      "changes": 0,
+      "discrepancies": 22,
+      "changed_measurements": {
+        "added": 4,
+        "changed": 4
+      },
+      "limits": {
+        "rows": 4,
+        "unsettled": 2,
+        "max_spread_m": 0.0,
+        "worlds": {
+          "1": 4
+        }
+      },
+      "outcomes": {
+        "PhysX CPU": {
+          "groups": 4,
+          "arrays": 28,
+          "labels": 140,
+          "changed": 0,
+          "changed_arrays": 0
+        },
+        "MS4 CPU": {
+          "groups": 4,
+          "arrays": 4,
+          "labels": 20,
+          "changed": 0,
+          "changed_arrays": 0
+        }
+      },
+      "changes_by_array": [],
+      "suite_exit": 0,
+      "compare_exit": 0,
+      "new_failures": [],
+      "baseline_commit": "31d901be7654",
+      "hardware": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 5090",
+        "driver": "580.95.05",
+        "memory_mib": 32607
+      },
+      "versions": {
+        "python": "3.13.5",
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1",
+        "mani_skill": "4.0.0"
+      },
+      "reference_manifest": "4002ebbf15224db0",
+      "capacity_check": "on",
+      "qa_guard": "no_new_regressions",
+      "replay_audit": {
+        "embedded_clean_source_receipts_each": 4,
+        "recording_sha256_verified": true,
+        "task_rows_with_non_source_metadata_changes": [],
+        "task_rows_with_changed_outcomes": [],
+        "changes_in_other_existing_measurements": []
+      }
+    },
+    "full": {
+      "baseline": {
+        "checks": 197,
+        "statuses": {
+          "exceeds": 47,
+          "pass": 106,
+          "recorded": 44
+        },
+        "unexplained": 27
+      },
+      "baseline_sha256": "bd4543d0ea178d6a978663913ac60aaa9063093c31fae9e3bb4987b0d6b75311",
+      "candidate": {
+        "checks": 197,
+        "statuses": {
+          "exceeds": 47,
+          "pass": 106,
+          "recorded": 44
+        },
+        "unexplained": 27
+      },
+      "candidate_sha256": "97eaf5da82d3101c62679d40234ee2fbc5fea30f061c078db2cc08ec7e8515ff",
+      "changes": 11,
+      "discrepancies": 47,
+      "changed_measurements": {
+        "added": 72,
+        "changed": 32
+      },
+      "limits": {
+        "rows": 72,
+        "unsettled": 54,
+        "max_spread_m": 0.0,
+        "worlds": {
+          "1": 54,
+          "1024": 18
+        }
+      },
+      "outcomes": {
+        "PhysX CPU": {
+          "groups": 8,
+          "arrays": 56,
+          "labels": 2800,
+          "changed": 0,
+          "changed_arrays": 0
+        },
+        "PhysX GPU": {
+          "groups": 8,
+          "arrays": 128,
+          "labels": 6400,
+          "changed": 0,
+          "changed_arrays": 0
+        },
+        "MS4 CPU": {
+          "groups": 16,
+          "arrays": 64,
+          "labels": 3200,
+          "changed": 0,
+          "changed_arrays": 0
+        },
+        "MS4 GPU": {
+          "groups": 16,
+          "arrays": 144,
+          "labels": 14800,
+          "changed": 1042,
+          "changed_arrays": 102
+        }
+      },
+      "changes_by_array": [
+        {
+          "name": "pickcube_100hz/MS4 GPU",
+          "field": "settled__success",
+          "changed": [
+            7
+          ]
+        },
+        {
+          "name": "pickcube_100hz/MS4 GPU",
+          "field": "perturbed_3__success",
+          "changed": [
+            39
+          ]
+        },
+        {
+          "name": "pickcube_100hz/MS4 GPU",
+          "field": "repeated_3__success",
+          "changed": [
+            7
+          ]
+        },
+        {
+          "name": "pickcube_100hz/MS4 GPU",
+          "field": "copies__success",
+          "changed": [
+            148
+          ]
+        },
+        {
+          "name": "pickcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "field": "plain__success",
+          "changed": [
+            22
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "plain__success",
+          "changed": [
+            21,
+            30
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "perturbed_0__success",
+          "changed": [
+            16,
+            21,
+            30
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "perturbed_1__success",
+          "changed": [
+            16
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "perturbed_2__success",
+          "changed": [
+            16,
+            41
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "perturbed_3__success",
+          "changed": [
+            21,
+            30
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "perturbed_4__success",
+          "changed": [
+            39
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "repeated_1__success",
+          "changed": [
+            16,
+            21,
+            30,
+            41
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "repeated_2__success",
+          "changed": [
+            16
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "repeated_3__success",
+          "changed": [
+            30
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "repeated_4__success",
+          "changed": [
+            16,
+            30,
+            45
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "shuffled_1__success",
+          "changed": [
+            16,
+            30
+          ]
+        },
+        {
+          "name": "pickcube_240hz/MS4 GPU",
+          "field": "copies__success",
+          "changed": [
+            324,
+            328,
+            330,
+            333,
+            334,
+            337,
+            339,
+            420,
+            422,
+            426,
+            427,
+            432,
+            461,
+            478,
+            601,
+            602,
+            603,
+            605,
+            606,
+            607,
+            610,
+            611,
+            616,
+            618,
+            619,
+            788,
+            797,
+            831,
+            837,
+            900,
+            902
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "plain__success",
+          "changed": [
+            0,
+            4,
+            8,
+            28,
+            43
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "settled__success",
+          "changed": [
+            8,
+            28,
+            47
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "perturbed_0__success",
+          "changed": [
+            7,
+            10
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "perturbed_1__success",
+          "changed": [
+            0,
+            2,
+            4,
+            10,
+            20,
+            33,
+            34,
+            43,
+            44,
+            47,
+            49
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "perturbed_2__success",
+          "changed": [
+            0,
+            5,
+            46
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "perturbed_3__success",
+          "changed": [
+            4,
+            7,
+            10,
+            12,
+            14,
+            44
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "perturbed_4__success",
+          "changed": [
+            0,
+            2,
+            3,
+            4,
+            5,
+            7,
+            10,
+            13,
+            20,
+            33,
+            34,
+            47
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "repeated_1__success",
+          "changed": [
+            0,
+            8,
+            24,
+            28,
+            43
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "repeated_2__success",
+          "changed": [
+            0,
+            5,
+            14,
+            20,
+            24,
+            28,
+            43,
+            46
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "repeated_3__success",
+          "changed": [
+            4,
+            5,
+            10,
+            14,
+            16,
+            18,
+            28,
+            36
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "repeated_4__success",
+          "changed": [
+            3,
+            5,
+            7,
+            16,
+            20,
+            24,
+            44
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "shuffled_0__success",
+          "changed": [
+            0,
+            3,
+            5,
+            7,
+            8,
+            14,
+            16,
+            18,
+            28,
+            43
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "shuffled_1__success",
+          "changed": [
+            0,
+            2,
+            5,
+            8,
+            14,
+            16,
+            39,
+            47,
+            49
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "shuffled_2__success",
+          "changed": [
+            4,
+            5,
+            7,
+            16,
+            24,
+            28,
+            34,
+            43,
+            47,
+            49
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "shuffled_3__success",
+          "changed": [
+            0,
+            3,
+            5,
+            10,
+            24,
+            28,
+            34,
+            36
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "shuffled_4__success",
+          "changed": [
+            0,
+            14,
+            18,
+            20,
+            24,
+            28,
+            36,
+            43,
+            46,
+            47
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU",
+          "field": "copies__success",
+          "changed": [
+            1,
+            2,
+            5,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            17,
+            19,
+            41,
+            46,
+            52,
+            54,
+            58,
+            60,
+            63,
+            69,
+            71,
+            72,
+            78,
+            81,
+            85,
+            87,
+            89,
+            92,
+            94,
+            96,
+            97,
+            98,
+            99,
+            102,
+            103,
+            105,
+            108,
+            109,
+            110,
+            112,
+            113,
+            114,
+            116,
+            117,
+            119,
+            143,
+            144,
+            145,
+            146,
+            147,
+            156,
+            157,
+            160,
+            161,
+            162,
+            164,
+            165,
+            168,
+            173,
+            174,
+            175,
+            177,
+            201,
+            202,
+            204,
+            207,
+            208,
+            209,
+            210,
+            211,
+            213,
+            214,
+            215,
+            217,
+            253,
+            264,
+            283,
+            287,
+            290,
+            291,
+            292,
+            295,
+            298,
+            320,
+            324,
+            326,
+            329,
+            331,
+            333,
+            335,
+            361,
+            362,
+            363,
+            364,
+            374,
+            375,
+            377,
+            379,
+            400,
+            404,
+            412,
+            418,
+            419,
+            480,
+            485,
+            488,
+            489,
+            498,
+            560,
+            567,
+            568,
+            569,
+            570,
+            571,
+            574,
+            575,
+            577,
+            578,
+            579,
+            682,
+            720,
+            722,
+            723,
+            724,
+            725,
+            727,
+            731,
+            733,
+            734,
+            735,
+            736,
+            737,
+            738,
+            794,
+            860,
+            861,
+            863,
+            868,
+            870,
+            873,
+            876,
+            878,
+            895,
+            946,
+            947,
+            949,
+            980,
+            981,
+            983,
+            986,
+            991,
+            997
+          ]
+        },
+        {
+          "name": "pushcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "field": "plain__success",
+          "changed": [
+            5,
+            14,
+            21,
+            27,
+            28,
+            33,
+            34
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "plain__success",
+          "changed": [
+            2,
+            3,
+            19,
+            23,
+            28,
+            30,
+            31,
+            33,
+            38,
+            47,
+            48
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "settled__success",
+          "changed": [
+            5,
+            17,
+            19,
+            20,
+            27,
+            28,
+            30,
+            32,
+            33,
+            34,
+            38,
+            40,
+            49
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "perturbed_0__success",
+          "changed": [
+            3,
+            15,
+            18,
+            24,
+            27,
+            30,
+            34,
+            40,
+            43
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "perturbed_1__success",
+          "changed": [
+            5,
+            19,
+            27,
+            28,
+            30,
+            31,
+            32,
+            39,
+            41,
+            46,
+            47
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "perturbed_2__success",
+          "changed": [
+            1,
+            3,
+            18,
+            19,
+            23,
+            24,
+            28,
+            32,
+            38,
+            42,
+            46,
+            47,
+            48
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "perturbed_3__success",
+          "changed": [
+            1,
+            14,
+            19,
+            23,
+            26,
+            30,
+            31,
+            38,
+            41,
+            46,
+            48,
+            49
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "perturbed_4__success",
+          "changed": [
+            0,
+            3,
+            7,
+            15,
+            16,
+            17,
+            27,
+            30,
+            33,
+            40,
+            46,
+            48
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "repeated_1__success",
+          "changed": [
+            1,
+            8,
+            15,
+            20,
+            23,
+            30,
+            32,
+            34,
+            42
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "repeated_2__success",
+          "changed": [
+            3,
+            5,
+            8,
+            18,
+            19,
+            20,
+            26,
+            27,
+            30,
+            32,
+            34,
+            39,
+            42
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "repeated_3__success",
+          "changed": [
+            23,
+            27,
+            28,
+            32,
+            40,
+            42,
+            48
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "repeated_4__success",
+          "changed": [
+            8,
+            13,
+            18,
+            19,
+            26,
+            34
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "shuffled_0__success",
+          "changed": [
+            3,
+            10,
+            18,
+            30,
+            32,
+            38
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "shuffled_1__success",
+          "changed": [
+            1,
+            6,
+            8,
+            20,
+            23,
+            26,
+            31,
+            32,
+            34
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "shuffled_2__success",
+          "changed": [
+            1,
+            8,
+            18,
+            24,
+            26,
+            27,
+            30,
+            31,
+            32,
+            41,
+            47,
+            48,
+            49
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "shuffled_3__success",
+          "changed": [
+            3,
+            5,
+            18,
+            19,
+            20,
+            24,
+            26,
+            27,
+            28,
+            30,
+            31,
+            34,
+            37
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "shuffled_4__success",
+          "changed": [
+            18,
+            20,
+            23,
+            28,
+            38,
+            39,
+            48
+          ]
+        },
+        {
+          "name": "pushcube_240hz/MS4 GPU",
+          "field": "copies__success",
+          "changed": [
+            21,
+            23,
+            24,
+            25,
+            26,
+            27,
+            29,
+            31,
+            32,
+            33,
+            34,
+            37,
+            39,
+            46,
+            60,
+            61,
+            63,
+            65,
+            69,
+            70,
+            72,
+            73,
+            77,
+            78,
+            100,
+            102,
+            103,
+            108,
+            109,
+            112,
+            114,
+            122,
+            132,
+            162,
+            165,
+            167,
+            169,
+            172,
+            177,
+            210,
+            281,
+            286,
+            304,
+            306,
+            307,
+            310,
+            360,
+            364,
+            366,
+            368,
+            369,
+            370,
+            371,
+            372,
+            373,
+            374,
+            377,
+            378,
+            384,
+            386,
+            390,
+            391,
+            392,
+            393,
+            394,
+            396,
+            398,
+            399,
+            403,
+            408,
+            414,
+            417,
+            419,
+            460,
+            461,
+            462,
+            465,
+            466,
+            468,
+            469,
+            470,
+            471,
+            472,
+            473,
+            477,
+            478,
+            483,
+            487,
+            488,
+            489,
+            491,
+            495,
+            520,
+            521,
+            522,
+            523,
+            526,
+            527,
+            532,
+            533,
+            535,
+            536,
+            538,
+            541,
+            542,
+            543,
+            544,
+            545,
+            546,
+            547,
+            548,
+            549,
+            552,
+            554,
+            555,
+            556,
+            561,
+            570,
+            572,
+            573,
+            578,
+            600,
+            605,
+            608,
+            609,
+            611,
+            612,
+            613,
+            614,
+            615,
+            617,
+            626,
+            629,
+            635,
+            636,
+            640,
+            641,
+            642,
+            643,
+            646,
+            653,
+            658,
+            659,
+            660,
+            666,
+            669,
+            680,
+            685,
+            690,
+            695,
+            697,
+            698,
+            699,
+            760,
+            762,
+            763,
+            774,
+            780,
+            786,
+            800,
+            802,
+            803,
+            812,
+            813,
+            815,
+            819,
+            821,
+            832,
+            834,
+            836,
+            839,
+            841,
+            842,
+            843,
+            845,
+            846,
+            847,
+            851,
+            852,
+            855,
+            857,
+            858,
+            863,
+            873,
+            879,
+            915,
+            932,
+            940,
+            951,
+            954,
+            955,
+            957,
+            960,
+            962,
+            963,
+            964,
+            966,
+            967,
+            978,
+            991,
+            998
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "plain__success",
+          "changed": [
+            13,
+            18,
+            39
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "settled__success",
+          "changed": [
+            2,
+            13,
+            18,
+            33,
+            37,
+            39
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "perturbed_0__success",
+          "changed": [
+            2,
+            16,
+            18,
+            22,
+            23,
+            28,
+            30,
+            33,
+            37,
+            48
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "perturbed_1__success",
+          "changed": [
+            8,
+            13,
+            16,
+            22,
+            31,
+            35,
+            41,
+            44
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "perturbed_2__success",
+          "changed": [
+            2,
+            24,
+            35
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "perturbed_3__success",
+          "changed": [
+            18,
+            19,
+            28,
+            35,
+            37,
+            48,
+            49
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "perturbed_4__success",
+          "changed": [
+            2,
+            12,
+            13,
+            16,
+            18,
+            22,
+            31,
+            32,
+            41,
+            48
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "repeated_1__success",
+          "changed": [
+            8,
+            16,
+            18,
+            22,
+            29,
+            39,
+            41
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "repeated_2__success",
+          "changed": [
+            18,
+            32
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "repeated_3__success",
+          "changed": [
+            18,
+            44
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "repeated_4__success",
+          "changed": [
+            12,
+            16,
+            31,
+            48
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "shuffled_0__success",
+          "changed": [
+            1,
+            2,
+            13,
+            16,
+            39,
+            44
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "shuffled_1__success",
+          "changed": [
+            1,
+            8,
+            30,
+            42,
+            48
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "shuffled_2__success",
+          "changed": [
+            2,
+            18,
+            22,
+            31,
+            32,
+            35
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "shuffled_3__success",
+          "changed": [
+            2,
+            11,
+            12,
+            16
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "shuffled_4__success",
+          "changed": [
+            2,
+            18,
+            33,
+            35,
+            37
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU",
+          "field": "copies__success",
+          "changed": [
+            26,
+            29,
+            35,
+            38,
+            43,
+            48,
+            50,
+            53,
+            56,
+            57,
+            59,
+            169,
+            220,
+            224,
+            226,
+            228,
+            236,
+            242,
+            244,
+            247,
+            258,
+            260,
+            271,
+            272,
+            275,
+            320,
+            323,
+            324,
+            328,
+            330,
+            331,
+            333,
+            338,
+            339,
+            365,
+            368,
+            369,
+            370,
+            372,
+            375,
+            376,
+            377,
+            378,
+            440,
+            442,
+            453,
+            560,
+            573,
+            580,
+            581,
+            611,
+            614,
+            625,
+            628,
+            633,
+            638,
+            648,
+            652,
+            654,
+            660,
+            665,
+            667,
+            668,
+            670,
+            676,
+            677,
+            681,
+            682,
+            687,
+            688,
+            689,
+            691,
+            697,
+            698,
+            700,
+            702,
+            705,
+            708,
+            714,
+            716,
+            717,
+            742,
+            743,
+            753,
+            754,
+            759,
+            782,
+            785,
+            789,
+            795,
+            797,
+            799,
+            820,
+            882,
+            889,
+            892,
+            894,
+            895,
+            896,
+            898,
+            899,
+            960,
+            962,
+            965,
+            966,
+            969,
+            970,
+            971,
+            973,
+            975,
+            986,
+            989
+          ]
+        },
+        {
+          "name": "pullcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "field": "plain__success",
+          "changed": [
+            10,
+            17,
+            27,
+            41,
+            44,
+            49
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "settled__success",
+          "changed": [
+            27
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "perturbed_0__success",
+          "changed": [
+            14
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "perturbed_1__success",
+          "changed": [
+            1,
+            30
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "perturbed_2__success",
+          "changed": [
+            27,
+            30
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "perturbed_3__success",
+          "changed": [
+            27
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "repeated_1__success",
+          "changed": [
+            25,
+            30
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "repeated_2__success",
+          "changed": [
+            27,
+            30
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "repeated_3__success",
+          "changed": [
+            30
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "repeated_4__success",
+          "changed": [
+            26,
+            30
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "shuffled_0__success",
+          "changed": [
+            27,
+            34
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "shuffled_2__success",
+          "changed": [
+            27
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "shuffled_3__success",
+          "changed": [
+            27
+          ]
+        },
+        {
+          "name": "pullcube_240hz/MS4 GPU",
+          "field": "copies__success",
+          "changed": [
+            111,
+            391,
+            520,
+            526,
+            527,
+            539,
+            543,
+            554,
+            557,
+            565,
+            602,
+            603,
+            607,
+            610,
+            613,
+            690
+          ]
+        },
+        {
+          "name": "stackcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "field": "plain__success",
+          "changed": [
+            2,
+            30,
+            31,
+            38,
+            40,
+            49
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "plain__success",
+          "changed": [
+            5,
+            13,
+            34,
+            44
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "settled__success",
+          "changed": [
+            34,
+            44,
+            46
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "perturbed_0__success",
+          "changed": [
+            43,
+            44
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "perturbed_1__success",
+          "changed": [
+            31
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "perturbed_2__success",
+          "changed": [
+            26,
+            28
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "perturbed_3__success",
+          "changed": [
+            28,
+            34
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "perturbed_4__success",
+          "changed": [
+            31,
+            43
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "repeated_1__success",
+          "changed": [
+            43
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "repeated_2__success",
+          "changed": [
+            5,
+            13,
+            43
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "repeated_3__success",
+          "changed": [
+            34,
+            43
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "repeated_4__success",
+          "changed": [
+            5,
+            13,
+            34,
+            43
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "shuffled_0__success",
+          "changed": [
+            5,
+            34,
+            37
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "shuffled_1__success",
+          "changed": [
+            5,
+            34,
+            45
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "shuffled_2__success",
+          "changed": [
+            13,
+            45
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "shuffled_3__success",
+          "changed": [
+            34
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "shuffled_4__success",
+          "changed": [
+            31,
+            34,
+            43
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU",
+          "field": "copies__success",
+          "changed": [
+            107,
+            113,
+            117,
+            228,
+            237,
+            238,
+            260,
+            267,
+            275,
+            279,
+            428,
+            529,
+            537,
+            560,
+            563,
+            566,
+            572,
+            575,
+            576,
+            577,
+            578,
+            627,
+            633,
+            680,
+            681,
+            682,
+            683,
+            692,
+            693,
+            695,
+            696,
+            698,
+            699,
+            741,
+            747,
+            748,
+            750,
+            752,
+            755,
+            860,
+            862,
+            863,
+            864,
+            866,
+            870,
+            871,
+            872,
+            873,
+            877,
+            887,
+            888,
+            891,
+            893,
+            898,
+            912
+          ]
+        },
+        {
+          "name": "stackcube_240hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "field": "plain__success",
+          "changed": [
+            6,
+            15,
+            22,
+            29,
+            49
+          ]
+        }
+      ],
+      "suite_exit": 0,
+      "compare_exit": 0,
+      "new_failures": [],
+      "baseline_commit": "5c12f2e4c2e4",
+      "hardware": {
+        "index": 1,
+        "name": "NVIDIA GeForce RTX 5090",
+        "driver": "580.95.05",
+        "memory_mib": 32607
+      },
+      "versions": {
+        "python": "3.13.5",
+        "newton": "1.8.0",
+        "warp-lang": "1.19.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "numpy": "2.5.1",
+        "mani_skill": "4.0.0"
+      },
+      "reference_manifest": "4002ebbf15224db0",
+      "capacity_check": "on",
+      "replay_audit": {
+        "embedded_clean_source_receipts_each": 88,
+        "recording_sha256_verified": true,
+        "task_rows_with_non_source_metadata_changes": [
+          "pickcube_100hz/MS4 GPU",
+          "pickcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "pickcube_240hz/MS4 GPU",
+          "pushcube_100hz/MS4 GPU",
+          "pushcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "pushcube_240hz/MS4 GPU",
+          "pushcube_240hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "pullcube_100hz/MS4 GPU",
+          "pullcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "pullcube_240hz/MS4 GPU",
+          "pullcube_240hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "stackcube_100hz/MS4 GPU",
+          "stackcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "stackcube_240hz/MS4 GPU",
+          "stackcube_240hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations"
+        ],
+        "task_rows_with_changed_outcomes": [
+          "pickcube_100hz/MS4 GPU",
+          "pickcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "pickcube_240hz/MS4 GPU",
+          "pushcube_100hz/MS4 GPU",
+          "pushcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "pushcube_240hz/MS4 GPU",
+          "pullcube_100hz/MS4 GPU",
+          "pullcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "pullcube_240hz/MS4 GPU",
+          "stackcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",
+          "stackcube_240hz/MS4 GPU",
+          "stackcube_240hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations"
+        ],
+        "changes_in_other_existing_measurements": [],
+        "plain_ms4_gpu": {
+          "pickcube_100hz": {
+            "previous_pairwise": [
+              0,
+              0,
+              1,
+              0,
+              0,
+              1,
+              0,
+              1,
+              0,
+              1
+            ],
+            "candidate_pairwise": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "across_pairwise": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "seeds_opposite_in_all_five_runs": [],
+            "first_gains": [],
+            "first_losses": []
+          },
+          "pickcube_240hz": {
+            "previous_pairwise": [
+              2,
+              1,
+              1,
+              1,
+              1,
+              1,
+              3,
+              0,
+              2,
+              2
+            ],
+            "candidate_pairwise": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              4,
+              2,
+              2,
+              2
+            ],
+            "across_pairwise": [
+              2,
+              2,
+              2,
+              0,
+              2,
+              2,
+              4,
+              2,
+              2,
+              2,
+              1,
+              3,
+              1,
+              1,
+              1,
+              1,
+              3,
+              1,
+              1,
+              1,
+              3,
+              1,
+              1,
+              1,
+              3
+            ],
+            "seeds_opposite_in_all_five_runs": [],
+            "first_gains": [
+              21
+            ],
+            "first_losses": [
+              30
+            ]
+          },
+          "pushcube_100hz": {
+            "previous_pairwise": [
+              6,
+              8,
+              6,
+              6,
+              6,
+              6,
+              4,
+              6,
+              4,
+              4
+            ],
+            "candidate_pairwise": [
+              8,
+              7,
+              9,
+              8,
+              3,
+              7,
+              8,
+              6,
+              5,
+              7
+            ],
+            "across_pairwise": [
+              5,
+              5,
+              6,
+              10,
+              9,
+              5,
+              5,
+              4,
+              6,
+              7,
+              7,
+              5,
+              8,
+              8,
+              11,
+              5,
+              5,
+              6,
+              8,
+              9,
+              5,
+              3,
+              4,
+              6,
+              7
+            ],
+            "seeds_opposite_in_all_five_runs": [],
+            "first_gains": [
+              0
+            ],
+            "first_losses": [
+              4,
+              8,
+              28,
+              43
+            ]
+          },
+          "pushcube_240hz": {
+            "previous_pairwise": [
+              10,
+              13,
+              14,
+              12,
+              7,
+              8,
+              10,
+              11,
+              11,
+              12
+            ],
+            "candidate_pairwise": [
+              8,
+              11,
+              10,
+              11,
+              7,
+              12,
+              7,
+              11,
+              8,
+              11
+            ],
+            "across_pairwise": [
+              11,
+              9,
+              8,
+              15,
+              12,
+              13,
+              9,
+              8,
+              11,
+              8,
+              14,
+              10,
+              13,
+              12,
+              11,
+              15,
+              11,
+              8,
+              7,
+              12,
+              13,
+              9,
+              10,
+              11,
+              6
+            ],
+            "seeds_opposite_in_all_five_runs": [],
+            "first_gains": [
+              3,
+              19,
+              23,
+              28,
+              31
+            ],
+            "first_losses": [
+              2,
+              30,
+              33,
+              38,
+              47,
+              48
+            ]
+          },
+          "pullcube_100hz": {
+            "previous_pairwise": [
+              6,
+              4,
+              6,
+              8,
+              6,
+              4,
+              10,
+              2,
+              4,
+              6
+            ],
+            "candidate_pairwise": [
+              8,
+              5,
+              5,
+              3,
+              7,
+              5,
+              7,
+              2,
+              4,
+              4
+            ],
+            "across_pairwise": [
+              3,
+              7,
+              4,
+              4,
+              4,
+              7,
+              7,
+              6,
+              4,
+              6,
+              3,
+              5,
+              2,
+              2,
+              2,
+              5,
+              3,
+              4,
+              2,
+              4,
+              7,
+              9,
+              6,
+              6,
+              4
+            ],
+            "seeds_opposite_in_all_five_runs": [],
+            "first_gains": [
+              13
+            ],
+            "first_losses": [
+              18,
+              39
+            ]
+          },
+          "pullcube_240hz": {
+            "previous_pairwise": [
+              1,
+              0,
+              0,
+              1,
+              1,
+              1,
+              0,
+              0,
+              1,
+              1
+            ],
+            "candidate_pairwise": [
+              1,
+              2,
+              1,
+              1,
+              3,
+              2,
+              2,
+              1,
+              3,
+              2
+            ],
+            "across_pairwise": [
+              0,
+              1,
+              2,
+              1,
+              1,
+              1,
+              2,
+              1,
+              0,
+              2,
+              0,
+              1,
+              2,
+              1,
+              1,
+              0,
+              1,
+              2,
+              1,
+              1,
+              1,
+              2,
+              1,
+              0,
+              2
+            ],
+            "seeds_opposite_in_all_five_runs": [],
+            "first_gains": [],
+            "first_losses": []
+          },
+          "stackcube_100hz": {
+            "previous_pairwise": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "candidate_pairwise": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "across_pairwise": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "seeds_opposite_in_all_five_runs": [],
+            "first_gains": [],
+            "first_losses": []
+          },
+          "stackcube_240hz": {
+            "previous_pairwise": [
+              0,
+              1,
+              0,
+              2,
+              1,
+              0,
+              2,
+              1,
+              3,
+              2
+            ],
+            "candidate_pairwise": [
+              5,
+              4,
+              4,
+              2,
+              1,
+              1,
+              3,
+              2,
+              4,
+              2
+            ],
+            "across_pairwise": [
+              4,
+              1,
+              2,
+              2,
+              2,
+              4,
+              1,
+              2,
+              2,
+              2,
+              3,
+              2,
+              3,
+              3,
+              1,
+              4,
+              1,
+              2,
+              2,
+              2,
+              4,
+              1,
+              0,
+              2,
+              4
+            ],
+            "seeds_opposite_in_all_five_runs": [],
+            "first_gains": [
+              5,
+              34
+            ],
+            "first_losses": [
+              13,
+              44
+            ]
+          }
+        },
+        "all_400": {
+          "previous_pairwise": [
+            25,
+            27,
+            28,
+            30,
+            22,
+            21,
+            29,
+            21,
+            25,
+            28
+          ],
+          "candidate_pairwise": [
+            32,
+            31,
+            31,
+            27,
+            23,
+            29,
+            31,
+            24,
+            26,
+            28
+          ],
+          "across_pairwise": [
+            25,
+            25,
+            24,
+            32,
+            30,
+            32,
+            28,
+            23,
+            25,
+            27,
+            28,
+            26,
+            29,
+            27,
+            27,
+            31,
+            25,
+            24,
+            22,
+            30,
+            33,
+            25,
+            22,
+            26,
+            26
+          ]
+        }
+      },
+      "endpoint_checks": {
+        "counts": {
+          "files": 104,
+          "labels": 27200,
+          "finite_float_arrays": 528,
+          "recomputed": 4000,
+          "groups": 48
+        },
+        "worker_labels_match_report": true,
+        "endpoint_decisions_match_worker": true,
+        "runtime_groups": 88,
+        "endpoints": {
+          "pickcube_100hz/PhysX CPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "pickcube_100hz/PhysX GPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "pickcube_240hz/PhysX CPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "pickcube_240hz/PhysX GPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "pullcube_100hz/PhysX CPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "pullcube_100hz/PhysX GPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "pullcube_240hz/PhysX CPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "pullcube_240hz/PhysX GPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "pushcube_100hz/PhysX CPU": {
+            "plain": 48,
+            "settled": 48
+          },
+          "pushcube_100hz/PhysX GPU": {
+            "plain": 49,
+            "settled": 49
+          },
+          "pushcube_240hz/PhysX CPU": {
+            "plain": 48,
+            "settled": 48
+          },
+          "pushcube_240hz/PhysX GPU": {
+            "plain": 48,
+            "settled": 47
+          },
+          "stackcube_100hz/PhysX CPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "stackcube_100hz/PhysX GPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "stackcube_240hz/PhysX CPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "stackcube_240hz/PhysX GPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "pickcube_100hz/MS4 CPU, finger set B, armature 0.1": {
+            "plain": 39
+          },
+          "pickcube_100hz/MS4 CPU": {
+            "plain": 4,
+            "settled": 4
+          },
+          "pickcube_100hz/MS4 GPU": {
+            "plain": 4,
+            "settled": 4
+          },
+          "pickcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations": {
+            "plain": 32
+          },
+          "pickcube_240hz/MS4 CPU, finger set B, armature 0.1": {
+            "plain": 50
+          },
+          "pickcube_240hz/MS4 CPU": {
+            "plain": 30,
+            "settled": 31
+          },
+          "pickcube_240hz/MS4 GPU": {
+            "plain": 30,
+            "settled": 29
+          },
+          "pickcube_240hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations": {
+            "plain": 50
+          },
+          "pullcube_100hz/MS4 CPU, finger set B, armature 0.1": {
+            "plain": 12
+          },
+          "pullcube_100hz/MS4 CPU": {
+            "plain": 6,
+            "settled": 5
+          },
+          "pullcube_100hz/MS4 GPU": {
+            "plain": 7,
+            "settled": 5
+          },
+          "pullcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations": {
+            "plain": 41
+          },
+          "pullcube_240hz/MS4 CPU, finger set B, armature 0.1": {
+            "plain": 48
+          },
+          "pullcube_240hz/MS4 CPU": {
+            "plain": 50,
+            "settled": 50
+          },
+          "pullcube_240hz/MS4 GPU": {
+            "plain": 49,
+            "settled": 49
+          },
+          "pullcube_240hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations": {
+            "plain": 50
+          },
+          "pushcube_100hz/MS4 CPU, finger set B, armature 0.1": {
+            "plain": 14
+          },
+          "pushcube_100hz/MS4 CPU": {
+            "plain": 7,
+            "settled": 3
+          },
+          "pushcube_100hz/MS4 GPU": {
+            "plain": 7,
+            "settled": 5
+          },
+          "pushcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations": {
+            "plain": 41
+          },
+          "pushcube_240hz/MS4 CPU, finger set B, armature 0.1": {
+            "plain": 11
+          },
+          "pushcube_240hz/MS4 CPU": {
+            "plain": 18,
+            "settled": 18
+          },
+          "pushcube_240hz/MS4 GPU": {
+            "plain": 17,
+            "settled": 20
+          },
+          "pushcube_240hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations": {
+            "plain": 49
+          },
+          "stackcube_100hz/MS4 CPU, finger set B, armature 0.1": {
+            "plain": 10
+          },
+          "stackcube_100hz/MS4 CPU": {
+            "plain": 0,
+            "settled": 0
+          },
+          "stackcube_100hz/MS4 GPU": {
+            "plain": 0,
+            "settled": 0
+          },
+          "stackcube_100hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations": {
+            "plain": 8
+          },
+          "stackcube_240hz/MS4 CPU, finger set B, armature 0.1": {
+            "plain": 26
+          },
+          "stackcube_240hz/MS4 CPU": {
+            "plain": 11,
+            "settled": 11
+          },
+          "stackcube_240hz/MS4 GPU": {
+            "plain": 10,
+            "settled": 13
+          },
+          "stackcube_240hz/MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations": {
+            "plain": 27
+          }
+        }
+      },
+      "reference_audit": {
+        "physx_trajectories_rescored": 18,
+        "contact_frequency": {
+          "T1_1024": {
+            "ms_per_step": 1.6110572591423988,
+            "busy_retries": 1,
+            "other_contexts": 3
+          },
+          "T1_1024_every_substep": {
+            "ms_per_step": 2.048563880380243,
+            "busy_retries": 1,
+            "other_contexts": 3
+          },
+          "T2_1024": {
+            "ms_per_step": 2.428185725584626,
+            "busy_retries": 0,
+            "other_contexts": 3
+          },
+          "T2_1024_every_substep": {
+            "ms_per_step": 3.2419276307336986,
+            "busy_retries": 0,
+            "other_contexts": 3
+          },
+          "T2_4096": {
+            "ms_per_step": 5.03059996990487,
+            "busy_retries": 0,
+            "other_contexts": 3
+          },
+          "T2_4096_every_substep": {
+            "ms_per_step": 6.799318459816277,
+            "busy_retries": 0,
+            "other_contexts": 3
+          },
+          "T3_1024": {
+            "ms_per_step": 18.962841720785946,
+            "busy_retries": 0,
+            "other_contexts": 3
+          },
+          "T3_1024_every_substep": {
+            "ms_per_step": 20.65030701458454,
+            "busy_retries": 0,
+            "other_contexts": 3
+          },
+          "T3_4096": {
+            "ms_per_step": 62.223729700781405,
+            "busy_retries": 0,
+            "other_contexts": 3
+          },
+          "T3_4096_every_substep": {
+            "ms_per_step": 67.30041282484308,
+            "busy_retries": 1,
+            "other_contexts": 2
+          }
+        },
+        "per_physics_step_time_ratio": {
+          "T1_1024": 1.27156491102665,
+          "T2_1024": 1.3351234201630728,
+          "T2_4096": 1.351591957319726,
+          "T3_1024": 1.088987996559023,
+          "T3_4096": 1.0815875735587404
+        }
+      },
+      "raw_digests": {
+        "early": "e3824e3ac8b0196dcaf94df80c9a0501a69d66ae312b9377e11342e68ac1020a",
+        "tasks": "ed165be074d0c08cef5bde4ac45b72f8aad73487d8de821d03c71368ed79a315",
+        "determinism": "284623f8a7bdad447e9f7e880ac0fa67c1b7e5f9b0b5d7aefd5b1c0d9ff5af01"
+      },
+      "determinism": {
+        "trajectories": 84,
+        "samples": 181,
+        "nonfinite_worlds": 0,
+        "second_gpu_tested": false,
+        "ms4": {
+          "D1": {
+            "cpu_same_process": {
+              "first_bit_difference": null,
+              "peak_arm_joint_rad": 0.0,
+              "peak_finger_m": 0.0
+            },
+            "cpu_another_process": {
+              "first_bit_difference": null,
+              "peak_arm_joint_rad": 0.0,
+              "peak_finger_m": 0.0
+            },
+            "gpu_same_process": {
+              "first_bit_difference": null,
+              "peak_arm_joint_rad": 0.0,
+              "peak_finger_m": 0.0
+            },
+            "gpu_another_process": {
+              "first_bit_difference": null,
+              "peak_arm_joint_rad": 0.0,
+              "peak_finger_m": 0.0
+            },
+            "gpu_variants": {
+              "world5": null,
+              "world15": null,
+              "n1": null,
+              "n256": null,
+              "n1024": null,
+              "graph_off": null
+            },
+            "within_16_identical_worlds": {
+              "first_bit_difference": 1,
+              "peak_arm_joint_rad": 2.5272369384765625e-05,
+              "peak_finger_m": 1.862645149230957e-08,
+              "end_cube_spread_m": null,
+              "peak_cube_spread_m": null
+            }
+          },
+          "D2": {
+            "cpu_same_process": {
+              "first_bit_difference": null,
+              "peak_arm_joint_rad": 0.0,
+              "peak_finger_m": 0.0,
+              "cube_distance_m": {
+                "1": 0.0,
+                "10": 0.0,
+                "60": 0.0,
+                "180": 0.0
+              },
+              "max_cube_distance_m": 0.0,
+              "first_over_1mm": null,
+              "first_over_10mm": null,
+              "first_over_100mm": null
+            },
+            "cpu_another_process": {
+              "first_bit_difference": null,
+              "peak_arm_joint_rad": 0.0,
+              "peak_finger_m": 0.0,
+              "cube_distance_m": {
+                "1": 0.0,
+                "10": 0.0,
+                "60": 0.0,
+                "180": 0.0
+              },
+              "max_cube_distance_m": 0.0,
+              "first_over_1mm": null,
+              "first_over_10mm": null,
+              "first_over_100mm": null
+            },
+            "gpu_same_process": {
+              "first_bit_difference": 4,
+              "peak_arm_joint_rad": 0.0043087005615234375,
+              "peak_finger_m": 7.896218448877335e-06,
+              "cube_distance_m": {
+                "1": 0.0,
+                "10": 3.075127858873281e-08,
+                "60": 1.556755286123334e-05,
+                "180": 1.606517264124998e-05
+              },
+              "max_cube_distance_m": 2.1038823379281847e-05,
+              "first_over_1mm": null,
+              "first_over_10mm": null,
+              "first_over_100mm": null
+            },
+            "gpu_another_process": {
+              "first_bit_difference": 4,
+              "peak_arm_joint_rad": 0.0009753704071044922,
+              "peak_finger_m": 2.377200871706009e-07,
+              "cube_distance_m": {
+                "1": 0.0,
+                "10": 2.980797072270069e-08,
+                "60": 3.075127858873281e-08,
+                "180": 3.956493751458466e-06
+              },
+              "max_cube_distance_m": 1.9635653865608048e-05,
+              "first_over_1mm": null,
+              "first_over_10mm": null,
+              "first_over_100mm": null
+            },
+            "gpu_variants": {
+              "world5": 4,
+              "world15": 4,
+              "n1": 4,
+              "n256": 4,
+              "n1024": 4,
+              "graph_off": 4
+            },
+            "within_16_identical_worlds": {
+              "first_bit_difference": 1,
+              "peak_arm_joint_rad": 0.006496429443359375,
+              "peak_finger_m": 1.4588003978133202e-05,
+              "end_cube_spread_m": 2.0246635845814303e-05,
+              "peak_cube_spread_m": 2.198036871987464e-05
+            }
+          },
+          "D3": {
+            "cpu_same_process": {
+              "first_bit_difference": null,
+              "peak_arm_joint_rad": 0.0,
+              "peak_finger_m": 0.0,
+              "cube_distance_m": {
+                "1": 0.0,
+                "10": 0.0,
+                "60": 0.0,
+                "180": 0.0
+              },
+              "max_cube_distance_m": 0.0,
+              "first_over_1mm": null,
+              "first_over_10mm": null,
+              "first_over_100mm": null
+            },
+            "cpu_another_process": {
+              "first_bit_difference": null,
+              "peak_arm_joint_rad": 0.0,
+              "peak_finger_m": 0.0,
+              "cube_distance_m": {
+                "1": 0.0,
+                "10": 0.0,
+                "60": 0.0,
+                "180": 0.0
+              },
+              "max_cube_distance_m": 0.0,
+              "first_over_1mm": null,
+              "first_over_10mm": null,
+              "first_over_100mm": null
+            },
+            "gpu_same_process": {
+              "first_bit_difference": 1,
+              "peak_arm_joint_rad": 2.384185791015625e-07,
+              "peak_finger_m": 1.6763806343078613e-08,
+              "cube_distance_m": {
+                "1": 4.612617579557998e-12,
+                "10": 1.825086089202177e-11,
+                "60": 1.5390266701524347e-05,
+                "180": 0.1807045534697567
+              },
+              "max_cube_distance_m": 0.180804132946338,
+              "first_over_1mm": 121,
+              "first_over_10mm": 128,
+              "first_over_100mm": 155
+            },
+            "gpu_another_process": {
+              "first_bit_difference": 1,
+              "peak_arm_joint_rad": 2.384185791015625e-07,
+              "peak_finger_m": 1.1175870895385742e-08,
+              "cube_distance_m": {
+                "1": 2.8917051912713543e-11,
+                "10": 1.244311719633684e-10,
+                "60": 5.073052127588561e-06,
+                "180": 0.1545721920435691
+              },
+              "max_cube_distance_m": 0.15611941905966384,
+              "first_over_1mm": 124,
+              "first_over_10mm": 142,
+              "first_over_100mm": 155
+            },
+            "gpu_variants": {
+              "world5": 1,
+              "world15": 1,
+              "n1": 1,
+              "n256": 1,
+              "n1024": 1,
+              "graph_off": 1
+            },
+            "within_16_identical_worlds": {
+              "first_bit_difference": 1,
+              "peak_arm_joint_rad": 3.2782554626464844e-07,
+              "peak_finger_m": 4.190951585769653e-08,
+              "end_cube_spread_m": 0.13774568605498128,
+              "peak_cube_spread_m": 0.16264293059951546
+            }
+          }
+        }
+      },
+      "throughput": {
+        "recorded_only": true,
+        "scope": "Shared GPU, 240/60 Hz. No exclusive performance claim.",
+        "raw_timings": 45,
+        "below_70_percent": [
+          "T3 N=4096"
+        ],
+        "comparisons": {
+          "T1_1": {
+            "ms4": {
+              "median_ms": 1.1038369848392904,
+              "group_min_ms": 1.0893089161254466,
+              "group_max_ms": 1.114742390345782,
+              "busy_retries": 0,
+              "env_steps_per_s": 905.9308699876475,
+              "other_contexts": 3
+            },
+            "physx": {
+              "median_ms": 8.07074427139014,
+              "group_min_ms": 7.951005310751498,
+              "group_max_ms": 8.62004502909258,
+              "busy_retries": 1,
+              "env_steps_per_s": 123.90430998351478,
+              "other_contexts": null
+            },
+            "ratio": 7.311536379228292
+          },
+          "T1_16": {
+            "ms4": {
+              "median_ms": 1.1541551910340786,
+              "group_min_ms": 1.15043671336025,
+              "group_max_ms": 1.2097147619351745,
+              "busy_retries": 0,
+              "env_steps_per_s": 13862.95372086367,
+              "other_contexts": 2
+            },
+            "physx": {
+              "median_ms": 8.412473774515092,
+              "group_min_ms": 8.310935974586755,
+              "group_max_ms": 8.715947305317968,
+              "busy_retries": 0,
+              "env_steps_per_s": 1901.9375785123639,
+              "other_contexts": null
+            },
+            "ratio": 7.288858413380128
+          },
+          "T1_64": {
+            "ms4": {
+              "median_ms": 1.2824016250669956,
+              "group_min_ms": 1.265691970475018,
+              "group_max_ms": 1.3146619452163577,
+              "busy_retries": 1,
+              "env_steps_per_s": 49906.36221055669,
+              "other_contexts": 2
+            },
+            "physx": {
+              "median_ms": 9.431221114937216,
+              "group_min_ms": 9.141035911161453,
+              "group_max_ms": 10.115623276215047,
+              "busy_retries": 0,
+              "env_steps_per_s": 6785.971744277787,
+              "other_contexts": null
+            },
+            "ratio": 7.354342766404797
+          },
+          "T1_256": {
+            "ms4": {
+              "median_ms": 1.4277763641439378,
+              "group_min_ms": 1.410295923706144,
+              "group_max_ms": 1.4463329315185547,
+              "busy_retries": 2,
+              "env_steps_per_s": 179299.78841853974,
+              "other_contexts": 2
+            },
+            "physx": {
+              "median_ms": 9.943495546467602,
+              "group_min_ms": 9.677268927916884,
+              "group_max_ms": 10.157714039087296,
+              "busy_retries": 0,
+              "env_steps_per_s": 25745.47339048623,
+              "other_contexts": null
+            },
+            "ratio": 6.96432284227474
+          },
+          "T1_1024": {
+            "ms4": {
+              "median_ms": 1.6101612895727158,
+              "group_min_ms": 1.6084094904363155,
+              "group_max_ms": 1.7009364999830723,
+              "busy_retries": 1,
+              "env_steps_per_s": 635961.1342238492,
+              "other_contexts": 3
+            },
+            "physx": {
+              "median_ms": 12.299003265798092,
+              "group_min_ms": 11.585120416712016,
+              "group_max_ms": 13.936347470153123,
+              "busy_retries": 0,
+              "env_steps_per_s": 83258.77942057379,
+              "other_contexts": null
+            },
+            "ratio": 7.638367252675566
+          },
+          "T1_4096": {
+            "ms4": {
+              "median_ms": 2.459630665834993,
+              "group_min_ms": 2.453261015471071,
+              "group_max_ms": 2.5457031163387,
+              "busy_retries": 0,
+              "env_steps_per_s": 1665290.6702191785,
+              "other_contexts": 3
+            },
+            "physx": {
+              "median_ms": 25.022188895381987,
+              "group_min_ms": 22.84575619501993,
+              "group_max_ms": 27.23895956063643,
+              "busy_retries": 1,
+              "env_steps_per_s": 163694.71180660554,
+              "other_contexts": null
+            },
+            "ratio": 10.173148856431045
+          },
+          "T2_1": {
+            "ms4": {
+              "median_ms": 1.2665567267686129,
+              "group_min_ms": 1.2644979543983936,
+              "group_max_ms": 1.386173798236996,
+              "busy_retries": 0,
+              "env_steps_per_s": 789.5422122555194,
+              "other_contexts": 3
+            },
+            "physx": {
+              "median_ms": 9.151046643964946,
+              "group_min_ms": 8.87082041008398,
+              "group_max_ms": 9.89884712966159,
+              "busy_retries": 2,
+              "env_steps_per_s": 109.27711756987856,
+              "other_contexts": null
+            },
+            "ratio": 7.22513761172953
+          },
+          "T2_16": {
+            "ms4": {
+              "median_ms": 1.4422081364318728,
+              "group_min_ms": 1.429606971796602,
+              "group_max_ms": 1.5087230340577662,
+              "busy_retries": 0,
+              "env_steps_per_s": 11094.09910804217,
+              "other_contexts": 2
+            },
+            "physx": {
+              "median_ms": 9.335833236109465,
+              "group_min_ms": 9.071816916111857,
+              "group_max_ms": 9.874096021521837,
+              "busy_retries": 0,
+              "env_steps_per_s": 1713.826671422818,
+              "other_contexts": null
+            },
+            "ratio": 6.473291198597029
+          },
+          "T2_64": {
+            "ms4": {
+              "median_ms": 1.700022630393505,
+              "group_min_ms": 1.6546273813582957,
+              "group_max_ms": 1.7595121846534312,
+              "busy_retries": 0,
+              "env_steps_per_s": 37646.557672697505,
+              "other_contexts": 2
+            },
+            "physx": {
+              "median_ms": 10.340456019621342,
+              "group_min_ms": 9.744322076439857,
+              "group_max_ms": 10.6188187841326,
+              "busy_retries": 0,
+              "env_steps_per_s": 6189.282163045612,
+              "other_contexts": null
+            },
+            "ratio": 6.082540217260421
+          },
+          "T2_256": {
+            "ms4": {
+              "median_ms": 1.8790626805275679,
+              "group_min_ms": 1.8759921798482537,
+              "group_max_ms": 1.965354811400175,
+              "busy_retries": 1,
+              "env_steps_per_s": 136238.13758470534,
+              "other_contexts": 2
+            },
+            "physx": {
+              "median_ms": 10.90846459614113,
+              "group_min_ms": 10.275159101001918,
+              "group_max_ms": 11.426644283346832,
+              "busy_retries": 0,
+              "env_steps_per_s": 23468.01401276583,
+              "other_contexts": null
+            },
+            "ratio": 5.805269142527197
+          },
+          "T2_1024": {
+            "ms4": {
+              "median_ms": 2.449762064497918,
+              "group_min_ms": 2.407992733642459,
+              "group_max_ms": 2.4664924782700837,
+              "busy_retries": 1,
+              "env_steps_per_s": 417999.7783620958,
+              "other_contexts": 3
+            },
+            "physx": {
+              "median_ms": 12.553901795763522,
+              "group_min_ms": 12.211109879426658,
+              "group_max_ms": 13.654394031036645,
+              "busy_retries": 0,
+              "env_steps_per_s": 81568.26591917122,
+              "other_contexts": null
+            },
+            "ratio": 5.124539226766278
+          },
+          "T2_4096": {
+            "ms4": {
+              "median_ms": 5.01987955532968,
+              "group_min_ms": 5.001196134835482,
+              "group_max_ms": 5.056398359593004,
+              "busy_retries": 0,
+              "env_steps_per_s": 815955.8321775303,
+              "other_contexts": 3
+            },
+            "physx": {
+              "median_ms": 18.190911044366658,
+              "group_min_ms": 16.8315165839158,
+              "group_max_ms": 20.53674845956266,
+              "busy_retries": 0,
+              "env_steps_per_s": 225167.392111922,
+              "other_contexts": null
+            },
+            "ratio": 3.623774404119537
+          },
+          "T3_1": {
+            "ms4": {
+              "median_ms": 2.9934483347460628,
+              "group_min_ms": 2.8503306210041046,
+              "group_max_ms": 3.0462854891084135,
+              "busy_retries": 0,
+              "env_steps_per_s": 334.06288940838897,
+              "other_contexts": 3
+            },
+            "physx": {
+              "median_ms": 15.332694579847157,
+              "group_min_ms": 13.974968653637916,
+              "group_max_ms": 16.309363557957113,
+              "busy_retries": 1,
+              "env_steps_per_s": 65.22010823292408,
+              "other_contexts": null
+            },
+            "ratio": 5.122084253760086
+          },
+          "T3_16": {
+            "ms4": {
+              "median_ms": 4.551332371775061,
+              "group_min_ms": 4.382059294730425,
+              "group_max_ms": 4.656382689718157,
+              "busy_retries": 0,
+              "env_steps_per_s": 3515.454089713043,
+              "other_contexts": 2
+            },
+            "physx": {
+              "median_ms": 16.867760259192437,
+              "group_min_ms": 15.66553798969835,
+              "group_max_ms": 17.6314814761281,
+              "busy_retries": 1,
+              "env_steps_per_s": 948.555098847843,
+              "other_contexts": null
+            },
+            "ratio": 3.706114799217324
+          },
+          "T3_64": {
+            "ms4": {
+              "median_ms": 5.886511085554957,
+              "group_min_ms": 5.7967402948997915,
+              "group_max_ms": 6.063226994592696,
+              "busy_retries": 0,
+              "env_steps_per_s": 10872.314528898289,
+              "other_contexts": 2
+            },
+            "physx": {
+              "median_ms": 18.548702355474234,
+              "group_min_ms": 18.487319403793663,
+              "group_max_ms": 20.31412777490914,
+              "busy_retries": 1,
+              "env_steps_per_s": 3450.376138097436,
+              "other_contexts": null
+            },
+            "ratio": 3.1510519704942563
+          },
+          "T3_256": {
+            "ms4": {
+              "median_ms": 8.845272224862128,
+              "group_min_ms": 8.510546935722232,
+              "group_max_ms": 9.263942500110716,
+              "busy_retries": 1,
+              "env_steps_per_s": 28942.014840474883,
+              "other_contexts": 3
+            },
+            "physx": {
+              "median_ms": 20.16509848413989,
+              "group_min_ms": 19.10648550838232,
+              "group_max_ms": 20.784979215823114,
+              "busy_retries": 0,
+              "env_steps_per_s": 12695.202069126879,
+              "other_contexts": null
+            },
+            "ratio": 2.279760076514118
+          },
+          "T3_1024": {
+            "ms4": {
+              "median_ms": 19.07816893653944,
+              "group_min_ms": 17.62823635013774,
+              "group_max_ms": 19.99532194575295,
+              "busy_retries": 0,
+              "env_steps_per_s": 53673.91406408951,
+              "other_contexts": 3
+            },
+            "physx": {
+              "median_ms": 23.186085144989192,
+              "group_min_ms": 22.21594535978511,
+              "group_max_ms": 25.302231290843338,
+              "busy_retries": 0,
+              "env_steps_per_s": 44164.4198922171,
+              "other_contexts": null
+            },
+            "ratio": 1.2153202554246214
+          },
+          "T3_4096": {
+            "ms4": {
+              "median_ms": 62.23504951456562,
+              "group_min_ms": 56.746799484826624,
+              "group_max_ms": 66.33756881114095,
+              "busy_retries": 0,
+              "env_steps_per_s": 65815.00347390844,
+              "other_contexts": 3
+            },
+            "physx": {
+              "median_ms": 36.82257118402049,
+              "group_min_ms": 35.787990514654666,
+              "group_max_ms": 43.30510389525443,
+              "busy_retries": 0,
+              "env_steps_per_s": 111236.1214411203,
+              "other_contexts": null
+            },
+            "ratio": 0.5916693482408567
+          }
+        }
+      },
+      "task_iterations": {
+        "scope": "Full MS4 task replay workers only. Counters sample one flag of each type per world and physics step. Messages may repeat within a step.",
+        "baseline": {
+          "task_workers": 88,
+          "by_device": {
+            "CPU": {
+              "workers": 64,
+              "world_steps": 2160856,
+              "line_search_flag_steps": 15950,
+              "outer_flag_steps": 0,
+              "line_search_messages": 16830,
+              "outer_messages": 0
+            },
+            "GPU": {
+              "workers": 24,
+              "world_steps": 11857350,
+              "line_search_flag_steps": 94289,
+              "outer_flag_steps": 0,
+              "line_search_messages": 100221,
+              "outer_messages": 0
+            }
+          },
+          "outer_hits": [],
+          "worker_report_sha256": "645233a7d049631c588d7703678fbc01b48848e75b4a299a3ee21d28ad3cb054"
+        },
+        "candidate": {
+          "task_workers": 88,
+          "by_device": {
+            "CPU": {
+              "workers": 64,
+              "world_steps": 2160856,
+              "line_search_flag_steps": 15950,
+              "outer_flag_steps": 0,
+              "line_search_messages": 16830,
+              "outer_messages": 0
+            },
+            "GPU": {
+              "workers": 24,
+              "world_steps": 11857350,
+              "line_search_flag_steps": 94189,
+              "outer_flag_steps": 1,
+              "line_search_messages": 100123,
+              "outer_messages": 1
+            }
+          },
+          "outer_hits": [
+            {
+              "group": "pushcube_100hz/MS4 GPU",
+              "runs": [
+                "copies"
+              ],
+              "num_worlds": 1000,
+              "compiled_outer_iterations": 30,
+              "compiled_line_search_iterations": 10,
+              "world_index": 646,
+              "first_physics_step_1based": 351,
+              "seed": 32,
+              "seed_control_steps": 70,
+              "physics_steps_per_control": 5,
+              "score_at_physics_step": 350,
+              "batch_final_physics_step": 385,
+              "steps_after_scoring": 1,
+              "world_success": false,
+              "successes_for_seed": 0,
+              "copies_for_seed": 20,
+              "recording_sha256": "ddaafbab25aead9905e4cf09ebb3d9cc519ed3e7f3550ea19b759cecebad10d8",
+              "baseline_seed_successes": 0
+            }
+          ],
+          "worker_report_sha256": "7134b6797a12ba5c8dcb1a8d2e481ad5cdb2601f579f9bcdcbca881363b83bc8"
+        },
+        "runtime_groups_equal_except_verified_source_and_iteration_flags": 88,
+        "changed_flag_groups": 23,
+        "task_rows_with_flag_changes": 15
+      }
+    }
+  },
+  "tables_sha256": {
+    "joint-r2-assembly.json": "42844085a3e538eca5285ef1f3419c86fae985ade7426a6882ba1449aa64d975",
+    "joint-r2-matrix.csv": "86d3c38a031578959ceeb87dc43d309aa54952b56170da4f4ea8719772ecec6c",
+    "joint-r2-solvers.csv": "c8c470364a8cf91aabdd4ddac4f81fc48118a111da2940d185d6045271824895",
+    "joint-r2-checks.csv": "a2f36e937c03c56cde971784ae0eaaf74efe30f32cc5df901f94042ad1225993",
+    "joint-r2-limits.csv": "385a1b08be34683d7c4a10fef6afafde4200fce3e3db4ecb14e58e8fbdc2f8df",
+    "joint-r2-replays.csv": "0f5b89fdfecacf6e6ca39942fe588406d53073635c1c048a8d2f3e3feabda0b2"
+  }
+}

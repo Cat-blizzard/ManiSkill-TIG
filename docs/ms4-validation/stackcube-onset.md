@@ -343,6 +343,10 @@ later collision inputs may differ too.
 
 ## Why 11 and 12 CPU successes can both be correct
 
+The [R2 intervention](joint-r2-stackcube.zh-CN.md) isolates the first
+dense constraint assembly at physics tick 514. It reproduces both episode
+outcomes using only permutations of the current world's constraint rows.
+
 The [full task benchmark](../../benchmarks/scenes/tasks.py) replays the
 50 plans **serially in one CPU world**. It scored 11 successes for
 StackCube at 240/60 Hz with `implicitfast`. The carry investigation ran

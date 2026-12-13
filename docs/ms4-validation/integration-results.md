@@ -1,5 +1,9 @@
 # Core, assets and cameras on Linux
 
+This is the R1 archive. The [R2 joint review](joint-r2.zh-CN.md) follows
+the four branches through a common runtime revision and independent QA.
+It retains the original physics judgments and compares per-recording outcomes.
+
 **13 December 2026.** This development candidate runs a native PickCube
 task, verified file-backed assets and two calibrated cameras in one process.
 The [recording guide](integration.md) gives a complete example. The

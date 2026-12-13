@@ -2,6 +2,10 @@
 
 # MS4 independent QA audit · 2026-12-13
 
+This register records the original failures. See the [independent R2
+verdict](R2-ACCEPTANCE.zh-CN.md) and [integration decisions](../ms4-validation/joint-r2.zh-CN.md)
+for the fixes, evidence and outstanding checks.
+
 The Linux and workstation checkouts initially agree. No QA branch or integration
 branch was present locally. The QA checkout starts at the core commit. The diff
 from the tested code adds only `docs/ms4-validation`. The other two tips are

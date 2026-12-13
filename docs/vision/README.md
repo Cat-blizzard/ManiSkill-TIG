@@ -13,7 +13,8 @@ still rejects native `obs_mode="rgb"` and `render_mode="rgb_array"`.
 [第二阶段交接](PHASE2.zh-CN.md) · [QA 与复现](QA.zh-CN.md) ·
 [生命周期](LIFECYCLE.zh-CN.md) · [资产](ASSETS.md) · [几何](GEOMETRY.md) ·
 [性能](PERFORMANCE.zh-CN.md) · [视觉训练](LEARNING.zh-CN.md) ·
-[接口评审](INTERFACES.md) · [USD 已知失败](USD-ORDER.zh-CN.md)
+[接口评审](INTERFACES.md) · [USD 顺序问题与修复](USD-ORDER.zh-CN.md) ·
+[腕部相机回归](QA-07.zh-CN.md) · [联合验收](../ms4-validation/joint-r2.zh-CN.md)
 
 [第一阶段归档](DELIVERY.zh-CN.md) · [Plan](PLAN.md) · [Audit and selection](AUDIT.md) · [Integration](INTEGRATION.md) ·
 [Measured results](RESULTS.md) · [Acceptance](ACCEPTANCE.md) ·
