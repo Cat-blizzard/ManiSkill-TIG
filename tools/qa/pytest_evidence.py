@@ -3,11 +3,12 @@
 import json
 import os
 import sys
-from importlib import metadata
 from pathlib import Path
 from warnings import WarningMessage
 
 import pytest
+
+from tools.qa.packages import package_evidence
 
 results: dict[str, dict[str, str]] = {}
 warnings: list[dict[str, str]] = []
@@ -72,8 +73,7 @@ def pytest_sessionfinish(exitstatus: int | pytest.ExitCode) -> None:
     """Write a receipt even on collection failure or zero selection."""
     data = {
         "python": sys.version,
-        "executable": sys.executable,
-        "packages": {d.name: d.version for d in metadata.distributions()},
+        **package_evidence(),
         "exit": int(exitstatus),
         "selected": selected,
         "deselected": deselected,

@@ -5,6 +5,8 @@ from collections import Counter
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
+from tools.qa.packages import PackageEvidence
+
 EXPECTED_XFAIL = (
     "tests/sim/newton/test_actor.py::test_newton_actor_replication_respects_scene_idxs"
 )
@@ -49,6 +51,7 @@ class Stage(DeviceCheck):
     seconds: float
     cwd: NotRequired[str]
     cuda_visible_devices: NotRequired[str]
+    pythonpath: NotRequired[list[str]]
     exit: NotRequired[int]
     receipt: NotRequired[str]
     reason: NotRequired[str]
@@ -90,7 +93,7 @@ class Comparable(TypedDict):
     samples: dict[str, Sample]
 
 
-class Report(Comparable):
+class Report(Comparable, PackageEvidence):
     """Identify a complete or interrupted run and its evidence."""
 
     started: str
@@ -101,7 +104,6 @@ class Report(Comparable):
     system: str
     python: str
     cpu: str
-    packages: dict[str, str]
     command: str
     uncovered: list[str]
     physics: str
@@ -270,7 +272,14 @@ def publish(out: Path, report: Report) -> None:
             json.dumps(report["comparison"], indent=2),
             "```",
             "",
-            "See [JSON](report.json) for source, packages, arguments and evidence files.",
+            "The [report](report.json) describes the runner. Each pytest receipt "
+            "records its own interpreter, search path and package resolution.",
+            "",
+            *(
+                f"- [{stage} receipt]({item['receipt']})"
+                for stage, item in report["stages"].items()
+                if "receipt" in item
+            ),
         ]
     )
     for name, content in (
