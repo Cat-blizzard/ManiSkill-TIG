@@ -3,6 +3,7 @@
 import re
 import sys
 from importlib import metadata
+from types import ModuleType
 from typing import TypedDict
 
 
@@ -42,7 +43,7 @@ def package_evidence() -> PackageEvidence:
     # top-level files separately, without triggering optional or lazy imports.
     loaded: dict[str, str] = {}
     for module, value in sys.modules.copy().items():
-        if value is not None and "." not in module:
+        if type(value) is ModuleType and "." not in module:
             path = vars(value).get("__file__")
             if isinstance(path, str):
                 loaded[module] = path

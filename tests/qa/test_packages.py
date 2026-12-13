@@ -28,6 +28,7 @@ import sys, json, importlib.metadata
 sys.path[:0] = sys.argv[1:]
 from tools.qa.packages import package_evidence
 import ms4_test_probe
+sys.modules["absent_test_dependency"] = None
 result = package_evidence()
 assert result["python_path"] == sys.path
 assert ms4_test_probe.__version__ == importlib.metadata.version("ms4-test-probe")
@@ -35,13 +36,25 @@ print(json.dumps([ms4_test_probe.__version__, result]))
 """
     for a, b in ((first, second), (second, first)):
         output = subprocess.check_output(
-            [sys.executable, "-I", "-S", "-c", code, ROOT, a["location"], b["location"]],
+            [
+                sys.executable,
+                "-I",
+                "-S",
+                "-c",
+                code,
+                ROOT,
+                a["location"],
+                b["location"],
+            ],
             text=True,
         )
         version, evidence = json.loads(output)
         assert version == a["version"]
         assert evidence["packages"] == {a["name"]: version}
         assert evidence["duplicate_packages"] == {a["name"]: [a, b]}
+        assert Path(evidence["loaded_modules"]["ms4_test_probe"]).parent == Path(
+            a["location"]
+        )
 
 
 def test_optional_path_is_child_only(tmp_path: Path) -> None:
@@ -56,7 +69,10 @@ def test_optional_path_is_child_only(tmp_path: Path) -> None:
     )
     suite = Suite(
         Namespace(
-            profile="fast", out=tmp_path / "out", locked_deps=False, optional_dir=optional
+            profile="fast",
+            out=tmp_path / "out",
+            locked_deps=False,
+            optional_dir=optional,
         )
     )
     suite.pytest("child", [str(test)])
