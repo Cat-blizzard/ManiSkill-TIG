@@ -30,6 +30,7 @@ def test_no_op_seeds_are_retained_and_inputs_are_paired() -> None:
     one: dict[str, Any] = dict(
         input=["a", "b", "c"],
         terms=["x", "y", "z"],
+        trajectory=["d", "e", "f"],
         rows=[0, 12, 48],
         done=[False] * 3,
         matrix=np.ones((3, 2)),

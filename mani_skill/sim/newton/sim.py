@@ -101,6 +101,9 @@ class NewtonSimConfig(BaseSimConfig):
     iteration_warnings: Literal["backend", "summary"] = "backend"
     """Keep MJWarp's prints or collect iteration-limit flags in the runtime report
     without per-hit printing. Summary mode requires capacity monitoring."""
+    deterministic_contacts: bool = False
+    """Request stable Newton collision ordering. This does not order MuJoCo Warp
+    reductions or guarantee identical trajectories."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -111,6 +114,7 @@ class NewtonSimConfig(BaseSimConfig):
         for key in (
             "use_cuda_graph",
             "collide_every_substep",
+            "deterministic_contacts",
             "correct_static_surface_slip",
             "check_capacity",
         ):
@@ -859,8 +863,11 @@ class NewtonSim(BaseSim):
                 reduce_contacts=True,
                 rigid_contact_max=contact_max * self.num_envs,
                 broad_phase="nxn",
-                deterministic=isinstance(params, SteelSimConfig)
-                and params.deterministic_solve,
+                deterministic=(
+                    params.deterministic_solve
+                    if isinstance(params, SteelSimConfig)
+                    else params.deterministic_contacts
+                ),
             )
             self._next_state = self.model.state()
             self.control = self.model.control()

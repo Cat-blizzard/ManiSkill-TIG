@@ -22,6 +22,20 @@ workspace budget or incompatible scene layout. MuJoCo Warp keeps capacity
 evidence until recompile. If a task hook fails during initialization,
 the environment still closes and needs a full reset.
 
+### Collision ordering
+
+For MuJoCo Warp, `NewtonSimConfig(deterministic_contacts=True)` requests
+ordered rigid contacts from Newton. It defaults to `False`. Verify the
+live value under `env.get_runtime_config()["simulation"]["compiled"]["deterministic_contacts"]`.
+Steel keeps its own `SteelSimConfig.deterministic_solve` option.
+
+Ordering can change outcomes. It addresses one source of differences
+between world permutations. Solver reductions, graph capture, hardware
+and floating-point arithmetic can still affect trajectories. Compare
+the same inputs in both modes before relying on a result. Use
+`python -m benchmarks.stackcube_assembly --ordered-contacts --out ordered.json`
+to repeat the CPU diagnostic with ordering enabled.
+
 ### Joint actuation and limits
 
 The drive mode is fixed at build time. Use a position or velocity drive

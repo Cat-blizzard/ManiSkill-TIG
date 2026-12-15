@@ -1,6 +1,7 @@
 import hashlib
 import json
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -36,6 +37,8 @@ def test_live_config(device: str) -> None:
         assert mapping["source"][-2:] == [7, 7]
         assert mapping["target_unit"][-2:] == ["m", "m"]
         sim = cfg["simulation"]
+        assert sim["config"]["deterministic_contacts"] is False
+        assert sim["compiled"]["deterministic_contacts"] is False
         assert sim["compiled"]["integrator"] == "implicitfast"
         assert sim["compiled"]["solver_tolerance_range"] == pytest.approx([1e-6] * 2)
         assert sim["compiled"]["line_search_tolerance_range"] == pytest.approx(
@@ -66,6 +69,34 @@ def test_live_config(device: str) -> None:
         env.close()
     with pytest.raises(RuntimeError, match="closed"):
         env.get_runtime_config()
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.gpu_sim)]
+)
+def test_contact_order_is_explicit_and_survives_rebuild(device: str) -> None:
+    bad: Any = 1
+    with pytest.raises(ValueError, match="deterministic_contacts"):
+        NewtonSimConfig(deterministic_contacts=bad)
+    env = make(
+        "PickCube-v1",
+        num_envs=3,
+        physics_backend=f"newton.mj_warp:{device}",
+        sim_config=NewtonSimConfig(deterministic_contacts=True, check_capacity=True),
+    )
+    try:
+        for rebuild in (False, True):
+            env.reset(seed=21, reconfigure=rebuild)
+            env.step(None)
+            env.reset(seed=43, env_idx=[2, 0])
+            env.step(None)
+            info = env.get_runtime_config()["simulation"]
+            assert info["config"]["deterministic_contacts"] is True
+            assert info["compiled"]["deterministic_contacts"] is True
+            assert info["compiled"]["cuda_graph"] == device.startswith("cuda")
+            assert info["compiled"]["capacity_check"] is True
+    finally:
+        env.close()
 
 
 def test_configured_clock_and_solver(monkeypatch: pytest.MonkeyPatch) -> None:

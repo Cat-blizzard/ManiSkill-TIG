@@ -10,9 +10,11 @@ It never permutes geometry, controls or persistent solver state.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
+from dataclasses import replace
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any, cast
@@ -108,7 +110,7 @@ def _assemble(d: Any, advance: Callable[[], None], shift: int) -> dict[str, Any]
     return sample
 
 
-def _episode(seeds: Sequence[int], shift: int) -> dict[str, Any]:
+def _episode(seeds: Sequence[int], shift: int, ordered: bool = False) -> dict[str, Any]:
     rec, data, digest = recording_inputs(TASK, seeds=seeds)
     if digest != FIXTURE or any(len(x) * 4 < TICK for x in data.actions):
         raise RuntimeError("unexpected fixture or incomplete intervention window")
@@ -118,14 +120,25 @@ def _episode(seeds: Sequence[int], shift: int) -> dict[str, Any]:
         num_envs=n,
         device="cpu",
         control_mode="pd_joint_pos",
-        sim_config=replay_config(rec, graph=False),
+        sim_config=replace(
+            replay_config(rec, graph=False), deterministic_contacts=ordered
+        ),
     )
     finals: list[dict[str, Array] | None] = [None] * n
     sample: dict[str, Any] = {}
     tick = 0
+    hashes = [hashlib.sha256() for _ in seeds]
+    lengths = [len(actions) * 4 for actions in data.actions]
     try:
         env.on_episode_start = lambda task: set_initial_state(task, data)
         env.reset()
+        if (
+            env.get_runtime_config()["simulation"]["compiled"]["deterministic_contacts"]
+            != ordered
+        ):
+            raise RuntimeError(
+                "effective collision order does not match the requested mode"
+            )
         solver = cast(Any, env.scene.physics_sim)._solver
         d = solver.mjw_data
         if d.nworld != n or solver.mjw_model.nv != NV or solver.mjw_model.is_sparse:
@@ -156,6 +169,13 @@ def _episode(seeds: Sequence[int], shift: int) -> dict[str, Any]:
                 advance()
             if (d.overflow.numpy().astype(np.int64) & ~warnings).any():
                 raise RuntimeError(f"capacity loss at tick {tick}")
+            state = np.concatenate((d.qpos.numpy(), d.qvel.numpy()), axis=1)
+            if not np.isfinite(state).all():
+                raise ValueError(f"non-finite state at tick {tick}")
+            state[state == 0] = 0
+            for w, last in enumerate(lengths):
+                if tick <= last:
+                    hashes[w].update(state[w].tobytes())
 
         order = list(range(n))
         with patch.object(solver, "_mujoco_warp_step", step):
@@ -173,6 +193,7 @@ def _episode(seeds: Sequence[int], shift: int) -> dict[str, Any]:
         env.close()
     if tick != 4 * max(map(len, data.actions)) or any(f is None for f in finals):
         raise RuntimeError("episode incomplete")
+    sample["trajectory"] = [h.hexdigest() for h in hashes]
     state = {k: np.stack([f[k] for f in finals if f is not None]) for k in tasks.FINALS}
     for key, a in state.items():
         task_success.require_finite(key, a)
@@ -204,6 +225,8 @@ def _compare(
                 max_dqvel=velocity,
                 input_sha=a["input"][w],
                 terms_sha=a["terms"][w],
+                native_trajectory=a["trajectory"][w],
+                shifted_trajectory=b["trajectory"][w],
                 native_mm=float(a["xy_mm"][w]),
                 shifted_mm=float(b["xy_mm"][w]),
                 native=bool(a["success"][w]),
@@ -213,16 +236,23 @@ def _compare(
     return pairs
 
 
-def measure(seeds: Sequence[int]) -> dict[str, Any]:
+def measure(seeds: Sequence[int], ordered: bool = False) -> dict[str, Any]:
     installed = {k: version(k) for k in VERSIONS}
     if installed != VERSIONS:
         raise RuntimeError(f"unsupported solver ABI {installed!r}")
     groups: dict[str, Any] = {}
     for name, order in (("forward", list(seeds)), ("reverse", list(reversed(seeds)))):
-        groups[name] = _compare(order, _episode(order, 0), _episode(order, SHIFT))
+        groups[name] = _compare(
+            order, _episode(order, 0, ordered), _episode(order, SHIFT, ordered)
+        )
         print(f"{name}: {len(order)} pairs", flush=True)
     return dict(
-        versions=installed, fixture=FIXTURE, tick=TICK, shift=SHIFT, groups=groups
+        versions=installed,
+        fixture=FIXTURE,
+        tick=TICK,
+        shift=SHIFT,
+        groups=groups,
+        deterministic_contacts=ordered,
     )
 
 
@@ -230,8 +260,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--seeds", nargs="+", type=int, default=list(tasks.SEEDS))
+    parser.add_argument("--ordered-contacts", action="store_true")
     args = parser.parse_args()
-    result = measure(args.seeds)
+    result = measure(args.seeds, args.ordered_contacts)
     args.out.write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )

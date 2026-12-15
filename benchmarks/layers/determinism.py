@@ -167,7 +167,11 @@ def _pose_rows(actor: Any) -> Array:
 
 
 def record_ms4(
-    scene: DeterminismScene, run: Run, device: str
+    scene: DeterminismScene,
+    run: Run,
+    device: str,
+    *,
+    deterministic_contacts: bool = False,
 ) -> tuple[dict[str, Array], float]:
     """Run a scene once in MS4; return its summary and the stepping time (s)."""
     from benchmarks.scenes.env import ParityEnv
@@ -185,6 +189,7 @@ def record_ms4(
             sim_freq=scene.spec.sim_freq,
             control_freq=scene.spec.control_freq,
             use_cuda_graph=run.cuda_graph,
+            deterministic_contacts=deterministic_contacts,
         ),
         control_mode=scene.control_mode,
     )
