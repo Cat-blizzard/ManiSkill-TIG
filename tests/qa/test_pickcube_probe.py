@@ -105,6 +105,7 @@ def test_rejected_pose_keeps_evidence_and_strict_cloud_check() -> None:
         camera=SimpleNamespace(intrinsics=cal),
         camera_to_world=SimpleNamespace(numpy=lambda: transform),
         time=0.05,
+        numpy=lambda: images,
     )
     native = SimpleNamespace(
         scene=SimpleNamespace(physics_sim=SimpleNamespace(sim_time=0.05)),
@@ -149,48 +150,8 @@ def test_joint_only_regression(
     tmp_path: Path, device: str, field: str | None, expected: int
 ) -> None:
     """Expose a failure that only appears with assets and vision enabled together."""
-    n = len(probe.MODES[device])
-    for case in "ABCD":
-        dest = tmp_path / case
-        dest.mkdir()
-        runtime = {"env_id": "PickCube-v1"}
-        bad_pose = case == "D" and field == "unproject"
-        if case in "CD":
-            runtime["vision"] = "newton"
-            np.savez(dest / "frames.npz", rgb=np.zeros((2, 3), dtype=np.uint8))
-            errors: dict[str, list[dict[str, str]]] = {
-                mode: [] for mode in probe.MODES[device]
-            }
-            if bad_pose:
-                errors["original"].append({"camera": "wrist"})
-            probe._save(dest / "camera-errors.json", errors)
-        if case in "BD":
-            (dest / "assets.json").write_text("{}", encoding="utf-8")
-        arrays: probe.Arrays = {
-            key: np.zeros((n, 5, 2), dtype=np.float32)
-            for key in (*probe.CONTINUOUS, "clock", "elapsed")
-        }
-        for key in ("terminated", "truncated", "success"):
-            arrays[key] = np.zeros((n, 3, 2), dtype=np.bool_)
-        if case == "D" and field and not bad_pose:
-            arrays[field][:, 1, 0] = 1
-        np.save(dest / "actions.npy", np.zeros((3, 2, 8), dtype=np.float32))
-        np.savez(dest / "trajectory.npz", allow_pickle=False, **arrays)
-        probe._save(
-            dest / "runtime.json",
-            {
-                "device": device,
-                "case": case,
-                "camera_errors": int(bad_pose),
-                "status": "fail" if bad_pose else "pass",
-                "runtime": runtime,
-                "seeds": probe.SEEDS,
-                "modes": probe.MODES[device],
-                "clock_origin_ticks": [0, 12, 0, 0] if device == "cuda" else [0] * 3,
-                "sha256": {p.name: probe._digest(p) for p in dest.iterdir()},
-            },
-        )
-    assert probe._compare(device, tmp_path) == expected
+    _record(tmp_path, device, field)
+    assert probe.compare_cases(device, tmp_path) == expected
     result = json.loads((tmp_path / "comparison.json").read_text(encoding="utf-8"))
     assert result["status"] == ("pass", "fail", "review")[expected]
     if field == "unproject":
@@ -201,6 +162,221 @@ def test_joint_only_regression(
         assert result["pairs"]["AD"][field]["status"] == result["status"]
     (tmp_path / "D" / "trajectory.npz").write_bytes(b"corrupt")
     with pytest.raises(AssertionError, match="trajectory.npz"):
-        probe._compare(device, tmp_path)
+        probe.compare_cases(device, tmp_path)
     result = json.loads((tmp_path / "comparison.json").read_text(encoding="utf-8"))
     assert result["status"] == "incomplete"
+
+
+def _record(tmp_path: Path, device: str, field: str | None = None) -> None:
+    n = len(probe.MODES[device])
+    for case in "ABCD":
+        dest = tmp_path / case
+        dest.mkdir()
+        runtime: dict[str, object] = {"env_id": "PickCube-v1"}
+        bad_pose = case == "D" and field == "unproject"
+        if case in "CD":
+            runtime["vision"] = {"renderer": "newton"}
+            frames: probe.Arrays = {"hand_pose": np.zeros((n, 5, 2, 7), np.float32)}
+            frames["hand_pose"][..., -1] = 1
+            for name in ("front", "wrist"):
+                for channel, (width, dtype) in probe.CHANNELS.items():
+                    frames[f"{name}_{channel}"] = np.zeros(
+                        (n, 5, 2, 60, 80, width), dtype
+                    )
+                poses = np.broadcast_to(np.eye(4), (n, 5, 2, 4, 4))
+                frames[f"{name}_camera_to_world"] = poses.astype(np.float32)
+                frames[f"{name}_expected"] = poses
+            np.savez_compressed(dest / "frames.npz", allow_pickle=False, **frames)
+            errors: dict[str, list[dict[str, str]]] = {
+                mode: [] for mode in probe.MODES[device]
+            }
+            if bad_pose:
+                errors["original"].append({"camera": "wrist"})
+            probe._save(dest / "camera-errors.json", errors)
+        if case in "BD":
+            (dest / "assets.json").write_text("{}", encoding="utf-8")
+        arrays: probe.Arrays = {
+            "state": np.zeros((n, 5, 2, 42), np.float32),
+            "body_q": np.zeros((n, 5, 36, 7), np.float32),
+            "body_qd": np.zeros((n, 5, 36, 6), np.float32),
+            "joint_q": np.zeros((n, 5, 46), np.float32),
+            "joint_qd": np.zeros((n, 5, 42), np.float32),
+            "clock": np.zeros((n, 5), np.float64),
+            "elapsed": np.zeros((n, 5, 2), np.int64),
+            "reward": np.zeros((n, 3, 2), np.float32),
+        }
+        for key in ("terminated", "truncated", "success"):
+            arrays[key] = np.zeros((n, 3, 2), dtype=np.bool_)
+        arrays["clock"][:] = np.array([0, 4, 4, 8, 12]) * (1 / 240)
+        arrays["elapsed"][:] = [[0, 0], [1, 1], [0, 1], [1, 2], [2, 3]]
+        arrays["truncated"][:, -1, 1] = True
+        if case == "D" and field and not bad_pose:
+            arrays[field][:, 1] = 1
+        np.save(dest / "actions.npy", probe.fixed_actions())
+        np.savez(dest / "trajectory.npz", allow_pickle=False, **arrays)
+        probe._save(
+            dest / "runtime.json",
+            {
+                "device": device,
+                "case": case,
+                "camera_errors": int(bad_pose),
+                "status": "fail" if bad_pose else "pass",
+                "runtime": runtime,
+                "seeds": probe.SEEDS,
+                "camera_boundaries": [
+                    "initial",
+                    "step1",
+                    "partial_reset",
+                    "step2",
+                    "step3",
+                ],
+                "modes": probe.MODES[device],
+                "clock_origin_ticks": [0, 12, 0, 0] if device == "cuda" else [0] * 3,
+                "sha256": {p.name: probe.file_sha256(p) for p in dest.iterdir()},
+            },
+        )
+
+
+def _replace(folder: Path, name: str, arrays: probe.Arrays) -> None:
+    np.savez_compressed(folder / name, allow_pickle=False, **arrays)
+    meta = json.loads((folder / "runtime.json").read_text())
+    meta["sha256"][name] = probe.file_sha256(folder / name)
+    probe._save(folder / "runtime.json", meta)
+
+
+@pytest.mark.parametrize(
+    "device,mode,boundary,channel,drift,verdict",
+    [
+        ("cpu", "original", "step1", "front_rgb", False, "fail"),
+        ("cpu", "restored", "partial_reset", "wrist_depth", False, "fail"),
+        ("cpu", "rebuilt", "step3", "wrist_segmentation", False, "fail"),
+        ("cuda", "reset", "step2", "front_rgb", False, "fail"),
+        ("cuda", "rebuilt", "step3", "front_rgb", True, "review"),
+        ("cuda", "original", "step1", "wrist_segmentation", True, "review"),
+    ],
+)
+def test_report_changed_late_pixels(
+    tmp_path: Path,
+    device: str,
+    mode: str,
+    boundary: str,
+    channel: str,
+    drift: bool,
+    verdict: str,
+) -> None:
+    """Expose late C/D divergence even if the evidence files have matching receipts."""
+    _record(tmp_path, device)
+    target = tmp_path / "D"
+    i = probe.MODES[device].index(mode)
+    j = ["initial", "step1", "partial_reset", "step2", "step3"].index(boundary)
+    with np.load(target / "frames.npz") as saved:
+        frames = dict(saved)
+    frames[channel][i, j, 1, 0, 0, 0] += 1
+    _replace(target, "frames.npz", frames)
+    if drift:
+        with np.load(target / "trajectory.npz") as trajectory:
+            trace = dict(trajectory)
+        trace["body_q"][i, j, -1, 0] += 1e-5
+        trace["state"][i, j, 1, 0] += 1e-5
+        _replace(target, "trajectory.npz", trace)
+    assert probe.compare_cases(device, tmp_path) == (1 if verdict == "fail" else 2)
+    result = json.loads((tmp_path / "comparison.json").read_text())
+    assert result["status"] == result["frame_status"] == verdict
+    row = result["frames"][mode][boundary]
+    assert row["status"] == verdict
+    assert row["C"] != row["D"] and channel in row["changed"]
+    assert row["changed"][channel] == [0, 1]
+    assert result["semantic_status"] == ("pass" if drift else "fail")
+    if drift:
+        assert result["numeric_status"] == "review"
+
+
+@pytest.mark.parametrize(
+    "fault", ["missing", "nonfinite", "wrong_shape", "wrong_modes"]
+)
+def test_jointly_corrupt_timeline_cannot_pass(tmp_path: Path, fault: str) -> None:
+    """Identical C/D corruption must not disappear behind identical hashes."""
+    _record(tmp_path, "cpu")
+    for case in "CD":
+        folder = tmp_path / case
+        with np.load(folder / "frames.npz") as saved:
+            frames = dict(saved)
+        if fault == "missing":
+            del frames["wrist_rgb"]
+        elif fault == "nonfinite":
+            frames["wrist_expected"][2, 4, 0, 0, 0] = np.nan
+        elif fault == "wrong_shape":
+            frames["front_rgb"] = frames["front_rgb"][:, :1]
+        else:
+            meta = json.loads((folder / "runtime.json").read_text())
+            meta["modes"].reverse()
+            probe._save(folder / "runtime.json", meta)
+        _replace(folder, "frames.npz", frames)
+    with pytest.raises(ValueError):
+        probe.compare_cases("cpu", tmp_path)
+    assert (
+        json.loads((tmp_path / "comparison.json").read_text())["status"] == "incomplete"
+    )
+
+
+def test_cuda_grasp_is_discrete_even_inside_float_state(tmp_path: Path) -> None:
+    _record(tmp_path, "cuda")
+    target = tmp_path / "D"
+    with np.load(target / "trajectory.npz") as trajectory:
+        trace = dict(trajectory)
+    trace["state"][-1, 4, 0, 18] = 1
+    _replace(target, "trajectory.npz", trace)
+    assert probe.compare_cases("cuda", tmp_path) == 1
+    result = json.loads((tmp_path / "comparison.json").read_text())
+    assert result["semantic_status"] == "fail"
+    assert result["pairs"]["AD"]["is_grasped"]["status"] == "fail"
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "body_q",
+        "reward",
+        "dtype",
+        "clock",
+        "elapsed",
+        "truncated",
+        "success",
+        "actions",
+    ],
+)
+def test_all_cases_can_share_the_same_bad_recording(tmp_path: Path, fault: str) -> None:
+    """Equal hashes across cases do not establish a complete, coherent trajectory."""
+    _record(tmp_path, "cpu")
+    for case in "ABCD":
+        folder = tmp_path / case
+        if fault == "actions":
+            path = folder / "actions.npy"
+            np.save(path, np.load(path)[:1])
+            meta = json.loads((folder / "runtime.json").read_text())
+            meta["sha256"][path.name] = probe.file_sha256(path)
+            probe._save(folder / "runtime.json", meta)
+            continue
+        with np.load(folder / "trajectory.npz") as f:
+            trace = dict(f)
+        if fault in ("body_q", "reward"):
+            trace[fault] = trace[fault][:, :1]
+        elif fault == "dtype":
+            trace["success"] = trace["success"].astype(np.int32)
+        elif fault == "elapsed":
+            trace["elapsed"][:, 2, 0] = 1
+        elif fault == "clock":
+            trace["clock"][:] = 0
+        elif fault == "success":
+            trace["success"][:, 0, 0] = True
+        else:
+            trace["truncated"][:] = False
+        _replace(folder, "trajectory.npz", trace)
+    if fault in ("body_q", "reward", "dtype", "actions"):
+        with pytest.raises(ValueError, match="invalid (trajectory|actions)"):
+            probe.compare_cases("cpu", tmp_path)
+    else:
+        assert probe.compare_cases("cpu", tmp_path) == 1
+        report = json.loads((tmp_path / "comparison.json").read_text())
+        assert report["semantic_status"] == "fail"
+        assert set(report["protocol_errors"]) == set("ABCD")

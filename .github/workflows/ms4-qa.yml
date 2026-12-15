@@ -25,12 +25,24 @@ jobs:
       CUDA_VISIBLE_DEVICES: ""
       PYTHONDONTWRITEBYTECODE: "1"
       OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      PYTHONNOUSERSITE: "1"
+      PYOPENGL_PLATFORM: osmesa
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GALLIUM_DRIVER: llvmpipe
+      LP_NUM_THREADS: "1"
       PROFILE: ${{ inputs.profile }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: Install headless rendering and private child tracing
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0t64 libosmesa6 libosmesa6-dev strace
+          strace -qq -o /dev/null python -c 'pass'
       - name: Install the locked development stack
         run: |
           python -m pip install uv==0.11.14
@@ -40,7 +52,16 @@ jobs:
         run: |
           uv pip install --python .venv/bin/python torch==2.7.1 \
             --index-url https://download.pytorch.org/whl/cpu
+      - name: Check the actual Python and OpenGL stack
+        run: |
           uv pip check --python .venv/bin/python
+          .venv/bin/python - <<'PY'
+          from OpenGL import GL, osmesa
+          context = osmesa.OSMesaCreateContextExt(GL.GL_RGBA, 24, 0, 0, None)
+          if not context:
+              raise RuntimeError("OSMesa context creation failed")
+          osmesa.OSMesaDestroyContext(context)
+          PY
       - name: Check QA tooling
         run: |
           .venv/bin/ruff check tests/qa tools/qa

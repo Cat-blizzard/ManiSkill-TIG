@@ -203,3 +203,58 @@ def test_matching_source_identity_is_the_only_provenance_exception() -> None:
     changed = task("b")
     changed["runtime_groups"][0]["runtime"]["clock"] = 100
     assert physics._task_payload(changed, "b" * 12) != base
+
+
+def test_legacy_addition_is_evidence_not_changed_physics(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The pre-R2 checkpoint has no limit measurements to compare against."""
+    monkeypatch.setattr(
+        report, "SECTIONS", [("limit", ("quick",)), ("task", ("quick",))]
+    )
+    name = "MS4 limit, native solref (0.02 s, 1)"
+    old, new = tmp_path / "before.json", tmp_path / "after.json"
+    doc: physics.Record = {
+        "header": dict(
+            git=dict(commit="abc", dirty=False),
+            gpu={},
+            versions={},
+            ms3="stored",
+            ms3_plans="stored",
+            manifest_sha256="a",
+            newton_capacity_check="on",
+        ),
+        "suite": "quick",
+        "measurements": {"task": {"push": {"outcomes": [0, 1]}}},
+        "checks": [
+            dict(
+                section=physics.LIMIT,
+                name=name,
+                status="exceeds",
+                detail="same",
+                explained_by="",
+            ),
+            dict(
+                section="task",
+                name="push",
+                status="recorded",
+                detail="stable",
+                explained_by="",
+            ),
+        ],
+    }
+    old.write_text(json.dumps(doc))
+    monkeypatch.setattr(
+        physics, "QUICK_SHA256", hashlib.sha256(old.read_bytes()).hexdigest()
+    )
+    doc["header"]["git"]["commit"] = "xyz"
+    doc["selection"] = {"limit": physics.LIMIT, "task": "task"}
+    doc["measurements"][physics.LIMIT] = _limit_rows()
+    new.write_text(json.dumps(doc))
+    diff = physics.compare_quick(old, new)
+    assert diff["unassessed"][0]["candidate_metrics"] == 3
+    assert not diff["review"] and not diff["measurement_changes"]
+    assert len(diff["added_measurements"]) == 4
+    doc["checks"][0]["detail"] = "changed"
+    new.write_text(json.dumps(doc))
+    assert physics.compare_quick(old, new)["review"] == [(physics.LIMIT, name)]

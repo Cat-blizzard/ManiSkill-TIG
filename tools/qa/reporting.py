@@ -3,7 +3,7 @@
 import json
 from collections import Counter
 from pathlib import Path
-from typing import NotRequired, TypedDict
+from typing import NotRequired, TypedDict, TypeGuard
 
 from tools.qa.packages import PackageEvidence
 
@@ -30,6 +30,9 @@ class ReceiptSummary(TypedDict):
     warning_categories: dict[str, int]
     deselected: int
     missing: list[str]
+    unexpected: list[str]
+    overlap: list[str]
+    duplicates: list[str]
     nodes: dict[str, str]
     issues: dict[str, str]
     passed: bool
@@ -53,6 +56,8 @@ class Stage(DeviceCheck):
     cuda_visible_devices: NotRequired[str]
     pythonpath: NotRequired[list[str]]
     exit: NotRequired[int]
+    signal: NotRequired[int]
+    render_environment: NotRequired[dict[str, str]]
     receipt: NotRequired[str]
     reason: NotRequired[str]
     counts: NotRequired[dict[str, int]]
@@ -60,6 +65,9 @@ class Stage(DeviceCheck):
     warning_categories: NotRequired[dict[str, int]]
     deselected: NotRequired[int]
     missing: NotRequired[list[str]]
+    unexpected: NotRequired[list[str]]
+    overlap: NotRequired[list[str]]
+    duplicates: NotRequired[list[str]]
     nodes: NotRequired[dict[str, str]]
     issues: NotRequired[dict[str, str]]
     passed: NotRequired[bool]
@@ -115,23 +123,98 @@ class Report(Comparable, PackageEvidence):
     previous: NotRequired[str]
 
 
+def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    data: dict[str, object] = {}
+    for name, value in pairs:
+        if name in data:
+            raise ValueError(f"duplicate receipt key {name!r}")
+        data[name] = value
+    return data
+
+
+def _object(value: object) -> TypeGuard[dict[str, object]]:
+    # JSON decoders construct only string-keyed dictionaries.
+    return isinstance(value, dict)
+
+
+def _array(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _ids(value: object) -> bool:
+    return _array(value) and all(isinstance(v, str) and v.strip() for v in value)
+
+
+def _valid_receipt(data: object) -> TypeGuard[PytestReceipt]:
+    if (
+        not _object(data)
+        or type(data.get("exit")) is not int
+        or not _ids(data.get("selected"))
+        or not _ids(data.get("deselected"))
+    ):
+        return False
+    nodes, warnings = data.get("nodes"), data.get("warnings")
+    if not _object(nodes) or not _array(warnings):
+        return False
+    outcomes = ("pass", "fail", "error", "skip", "xfail", "xpass")
+    for node, row in nodes.items():
+        if (
+            not node.strip()
+            or not _object(row)
+            or row.get("status") not in outcomes
+            or not all(isinstance(v, str) for v in row.values())
+        ):
+            raise ValueError(f"invalid pytest outcome for {node!r}")
+    for warning in warnings:
+        if (
+            not _object(warning)
+            or not warning.get("category")
+            or not all(isinstance(v, str) for v in warning.values())
+        ):
+            raise ValueError("invalid pytest warning")
+    return True
+
+
+def read_receipt(path: Path) -> PytestReceipt:
+    """Validate the evidence boundary before using potentially truncated child output."""
+    data: object = json.loads(path.read_text(), object_pairs_hook=_unique)
+    if not _valid_receipt(data):
+        raise ValueError("invalid receipt fields")
+    return data
+
+
 def receipt(data: PytestReceipt) -> ReceiptSummary:
     """Keep phase-level skips visible and fail closed on incomplete pytest evidence."""
     selected = data["selected"]
     nodes = {name: item["status"] for name, item in data["nodes"].items()}
     missing = sorted(set(selected) - nodes.keys())
     issues = {name: value for name, value in nodes.items() if value != "pass"}
-    complete = bool(selected) and not missing and len(selected) == len(set(selected))
+    excluded = data["deselected"]
+    unexpected = sorted(nodes.keys() - set(selected))
+    overlap = sorted(set(selected).intersection(excluded))
+    duplicates = sorted(
+        {
+            node
+            for items in (selected, excluded)
+            for node, count in Counter(items).items()
+            if count > 1
+        }
+    )
+    complete = bool(selected) and not (missing or unexpected or overlap or duplicates)
     return {
         "counts": dict(Counter(nodes.values())),
         "warnings": len(data["warnings"]),
         "warning_categories": dict(Counter(w["category"] for w in data["warnings"])),
         "deselected": len(data["deselected"]),
         "missing": missing,
+        "unexpected": unexpected,
+        "overlap": overlap,
+        "duplicates": duplicates,
         "nodes": nodes,
         "issues": issues,
         "passed": complete
-        and not data["exit"]
+        and type(data["exit"]) is int
+        and data["exit"] == 0
         and all(
             node == EXPECTED_XFAIL and status == "xfail"
             for node, status in issues.items()
@@ -244,7 +327,10 @@ def publish(out: Path, report: Report) -> None:
                 "",
                 f"## {device} PickCube",
                 "",
+                f"Semantic checks {item.get('semantic_status', 'incomplete')}. "
+                f"Numerical comparison {item.get('numeric_status', 'incomplete')}. "
                 f"Trajectory {item.get('trajectory_status', 'incomplete')}. "
+                f"C/D frames {item.get('frame_status', 'incomplete')}. "
                 f"Camera errors {item.get('camera_errors', {})}. "
                 f"[Comparison]({device}/comparison.json) · [Inputs](sources.json)",
             ]

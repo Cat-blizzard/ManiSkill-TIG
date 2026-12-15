@@ -15,16 +15,14 @@ impact speed. Retreat: how far the joint moves back from the limit (recorded onl
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any
-
-import numpy as np
+from typing import TYPE_CHECKING, Any, TypeGuard
 
 from benchmarks.common.ms3 import ms3_result
-from benchmarks.scenes import limit
 from benchmarks.tolerances import LIMIT
 
 if TYPE_CHECKING:
-    from benchmarks.report import Context, Section
+    from benchmarks.report import Context, Metric, Section
+    from benchmarks.scenes import limit
 
 GPU_WORLDS = 1024
 CHECKED = ("overshoot", "settle", "rebound")
@@ -37,10 +35,136 @@ GAINS_SCALED = (
 )
 
 
+TITLE = "Layer 2: joint limit impact"
+NATIVE = "native solref (0.02 s, 1)"
+STIFF = "ke 1e5, critical"
+GAINS = (NATIVE, STIFF)
+# R2 full.json, SHA-256 97eaf5da82d3101c62679d40234ee2fbc5fea30f061c078db2cc08ec7e8515ff.
+# All three device configurations had the same set of stiff failures. The two
+# slowest light rigs *passed* overshoot. New rigs do not inherit the explanation.
+_R2_STIFF = {
+    "0.1 kg, 0.1 m/s": ("settle", "rebound"),
+    "0.1 kg, 0.5 m/s": CHECKED,
+    "0.1 kg, 1 m/s": CHECKED,
+    "1 kg, 0.1 m/s": ("settle", "rebound"),
+    "1 kg, 0.5 m/s": CHECKED,
+    "1 kg, 1 m/s": CHECKED,
+    "10 kg, 0.1 m/s": CHECKED,
+    "10 kg, 0.5 m/s": CHECKED,
+    "10 kg, 1 m/s": CHECKED,
+}
+_DEVICES = {"CPU": 1, "GPU 1": 1, "GPU 1024": 1024}
+
+
+def _measurements(
+    case: str,
+    device: str,
+    gains: str,
+    row: dict[str, Any],
+    *,
+    known_version: bool,
+) -> list[Metric]:
+    """Use identical units and frozen bounds for archived and newly sampled traces."""
+    from benchmarks.report import Metric
+
+    scores: list[Metric] = []
+    for name, key in (
+        ("overshoot", "overshoot_m"),
+        ("settle", "settle_s"),
+        ("rebound", "rebound"),
+    ):
+        value = row[key]
+        bound = LIMIT[name]
+        known = (
+            known_version
+            and gains == STIFF
+            and device in _DEVICES
+            and name in _R2_STIFF.get(case, ())
+            and (value is None or not _ok(name, value))
+        )
+        scores.append(
+            Metric(
+                case=f"{case} / {device}",
+                metric=name,
+                unit=bound.unit,
+                value=value,
+                threshold=bound.value,
+                direction="max",
+                unsettled=name == "settle" and not row["settled"],
+                explained_by="Newton #5787" if known else "",
+            )
+        )
+    return scores
+
+
+def _row(value: object) -> TypeGuard[dict[str, Any]]:
+    return isinstance(value, dict)
+
+
+def _validate_run(label: str, row: object, worlds: int, *, reference: bool) -> None:
+    from benchmarks.report import finite_number
+
+    if not _row(row):
+        raise ValueError(f"missing limit measurement: {label}")
+    data = row
+    if (
+        type(data.get("validated_worlds")) is not int
+        or data["validated_worlds"] != worlds
+        or type(data.get("samples_per_world")) is not int
+        or data["samples_per_world"] != 481
+        or "settle_s" not in data
+        or type(data.get("settled")) is not bool
+        or data["settled"] != (data["settle_s"] is not None)
+        or "max_position_spread_m" not in data
+        or (reference and data["max_position_spread_m"] is not None)
+    ):
+        raise ValueError(f"inconsistent limit measurement: {label}")
+    fields = ["overshoot_m", "rebound", "retreat_m"]
+    if data["settled"]:
+        fields.append("settle_s")
+    if not reference:
+        fields.append("max_position_spread_m")
+    for name in fields:
+        if not finite_number(data.get(name)) or data[name] < 0:
+            raise ValueError(f"invalid {name} in limit measurement: {label}")
+
+
+def scored_runs(
+    suite: str, runs: dict[str, Any], *, known_version: bool
+) -> dict[str, list[Metric]]:
+    """Reconstruct the complete score grid, checking world counts and reference rows."""
+    cases = tuple(_R2_STIFF) if suite == "full" else ("1 kg, 0.5 m/s",)
+    devices = _DEVICES if suite == "full" else {"CPU": 1}
+    expected: set[str] = set()
+    scores: dict[str, list[Metric]] = {}
+    for case in cases:
+        for device, worlds in devices.items():
+            for gains in GAINS:
+                label = f"{case} / MS4 {device}, {gains}"
+                expected.add(label)
+                _validate_run(label, runs.get(label), worlds, reference=False)
+                scores.setdefault(f"MS4 limit, {gains}", []).extend(
+                    _measurements(
+                        case, device, gains, runs[label], known_version=known_version
+                    )
+                )
+        for device in ("CPU", "GPU"):
+            label = f"{case} / PhysX {device}"
+            expected.add(label)
+            _validate_run(label, runs.get(label), 1, reference=True)
+    if runs.keys() != expected:
+        raise ValueError("unexpected limit measurement labels")
+    return scores
+
+
 def run_ms3(
     context: Context, mass: float, backend: str
 ) -> dict[float, dict[str, float]]:
     """ManiSkill 3's metrics for one mass, by speed; stored or live."""
+    import numpy as np
+
+    from benchmarks.scenes import limit
+
     side = "gpu" if backend == "physx_cuda" else "cpu"
     spec = limit.rig_scene(mass).to_json()
     spec["run"] = {"backend": backend, "num_envs": 1, "variant": "zeroed"}
@@ -87,6 +211,9 @@ def _ok(number: str, value: float) -> bool:
 def run(context: Context) -> Section:
     """Score all requested rigs and preserve their numerical results for comparison."""
     from benchmarks.report import Check, Section
+    from benchmarks.scenes import limit
+
+    known_version = context.notes.get("newton_version") == "1.8.0"
 
     full = context.suite == "full"
     cases = limit.CASES if full else (limit.QUICK_CASE,)
@@ -125,7 +252,8 @@ def run(context: Context) -> Section:
             "retreat_m": values["retreat"],
         }
 
-    over: dict[str, list[str]] = {limit.DEFAULT.name: [], limit.STIFF.name: []}
+    scored: dict[str, list[Metric]] = {gains: [] for gains in GAINS}
+    over: dict[str, list[str]] = {gains: [] for gains in GAINS}
     for case in cases:
         for gains in (limit.DEFAULT, limit.STIFF):
             for label, worlds, device in ms4_runs:
@@ -134,16 +262,24 @@ def run(context: Context) -> Section:
                 record(case, f"MS4 {label}, {gains.name}", values, worlds, spread)
                 if worlds > 1:
                     spreads.append(spread)
-                over[gains.name] += [
-                    f"{case.name} {number} ({label})"
-                    for number in CHECKED
-                    if not _ok(number, values[number])
-                ]
+                batch = _measurements(
+                    case.name,
+                    label,
+                    gains.name,
+                    measurements[f"{case.name} / MS4 {label}, {gains.name}"],
+                    known_version=known_version,
+                )
+                scored[gains.name].extend(batch)
+                over[gains.name].extend(
+                    f"{case.name} {m.metric} ({label})" for m in batch if m.failed
+                )
         for backend, label in (("physx_cpu", "PhysX CPU"), ("physx_cuda", "PhysX GPU")):
             record(case, label, physx[(case.mass, backend)][case.speed], 1)
     checks: list[Check] = []
     for gains in (limit.DEFAULT, limit.STIFF):
+        metrics = scored[gains.name]
         failed = over[gains.name]
+        explained = bool(failed) and all(m.explained_by for m in metrics if m.failed)
         checks.append(
             Check(
                 name=f"MS4 limit, {gains.name}",
@@ -155,7 +291,8 @@ def run(context: Context) -> Section:
                 )
                 if failed
                 else f"{len(cases)} cases within tolerance",
-                explained_by=GAINS_SCALED if failed and gains is limit.STIFF else "",
+                explained_by=GAINS_SCALED if explained else "",
+                metrics=metrics,
             )
         )
     physx_over = [
@@ -195,7 +332,7 @@ def run(context: Context) -> Section:
             f"0: {max(spreads):.3g} m."
         )
     return Section(
-        title="Layer 2: joint limit impact",
+        title=TITLE,
         checks=checks,
         markdown="\n".join(lines),
         measurements=measurements,

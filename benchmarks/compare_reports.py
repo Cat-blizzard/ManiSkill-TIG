@@ -1,7 +1,7 @@
 """Compare two benchmark JSON reports made under the same test conditions.
 
-Exit 0 means no new status regression. It does not certify the numerical
-accuracy of recorded rows or existing tolerance violations.
+Exit 0 means no new status or scored regression. Unassessed checks retain
+only their status gate. Recorded rows and historical misses remain open.
 """
 
 from __future__ import annotations
@@ -9,11 +9,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, TypeGuard
 
-from benchmarks.report import Check, suite_modules
+from benchmarks.layers import limit
+from benchmarks.report import Check, Metric, suite_modules
 
 Key = tuple[str, str]
 _CONTEXT = (
@@ -35,6 +36,81 @@ def _array(value: object) -> TypeGuard[list[Any]]:
     return isinstance(value, list)
 
 
+def _metrics(row: dict[str, Any]) -> list[Metric]:
+    if "metrics" not in row:
+        return []
+    raw = row["metrics"]
+    if not _array(raw) or not raw or not all(_object(v) for v in raw):
+        raise ValueError("expected a nonempty list of metric objects")
+    try:
+        return sorted((Metric(**item) for item in raw), key=lambda m: m.key)
+    except (TypeError, OverflowError) as exc:
+        raise ValueError(f"malformed metric: {exc}") from exc
+
+
+def _recover_limits(
+    suite: str,
+    header: dict[str, Any],
+    checks: dict[Key, Check],
+    measurements: dict[Key, Any],
+    selection: dict[str, str] | None,
+) -> None:
+    """Use the raw R2 grid as independent evidence. Earlier runs may lack it."""
+    names = {f"MS4 limit, {gains}" for gains in limit.GAINS}
+    if not any((limit.TITLE, n) in checks for n in names):
+        return
+    runs = {
+        name: value
+        for (section, name), value in measurements.items()
+        if section == limit.TITLE
+    }
+    if (
+        not runs
+        and selection is None
+        and not any(
+            check.metrics
+            for (section, _), check in checks.items()
+            if section == limit.TITLE
+        )
+    ):
+        return
+    versions = header["versions"]
+    scores = limit.scored_runs(
+        suite,
+        runs,
+        known_version=_object(versions) and versions.get("newton") == "1.8.0",
+    )
+    for name, values in scores.items():
+        check = checks.get((limit.TITLE, name))
+        if not check or check.status == "error":
+            continue  # The row-level comparison still reports loss or execution failure.
+        values.sort(key=lambda m: m.key)
+        if check.metrics:
+            if check.metrics != values:
+                raise ValueError(f"inconsistent structured limit evidence: {name}")
+        else:
+            # A legacy row can supply its own historic scope, never a new attribution.
+            if check.explained_by != limit.GAINS_SCALED:
+                values = [replace(m, explained_by="") for m in values]
+            check.metrics = values
+        if check.explained_by == limit.GAINS_SCALED and any(
+            v.failed and not v.explained_by for v in check.metrics
+        ):
+            # In R2 the whole row was annotated for any stiff failure.
+            # Keep that attribution only on the reviewed subcases.
+            check.explained_by = ""
+        check.validate_metrics()
+
+
+def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
 @dataclass
 class Report:
     suite: str
@@ -48,7 +124,7 @@ class Report:
     def read(cls, path: Path) -> Report:
         """Read a traceable report and validate declared scope against its rows."""
         raw = path.read_bytes()
-        obj = json.loads(raw)
+        obj = json.loads(raw, object_pairs_hook=_unique)
         if not _object(obj) or obj.get("suite") not in (
             "quick",
             "full",
@@ -79,8 +155,13 @@ class Report:
             if key in checks or not all(v.strip() for v in key):
                 raise ValueError(f"{path}: duplicate or unnamed check {key}")
             checks[key] = Check(
-                row["name"], row["status"], row["detail"], row["explained_by"]
+                row["name"],
+                row["status"],
+                row["detail"],
+                row["explained_by"],
+                _metrics(row),
             )
+            checks[key].validate_metrics()
         titles = {title for title, _ in checks}
         selection = obj.get("selection")
         if "selection" in obj:
@@ -101,6 +182,7 @@ class Report:
                 raise ValueError(f"{path}: invalid measurement section {section}")
             for name, value in runs.items():
                 measurements[section, name] = value
+        _recover_limits(obj["suite"], header, checks, measurements, selection)
         return cls(
             obj["suite"],
             header,
@@ -128,11 +210,116 @@ def _failure(old: Check | None, new: Check | None) -> str | None:
     if new.status == "exceeds":
         if old is None or old.status != "exceeds":
             return "new tolerance violation"
-        if old.explained_by.strip() and not new.explained_by.strip():
+        if (
+            old.explained_by.strip()
+            and not new.explained_by.strip()
+            and not any(m.explained_by for m in old.metrics)
+        ):
+            # An aggregate explanation may narrow to the original subcases.
+            # The scored comparison checks each of those independently.
             return "lost explanation"
     if new.status == "recorded" and old and old.status in ("pass", "exceeds"):
         return "tolerance removed"
     return None
+
+
+def _summary(rows: list[Metric]) -> dict[str, int | float | None]:
+    finite = [v for m in rows if (v := m.excess) is not None]
+    return {
+        "observations": len(rows),
+        "violations": sum(m.failed for m in rows),
+        "unsettled": sum(m.unsettled for m in rows),
+        "max_excess": max(finite, default=None),
+    }
+
+
+def _worse(before: Metric, after: Metric) -> bool:
+    """Zero regression margin. Unsettled is worse than any finite settling time."""
+    previous, current = before.excess, after.excess
+    return previous is not None and (current is None or current > previous)
+
+
+@dataclass
+class _Scores:
+    failures: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    resolved: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    summary: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    unassessed: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+
+    def assess(self, key: Key, old: Check | None, new: Check) -> None:
+        """Compare each subcase before aggregation so improvements cannot cancel losses."""
+        ref = {"section": key[0], "name": key[1]}
+        if old is None or not old.metrics:
+            if new.status in ("exceeds", "pass"):
+                self.unassessed.append(
+                    {
+                        **ref,
+                        "reason": "no baseline metrics",
+                        "status": new.status,
+                        "candidate_metrics": len(new.metrics),
+                    }
+                )
+            return
+
+        before = {m.key: m for m in old.metrics}
+        after = {m.key: m for m in new.metrics}
+        groups = {(m.metric, m.unit) for m in old.metrics + new.metrics}
+        for metric, unit in sorted(groups):
+            self.summary.append(
+                {
+                    **ref,
+                    "metric": metric,
+                    "unit": unit,
+                    "before": _summary(
+                        [m for m in old.metrics if (m.metric, m.unit) == (metric, unit)]
+                    ),
+                    "after": _summary(
+                        [m for m in new.metrics if (m.metric, m.unit) == (metric, unit)]
+                    ),
+                }
+            )
+        for identity in sorted(before.keys() | after.keys()):
+            a, b = before.get(identity), after.get(identity)
+            if (
+                a
+                and b
+                and (a.unit, a.threshold, a.direction)
+                != (b.unit, b.threshold, b.direction)
+            ):
+                raise ValueError(f"incomparable unit or tolerance: {key} / {identity}")
+            item = a or b
+            assert item is not None
+            record = {
+                **ref,
+                "case": item.case,
+                "metric": item.metric,
+                "unit": item.unit,
+                "before": asdict(a) if a else None,
+                "after": asdict(b) if b else None,
+                "explanation_applies": bool(
+                    a
+                    and b
+                    and a.failed
+                    and b.failed
+                    and a.explained_by
+                    and a.explained_by == b.explained_by
+                ),
+            }
+            if not b:
+                self.failures.append({"reason": "missing metric", **record})
+            elif b.failed:
+                if not a or not a.failed:
+                    self.failures.append({"reason": "new metric violation", **record})
+                elif _worse(a, b):
+                    self.failures.append({"reason": "worsened violation", **record})
+                elif a.explained_by and not b.explained_by:
+                    self.failures.append(
+                        {"reason": "lost metric explanation", **record}
+                    )
+            elif a and a.failed:
+                self.resolved.append(record)
+            elif a is None:
+                self.unassessed.append({"reason": "new passing metric", **record})
 
 
 def compare(baseline: Report, current: Report) -> dict[str, Any]:
@@ -156,6 +343,7 @@ def compare(baseline: Report, current: Report) -> dict[str, Any]:
     failures: list[dict[str, Any]] = []
     changes: list[dict[str, Any]] = []
     existing: list[dict[str, Any]] = []
+    scores = _Scores()
     for section, name in sorted(baseline.checks.keys() | current.checks.keys()):
         old = baseline.checks.get((section, name))
         new = current.checks.get((section, name))
@@ -164,15 +352,18 @@ def compare(baseline: Report, current: Report) -> dict[str, Any]:
         record = {
             "section": section,
             "name": name,
-            "before": vars(old) if old else None,
-            "after": vars(new) if new else None,
+            "before": old.record() if old else None,
+            "after": new.record() if new else None,
         }
+        if new and new.status != "error":
+            scores.assess((section, name), old, new)
         if old != new:
             changes.append(record)
         if reason := _failure(old, new):
             failures.append({"reason": reason, **record})
         if new and old and new.status == old.status == "exceeds":
             existing.append(record)
+    failures.extend(scores.failures)
     evidence: list[dict[str, str]] = []
     for key in sorted(baseline.measurements.keys() | current.measurements.keys()):
         if key not in current.measurements:
@@ -194,6 +385,9 @@ def compare(baseline: Report, current: Report) -> dict[str, Any]:
         "changes": changes,
         "raw_measurement_changes": evidence,
         "persistent_violations": existing,
+        "metric_summary": scores.summary,
+        "resolved_metrics": scores.resolved,
+        "unassessed": scores.unassessed,
     }
 
 
@@ -221,12 +415,18 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as e:
         p.error(str(e))
     for item in diff["failures"]:
-        print(f"{item['reason']}: {item['section']} / {item['name']}")
+        scope = (
+            f" / {item['case']} / {item['metric']} ({item['unit']})"
+            if "case" in item
+            else ""
+        )
+        print(f"{item['reason']}: {item['section']} / {item['name']}{scope}")
     print(
         f"{len(diff['failures'])} regressions, "
         f"{len(diff['persistent_violations'])} persistent violations, "
         f"{len(diff['changes'])} changed or added/removed checks, "
-        f"{len(diff['raw_measurement_changes'])} raw measurement changes"
+        f"{len(diff['raw_measurement_changes'])} raw measurement changes, "
+        f"{len(diff['unassessed'])} without paired scores"
     )
     return int(bool(diff["failures"]))
 

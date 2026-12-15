@@ -24,13 +24,14 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import math
 import os
 import sys
 import tempfile
 import time
 import traceback
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Generator, Literal
 
@@ -66,6 +67,77 @@ def suite_modules(suite: str) -> list[str]:
     return [name for name, suites in SECTIONS if suite in suites]
 
 
+def finite_number(value: object) -> bool:
+    """JSON booleans are not measurements, even though bool subclasses int."""
+    try:
+        return (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and math.isfinite(value)
+        )
+    except OverflowError:
+        return False
+
+
+def _label(value: object) -> bool:
+    return isinstance(value, str) and bool(value) and value == value.strip()
+
+
+@dataclass(frozen=True)
+class Metric:
+    """One scored observation, including in-tolerance controls."""
+
+    case: str
+    metric: str
+    unit: str
+    value: float | None
+    threshold: float
+    direction: Literal["max", "min"]
+    unsettled: bool = False
+    explained_by: str = ""
+
+    def __post_init__(self) -> None:
+        if not all(_label(v) for v in self.key + (self.unit,)):
+            raise ValueError("missing or ambiguous metric identity")
+        if self.direction not in ("max", "min") or not finite_number(self.threshold):
+            raise ValueError(f"invalid tolerance for {self.key}")
+        if type(self.unsettled) is not bool or type(self.explained_by) is not str:
+            raise ValueError(f"invalid metric metadata for {self.key}")
+        if self.unsettled:
+            if (self.metric, self.unit, self.direction, self.value) != (
+                "settle",
+                "s",
+                "max",
+                None,
+            ):
+                raise ValueError(f"invalid unsettled time for {self.key}")
+        elif not finite_number(self.value) or not finite_number(self.excess):
+            raise ValueError(f"invalid score for {self.key}")
+        if self.explained_by and (not self.explained_by.strip() or not self.failed):
+            raise ValueError(f"explanation without a violation for {self.key}")
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return self.case, self.metric
+
+    @property
+    def excess(self) -> float | None:
+        """Retain censored times separately. Never serialize a numeric infinity."""
+        if self.value is None:
+            return None
+        delta = (
+            self.value - self.threshold
+            if self.direction == "max"
+            else self.threshold - self.value
+        )
+        return max(delta, 0.0)
+
+    @property
+    def failed(self) -> bool:
+        value = self.excess
+        return value is None or value > 0
+
+
 @dataclass
 class Check:
     """One line of the summary table."""
@@ -75,6 +147,24 @@ class Check:
     detail: str = ""
     explained_by: str = ""
     """Report section that explains an "exceeds" line; empty means unexplained."""
+    metrics: list[Metric] = field(default_factory=list[Metric])
+
+    def validate_metrics(self) -> None:
+        """A scored check must agree with its complete set of subcases."""
+        if not self.metrics:
+            return
+        if len({m.key for m in self.metrics}) != len(self.metrics):
+            raise ValueError(f"duplicate metric in {self.name}")
+        expected = "exceeds" if any(m.failed for m in self.metrics) else "pass"
+        if self.status != expected:
+            raise ValueError(f"inconsistent metric status in {self.name}")
+
+    def record(self) -> dict[str, Any]:
+        """Retain the original shape for checks without structured scores."""
+        row = asdict(self)
+        if not self.metrics:
+            del row["metrics"]
+        return row
 
 
 @dataclass
@@ -298,6 +388,7 @@ def main(argv: list[str] | None = None) -> int:
             record_ms3=args.record_ms3,
             gpu=args.gpu,
             second_gpu=args.second_gpu,
+            notes={"newton_version": header["versions"].get("newton")},
             ms3_plan_python=args.ms3_plan_python,
         )
         for module_name in selected:
@@ -309,6 +400,8 @@ def main(argv: list[str] | None = None) -> int:
                     raise ValueError(f"{module_name} returned no checks")
                 # Fail only this section and retain a traceback for an invalid
                 # measurement, instead of writing a non-standard NaN/Infinity.
+                for check in section.checks:
+                    check.validate_metrics()
                 json.dumps(section.measurements, allow_nan=False)
             except Exception:  # one broken section must not hide the others
                 section = Section(
@@ -343,7 +436,7 @@ def main(argv: list[str] | None = None) -> int:
                 },
                 "seconds": seconds,
                 "checks": [
-                    {"section": s.title, **c.__dict__}
+                    {"section": s.title, **c.record()}
                     for s in sections
                     for c in s.checks
                 ],
