@@ -34,6 +34,7 @@ class DownloadPolicy:
     max_file_bytes: int = 4 * 1024**3
     max_asset_bytes: int = 16 * 1024**3
     max_zip_members: int = 50_000
+    lock_timeout: float = 60.0
 
     def __post_init__(self) -> None:
         for n in (
@@ -46,12 +47,16 @@ class DownloadPolicy:
                 raise ValueError(
                     "attempts, byte and member limits must be positive integers"
                 )
-        if (
-            type(self.timeout) not in (int, float)
-            or not math.isfinite(self.timeout)
-            or self.timeout <= 0
+        for name, value in (
+            ("timeout", self.timeout),
+            ("lock_timeout", self.lock_timeout),
         ):
-            raise ValueError("timeout must be positive and finite")
+            if (
+                type(value) not in (int, float)
+                or not math.isfinite(value)
+                or value <= 0
+            ):
+                raise ValueError(f"{name} must be positive and finite")
 
 
 class _Redirect(urllib.request.HTTPRedirectHandler):

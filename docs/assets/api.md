@@ -137,17 +137,29 @@ asset inside a model's search path. Keep directly referenced files in one tree.
 | Local files | Explicit binding, then `mani_skill.ASSET_DIR`, normally `~/.maniskill/data`. `MS_ASSET_DIR` selects the **parent** of `data` and `demos`. |
 | `AssetCache(root=...)` | Explicit directory, then `MS_ASSET_CACHE`, then `ASSET_DIR.parent / "cache" / "assets-v1"`. |
 | `offline=...` | Explicit boolean, then `MS_ASSET_OFFLINE`. Accepted values are `1/0`, `true/false` or `yes/no`. The default is online on demand. |
-| `policy=DownloadPolicy(...)` | Default 3 attempts per mirror, 30 s network operation timeout, 4 GiB per file, 16 GiB per asset or ZIP and 50,000 ZIP members. |
+| `policy=DownloadPolicy(...)` | Default 3 attempts per mirror, 30 s network operation timeout, 60 s cumulative lock wait (`lock_timeout`), 4 GiB per file, 16 GiB per asset or ZIP and 50,000 ZIP members. |
 
 Use a private Linux filesystem supporting `flock`, directory `fsync` and atomic
 rename within the cache. Each ID/version has a separate hashed key. Concurrent
-readers share a lock. A writer rechecks after acquiring exclusive access. Downloaded
-partials remain outside the published tree. HTTP Range can resume an interrupted
+readers share the existing tree lock. A producer acquires a separate workspace
+lock, then checks the tree again. Preparation, ZIP verification and cleanup
+leave the published tree available. Readers see the current tree, a miss or
+a corruption diagnostic. Publication and eviction take the exclusive tree
+lock for the rename and directory sync. A producer takes its shared lease
+before releasing the workspace. No reader holds a tree lock while queuing
+for that workspace. Downloaded partials stay outside the published tree. HTTP Range can resume an interrupted
 file. A full reply restarts from zero, and the digest decides whether any bytes
 can be published. Staged files are verified, synced and renamed into place.
 Locks remain in `locks/` even after eviction so concurrent processes use the
 same inode. Store the entire cache, including lock files, if taking an offline
 copy while all writers are idle. A ZIP seed is often easier to move.
+Older read-only copies need no new lock. Stop older writers before allowing
+R3 updates in the same cache. They do not coordinate on the workspace lock.
+
+`DownloadPolicy(lock_timeout=...)` bounds combined lock waits within one
+cache operation in seconds. Expiry reports `CacheBusyError` with the asset
+and lock type. A caller holding a lease decides its lifetime. The timeout
+never revokes another process's lease.
 
 | Method on `AssetCache` | Semantics for one remote `AssetSpec` |
 | --- | --- |
