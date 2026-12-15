@@ -18,6 +18,7 @@ from typing import Any, TypeGuard
 
 from benchmarks.common.run_info import REPO
 from benchmarks.compare_reports import Report, compare
+from benchmarks.layers import limit
 
 # The first three text files are tracked at 75836858. The archive is external.
 TABLE = "docs/ms4-validation/quick-checks.csv"
@@ -55,48 +56,12 @@ def history() -> dict[str, Any]:
 
 Record = dict[str, Any]
 Measurements = dict[str, dict[str, Record]]
-LIMIT = "Layer 2: joint limit impact"
+LIMIT = limit.TITLE
 
 
 def _object(value: object) -> TypeGuard[Record]:
     """Identify an object decoded from JSON, whose keys are always strings."""
     return isinstance(value, dict)
-
-
-def _check_limits(runs: dict[str, Record]) -> None:
-    """Validate quick limit measurements introduced after the historical run."""
-    for label in (
-        "MS4 CPU, native solref (0.02 s, 1)",
-        "MS4 CPU, ke 1e5, critical",
-        "PhysX CPU",
-        "PhysX GPU",
-    ):
-        name = f"1 kg, 0.5 m/s / {label}"
-        row = runs.get(name)
-        if (
-            not row
-            or type(row.get("validated_worlds")) is not int
-            or row.get("validated_worlds") != 1
-            or row.get("samples_per_world") != 481
-        ):
-            raise ValueError(f"missing or incomplete quick limit measurement: {name}")
-        fields = ["overshoot_m", "rebound", "retreat_m"]
-        if label.startswith("MS4"):
-            fields.append("max_position_spread_m")
-        elif row["max_position_spread_m"] is not None:
-            raise ValueError(f"unexpected reference spread: {name}")
-        if row.get("settled") is True:
-            fields.append("settle_s")
-        elif row.get("settled") is not False or row["settle_s"] is not None:
-            raise ValueError(f"inconsistent settling time: {name}")
-        for key in fields:
-            value = row.get(key)
-            if (
-                not isinstance(value, (int, float))
-                or isinstance(value, bool)
-                or value < 0
-            ):
-                raise ValueError(f"invalid {key}: {name}")
 
 
 def _measurements(path: Path, report: Report) -> Measurements:
@@ -126,7 +91,7 @@ def _measurements(path: Path, report: Report) -> Measurements:
     ):
         raise ValueError(f"{path}: missing quick limit measurements")
     if LIMIT in measurements:
-        _check_limits(measurements[LIMIT])
+        limit.scored_runs("quick", measurements[LIMIT], known_version=False)
     return measurements
 
 
@@ -185,7 +150,13 @@ def compare_quick(baseline: Path, candidate: Path) -> dict[str, Any]:
         for key, check in new.checks.items()
         if key in old.checks
         and old.checks[key].status == check.status
-        and old.checks[key] != check
+        and (
+            old.checks[key].detail != check.detail
+            or old.checks[key].explained_by != check.explained_by
+            # The archived checkpoint predates the raw limit grid. Its
+            # absence remains explicit in unassessed and added_measurements.
+            or (old.checks[key].metrics and old.checks[key].metrics != check.metrics)
+        )
     ]
     before, after = _measurements(baseline, old), _measurements(candidate, new)
     changes: list[Record] = []
