@@ -1168,6 +1168,15 @@ class NewtonArticulationJoint(ArticulationJoint):
                 name != "force limit" and not np.isfinite(data).all()
             ):
                 raise ValueError(f"invalid joint drive {name}")
+            if (
+                self.drive_mode in ("none", "effort")
+                and name != "force limit"
+                and np.any(data)
+            ):
+                raise ValueError(
+                    f"joint {self.name!r} in mode {self.drive_mode!r} cannot apply "
+                    f"nonzero drive {name}. Choose a position or velocity drive at build time."
+                )
             prepared.append((target, rows, stride))
         if not len(ids):
             return

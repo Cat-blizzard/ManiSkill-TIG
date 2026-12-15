@@ -22,6 +22,23 @@ workspace budget or incompatible scene layout. MuJoCo Warp keeps capacity
 evidence until recompile. If a task hook fails during initialization,
 the environment still closes and needs a full reset.
 
+### Joint actuation and limits
+
+The drive mode is fixed at build time. Use a position or velocity drive
+to change servo gains at runtime. A passive (`none`) or effort-only joint
+rejects nonzero drive gains, including changes for a subset of worlds.
+Use `set_qf` to supply generalized forces. Writing a position target into
+the shared control buffer does not create a position actuator.
+
+Drive gains and joint **limit** gains are separate. In Newton 1.8,
+MuJoCo Warp converts paired positive limit gains using the inverse
+weight and impedance at the bound. A single positive limit gain falls
+back to the native limit response. Check the active solver's parameters
+after model updates. The initial host model can retain an older value.
+Changing drive properties later does not reselect the limit response
+chosen by the builder. Declare the limit response explicitly when
+comparing driven and undriven joints.
+
 ### Rebuilding scenes
 
 The Newton 1.8 MuJoCo adapter registers USD attribute readers with a weak

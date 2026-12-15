@@ -115,6 +115,11 @@ def _drive_kwargs(drive: DriveRecord | None) -> dict[str, Any]:
     """Return the Newton joint arguments of a drive."""
     if drive is None:
         drive = DriveRecord(mode="none")
+    if drive.mode in ("none", "effort") and (drive.stiffness or drive.damping):
+        raise ValueError(
+            f"mode {drive.mode!r} cannot apply nonzero drive gains. "
+            "Choose a position or velocity drive at build time."
+        )
     kwargs: dict[str, Any] = {
         "actuator_mode": _TARGET_MODES[drive.mode],
         "target_ke": drive.stiffness,

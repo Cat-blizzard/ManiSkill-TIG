@@ -3,7 +3,7 @@
 # and malformed values are rejected while other namespaces are ignored.
 
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -12,6 +12,8 @@ from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.builders.articulation import ArticulationBuilder
 from mani_skill.sim.core.builders.records import (
     BoxCollisionRecord,
+    DriveMode,
+    DriveRecord,
     FixedJointRecord,
     JointAxisRecord,
     MultiAxisJointRecord,
@@ -64,14 +66,14 @@ def _box_sim(engine_params: dict[str, object]) -> NewtonSim:
 
 
 def test_solref_mode_raw_is_newtons_value() -> None:
-    from newton._src.solvers.mujoco import constants
+    from newton._src.solvers.mujoco import constants  # pyright: ignore[reportMissingTypeStubs]
 
     assert SOLREF_MODE_RAW == constants.SOLREF_MODE_RAW
 
 
 @pytest.mark.parametrize("priority", [0, 1])
 def test_mjcf_solver_contact_matches_source(tmp_path: Path, priority: int) -> None:
-    import mujoco
+    import mujoco  # pyright: ignore[reportMissingTypeStubs]
 
     xml = tmp_path / "contact.xml"
     xml.write_text(
@@ -80,9 +82,10 @@ def test_mjcf_solver_contact_matches_source(tmp_path: Path, priority: int) -> No
         f'<geom name="rubber" type="sphere" size=".1" priority="{priority}" solmix=".25" '
         'friction=".01" solref=".04 .8"/></body></worldbody></mujoco>'
     )
-    source = mujoco.MjModel.from_xml_path(str(xml))
-    data = mujoco.MjData(source)
-    mujoco.mj_forward(source, data)
+    mj: Any = mujoco
+    source = mj.MjModel.from_xml_path(str(xml))
+    data = mj.MjData(source)
+    mj.mj_forward(source, data)
     assert data.ncon == 1
     sim = NewtonSim(physics_device="cpu")
     scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
@@ -142,6 +145,38 @@ def _hinge_sim(joint: Any) -> NewtonSim:
     builder.build("arm", fix_root_link=True)
     sim.compile_physical_scene()
     return sim
+
+
+@pytest.mark.parametrize("mode", ["none", "effort"])
+def test_reject_gains_without_a_position_or_velocity_drive(mode: DriveMode) -> None:
+    """A zero actuator count must never masquerade as a live PD controller."""
+    sim = _hinge_sim(RevoluteJointRecord(name="j", drive=DriveRecord(mode=mode)))
+    try:
+        joint = sim.articulations["arm"].active_joints[0]
+        assert _solver(sim).mj_model.nu == 0
+        for stiffness, damping in ((100.0, 0.0), (0.0, 20.0)):
+            with pytest.raises(ValueError, match="nonzero drive"):
+                joint.set_drive_properties(stiffness, damping, force_limit=12.0)
+        np.testing.assert_array_equal(cast(np.ndarray, joint.stiffness.numpy()), [0.0])
+        np.testing.assert_array_equal(cast(np.ndarray, joint.damping.numpy()), [0.0])
+        assert not np.any(cast(np.ndarray, joint.force_limit.numpy()) == 12.0)
+        joint.set_drive_properties(0.0, 0.0, force_limit=9.0)
+        np.testing.assert_array_equal(
+            cast(np.ndarray, joint.force_limit.numpy()), [9.0]
+        )
+        sim.articulations["arm"].set_qf([[1.0]])
+        sim.control_step()
+        assert _solver(sim).mjw_data.qvel.numpy()[0, 0] > 0
+    finally:
+        sim.close()
+
+
+@pytest.mark.parametrize("mode", ["none", "effort"])
+def test_reject_authored_gains_without_a_servo(mode: DriveMode) -> None:
+    with pytest.raises(ValueError, match="nonzero drive"):
+        _hinge_sim(
+            RevoluteJointRecord(name="j", drive=DriveRecord(mode=mode, stiffness=1.0))
+        )
 
 
 SOLREFLIMIT = (0.05, 0.9)
