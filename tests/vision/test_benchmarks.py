@@ -83,3 +83,24 @@ def test_trace_attribution(tmp_path: Path) -> None:
             summarize(db)
     finally:
         con.close()
+
+
+def test_retired_camera_resources() -> None:
+    """Observe old rigs and sources through rebuild, duplicate close, reopen and recreation."""
+    from benchmarks.vision.stability import exercise
+
+    report = exercise(
+        device="cpu", renderer="newton", worlds=1, steps=2, cycles=1, graph=False
+    )
+    assert report["stable_buffers_checked"] == 4
+    assert report["collected_wrappers"] == 2
+    assert report["retired_bindings"] == 4
+    samples = report["samples"]
+    assert samples[-1]["stage"] == "released"
+    assert all(s["fd_count"] > 0 for s in samples)
+    for stage in ("rebound", "closed", "released"):
+        values = [s for s in samples if s["stage"] == stage]
+        assert values
+        for row in values:
+            for key in ("source", "camera", "recording", "display_model", "sensor"):
+                assert row["alive"][key] == 0
