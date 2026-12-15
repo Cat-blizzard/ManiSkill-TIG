@@ -327,6 +327,14 @@ a call. Keep the report separate from successful recorder uses. See the
 
 ## Experiment records
 
+`ReadObserver` is a callback taking the candidate paths and returning a context
+manager over a mapping of absolute paths to positive counts or
+`StreamReceipt(bytes_read, sha256, complete_reads=1)`. Install only a trusted
+synchronous collector. `RUN_SCHEMA` is the default ordered v1 record and
+`STREAM_RUN_SCHEMA` identifies v2 records with complete stream receipts.
+See [stream evidence](experiment-evidence.md#optional-complete-streams) for
+the precise producer contract and verification limits.
+
 `AssetRecorder(manager=None, *, history=False, read_observer=None)` represents
 one consistent collection of inputs.
 Lookup, acquisition and inspection alone never count as use. The recorder

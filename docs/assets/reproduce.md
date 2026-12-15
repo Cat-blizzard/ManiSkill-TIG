@@ -23,6 +23,32 @@ python -m examples.assets.reproduce_pickcube --out "$base/visual" \
 python -m examples.assets.reproduce_pickcube --verify --out "$base/visual"
 ```
 
+### Verify complete Trimesh reads
+
+For the integrated checkout, use a distinct experiment to capture bytes
+returned by Trimesh. The two tracing flags are mutually exclusive. Use the
+same seed, task and backend when comparing their independent reports.
+
+```bash
+python -m examples.assets.reproduce_pickcube --out "$base/mesh" \
+  --backend newton.mj_warp --vision --trace-mesh-reads
+python -m examples.assets.reproduce_pickcube --verify --out "$base/mesh"
+python -m mani_skill.asset_manager explain-run "$base/mesh/original/run.json"
+```
+
+In each isolated child this observer installs a temporary module-local
+`open` binding in `trimesh.exchange.load`. It observes binary `read()`
+returns on matching handles in the calling thread. It restores the binding
+and methods on exit, including exceptions. It requires no changes to Core,
+the installed Trimesh files or the process-wide builtin. Use only in a
+dedicated synchronous QA process. Other decoders, custom openers, other
+threads, memory maps and `readinto` are outside this observer. An installed
+custom opener or a concurrent observation window is rejected. A different
+Trimesh version may change where reads occur. Check `stream_windows` and
+`unknown_reads` in `comparison.json` before interpreting coverage.
+[Complete stream receipts](experiment-evidence.md#optional-complete-streams)
+require the v2 run verifier. Preflight remains separate.
+
 ## Assemble an independent source tree
 
 Start in the asset worktree. Use locally available trusted Git commits and
@@ -36,7 +62,7 @@ when selected, five vision directories are read from committed objects.
 ```bash
 qa=$(mktemp -d)
 python -m examples.assets.qa_snapshot --out "$qa/src" \
-  --vision abcf45a594769a29a1dd887e49390dbc622032e3
+  --base 5c8284c37463d1395c735dcede100c0eebc04188 --assets HEAD
 cd "$qa/src"
 export PYTHONPATH="$PWD" CUDA_VISIBLE_DEVICES=""
 python -m pytest -q -m 'not gpu_sim and not menagerie' tests/asset_manager
@@ -98,9 +124,9 @@ scans do not contribute new OS observations. A null window means unobserved.
 An empty array means no positive read of an unambiguous known path was
 observed. Neither proves the absence of memory-mapped or cached access.
 
-The archived vision interface at `abcf45a5` has no public visual source
-correspondence. The same command saves actual camera outputs and configuration
-with `visual_parts: null`. With the later `ms4.vision.parts/v1` exporter
-the command also cross-checks the compiled parts against the active builder
-topology. No individual pixel, physical material or original face assignment
+The archived vision interface at `abcf45a5` predates the integrated source
+correspondence. Use the joint checkout above for the current asset acceptance
+suite. When `visual_scene` is exposed, the sample requires the
+`ms4.vision.parts/v1` exporter and checks the compiled parts against the
+captured topology. No individual pixel, physical material or original face assignment
 is inferred from a source digest. Keep the test data private where applicable.

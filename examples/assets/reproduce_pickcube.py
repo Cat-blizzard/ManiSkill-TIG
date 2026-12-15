@@ -3,7 +3,8 @@
     python -m examples.assets.reproduce_pickcube --out /tmp/new-pickcube-run
     python -m examples.assets.reproduce_pickcube --out /tmp/new-pickcube-run --verify
 
-Add --vision in the joint checkout. --trace-reads requires Linux strace.
+Add --vision for the joint checkout. Choose --trace-reads for Linux strace
+or --trace-mesh-reads for a digest of actual Trimesh binary stream reads.
 The output directory must be new. Verification is offline and read-only.
 """
 
@@ -73,6 +74,8 @@ def _launch(
         "MS_ASSET_CACHE": str(scratch / "cache"),
         "CUDA_VISIBLE_DEVICES": "",
     }
+    if args.trace_mesh_reads:
+        params.append("--trace-mesh-reads")
     if args.trace_reads:
         params.append("--traced")
         status = trace_python(params, cwd=folder, env=env)
@@ -194,7 +197,13 @@ def main() -> None:
     )
     parser.add_argument("--seed", type=int, default=137)
     parser.add_argument("--vision", action="store_true")
-    parser.add_argument("--trace-reads", action="store_true")
+    trace = parser.add_mutually_exclusive_group()
+    trace.add_argument("--trace-reads", action="store_true")
+    trace.add_argument(
+        "--trace-mesh-reads",
+        action="store_true",
+        help="observe complete Trimesh read() streams in each private child",
+    )
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
     result = verify(args.out) if args.verify else reproduce(args)

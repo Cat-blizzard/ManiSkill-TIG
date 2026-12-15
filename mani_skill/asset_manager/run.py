@@ -5,7 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, cast
 
-from ._history import RUN_SCHEMA, resource_index, snapshot
+from ._history import (
+    RUN_SCHEMA,
+    STREAM_RUN_SCHEMA,
+    StreamReceipt,
+    resource_index,
+    snapshot,
+)
 from ._io import canonical, digest, read_json
 from ._report import explanation
 from ._snapshot import Record
@@ -203,7 +209,7 @@ def _event(
     event: Record,
     evidence: dict[str, Record],
     configs: Record,
-    files: dict[tuple[str, str], str],
+    files: dict[tuple[str, str], tuple[str, int]],
     manager: AssetManager,
 ) -> None:
     if set(event) != _EVENT_KEYS or event["integrity"] != "matched_endpoints":
@@ -244,7 +250,7 @@ def _event(
         raise ManifestError("unexpected byte receipts")
     for path, sha in receipts.items():
         key = event["requests"][0]["resolved"], path
-        if key not in files or sha != files[key]:
+        if key not in files or sha != files[key][0]:
             raise ManifestError(f"receipt for {path} differs from resource")
     if event["observed_reads"] is not None:
         if op in ("observe", "checkpoint"):
@@ -253,8 +259,9 @@ def _event(
         seen: set[tuple[str, str]] = set()
         for read in records(event, "observed_reads"):
             key = read.get("asset"), read.get("path")
+            fields = {"asset", "path", "bytes"}
             if (
-                set(read) != {"asset", "path", "bytes"}
+                set(read) not in (fields, fields | {"stream_sha256", "complete_reads"})
                 or key not in files
                 or read["asset"] not in closure
                 or key in seen
@@ -262,6 +269,10 @@ def _event(
                 or read["bytes"] <= 0
             ):
                 raise ManifestError("invalid or duplicate positive read")
+            if "stream_sha256" in read:
+                StreamReceipt(
+                    read["bytes"], read["stream_sha256"], read["complete_reads"]
+                ).check(f"{key[0]} {key[1]}", *files[read["asset"], read["path"]])
             seen.add((read["asset"], read["path"]))
 
 
@@ -269,7 +280,7 @@ def _check_history(data: Record, manager: AssetManager, live: Record | None) -> 
     manifest = data["manifest"]
     evidence = {digest(u): u for u in manifest["uses"]}
     files = {
-        (f"{asset['id']}@{asset['version']}", f["path"]): f["sha256"]
+        (f"{asset['id']}@{asset['version']}", f["path"]): (f["sha256"], f["size"])
         for asset in manifest["assets"]
         for f in asset["files"]
     }
@@ -330,8 +341,12 @@ def _check_history(data: Record, manager: AssetManager, live: Record | None) -> 
         raise ManifestError("unreferenced topology")
     if not events or used != evidence.keys() or runtimes != configs.keys():
         raise ManifestError("incomplete history or unreferenced evidence")
-    if canonical(data["resources"]) != canonical(resource_index(manifest, events)):
+    resources = resource_index(manifest, events)
+    if canonical(data["resources"]) != canonical(resources):
         raise ManifestError("resource evidence index differs from recorded events")
+    streams = any("stream_at" in row for row in resources)
+    if streams != (data["schema"] == STREAM_RUN_SCHEMA):
+        raise ManifestError("run schema does not match stream receipts")
     if live is not None:
         if latest is None:
             raise ManifestError("no environment runtime to compare")
@@ -398,8 +413,13 @@ def _read_run(
 ) -> tuple[VerificationReport, Record]:
     try:
         data = read_json(Path(path))
-        if set(data) != _RUN_KEYS or data["schema"] != RUN_SCHEMA:
-            raise ManifestError(f"expected a run with schema {RUN_SCHEMA}")
+        if set(data) != _RUN_KEYS or data["schema"] not in (
+            RUN_SCHEMA,
+            STREAM_RUN_SCHEMA,
+        ):
+            raise ManifestError(
+                f"expected a run with schema {RUN_SCHEMA} or {STREAM_RUN_SCHEMA}"
+            )
         checksum = data.pop("run_sha256")
         if digest(data) != checksum or (
             run_sha256 is not None and run_sha256 != checksum

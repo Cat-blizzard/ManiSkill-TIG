@@ -3,7 +3,7 @@
 Use an immutable catalog and one recorder per experiment. The minimal record
 is `maniskill.asset-experiment/v1`. Its `uses` are distinct successful
 operations and its `assets` include the exact dependency closure. The
-opt-in `maniskill.asset-run/v1` embeds this unchanged document, including
+ordered record (`maniskill.asset-run/v1` by default) embeds this unchanged document, including
 its own `manifest_sha256`, with an ordered history and runtime evidence.
 A successful verifier checks content and internal consistency. Keep the
 expected run digest in a separately trusted experiment index to detect
@@ -78,7 +78,7 @@ have no equivalent observation-boundary receipt.
 | Which release? | `requests[].resolved` and `manifest.assets` | A canonical `id@version`, source, terms, dependency pins and tree digest. A version label alone is insufficient. |
 | Which files are in scope? | `resources` joined by `(asset,path)` | Exact SHA-256, discovery classification and zero-based event indexes. File roles and edges are in the embedded manifest. |
 | Did the model reference a file? | `builder_at`, `topology_sha256` | Retained path and role. A procedural box can have no file. |
-| Were the bytes verified? | `reader_at` or `parser_report_at` | A scoped reader returned a complete matching byte string, or the parser reported the original URDF/SRDF digest. A retained parser report at a later checkpoint supplies no new I/O timing. |
+| Were the bytes verified? | `reader_at`, `parser_report_at`, optional `stream_at` | A scoped reader returned matching bytes, a parser reported the original URDF/SRDF digest or a trusted observer hashed a complete stream. A retained parser report at a later checkpoint supplies no new I/O timing. |
 | Was there actual I/O? | `io_at`, `observed_reads` | Positive reads in an explicit window. Counts may include partial and repeated reads. |
 | Which runtime? | `runtime_sha256` → `runtime_configs` | Full observed settings including requested backend, selected backend, compiled implementation and device where provided. |
 | What changed on rebuild? | `details.session`, `generation`, `scene_changed` and `explain_run` | Native scene object replacement, builder role changes and separately observed I/O sets. Ordinary reset and scene replacement remain distinct. |
@@ -100,6 +100,37 @@ only where the origin can be matched. Portable output does not use inode
 numbers as IDs. OS access, retained XML and consumer reads are independent.
 None distinguishes a cached decode, a memory map, a GPU upload or a visible
 pixel by itself. Custom observers are trusted, synchronous components.
+
+## Optional complete streams
+
+A count-only observer continues to return a mapping of absolute paths to
+positive byte counts. A trusted observer can now return a `StreamReceipt`
+instead of an integer for a path with a complete read. The first such receipt
+selects `maniskill.asset-run/v2` for that ordered record. The embedded manifest
+remains `maniskill.asset-experiment/v1`. Older verifiers should reject the new
+run schema. Both versions are checked by the current `verify_run` and
+`explain_run`. Existing unobserved and count-only runs keep their v1 fields.
+
+| Field | Interpretation |
+| --- | --- |
+| `observed_reads[].bytes` | Positive bytes returned in this window. May include repeated or partial reads. |
+| `stream_sha256` | Digest of one complete stream. Must match the resource pin. |
+| `complete_reads` | Number of confirmed complete handles for this file. A positive integer. The observed bytes must cover at least this many full copies. |
+| `resources[].stream_at` | Only present when a complete stream was observed. Lists events independently from `reader_at` and `parser_report_at`. |
+
+A trusted producer supplies both stream fields together. An unambiguous
+path, a matching digest and sufficient bytes are required at capture and
+offline replay. A count equal to the file length cannot establish a complete
+read. One file may supply many instances. This receipt gives neither a
+specific part identity nor evidence of shader, collision or pixel use.
+
+The [PickCube command](reproduce.md) provides an opt-in Trimesh observer.
+It hashes only bytes returned by the actual binary `read()` calls, starting
+at offset zero and continuing in order on one handle through its original
+size. No probing read is added. Each handle can contribute one complete
+receipt. A seek without a read, such as STL length inspection, is allowed
+when the next returned byte is contiguous. Two partial handles, overlapped
+ranges or a positive system read cannot be joined to produce a receipt.
 
 ## Integrity and order
 

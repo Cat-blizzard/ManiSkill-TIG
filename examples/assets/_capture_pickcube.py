@@ -79,15 +79,10 @@ def _bind(session: EnvironmentSession[Any]) -> VisualExporter | None:
     )
     if not hasattr(view, "visual_scene"):
         return None
-    try:
-        provenance = importlib.import_module("mani_skill.vision.provenance")
-    except ModuleNotFoundError as exc:
-        if exc.name != "mani_skill.vision.provenance":
-            raise
-        return None
+    from mani_skill.vision.provenance import visual_manifest
 
     def export(manifest: Record, roots: Mapping[str, Path]) -> Record:
-        return provenance.visual_manifest(
+        return visual_manifest(
             view.visual_scene,
             appearance,
             assets=manifest,
@@ -109,6 +104,7 @@ def capture(
     vision: bool,
     traced: bool,
     reference: Path | None,
+    mesh_reads: bool = False,
 ) -> None:
     manager = AssetManager(cache=AssetCache(offline=True))
     if reference is not None:
@@ -126,7 +122,14 @@ def capture(
             "verified_original_before_build": reference is not None,
         }
     )
-    observer = LinuxReads() if traced else None
+    if mesh_reads:
+        from examples.assets.trimesh_reads import TrimeshReads
+
+        metadata["io_observer"] = "trimesh.read"
+        metadata["trimesh_version"] = importlib.import_module("trimesh").__version__
+        observer = TrimeshReads()
+    else:
+        observer = LinuxReads() if traced else None
     recorder = AssetRecorder(manager, history=True, read_observer=observer)
     samples: list[Record] = []
     arrays: dict[str, NDArray[Any]] = {}
@@ -231,13 +234,21 @@ def main() -> None:
     )
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--vision", action="store_true")
-    parser.add_argument("--traced", action="store_true")
+    trace = parser.add_mutually_exclusive_group()
+    trace.add_argument("--traced", action="store_true")
+    trace.add_argument("--trace-mesh-reads", action="store_true")
     parser.add_argument("--reference", type=Path)
     args = parser.parse_args()
     if PACKAGE_DIR != args.package.resolve():
         raise RuntimeError(f"package shadowing detected at {PACKAGE_DIR}")
     capture(
-        Path.cwd(), args.backend, args.seed, args.vision, args.traced, args.reference
+        Path.cwd(),
+        args.backend,
+        args.seed,
+        args.vision,
+        args.traced,
+        args.reference,
+        args.trace_mesh_reads,
     )
 
 
