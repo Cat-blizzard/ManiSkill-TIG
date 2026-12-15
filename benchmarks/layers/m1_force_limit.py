@@ -11,6 +11,7 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from benchmarks.common.digits import printed_like, same_as_printed
+from benchmarks.common.model_scores import table_scores
 from benchmarks.common.ms3 import ms3_result
 from benchmarks.scenes import force_limit
 
@@ -59,14 +60,26 @@ def run_ms3(context: Context, backend: str, variant: str) -> dict[str, dict[str,
 
 
 def run(context: Context) -> Section:
-    from benchmarks.report import Check, Section
+    from benchmarks.report import Check, Metric, Section, finite_number
 
     rows: list[tuple[str, str, float, str]] = []
-    identical = True
+    spreads: list[Metric] = []
     for case in force_limit.CASES:
         low, high, joint = force_limit.run_ms4(case, 1, None)
         gpu_low, gpu_high, _ = force_limit.run_ms4(case, GPU_WORLDS, "cuda:0")
-        identical &= low == high == gpu_low == gpu_high
+        values = (low, high, gpu_low, gpu_high)
+        if not all(finite_number(float(v)) for v in values):
+            raise ValueError(f"nonfinite force range for {case.name}")
+        spreads.append(
+            Metric(
+                case.name,
+                "MS4 CPU and GPU spread",
+                "N",
+                float(max(values) - min(values)),
+                0,
+                "max",
+            )
+        )
         expected = M1_TABLE[case.name]
         rows.append((case.name, "MS4 joint force", joint, expected["joint"]))
         rows.append((case.name, "MS4 F_eff", low, expected["ms4"]))
@@ -76,8 +89,16 @@ def run(context: Context) -> Section:
         side = "GPU" if backend == "physx_cuda" else "CPU"
         for case in force_limit.CASES:
             row = zeroed[case.name]
-            identical_worlds = row["F_eff_min"] == row["F_eff_max"]
-            identical &= identical_worlds
+            spreads.append(
+                Metric(
+                    case.name,
+                    f"PhysX {side} spread",
+                    "N",
+                    abs(row["F_eff_max"] - row["F_eff_min"]),
+                    0,
+                    "max",
+                )
+            )
             rows.append(
                 (
                     case.name,
@@ -99,12 +120,20 @@ def run(context: Context) -> Section:
     checks = [
         Check(
             name="M1 report 3.5 numbers",
+            metrics=[
+                m
+                for case, name, value, text in rows
+                for m in table_scores(
+                    f"{case} / {name}", float(value), text, same_as_printed(value, text)
+                )
+            ],
             status="pass" if len(same) == len(rows) else "exceeds",
             detail=f"{len(same)} of {len(rows)} the same at the printed digits",
         ),
         Check(
             name="Same F_eff in every world, MS4 CPU and GPU",
-            status="pass" if identical else "exceeds",
+            status="pass" if not any(m.failed for m in spreads) else "exceeds",
+            metrics=spreads,
             detail="M1: CPU 1 world and GPU 1024 worlds give the same result",
         ),
     ]

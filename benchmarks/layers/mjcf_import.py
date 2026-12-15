@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING, Any, cast
 import numpy as np
 
 from benchmarks.common.menagerie import menagerie_dir
+from benchmarks.common.model_scores import parameter_scores, trajectory_scores
 from benchmarks.common.run_info import REPO
 from benchmarks.tolerances import (
     IMPORT_MODEL,
@@ -1679,7 +1680,7 @@ def _worst(values: list[tuple[str, float]]) -> tuple[str, float]:
 
 
 def run(context: Context) -> Section:
-    from benchmarks.report import Check, Section
+    from benchmarks.report import Check, Metric, Section
 
     models = MENAGERIE_MODELS if context.suite == "menagerie" else MODELS
     results = [check_model(model, context.suite) for model in models]
@@ -1691,6 +1692,17 @@ def run(context: Context) -> Section:
     checks.append(
         Check(
             name="MJCF oracle 1: records",
+            metrics=[
+                Metric(
+                    r.model.name,
+                    "record pose",
+                    "m or rad",
+                    r.oracle1,
+                    record_tolerance,
+                    "max",
+                )
+                for r in results
+            ],
             status="pass" if worst <= record_tolerance else "exceeds",
             detail=f"{len(results)} models; worst {worst:.3g} m or rad ({name}; "
             f"tolerance {record_tolerance:g})",
@@ -1702,6 +1714,19 @@ def run(context: Context) -> Section:
         checks.append(
             Check(
                 name=f"MJCF Newton FK, {importer}",
+                metrics=[
+                    Metric(
+                        r.model.name,
+                        "FK pose",
+                        "m or rad",
+                        r.fk[importer],
+                        pose_tolerance,
+                        "max",
+                    )
+                    for r in results
+                ]
+                if importer == "MS4"
+                else [],
                 status=status if importer == "MS4" else "recorded",
                 detail=f"worst {worst:.3g} m or rad ({name}; tolerance "
                 f"{pose_tolerance:g})",
@@ -1722,6 +1747,20 @@ def run(context: Context) -> Section:
         checks.append(
             Check(
                 name=f"MJCF oracle {oracle}: parameters, {importer}",
+                metrics=[
+                    score
+                    for r in results
+                    for score in parameter_scores(
+                        r.model.name,
+                        (
+                            (d.error, d.tolerance, d.known is not None)
+                            for d in r.differences
+                            if d.importer == importer
+                        ),
+                    )
+                ]
+                if importer == "MS4"
+                else [],
                 status=status,
                 detail=detail,
                 explained_by=ADJUSTED if status == "exceeds" and not unknown else "",
@@ -1746,6 +1785,15 @@ def run(context: Context) -> Section:
         checks.append(
             Check(
                 name=f"MJCF trajectories, {importer}",
+                metrics=[
+                    score
+                    for n, t in runs
+                    for score in trajectory_scores(
+                        n, t.contact, t.deviation, t.tolerance
+                    )
+                ]
+                if importer == "MS4"
+                else [],
                 status=status,
                 detail=detail,
                 explained_by=ADJUSTED

@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from benchmarks.common.digits import printed_like, same_as_printed
+from benchmarks.common.model_scores import table_scores
 from benchmarks.common.ms3 import ms3_result, sha256
 from benchmarks.scenes import drawer
 from benchmarks.scenes.shapes import drawer_scene
@@ -257,12 +258,23 @@ def run(context: Context) -> Section:
         (False, "PhysX reproduces M1 3.4"),
         (True, "MS4 native-limit replay"),
     ):
-        results = [row.matches for row in rows if row.column.startswith("ms4_") == ms4]
+        group = [row for row in rows if row.column.startswith("ms4_") == ms4]
+        results = [row.matches for row in group]
         checks.append(
             Check(
                 label,
                 "pass" if all(results) else "exceeds",
                 f"{sum(results)} of {len(results)} match at the printed digits",
+                metrics=[
+                    m
+                    for row in group
+                    for m in table_scores(
+                        f"{row.column} / {row.name}",
+                        float(row.value),
+                        row.expected,
+                        row.matches,
+                    )
+                ],
             )
         )
     peaks = {

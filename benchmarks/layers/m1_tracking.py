@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from benchmarks.common.digits import printed_like, same_as_printed
+from benchmarks.common.model_scores import table_scores
 from benchmarks.common.ms3 import ms3_result
 from benchmarks.scenes.env import ParityEnv, SceneSpec
 from benchmarks.tolerances import TRACKING_FLAG
@@ -599,7 +600,7 @@ def compare_with_m1(context: Context, full: bool) -> tuple[list[Comparison], str
 def compare_world_counts(context: Context) -> tuple[list[str], list[str], list[Metric]]:
     """Design 2.5: the MS4 GPU with EXTRA_WORLDS worlds against the MS4 CPU, every
     sequence; world 0's largest arm (rad) and finger (m) difference over the run.
-    Returns the table and what exceeds TRACKING_FLAG."""
+    Return the table, violations and per-sequence measurements."""
     from benchmarks.report import Metric
 
     scores: list[Metric] = []
@@ -659,6 +660,11 @@ def run(context: Context) -> Section:
         detail += f"; {len(comparisons) - len(compared)} recorded only"
     check = Check(
         name="M1 report 3.3 numbers",
+        metrics=[
+            m
+            for c in compared
+            for m in table_scores(c.name, float(c.value), c.printed, c.same)
+        ],
         status="pass" if not differ else "exceeds",
         detail=detail,
         explained_by="" if unexplained else "M1 tracking known differences",

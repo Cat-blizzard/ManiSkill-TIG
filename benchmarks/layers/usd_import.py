@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING, Any, Callable
 
 import numpy as np
 
+from benchmarks.common.model_scores import parameter_scores, trajectory_scores
 from benchmarks.layers.mjcf_import import newton_asset
 from benchmarks.tolerances import IMPORT_MODEL, USD_IMPORT
 
@@ -1835,7 +1836,7 @@ def check_cross_format(model: CrossFormatModel, suite: Suite = "quick") -> Cross
 
 
 def run(context: Context) -> Section:
-    from benchmarks.report import Check, Section
+    from benchmarks.report import Check, Metric, Section
 
     results = [check_file(file, context.suite) for file in NEWTON_FILES]
     checks: list[Check] = []
@@ -1853,6 +1854,17 @@ def run(context: Context) -> Section:
     checks.append(
         Check(
             name="USD consistency with the file",
+            metrics=[
+                Metric(
+                    r.file.name,
+                    "file consistency",
+                    "m or rad",
+                    r.consistency,
+                    tolerance,
+                    "max",
+                )
+                for r in results
+            ],
             status="exceeds" if over else "pass",
             detail=detail,
             explained_by=EXPLAINED if over and not unexplained else "",
@@ -1868,6 +1880,17 @@ def run(context: Context) -> Section:
     checks.append(
         Check(
             name="USD oracle 2: MS4 against add_usd",
+            metrics=[
+                score
+                for r in results
+                for score in parameter_scores(
+                    r.file.name,
+                    (
+                        (d.error, d.tolerance, d.known is not None)
+                        for d in r.differences
+                    ),
+                )
+            ],
             status="exceeds" if found else "pass",
             detail=detail,
             explained_by=EXPLAINED if found and not unknown else "",
@@ -1880,6 +1903,12 @@ def run(context: Context) -> Section:
     checks.append(
         Check(
             name="USD forward kinematics, one axis of each joint moving",
+            metrics=[
+                Metric(
+                    r.file.name, "FK pose", "m or rad", r.fk_one_per_joint, pose, "max"
+                )
+                for r in results
+            ],
             status="pass" if one.fk_one_per_joint <= pose else "exceeds",
             detail=f"worst {one.fk_one_per_joint:.3g} ({one.file.name}; "
             f"tolerance {pose:g})",
@@ -1920,6 +1949,17 @@ def _cross_checks(cross: list[CrossResult]) -> list[Check]:
     checks = [
         Check(
             name="USD oracle 3: converted robots against their URDF or MJCF",
+            metrics=[
+                score
+                for r in cross
+                for score in parameter_scores(
+                    r.model.name,
+                    (
+                        (d.error, d.tolerance, d.known is not None)
+                        for d in r.differences
+                    ),
+                )
+            ],
             status="exceeds" if found else "pass",
             detail=detail,
             explained_by=CROSS_EXPLAINED if found and not unknown else "",
@@ -1945,6 +1985,13 @@ def _cross_checks(cross: list[CrossResult]) -> list[Check]:
     checks.append(
         Check(
             name="USD oracle 3: converted robots' trajectories",
+            metrics=[
+                score
+                for r, t in runs
+                for score in trajectory_scores(
+                    r.model.name, t.contact, t.deviation, t.tolerance
+                )
+            ],
             status="exceeds" if over else "pass",
             detail=detail,
             explained_by=CROSS_EXPLAINED if over and explained else "",

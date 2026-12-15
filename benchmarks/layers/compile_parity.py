@@ -1529,7 +1529,7 @@ def _table(result: SceneResult) -> list[str]:
 
 
 def run(context: Context) -> Section:
-    from benchmarks.report import Check, Section
+    from benchmarks.report import Check, Metric, Section
 
     results = compare_scenes(context)
     checks: list[Check] = []
@@ -1545,6 +1545,32 @@ def run(context: Context) -> Section:
     unexplained: list[tuple[str, Row]] = []
     for result in results:
         over = result.over()
+        scores: list[Metric] = []
+        for quantity in sorted({row.quantity for row in result.rows}):
+            deviations = [
+                float(row.deviation) for row in result.rows if row.quantity == quantity
+            ]
+            if not all(math.isfinite(value) for value in deviations):
+                raise ValueError(
+                    f"nonfinite compiled value in {result.name}: {quantity}"
+                )
+            bound = tolerance(quantity)
+            unit = "flag" if quantity == "structure" else COMPILE[quantity].unit
+            scores.append(
+                Metric(
+                    quantity,
+                    "violations",
+                    "count",
+                    sum(d > bound for d in deviations),
+                    0,
+                    "max",
+                )
+            )
+            scores.append(
+                Metric(
+                    quantity, "largest deviation", unit, max(deviations), bound, "max"
+                )
+            )
         for row, difference in over:
             if difference is None:
                 unexplained.append((result.name, row))
@@ -1574,6 +1600,7 @@ def run(context: Context) -> Section:
                 status="exceeds" if over else "pass",
                 detail=detail,
                 explained_by="" if missing else "Layer 1 known differences",
+                metrics=scores,
             )
         )
     lines += ["### Known differences", ""]
