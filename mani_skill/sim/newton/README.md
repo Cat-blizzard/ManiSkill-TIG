@@ -21,3 +21,17 @@ roll back overflow flags. A repeated overflow requires correcting the
 workspace budget or incompatible scene layout. MuJoCo Warp keeps capacity
 evidence until recompile. If a task hook fails during initialization,
 the environment still closes and needs a full reset.
+
+### Rebuilding scenes
+
+The Newton 1.8 MuJoCo adapter registers USD attribute readers with a weak
+reference to the owning template. It keeps the original finalizers on
+mergeable templates. During final compilation the scene builder passes a
+weak model reference to the two deprecated joint-spring alias callbacks.
+This keeps the live lookup and conversion behavior while letting a retired
+scene release its mesh and model buffers without forcing Python collection.
+No process-wide Newton methods are replaced. On a Newton upgrade, recheck
+attribute registration, finalizer identity across native and MS4 builders,
+the spring aliases and the scene lifetime tests. A user holding the model or
+its buffers can still extend their lifetime. Driver-reserved memory and live
+Warp allocations measure different things.

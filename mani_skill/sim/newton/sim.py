@@ -30,6 +30,7 @@ from mani_skill.sim.newton.builders.actor import (
     pose_record_to_transform,
 )
 from mani_skill.sim.newton.builders.articulation import compile_articulation
+from mani_skill.sim.newton.builders.mujoco_attributes import SceneModelBuilder
 from mani_skill.sim.newton.contact_query import pairwise_contact_forces
 from mani_skill.sim.newton.entities.actor import NewtonActor
 from mani_skill.sim.newton.entities.articulation import NewtonArticulation, NewtonLink
@@ -772,7 +773,7 @@ class NewtonSim(BaseSim):
         )
         _filter_collision_bits(self.scene_mb, template_bits)
         template_shape_count = self.scene_mb.shape_count
-        final_model_builder = newton.ModelBuilder()
+        final_model_builder = SceneModelBuilder()
         if isinstance(self.cfg, SteelSimConfig):
             newton.solvers.SolverSteel.register_custom_attributes(final_model_builder)
 
@@ -817,7 +818,7 @@ class NewtonSim(BaseSim):
         _filter_body_exclusions(
             final_model_builder, excluded_shapes, template_shape_count, self.num_envs
         )
-        self.model = final_model_builder.finalize(device=device)
+        self.model = final_model_builder.finalize_scene(device)
         if self.render_mode == "human":
             self._setup_viewer()
 

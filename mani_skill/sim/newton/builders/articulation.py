@@ -38,6 +38,7 @@ from mani_skill.sim.newton.builders.actor import (
     engine_param_vector,
     pose_record_to_transform,
 )
+from mani_skill.sim.newton.builders.mujoco_attributes import register_mujoco_attributes
 from mani_skill.utils.logging import logger
 
 if TYPE_CHECKING:
@@ -280,7 +281,7 @@ def compile_articulation(
     """
     mb = newton.ModelBuilder()
     if not steel:
-        newton.solvers.SolverMuJoCo.register_custom_attributes(mb)
+        register_mujoco_attributes(mb)
     prefix = builder.name
     link_bodies: list[int] = []
     link_poses: list[PoseRecord] = []

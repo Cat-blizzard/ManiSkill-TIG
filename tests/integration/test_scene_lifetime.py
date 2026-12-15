@@ -1,6 +1,7 @@
 """Verify ownership and invalidation at scene replacement and exceptional close."""
 
 import gc
+import warnings
 import weakref
 from unittest.mock import Mock
 
@@ -9,6 +10,7 @@ import pytest
 from mani_skill.envs import make
 from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.base_sim import BaseSim
+from mani_skill.sim.newton.sim import NewtonSim
 from mani_skill.vision.newton_source import NewtonSource
 
 
@@ -41,11 +43,39 @@ def test_rebuild_retires_templates_without_touching_live_inputs(solver: str) -> 
         assert robot.compiled.model_builder is None
         assert task.scene.physics_sim.get_geometry_sources() == identities
         assert task.scene.physics_sim.articulations["panda"].mb is not template()
-        # Newton 1.8's own custom attribute callbacks can retain a MuJoCo
-        # template until the next GC. The framework must not retain it.
+        # Also cover stale user bindings that outlive the original scene.
         gc.collect()
         assert template() is None
     finally:
+        task.close()
+
+
+def test_mujoco_rebuild_releases_native_owners_without_cyclic_gc() -> None:
+    """A callback stored on its owner must not pin old geometry or model buffers."""
+    task = make("PickCube-v1", num_envs=2, physics_backend="newton.mj_warp:cpu")
+    was_enabled = gc.isenabled()
+    try:
+        gc.disable()
+        for _ in range(2):
+            task.step(None)
+            sim = task.scene.physics_sim
+            assert isinstance(sim, NewtonSim)
+            retired = {
+                "template": weakref.ref(sim.articulations["panda"].mb),
+                "model": weakref.ref(sim.model),
+            }
+            # Old spellings must still refer to the live canonical arrays.
+            with warnings.catch_warnings():
+                warnings.filterwarnings("ignore", message=".*dof_passive_stiffness.*")
+                namespace = getattr(sim.model, "mujoco", None)
+                assert namespace is not None
+                assert namespace.dof_passive_stiffness is sim.model.joint_stiffness
+            task.reset(seed=83, reconfigure=True)
+            assert not gc.isenabled()
+            assert [key for key, ref in retired.items() if ref() is not None] == []
+    finally:
+        if was_enabled:
+            gc.enable()
         task.close()
 
 

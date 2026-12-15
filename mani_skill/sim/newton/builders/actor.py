@@ -39,6 +39,7 @@ from mani_skill.sim.core.builders.records import (
     SphereVisualRecord,
     VisualMaterialRecord,
 )
+from mani_skill.sim.newton.builders.mujoco_attributes import register_mujoco_attributes
 
 if TYPE_CHECKING:
     from mani_skill.sim.core.builders.actor import ActorBuilder
@@ -354,7 +355,7 @@ def _shape_engine_params(
             "mujoco:solimp", params["mujoco:solimp"], 5
         )
     if attributes and "mujoco:condim" not in model_builder.custom_attributes:
-        newton.solvers.SolverMuJoCo.register_custom_attributes(model_builder)
+        register_mujoco_attributes(model_builder)
     return attributes or None
 
 

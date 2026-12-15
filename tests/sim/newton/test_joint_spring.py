@@ -3,8 +3,9 @@
 # get none, and that a spring settles its joint at the rest position.
 
 import math
-from typing import Any
+from typing import Any, cast
 
+import newton
 import numpy as np
 import pytest
 
@@ -17,6 +18,7 @@ from mani_skill.sim.core.builders.records import (
     RevoluteJointRecord,
 )
 from mani_skill.sim.core.entities.articulation import Articulation
+from mani_skill.sim.newton.builders.mujoco_attributes import register_mujoco_attributes
 from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
 
 SETTLE_TOLERANCE = 1e-3
@@ -79,6 +81,17 @@ def _build(scene: ManiSkillScene) -> Articulation:
     return builder.build("springs", fix_root_link=True)
 
 
+def test_mujoco_registration_interoperates_with_native_templates() -> None:
+    for native_first in (True, False):
+        native = newton.ModelBuilder()
+        template = newton.ModelBuilder()
+        newton.solvers.SolverMuJoCo.register_custom_attributes(native)
+        register_mujoco_attributes(template)
+        target, source = (native, template) if native_first else (template, native)
+        target.add_builder(source)
+        assert "mujoco:dof_passive_stiffness" in target.custom_attributes
+
+
 def test_springs_reach_mujoco() -> None:
     sim, scene = _make_sim()
     articulation = _build(scene)
@@ -120,6 +133,6 @@ def test_spring_settles_at_its_rest_position() -> None:
     sim.compile_physical_scene()
     for _ in range(5 * sim.cfg.control_freq):
         sim.control_step()
-    qpos = float(articulation.qpos.numpy()[0, 0])
+    qpos = float(cast(np.ndarray, articulation.qpos.numpy())[0, 0])
     assert qpos == pytest.approx(0.5, abs=SETTLE_TOLERANCE)
     sim.close()
