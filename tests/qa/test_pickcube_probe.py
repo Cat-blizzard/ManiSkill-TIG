@@ -207,9 +207,12 @@ def _record(tmp_path: Path, device: str, field: str | None = None) -> None:
         }
         for key in ("terminated", "truncated", "success"):
             arrays[key] = np.zeros((n, 3, 2), dtype=np.bool_)
+        arrays["clock"][:] = np.array([0, 4, 4, 8, 12]) * (1 / 240)
+        arrays["elapsed"][:] = [[0, 0], [1, 1], [0, 1], [1, 2], [2, 3]]
+        arrays["truncated"][:, -1, 1] = True
         if case == "D" and field and not bad_pose:
             arrays[field][:, 1] = 1
-        np.save(dest / "actions.npy", np.zeros((3, 2, 8), dtype=np.float32))
+        np.save(dest / "actions.npy", probe.fixed_actions())
         np.savez(dest / "trajectory.npz", allow_pickle=False, **arrays)
         probe._save(
             dest / "runtime.json",
@@ -327,3 +330,53 @@ def test_cuda_grasp_is_discrete_even_inside_float_state(tmp_path: Path) -> None:
     result = json.loads((tmp_path / "comparison.json").read_text())
     assert result["semantic_status"] == "fail"
     assert result["pairs"]["AD"]["is_grasped"]["status"] == "fail"
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "body_q",
+        "reward",
+        "dtype",
+        "clock",
+        "elapsed",
+        "truncated",
+        "success",
+        "actions",
+    ],
+)
+def test_all_cases_can_share_the_same_bad_recording(tmp_path: Path, fault: str) -> None:
+    """Equal hashes across cases do not establish a complete, coherent trajectory."""
+    _record(tmp_path, "cpu")
+    for case in "ABCD":
+        folder = tmp_path / case
+        if fault == "actions":
+            path = folder / "actions.npy"
+            np.save(path, np.load(path)[:1])
+            meta = json.loads((folder / "runtime.json").read_text())
+            meta["sha256"][path.name] = probe.file_sha256(path)
+            probe._save(folder / "runtime.json", meta)
+            continue
+        with np.load(folder / "trajectory.npz") as f:
+            trace = dict(f)
+        if fault in ("body_q", "reward"):
+            trace[fault] = trace[fault][:, :1]
+        elif fault == "dtype":
+            trace["success"] = trace["success"].astype(np.int32)
+        elif fault == "elapsed":
+            trace["elapsed"][:, 2, 0] = 1
+        elif fault == "clock":
+            trace["clock"][:] = 0
+        elif fault == "success":
+            trace["success"][:, 0, 0] = True
+        else:
+            trace["truncated"][:] = False
+        _replace(folder, "trajectory.npz", trace)
+    if fault in ("body_q", "reward", "dtype", "actions"):
+        with pytest.raises(ValueError, match="invalid (trajectory|actions)"):
+            probe.compare_cases("cpu", tmp_path)
+    else:
+        assert probe.compare_cases("cpu", tmp_path) == 1
+        report = json.loads((tmp_path / "comparison.json").read_text())
+        assert report["semantic_status"] == "fail"
+        assert set(report["protocol_errors"]) == set("ABCD")

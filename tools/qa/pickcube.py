@@ -373,10 +373,7 @@ def _run(case: str, device: str, out: Path) -> int:
             assert runtime["vision"]["render_device"] == target
         evidence["runtime"] = runtime
         saved = env.capture_episode()
-        actions = (
-            np.random.default_rng(36).uniform(-0.4, 0.4, (3, 2, 8)).astype(np.float32)
-        )
-        actions[0, 0] = [0] * 7 + [1]  # Hold still in the initially successful world.
+        actions = fixed_actions()
         np.save(out / "actions.npy", actions)
         results: list[Arrays] = []
         timelines: list[Arrays] = []
@@ -646,6 +643,60 @@ def with_events(trace: Arrays) -> Arrays:
     }
 
 
+def fixed_actions() -> NDArray[np.float32]:
+    """Recreate the declared action stream even when all files share a defect."""
+    actions = np.random.default_rng(36).uniform(-0.4, 0.4, (3, 2, 8)).astype(np.float32)
+    actions[0, 0] = [0] * 7 + [1]
+    return actions
+
+
+def _protocol(trace: Arrays, modes: int) -> list[str]:
+    """Validate the five observations and three transitions independently of case A."""
+    n = len(BOUNDARIES)
+    layout: dict[str, tuple[tuple[int, ...], type[Any]]] = {
+        "state": ((modes, n, 2, 42), np.float32),
+        "elapsed": ((modes, n, 2), np.int64),
+        "clock": ((modes, n), np.float64),
+        "reward": ((modes, 3, 2), np.float32),
+        **{
+            name: ((modes, 3, 2), np.bool_)
+            for name in ("terminated", "truncated", "success")
+        },
+    }
+    if set(trace) != set(layout).union(PHYSICS):
+        raise ValueError("invalid trajectory fields")
+    for name in PHYSICS:
+        shape = trace[name].shape
+        if len(shape) < 3 or shape[2] == 0:
+            raise ValueError(f"invalid trajectory dimensions for {name}")
+        if name in ("body_q", "body_qd"):
+            width = 7 if name == "body_q" else 6
+            layout[name] = ((modes, n, trace["body_q"].shape[2], width), np.float32)
+        else:
+            layout[name] = ((modes, n, shape[2]), np.float32)
+    for name, (dimensions, dtype) in layout.items():
+        if (
+            trace[name].shape != dimensions
+            or trace[name].dtype != dtype
+            or not np.isfinite(trace[name]).all()
+        ):
+            raise ValueError(f"invalid trajectory evidence for {name}")
+    errors: list[str] = []
+    if not np.all(trace["clock"] == np.array([0, 4, 4, 8, 12]) * (1 / 240)):
+        errors.append("clock")
+    if not np.all(trace["elapsed"] == [[0, 0], [1, 1], [0, 1], [1, 2], [2, 3]]):
+        errors.append("elapsed")
+    if not np.array_equal(trace["success"], trace["terminated"]):
+        errors.append("success/terminated")
+    if not np.all(
+        trace["truncated"] == [[False, False], [False, False], [False, True]]
+    ):
+        errors.append("truncated")
+    if np.any((trace["reward"] < 0) | (trace["reward"] > 1)):
+        errors.append("reward range")
+    return errors
+
+
 def compare_cases(device: str, out: Path) -> int:
     """Fail on changed CPU outputs or events. Flag disjoint CUDA ranges for review."""
     # A failed second comparison must never leave a stale success at this path.
@@ -654,6 +705,7 @@ def compare_cases(device: str, out: Path) -> int:
     frames: dict[str, Arrays] = {}
     configs: dict[str, dict[str, Any]] = {}
     camera_errors: dict[str, int] = {}
+    protocol_errors: dict[str, list[str]] = {}
     for case in CASES:
         directory = out / case
         meta = json.loads((directory / "runtime.json").read_text(encoding="utf-8"))
@@ -682,16 +734,21 @@ def compare_cases(device: str, out: Path) -> int:
         if "rebuilt_runtime" in meta or "binding_generation" in vision:
             _check_rebuild(configs[case], meta["rebuilt_runtime"])
         with np.load(directory / "trajectory.npz") as saved:
-            runs[case] = with_events(dict(saved))
-        np.testing.assert_array_equal(
-            np.load(directory / "actions.npy"), np.load(out / "A/actions.npy")
-        )
+            trace: Arrays = dict(saved)
+            if len(trace) != len(saved.files):
+                raise ValueError("invalid trajectory with duplicate fields")
+        if problems := _protocol(trace, len(modes)):
+            protocol_errors[case] = problems
+        runs[case] = with_events(trace)
+        actions = np.load(directory / "actions.npy")
+        if actions.dtype != np.float32 or not np.array_equal(actions, fixed_actions()):
+            raise ValueError(f"invalid actions for {case}")
     for case in "BCD":
         assert {k: v for k, v in configs[case].items() if k != "vision"} == configs["A"]
     assert configs["C"]["vision"] == configs["D"]["vision"]
     assert file_sha256(out / "B/assets.json") == file_sha256(out / "D/assets.json")
     comparisons: dict[str, dict[str, ReplayMetric]] = {}
-    semantic: set[Verdict] = set()
+    semantic: set[Verdict] = {"fail"} if protocol_errors else set()
     numeric: set[Verdict] = set()
     for left, right in PAIRS:
         metrics: dict[str, ReplayMetric] = {}
@@ -733,6 +790,7 @@ def compare_cases(device: str, out: Path) -> int:
             semantic_status=worst_status(semantic),
             numeric_status=worst_status(numeric),
             camera_errors=camera_errors,
+            protocol_errors=protocol_errors,
         ),
     )
     print(f"{device}: {status} ({out / 'comparison.json'})")
