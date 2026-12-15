@@ -4,11 +4,55 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+
+
+@pytest.mark.parametrize("kind", ["copy", "hardlink", "symlink"])
+def test_negative_control_respects_read_only_input(tmp_path: Path, kind: str):
+    pytest.importorskip("numpy")
+    from examples.assets.reproduce_pickcube import _negative
+    from mani_skill.asset_manager import AssetManager, AssetRecorder, sha256_file
+
+    source = AssetManager().resolve("table")
+    original = source.stat()
+    recorder = AssetRecorder(history=True)
+    recorder.read("table", lambda reader: reader.read_bytes())
+    reference = tmp_path / "run.json"
+    recorder.save_run(reference)
+
+    private = tmp_path / "private"
+    assets = private / "mani_skill/assets"
+    assets.mkdir(parents=True)
+    # Never link a test fixture to the installed package.
+    readonly = assets / "untouched.glb"
+    shutil.copyfile(source, readonly)
+    readonly.chmod(0o444)
+    target = assets / "table.glb"
+    if kind == "copy":
+        shutil.copy2(readonly, target)
+        result = _negative(private, reference)
+        assert result["expected_sha256"] == sha256_file(source)
+        assert result["changed_sha256"] == sha256_file(target)
+        assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    else:
+        if kind == "hardlink":
+            target.hardlink_to(readonly)
+        else:
+            target.symlink_to(readonly)
+        with pytest.raises(ValueError, match="private, independent"):
+            _negative(private, reference)
+
+    assert stat.S_IMODE(readonly.stat().st_mode) == 0o444
+    assert sha256_file(readonly) == sha256_file(source)
+    assert source.stat().st_mode == original.st_mode
+    assert source.stat().st_ctime_ns == original.st_ctime_ns
+    assert not (private / "negative-cache").exists()
 
 
 @pytest.mark.slow

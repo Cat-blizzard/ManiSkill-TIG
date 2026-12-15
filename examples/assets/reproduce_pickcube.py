@@ -104,6 +104,8 @@ def _negative(private: Path, reference: Path) -> Record:
     )
     verify_run(reference, manager).require_match()
     before = sha256_file(target)
+    # copytree preserves read-only modes. Only the independent scratch copy may change.
+    target.chmod(0o600, follow_symlinks=False)
     with target.open("r+b") as stream:
         stream.seek(-1, os.SEEK_END)
         last = stream.read(1)
