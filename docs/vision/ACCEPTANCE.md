@@ -5,6 +5,24 @@
 A checked item requires observed evidence. External renderer documentation alone
 does not qualify an integration.
 
+## R3 · Integrated Linux component
+
+- [x] Construct PickCube and NewtonSource inside a fresh single-commit export.
+      Verify the explicit historical combination separately.
+- [x] Recover both calibrated 640 × 480 grids, reject invalid inversions and
+      measure a plane at the sensor corners on Newton CPU and the reference renderer.
+- [x] Reject invalid poses on the Gymnasium path, including RGB-only views.
+      Check action bounds before control and prevent a retry after a failed draw.
+- [x] Compare camera poses, world points and wrist video to live PickCube
+      state through three actions, a same-time reset and restore, and a rebuild.
+- [x] Exercise failed shutdown, stale camera reads and resource ownership
+      under repeated CPU rebuilds on both renderers.
+
+See the [R3 run and limits](R3.zh-CN.md) for measured configurations. The
+earlier release checklists below retain their original scope.
+
+## Initial implementation
+
 - [x] Audit construction, native limitations, MS3 conventions and official plans.
 - [x] Read-only visual export, static and moving world membership, lifetime and state-only imports.
 - [x] Camera frames, known projections, GL matrix, distortion and inverse rays.

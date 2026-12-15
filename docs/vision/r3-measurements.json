@@ -1,0 +1,282 @@
+{
+  "revisions": {
+    "core": "30193cd40f7078e9c4edc4edc82389e4f4a7f7f2",
+    "vision": "30193cd40f7078e9c4edc4edc82389e4f4a7f7f2",
+    "assets": "30193cd40f7078e9c4edc4edc82389e4f4a7f7f2",
+    "development_base": "5c8284c37463d1395c735dcede100c0eebc04188"
+  },
+  "platform": "Linux",
+  "measurements": "Absolute maxima per element or coordinate. Sizes in bytes. One bounded run per case.",
+  "lens_640x480_normalized_residual": {
+    "75deg": 4.441e-16,
+    "70deg": 3.775e-15
+  },
+  "timeline_physics_steps": {
+    "initial": 0,
+    "action-1": 4,
+    "partial": 4,
+    "restore-same-time": 4,
+    "partial-replay": 4,
+    "action-2": 8,
+    "action-3": 12,
+    "rewind": 0,
+    "other-seeds": 0,
+    "rebuilt": 0
+  },
+  "timeline_80x60": {
+    "mj_warp newton cpu graph False": {
+      "max_pose": 1.7568130750156286e-7,
+      "max_xyz_m": 3.901107072934451e-7,
+      "max_z_m": 3.1289522217647914e-7,
+      "max_uv_px": 0.000020316294630617904
+    },
+    "steel newton cpu graph False": {
+      "max_pose": 1.9348867619228827e-7,
+      "max_xyz_m": 3.901107072934451e-7,
+      "max_z_m": 3.1289522217647914e-7,
+      "max_uv_px": 0.000020316294630617904
+    },
+    "mj_warp osmesa cpu graph False": {
+      "max_pose": 0,
+      "max_xyz_m": 8.67264509096799e-8,
+      "max_z_m": 4.7976984829389835e-8,
+      "max_uv_px": 0.000005485509532832111
+    },
+    "steel osmesa cpu graph False": {
+      "max_pose": 0,
+      "max_xyz_m": 8.67264509096799e-8,
+      "max_z_m": 4.7976984829389835e-8,
+      "max_uv_px": 0.0000054156137068162025
+    },
+    "mj_warp newton cuda:0 graph False": {
+      "max_pose": 1.5807374142973174e-7,
+      "max_xyz_m": 2.657344133627504e-7,
+      "max_z_m": 2.4858909286606945e-7,
+      "max_uv_px": 0.000020602931332547314
+    },
+    "mj_warp newton cuda:0 graph True": {
+      "max_pose": 1.5807374142973174e-7,
+      "max_xyz_m": 2.657344133627504e-7,
+      "max_z_m": 2.4858909286606945e-7,
+      "max_uv_px": 0.000020602931332547314
+    }
+  },
+  "lifetime": {
+    "graph": {
+      "steps": 256,
+      "cycles": 4,
+      "reset_worlds": 10,
+      "retired_bindings": 10,
+      "stable_buffers_checked": 4,
+      "collected_wrappers": 5,
+      "worlds": 2,
+      "views": 2,
+      "width": 64,
+      "height": 64,
+      "record_camera": true,
+      "samples": 33,
+      "steady_rss_bytes": [967454720, 967708672],
+      "after_release_rss_bytes": 1157832704,
+      "steady_fd_count": [38, 38],
+      "after_release_fd_count": 38,
+      "steady_nvidia_process_mib": [728, 728],
+      "after_release_nvidia_process_mib": 630,
+      "steady_cuda:0_pool_bytes": [94866097, 94866097],
+      "after_release_cuda:0_pool_bytes": 12799,
+      "rebuild_pool_bytes": [121177858, 147489619, 173801380, 200113141],
+      "rebuild_process_mib": [760, 792, 824, 824],
+      "fd_counts_after_init": [38],
+      "max_alive": {
+        "native_scene": 5,
+        "native_sim": 5,
+        "native_model": 5,
+        "camera": 0,
+        "recording": 0,
+        "source": 0,
+        "display_model": 0,
+        "sensor": 0,
+        "recording_model": 0,
+        "recording_sensor": 0,
+        "texture": 0
+      },
+      "alive_after_release": 0
+    },
+    "newton": {
+      "steps": 512,
+      "cycles": 8,
+      "reset_worlds": 20,
+      "retired_bindings": 18,
+      "stable_buffers_checked": 4,
+      "collected_wrappers": 9,
+      "worlds": 2,
+      "views": 2,
+      "width": 64,
+      "height": 64,
+      "record_camera": true,
+      "samples": 49,
+      "steady_rss_bytes": [801132544, 804827136],
+      "after_release_rss_bytes": 1100255232,
+      "steady_fd_count": [11, 11],
+      "after_release_fd_count": 11,
+      "fd_counts_after_init": [11],
+      "max_alive": {
+        "native_scene": 9,
+        "native_sim": 9,
+        "native_model": 9,
+        "camera": 0,
+        "recording": 0,
+        "source": 0,
+        "display_model": 0,
+        "sensor": 0,
+        "recording_model": 0,
+        "recording_sensor": 0,
+        "texture": 0
+      },
+      "alive_after_release": 0
+    },
+    "osmesa": {
+      "steps": 512,
+      "cycles": 8,
+      "reset_worlds": 20,
+      "retired_bindings": 18,
+      "stable_buffers_checked": 0,
+      "collected_wrappers": 9,
+      "worlds": 2,
+      "views": 2,
+      "width": 64,
+      "height": 64,
+      "record_camera": true,
+      "samples": 49,
+      "steady_rss_bytes": [884174848, 887738368],
+      "after_release_rss_bytes": 1246826496,
+      "steady_fd_count": [11, 11],
+      "after_release_fd_count": 11,
+      "fd_counts_after_init": [11],
+      "max_alive": {
+        "native_scene": 6,
+        "native_sim": 6,
+        "native_model": 6,
+        "camera": 0,
+        "recording": 0,
+        "source": 0,
+        "texture": 0
+      },
+      "alive_after_release": 0
+    },
+    "graph_core_74ced355": {
+      "steps": 256,
+      "cycles": 4,
+      "reset_worlds": 10,
+      "retired_bindings": 10,
+      "stable_buffers_checked": 4,
+      "collected_wrappers": 5,
+      "worlds": 2,
+      "views": 2,
+      "width": 64,
+      "height": 64,
+      "record_camera": true,
+      "samples": 33,
+      "steady_rss_bytes": [994070528, 994316288],
+      "after_release_rss_bytes": 1066463232,
+      "steady_fd_count": [38, 38],
+      "after_release_fd_count": 38,
+      "steady_nvidia_process_mib": [728, 728],
+      "after_release_nvidia_process_mib": 630,
+      "steady_cuda:0_pool_bytes": [94866097, 94866097],
+      "after_release_cuda:0_pool_bytes": 12799,
+      "rebuild_pool_bytes": [94866585, 94867073, 94867561, 94868049],
+      "rebuild_process_mib": [728, 728, 728, 728],
+      "fd_counts_after_init": [38],
+      "max_alive": {
+        "native_scene": 5,
+        "native_sim": 5,
+        "native_model": 0,
+        "camera": 0,
+        "recording": 0,
+        "source": 0,
+        "display_model": 0,
+        "sensor": 0,
+        "recording_model": 0,
+        "recording_sensor": 0,
+        "texture": 0
+      },
+      "alive_after_release": 0
+    }
+  },
+  "retired_model_checkpoints": [
+    "rebuild-1-1",
+    "rebuild-1-2",
+    "rebuild-1-3",
+    "rebuild-1-4",
+    "collected-1",
+    "rebuild-2-1",
+    "rebuild-2-2",
+    "rebuild-2-3",
+    "rebuild-2-4",
+    "closed",
+    "collected-2"
+  ],
+  "retired_native_models": {
+    "integrated-30193cd4": {
+      "raw": [1, 1, 1, 2, 0, 1, 1, 1, 2, 3, 0],
+      "newton": [1, 2, 3, 4, 0, 1, 2, 3, 4, 5, 0],
+      "osmesa": [1, 1, 1, 2, 0, 1, 1, 1, 2, 3, 0]
+    },
+    "core-74ced355": {
+      "raw": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "newton": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "osmesa": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    }
+  },
+  "overlay_revisions": {
+    "core-74ced355": {
+      "core": "74ced355c89bbc82f3bddea744a983e4d08ec131",
+      "vision": "30193cd40f7078e9c4edc4edc82389e4f4a7f7f2",
+      "assets": "30193cd40f7078e9c4edc4edc82389e4f4a7f7f2"
+    },
+    "combined-2db4ed0d": {
+      "core": "4d8e16d12bc708d1b3bfa0fe769fdf6e0b6fa47e",
+      "vision": "30193cd40f7078e9c4edc4edc82389e4f4a7f7f2",
+      "assets": "2db4ed0df918a08e2cc6a5276a2e1ea96f33f1fa"
+    }
+  },
+  "versions": {
+    "warp-lang": "1.19.0",
+    "newton": "1.8.0",
+    "numpy": "2.5.1",
+    "gymnasium": "1.3.0",
+    "PyOpenGL": "3.1.10",
+    "pytest": "9.1.1",
+    "mujoco": "3.17.0",
+    "mujoco-warp": "3.17.0",
+    "scipy": "1.18.1",
+    "python": "3.13.5",
+    "gpu": "RTX 5090",
+    "driver": "580.95.05"
+  },
+  "selected_checks": {
+    "vision-30193cd4": 94,
+    "boundary-30193cd4": 29,
+    "gpu-optics-30193cd4": 4,
+    "geometry-30193cd4": 34,
+    "asset-compat-2db4ed0d": 12,
+    "compat-74ced355": 31,
+    "distinct_default_cpu": 123
+  },
+  "references_gpu_core_74ced355": {
+    "worlds": 2,
+    "cycles_per_group": 4,
+    "warp_pool_bytes_by_checkpoint": {
+      "raw": [27755759, 27756247, 27756735, 27757223, 27755271, 27755759, 27756247, 27756735, 27757223, 15947, 13995],
+      "newton": [61438244, 61438732, 61439220, 61439708, 61437756, 61438244, 61438732, 61439220, 61439708, 15947, 13995]
+    }
+  },
+  "replay": {
+    "seed": 42,
+    "worlds": 3,
+    "events_per_run": 7,
+    "cameras_per_world": 2,
+    "resolution": [160, 120],
+    "sha256_html": "3a22e4246709279339e8bf62eded821513fc16b925e2e38f6492f02f52cb7f27"
+  }
+}

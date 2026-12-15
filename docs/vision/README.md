@@ -266,11 +266,12 @@ float64 and out-of-range actions without conversion, clipping or a physics
 tick. You can correct a rejected input and try again.
 
 The adapter checks each optical pose from the same draw, including RGB-only
-observations and recording. An invalid pose raises `ValueError` naming the
-camera. If a valid action reached control, a failed observation may follow
-a committed action. Call `reset()` after a failed step, a failed reset,
-termination or truncation. A second step raises `ResetNeeded` until reset
-succeeds. A recording failure leaves the policy clock unchanged.
+observations and recording. A nonfinite frame pose raises `ValueError` naming
+the camera. If a valid action reached control, a failed observation may
+follow a committed action. Call `reset()` after a control or capture error
+during step, an interrupted native reset, termination or truncation. A
+second step raises `ResetNeeded` until reset succeeds. A recording failure
+leaves the policy clock unchanged.
 
 For selected resets or raw diagnostics use `VisionEnv`. By default Newton
 keeps invalid-pose sentinels in native frames (nonfinite pose, black RGB,

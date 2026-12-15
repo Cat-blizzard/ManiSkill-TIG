@@ -2,7 +2,11 @@
 
 # Headless vision for ManiSkill 4
 
-The development base is `6a595cf7ccd0f50500bfd7a7dec791bdb22b82b1` on
+The [R3 plan and validation record](R3.zh-CN.md) starts at the integrated
+Git tree in `5c8284c3`. It covers single-commit export, lens inversion,
+Gymnasium failure handling, live mount checks and retired camera resources.
+
+The original development base was `6a595cf7ccd0f50500bfd7a7dec791bdb22b82b1` on
 `codex/ms4-vision`. The target is Linux with the checkout's existing Newton stack.
 See the [audit](AUDIT.md), [development log](DEVELOPMENT.md) and
 [acceptance checklist](ACCEPTANCE.md).

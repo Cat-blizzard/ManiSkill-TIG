@@ -499,3 +499,28 @@ skips. Both named CUDA camera cases passed in 12.32 seconds under the device
 lock. Their verbose log is `logs/interrupt-cuda.log`. The host exception was
 injected after a real native graph launch. Both paths blocked all four
 readers and reproduced every image after snapshot recovery and rebuild.
+
+## 2026-12-16 · R3 component verification
+
+The public integrated baseline is `5c8284c3`. The
+[R3 report](R3.zh-CN.md) records each test-first change, commands, measured
+errors, independent Linux archives and remaining limits. The
+[measurement summary](r3-measurements.json) identifies the tested objects.
+
+- Reproduced the incompatible default export, a silent asset test skip,
+  inverse lens failure and unreported invalid poses in Gymnasium.
+- Made the default export resolve one commit. Kept explicit mixed revisions
+  for historical comparisons. Constructed NewtonSource inside a fresh package.
+- Checked finite coordinates, convergence and injectivity on the recovered
+  ray disk. Verified real camera corners and both 640 × 480 residual grids.
+- Preserved the native optical sentinels and strict action bounds. Prevented
+  an interrupted Gymnasium step from authorizing another action.
+- Compared live hand mounts with both cameras and point clouds at ten
+  boundaries on CPU and CUDA. Exercised failed teardown of two live rigs.
+- Tracked retired resources on the integrated baseline and in a separate
+  archive containing Core `74ced355`. The remaining 488 bytes per rebuild
+  before collection appeared both with and without cameras on the test GPU.
+
+Evidence for this round is under `results/ms4-vision-r3-20261216`. The
+measured code is `30193cd4`. Training, platform-wide regression and an
+integration merge remain outside this component run.

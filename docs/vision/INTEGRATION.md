@@ -2,8 +2,9 @@
 
 # Integrating visual sensors with a running MS4 scene
 
-For the current integration, read the [Phase 2 update](#phase-2-update),
-[capability inventory](INTERFACES.md) and [version matrix](PHASE2.zh-CN.md).
+For the current integration, use the [R3 validation guide](R3.zh-CN.md)
+and [capability inventory](INTERFACES.md). The [Phase 2 update](#phase-2-update)
+and [version matrix](PHASE2.zh-CN.md) describe earlier split builds.
 The integrated Newton adapter requires compiled geometry declarations,
 static shape indices and the public observation boundary check.
 
