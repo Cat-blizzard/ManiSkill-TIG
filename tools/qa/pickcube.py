@@ -72,7 +72,7 @@ def _save(path: Path, data: dict[str, Any]) -> None:
     )
 
 
-def _digest(path: Path) -> str:
+def file_sha256(path: Path) -> str:
     """Bind a file to its producing run."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -84,7 +84,7 @@ def evidence_files(case: str, out: Path) -> dict[str, str]:
         paths.extend(["frames.npz", "camera-errors.json"])
     if case in "BD":
         paths.append("assets.json")
-    return {name: _digest(out / name) for name in paths}
+    return {name: file_sha256(out / name) for name in paths}
 
 
 def _physics(raw: Any) -> Arrays:
@@ -516,7 +516,7 @@ class FrameRow(TypedDict):
     bad_poses: list[str]
 
 
-def _worst(statuses: set[Verdict]) -> Verdict:
+def worst_status(statuses: set[Verdict]) -> Verdict:
     return (
         "fail" if "fail" in statuses else "review" if "review" in statuses else "pass"
     )
@@ -627,7 +627,7 @@ def _frame_row(
             if delta := _frame_delta(original, sample):
                 row["repeats"][case] = delta
                 statuses.add(classify(case, 0, case))
-    row["status"] = _worst(statuses)
+    row["status"] = worst_status(statuses)
     return row
 
 
@@ -646,7 +646,7 @@ def with_events(trace: Arrays) -> Arrays:
     }
 
 
-def _compare(device: str, out: Path) -> int:
+def compare_cases(device: str, out: Path) -> int:
     """Fail on changed CPU outputs or events. Flag disjoint CUDA ranges for review."""
     # A failed second comparison must never leave a stale success at this path.
     _save(out / "comparison.json", dict(device=device, status="incomplete"))
@@ -689,7 +689,7 @@ def _compare(device: str, out: Path) -> int:
     for case in "BCD":
         assert {k: v for k, v in configs[case].items() if k != "vision"} == configs["A"]
     assert configs["C"]["vision"] == configs["D"]["vision"]
-    assert _digest(out / "B/assets.json") == _digest(out / "D/assets.json")
+    assert file_sha256(out / "B/assets.json") == file_sha256(out / "D/assets.json")
     comparisons: dict[str, dict[str, ReplayMetric]] = {}
     semantic: set[Verdict] = set()
     numeric: set[Verdict] = set()
@@ -704,7 +704,7 @@ def _compare(device: str, out: Path) -> int:
             metrics[key] = item
             (semantic if key in DISCRETE else numeric).add(item["status"])
         comparisons[left + right] = metrics
-    trajectory_status = _worst(semantic | numeric)
+    trajectory_status = worst_status(semantic | numeric)
     timeline = {
         mode: {
             boundary: _frame_row(device, frames, runs, i, j)
@@ -720,7 +720,7 @@ def _compare(device: str, out: Path) -> int:
         frame_outcomes.add("fail")
     if "review" in frame_outcomes:
         numeric.add("review")
-    status = _worst(semantic | numeric)
+    status = worst_status(semantic | numeric)
     _save(
         out / "comparison.json",
         dict(
@@ -729,14 +729,19 @@ def _compare(device: str, out: Path) -> int:
             pairs=comparisons,
             trajectory_status=trajectory_status,
             frames=timeline,
-            frame_status=_worst(frame_outcomes),
-            semantic_status=_worst(semantic),
-            numeric_status=_worst(numeric),
+            frame_status=worst_status(frame_outcomes),
+            semantic_status=worst_status(semantic),
+            numeric_status=worst_status(numeric),
             camera_errors=camera_errors,
         ),
     )
     print(f"{device}: {status} ({out / 'comparison.json'})")
     return {"pass": 0, "fail": 1, "review": 2}[status]
+
+
+# Earlier QA fault fixtures run against the probe installed into archived trees.
+_compare = compare_cases
+_digest = file_sha256
 
 
 def main() -> int:
@@ -752,7 +757,7 @@ def main() -> int:
         task.add_argument("--device", choices=("cpu", "cuda"), required=True)
     args = parser.parse_args()
     if args.command == "compare":
-        return _compare(args.device, args.out)
+        return compare_cases(args.device, args.out)
     return _run(args.case, args.device, args.out)
 
 

@@ -151,7 +151,7 @@ def test_joint_only_regression(
 ) -> None:
     """Expose a failure that only appears with assets and vision enabled together."""
     _record(tmp_path, device, field)
-    assert probe._compare(device, tmp_path) == expected
+    assert probe.compare_cases(device, tmp_path) == expected
     result = json.loads((tmp_path / "comparison.json").read_text(encoding="utf-8"))
     assert result["status"] == ("pass", "fail", "review")[expected]
     if field == "unproject":
@@ -162,7 +162,7 @@ def test_joint_only_regression(
         assert result["pairs"]["AD"][field]["status"] == result["status"]
     (tmp_path / "D" / "trajectory.npz").write_bytes(b"corrupt")
     with pytest.raises(AssertionError, match="trajectory.npz"):
-        probe._compare(device, tmp_path)
+        probe.compare_cases(device, tmp_path)
     result = json.loads((tmp_path / "comparison.json").read_text(encoding="utf-8"))
     assert result["status"] == "incomplete"
 
@@ -229,7 +229,7 @@ def _record(tmp_path: Path, device: str, field: str | None = None) -> None:
                 ],
                 "modes": probe.MODES[device],
                 "clock_origin_ticks": [0, 12, 0, 0] if device == "cuda" else [0] * 3,
-                "sha256": {p.name: probe._digest(p) for p in dest.iterdir()},
+                "sha256": {p.name: probe.file_sha256(p) for p in dest.iterdir()},
             },
         )
 
@@ -237,7 +237,7 @@ def _record(tmp_path: Path, device: str, field: str | None = None) -> None:
 def _replace(folder: Path, name: str, arrays: probe.Arrays) -> None:
     np.savez_compressed(folder / name, allow_pickle=False, **arrays)
     meta = json.loads((folder / "runtime.json").read_text())
-    meta["sha256"][name] = probe._digest(folder / name)
+    meta["sha256"][name] = probe.file_sha256(folder / name)
     probe._save(folder / "runtime.json", meta)
 
 
@@ -276,7 +276,7 @@ def test_report_changed_late_pixels(
         trace["body_q"][i, j, -1, 0] += 1e-5
         trace["state"][i, j, 1, 0] += 1e-5
         _replace(target, "trajectory.npz", trace)
-    assert probe._compare(device, tmp_path) == (1 if verdict == "fail" else 2)
+    assert probe.compare_cases(device, tmp_path) == (1 if verdict == "fail" else 2)
     result = json.loads((tmp_path / "comparison.json").read_text())
     assert result["status"] == result["frame_status"] == verdict
     row = result["frames"][mode][boundary]
@@ -310,7 +310,7 @@ def test_jointly_corrupt_timeline_cannot_pass(tmp_path: Path, fault: str) -> Non
             probe._save(folder / "runtime.json", meta)
         _replace(folder, "frames.npz", frames)
     with pytest.raises(ValueError):
-        probe._compare("cpu", tmp_path)
+        probe.compare_cases("cpu", tmp_path)
     assert (
         json.loads((tmp_path / "comparison.json").read_text())["status"] == "incomplete"
     )
@@ -323,7 +323,7 @@ def test_cuda_grasp_is_discrete_even_inside_float_state(tmp_path: Path) -> None:
         trace = dict(trajectory)
     trace["state"][-1, 4, 0, 18] = 1
     _replace(target, "trajectory.npz", trace)
-    assert probe._compare("cuda", tmp_path) == 1
+    assert probe.compare_cases("cuda", tmp_path) == 1
     result = json.loads((tmp_path / "comparison.json").read_text())
     assert result["semantic_status"] == "fail"
     assert result["pairs"]["AD"]["is_grasped"]["status"] == "fail"
