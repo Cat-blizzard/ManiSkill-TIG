@@ -210,7 +210,19 @@ def _record(tmp_path: Path, device: str, field: str | None = None) -> None:
         arrays["clock"][:] = np.array([0, 4, 4, 8, 12]) * (1 / 240)
         arrays["elapsed"][:] = [[0, 0], [1, 1], [0, 1], [1, 2], [2, 3]]
         arrays["truncated"][:, -1, 1] = True
-        if case == "D" and field and not bad_pose:
+        # Zero arm speed and TCP at the object. Only world 0 starts at the goal.
+        state = arrays["state"]
+        state[..., 26] = state[..., 39] = 0.1
+        state[:, :2, 0, 26] = state[:, :2, 0, 39] = 0
+        arrays["success"][:, 0, 0] = arrays["terminated"][:, 0, 0] = True
+        arrays["reward"][:] = 0.2
+        arrays["reward"][:, 0, 0] = 1
+        if case == "D" and field == "reward":
+            # A genuine reward change follows a different TCP, including on CUDA.
+            state[:, 3, :, 19] = 2
+            state[:, 3, :, 36] = -2
+            arrays["reward"][:, 1] = 0
+        elif case == "D" and field and not bad_pose:
             arrays[field][:, 1] = 1
         np.save(dest / "actions.npy", probe.fixed_actions())
         np.savez(dest / "trajectory.npz", allow_pickle=False, **arrays)
@@ -368,7 +380,7 @@ def test_all_cases_can_share_the_same_bad_recording(tmp_path: Path, fault: str) 
         elif fault == "clock":
             trace["clock"][:] = 0
         elif fault == "success":
-            trace["success"][:, 0, 0] = True
+            trace["success"][:, 0, 0] = False
         else:
             trace["truncated"][:] = False
         _replace(folder, "trajectory.npz", trace)
@@ -380,3 +392,59 @@ def test_all_cases_can_share_the_same_bad_recording(tmp_path: Path, fault: str) 
         report = json.loads((tmp_path / "comparison.json").read_text())
         assert report["semantic_status"] == "fail"
         assert set(report["protocol_errors"]) == set("ABCD")
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda"])
+@pytest.mark.parametrize("fault", ["reward", "success_and_termination", "geometry"])
+def test_consistent_but_wrong_task_outputs(
+    tmp_path: Path, device: str, fault: str
+) -> None:
+    """Derive the task outcomes even if all A–D files share the same wrong values."""
+    _record(tmp_path, device)
+    for case in "ABCD":
+        directory = tmp_path / case
+        with np.load(directory / "trajectory.npz") as archive:
+            trace = dict(archive)
+        if fault == "reward":
+            trace["reward"][:, 1, 0] = np.float32(0.42)
+        elif fault == "success_and_termination":
+            trace["success"][:] = False
+            trace["terminated"][:] = False
+        else:
+            trace["state"][:, 3, 0, 36] += 0.01
+        _replace(directory, "trajectory.npz", trace)
+    assert probe.compare_cases(device, tmp_path) == 1
+    report = json.loads((tmp_path / "comparison.json").read_text())
+    assert report["semantic_status"] == "fail"
+    assert set(report["protocol_errors"]) == set("ABCD")
+
+
+@pytest.mark.parametrize("repeat", [False, True])
+def test_motion_elsewhere_does_not_explain_a_pixel_change(
+    tmp_path: Path, repeat: bool
+) -> None:
+    """World 0 has an altered image while only world 1 moves."""
+    _record(tmp_path, "cuda")
+    mode = "restored" if repeat else "original"
+    index = probe.MODES["cuda"].index(mode)
+    for case in "CD" if repeat else "D":
+        directory = tmp_path / case
+        with np.load(directory / "frames.npz") as camera:
+            frames = dict(camera)
+        with np.load(directory / "trajectory.npz") as archive:
+            trace = dict(archive)
+        frames["front_rgb"][index, 1, 0, 16, 20, 1] ^= 1
+        trace["body_q"][index, 1, -1, 0] += 1e-5
+        _replace(directory, "frames.npz", frames)
+        _replace(directory, "trajectory.npz", trace)
+    assert probe.compare_cases("cuda", tmp_path) == 1
+    report = json.loads((tmp_path / "comparison.json").read_text())
+    assert report["semantic_status"] == report["frame_status"] == "fail"
+    row = report["frames"][mode]["step1"]
+    assert row["status"] == "fail"
+    if repeat:
+        assert not row["changed"]
+        for case in "CD":
+            assert row["repeats"][case] == {"front_rgb": [1, 0]}
+    else:
+        assert row["changed"] == {"front_rgb": [1, 0]}
