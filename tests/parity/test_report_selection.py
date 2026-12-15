@@ -97,3 +97,41 @@ def test_keep_private_workspace_after_failure(
         main(args)
     assert error.value.code == 2
     assert (target / "before").read_bytes() == b"raw evidence"
+
+
+@pytest.mark.parametrize("keep", [False, True])
+@pytest.mark.parametrize("fail", [False, True])
+def test_determinism_worker_obeys_report_workspace_lifetime(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, keep: bool, fail: bool
+) -> None:
+    from benchmarks.layers import determinism
+
+    outputs: list[Path] = []
+
+    def worker(
+        context: report.Context, scene: str, process: determinism.Process, out: Path
+    ) -> Path:
+        folder = out / f"ms4_{scene}_{process.name}"
+        folder.mkdir()
+        trace = folder / "meta.json"
+        trace.write_bytes(b"{}")
+        outputs.append(trace)
+        if fail:
+            raise RuntimeError("interrupted after saving a trace")
+        return folder
+
+    monkeypatch.setattr(report, "gpu_info", Mock(return_value={}))
+    monkeypatch.setattr(report, "package_versions", Mock(return_value={}))
+    monkeypatch.setattr(determinism, "run_ms4_process", worker)
+    monkeypatch.setattr(determinism, "ms3_rows", Mock(return_value=({}, "missing")))
+    args = ["--only", "determinism", "--out", str(tmp_path / "report.md")]
+    target = tmp_path / "private"
+    if keep:
+        args.extend(["--save-work", str(target)])
+    assert main(args) == int(fail)
+    (trace,) = outputs
+    if keep:
+        assert trace.is_relative_to(target.resolve())
+        assert trace.read_bytes() == b"{}"
+    else:
+        assert not trace.exists()

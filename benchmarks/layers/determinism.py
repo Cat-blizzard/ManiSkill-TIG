@@ -21,7 +21,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -647,25 +646,27 @@ def run(context: Context) -> Section:
     ]
     checks: list[Check] = []
     ms3, source = ms3_rows(context)
-    with tempfile.TemporaryDirectory(dir=context.work_dir) as tmp:
-        for name in names:
-            results = {
-                p.name: run_ms4_process(context, name, p, Path(tmp))
-                for p in ms4_plan(full)
-            }
-            rows = rows_from(results)
-            checks.append(_validity_check(f"MS4 {name}", rows))
-            lines += [f"### {name}, MS4", "", *table(rows), ""]
-            if name in ms3:
-                checks.append(
-                    _validity_check(f"ManiSkill 3 PhysX {name} ({source})", ms3[name])
-                )
-                lines += [
-                    f"### {name}, ManiSkill 3 PhysX ({source})",
-                    "",
-                    *table(ms3[name]),
-                    "",
-                ]
+    # The report owns cleanup. With --save-work the raw trajectories must
+    # survive both a successful comparison and a later worker failing.
+    out = context.work_dir / "determinism"
+    out.mkdir(mode=0o700)
+    for name in names:
+        results = {
+            p.name: run_ms4_process(context, name, p, out) for p in ms4_plan(full)
+        }
+        rows = rows_from(results)
+        checks.append(_validity_check(f"MS4 {name}", rows))
+        lines += [f"### {name}, MS4", "", *table(rows), ""]
+        if name in ms3:
+            checks.append(
+                _validity_check(f"ManiSkill 3 PhysX {name} ({source})", ms3[name])
+            )
+            lines += [
+                f"### {name}, ManiSkill 3 PhysX ({source})",
+                "",
+                *table(ms3[name]),
+                "",
+            ]
     return Section(
         title="Layer 4: determinism", checks=checks, markdown="\n".join(lines)
     )
