@@ -186,7 +186,7 @@ def _record(tmp_path: Path, device: str, field: str | None = None) -> None:
                 poses = np.broadcast_to(np.eye(4), (n, 5, 2, 4, 4))
                 frames[f"{name}_camera_to_world"] = poses.astype(np.float32)
                 frames[f"{name}_expected"] = poses
-            np.savez_compressed(dest / "frames.npz", **frames)
+            np.savez_compressed(dest / "frames.npz", allow_pickle=False, **frames)
             errors: dict[str, list[dict[str, str]]] = {
                 mode: [] for mode in probe.MODES[device]
             }
@@ -235,7 +235,7 @@ def _record(tmp_path: Path, device: str, field: str | None = None) -> None:
 
 
 def _replace(folder: Path, name: str, arrays: probe.Arrays) -> None:
-    np.savez_compressed(folder / name, **arrays)
+    np.savez_compressed(folder / name, allow_pickle=False, **arrays)
     meta = json.loads((folder / "runtime.json").read_text())
     meta["sha256"][name] = probe._digest(folder / name)
     probe._save(folder / "runtime.json", meta)

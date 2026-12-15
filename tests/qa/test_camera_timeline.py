@@ -1,13 +1,16 @@
 """Exercise R2-05 with the real CPU renderer and an independently stale pose stream."""
 
+from __future__ import annotations
+
 import json
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import cast
 
 import numpy as np
 import pytest
 import warp as wp
+from numpy.typing import NDArray
 
 from mani_skill.vision.newton_source import NewtonSource
 from mani_skill.vision.scene import SceneFrame
@@ -19,14 +22,18 @@ def test_one_boundary_latency_is_a_camera_failure(
 ) -> None:
     """Render coherent previous poses at the current time after the second action."""
     original = NewtonSource.read
-    held: Any = None
+    held: wp.array[wp.transformf] | None = None
     injections: list[float] = []
 
     def stale(source: NewtonSource) -> SceneFrame:
         nonlocal held
         frame = original(source)
         if frame.time == 4 / 240:
-            held = wp.clone(frame.body_poses)
+            held = wp.array(
+                cast(NDArray[np.float32], frame.body_poses.numpy()).copy(),
+                dtype=wp.transformf,
+                device="cpu",
+            )
         if frame.time == 8 / 240:
             assert held is not None
             injections.append(frame.time)

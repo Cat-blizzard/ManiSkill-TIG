@@ -67,7 +67,7 @@ def test_cross_device_events(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         path.mkdir(parents=True)
         np.save(path / "actions.npy", np.zeros((3, 2, 8)))
         count = len(pickcube.MODES[device])
-        arrays = {
+        arrays: pickcube.Arrays = {
             key: np.zeros((count, 3, 2))
             for key in (
                 *devices.CONTINUOUS,
@@ -99,7 +99,7 @@ def test_cross_device_events(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         )
     report = devices.compare_devices(tmp_path / "cpu", tmp_path / "cuda")
     assert report["discrete_and_clock"] == "fail"
-    assert report["cases"]["A"]["state"]["max_abs"] == 1
+    assert report["cases"]["A"]["state"]["max_abs"] == 0.25
     assert report["cases"]["A"]["state"]["per_mode"]["original"][1] == 0.25
     assert report["cases"]["A"]["truncated"]["status"] == "fail"
     assert report["cases"]["A"]["is_grasped"]["per_mode"]["rebuilt"][4] == 1
@@ -108,3 +108,31 @@ def test_cross_device_events(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     np.save(tmp_path / "cuda" / "A" / "actions.npy", np.ones((3, 2, 8)))
     with pytest.raises(ValueError, match="mismatched evidence"):
         devices.compare_devices(tmp_path / "cpu", tmp_path / "cuda")
+
+
+def test_cpu_matrix_cannot_be_mistaken_for_full_integration(tmp_path: Path) -> None:
+    args = Namespace(
+        profile="integration", cpu_only=True, locked_deps=False, out=tmp_path
+    )
+    report = run.start(args)
+    assert report["profile"] == "integration-cpu"
+    assert any("CUDA" in gap for gap in report["uncovered"])
+    args.cpu_only = False
+    assert run.start(args)["profile"] == "integration"
+
+
+@pytest.mark.parametrize(
+    "flags", [["fast"], ["integration", "--revision", "HEAD", "--gpu", "2"]]
+)
+def test_cpu_matrix_rejects_ambiguous_flags(
+    tmp_path: Path,
+    flags: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(
+        "sys.argv", ["run", *flags, "--cpu-only", "--out", str(tmp_path)]
+    )
+    with pytest.raises(SystemExit) as error:
+        run.main()
+    assert error.value.code == 2 and "--cpu-only requires" in capsys.readouterr().err

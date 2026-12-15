@@ -327,7 +327,10 @@ def publish(out: Path, report: Report) -> None:
                 "",
                 f"## {device} PickCube",
                 "",
+                f"Semantic checks {item.get('semantic_status', 'incomplete')}. "
+                f"Numerical comparison {item.get('numeric_status', 'incomplete')}. "
                 f"Trajectory {item.get('trajectory_status', 'incomplete')}. "
+                f"C/D frames {item.get('frame_status', 'incomplete')}. "
                 f"Camera errors {item.get('camera_errors', {})}. "
                 f"[Comparison]({device}/comparison.json) · [Inputs](sources.json)",
             ]

@@ -87,7 +87,13 @@ def start(args: argparse.Namespace) -> Report:
     gaps = [
         "Long soak, large PPO training, full physics suite and release qualification."
     ]
+    profile = args.profile
     if args.profile == "integration":
+        if getattr(args, "cpu_only", False):
+            profile = "integration-cpu"
+            gaps.append(
+                "CPU-only selection excludes CUDA, device contrasts and QA-08 blocks."
+            )
         gaps.append(
             "Integration selection only. No wheel, PPO, performance or live quick run."
         )
@@ -101,7 +107,7 @@ def start(args: argparse.Namespace) -> Report:
         gaps.append("Wheel resolves against preinstalled frozen dependencies.")
     return {
         "schema": 1,
-        "profile": args.profile,
+        "profile": profile,
         "status": "incomplete",
         "started": datetime.now(timezone.utc).isoformat(),
         "commit": git("rev-parse", "HEAD"),
@@ -415,7 +421,8 @@ class Suite:
                 ["tests/asset_manager", "tests/vision", *integration_tests],
                 root=src / "D",
             )
-            for device in ("cpu", "cuda"):
+            devices = ("cpu",) if self.args.cpu_only else ("cpu", "cuda")
+            for device in devices:
                 dest = self.out / device
                 dest.mkdir()
                 if device == "cuda":
@@ -465,10 +472,24 @@ class Suite:
                         for pair, metrics in data.get("pairs", {}).items()
                         for key, metric in metrics.items()
                     }
-                    if data["status"] == "review":
+                    stage["nodes"].update(
+                        {
+                            f"CD/{mode}/{boundary}": row["status"]
+                            for mode, rows in data.get("frames", {}).items()
+                            for boundary, row in rows.items()
+                        }
+                    )
+                    if data["status"] == "review" and stage.get("exit") == 2:
                         stage["status"] = "review"
-                    stage["reason"] = (
-                        f"See [{device} details]({device}/comparison.json)."
+                    if stage.get("exit") == 0 and data["status"] != "pass":
+                        stage.update(
+                            status="fail",
+                            severity="high",
+                            reason="comparison verdict disagrees with exit",
+                        )
+                    message = f"See [{device} details]({device}/comparison.json)."
+                    stage["reason"] = " ".join(
+                        filter(None, (stage.get("reason"), message))
                     )
                 for case in "CD":
                     file = dest / case / "camera-errors.json"
@@ -476,11 +497,11 @@ class Suite:
                         count = sum(map(len, json.loads(file.read_text()).values()))
                         if count:
                             self.report["stages"][f"{device}-{case}"]["reason"] = (
-                                f"{count} unprojection failures. "
+                                f"{count} camera failures. "
                                 f"[Camera evidence]({device}/{case}/camera-errors.json)"
                             )
 
-        if self.missing_probes("devices", ["cpu", "cuda"]):
+        if self.args.cpu_only or self.missing_probes("devices", ["cpu", "cuda"]):
             return
         self.run(
             "devices",
@@ -615,6 +636,11 @@ def main() -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--previous", type=Path)
     parser.add_argument(
+        "--cpu-only",
+        action="store_true",
+        help="explicit CPU subset of the integration profile",
+    )
+    parser.add_argument(
         "--pytest-timeout",
         type=float,
         help="optional limit in seconds per pytest process",
@@ -648,7 +674,13 @@ def main() -> int:
         parser.error("run at checkout root with a new output directory outside it")
     if (args.profile == "integration") != bool(args.revision):
         parser.error("supply --revision only with the integration profile")
-    if args.profile in ("full", "integration"):
+    if args.cpu_only and (
+        args.profile != "integration"
+        or args.gpu is not None
+        or args.lock_dir is not None
+    ):
+        parser.error("--cpu-only requires integration without GPU options")
+    if args.profile in ("full", "integration") and not args.cpu_only:
         if (
             args.gpu is None
             or args.gpu < 0
