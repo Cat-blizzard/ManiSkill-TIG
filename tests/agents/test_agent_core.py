@@ -5,6 +5,7 @@ import sys
 import types
 from pathlib import Path
 from typing import Any, cast
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -439,6 +440,7 @@ def test_unsupported_pd_joint_pos_options_raise(toy_urdf: str) -> None:
     sim.close()
 
 
+@patch.dict(REGISTERED_AGENTS)
 def test_register_agent() -> None:
     @register_agent()
     class Registered(BaseAgent):
@@ -458,7 +460,6 @@ def test_register_agent() -> None:
 
     assert REGISTERED_AGENTS["test-registered-agent"].agent_cls is Override
     assert Duplicate.uid == Override.uid
-    REGISTERED_AGENTS.pop("test-registered-agent")
 
 
 @pytest.mark.gpu_sim

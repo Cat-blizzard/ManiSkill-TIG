@@ -4,7 +4,24 @@
 #
 #     python -m pytest --menagerie -m menagerie tests/parity/test_mjcf_menagerie.py
 
+import random
+from collections.abc import Generator
+
 import pytest
+
+
+@pytest.fixture
+def preserve_random_state() -> Generator[None, None, None]:
+    """Keep tests that load multi-primitive meshes from advancing other tests' RNGs."""
+    import numpy as np
+
+    python_state = random.getstate()
+    numpy_state = np.random.get_state()
+    try:
+        yield
+    finally:
+        random.setstate(python_state)
+        np.random.set_state(numpy_state)
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

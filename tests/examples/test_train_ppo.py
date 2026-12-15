@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+from collections.abc import Generator
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,6 +12,19 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
+pytestmark = pytest.mark.usefixtures("preserve_random_state")
+
+
+@pytest.fixture
+def training_rng() -> Generator[None, None, None]:
+    """Restore Torch state around CPU training and evaluation without initializing CUDA."""
+    torch = pytest.importorskip("torch")
+    devices = (
+        list(range(torch.cuda.device_count())) if torch.cuda.is_initialized() else []
+    )
+    with torch.random.fork_rng(devices=devices):
+        yield
+
 
 class _Box(NamedTuple):
     shape: tuple[int, ...]
@@ -18,6 +32,7 @@ class _Box(NamedTuple):
     high: NDArray[np.float32]
 
 
+@pytest.mark.usefixtures("training_rng")
 def test_gae_bootstraps_timeouts_without_carrying_the_reset_episode_reward():
     torch = pytest.importorskip("torch")
     from examples.baselines.ppo.ppo import _advantages
@@ -38,6 +53,7 @@ def test_gae_bootstraps_timeouts_without_carrying_the_reset_episode_reward():
     )
 
 
+@pytest.mark.usefixtures("training_rng")
 def test_held_out_eval_counts_first_episodes_without_changing_training(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -200,6 +216,7 @@ def test_time_to_confirm_distinguishes_training_and_wall_time(
     assert summary["training_to_sustained_seconds"] == (6 if hit else None)
 
 
+@pytest.mark.usefixtures("training_rng")
 def test_newton_ppo_horizon_applies_to_each_world(tmp_path: Path) -> None:
     pytest.importorskip("torch")
     from examples.baselines.ppo.ppo import Args, _environment_timing, _make_newton_env
@@ -237,6 +254,7 @@ def test_newton_ppo_horizon_applies_to_each_world(tmp_path: Path) -> None:
         env.close()
 
 
+@pytest.mark.usefixtures("training_rng")
 def test_ppo_rejects_episode_and_clock_readback_mismatch(tmp_path: Path) -> None:
     pytest.importorskip("torch")
     from examples.baselines.ppo.ppo import Args, TrainingEnv, _environment_timing
@@ -371,6 +389,7 @@ def test_invalid_pair_schedule_does_not_create_run(
 @pytest.mark.parametrize(
     ("mode", "expected"), [("timeout_only", -1.5), ("ms3_final_value", 0.5)]
 )
+@pytest.mark.usefixtures("training_rng")
 def test_terminal_objective_and_timeout_overlap(
     mode: Literal["timeout_only", "ms3_final_value"], expected: float
 ) -> None:
@@ -388,6 +407,7 @@ def test_terminal_objective_and_timeout_overlap(
     torch.testing.assert_close(a[0], torch.tensor([expected, expected, 0.5]))
 
 
+@pytest.mark.usefixtures("training_rng")
 def test_ppo_summary_reports_training_and_evaluation_limits(tmp_path: Path) -> None:
     pytest.importorskip("torch")
     from examples.baselines.ppo.ppo import Args, train
@@ -415,6 +435,7 @@ def test_ppo_summary_reports_training_and_evaluation_limits(tmp_path: Path) -> N
         assert sim["iteration_flags_since_compile"]["world_steps"] == 16
 
 
+@pytest.mark.usefixtures("training_rng")
 def test_steel_ppo_records_actual_solver_and_rejects_mujoco_options(
     tmp_path: Path,
 ) -> None:
@@ -465,6 +486,7 @@ def test_steel_ppo_records_actual_solver_and_rejects_mujoco_options(
     assert (args.output_dir / "policy.pt").is_file()
 
 
+@pytest.mark.usefixtures("training_rng")
 def test_absorbing_success_value_does_not_leak_across_resets():
     torch = pytest.importorskip("torch")
     from examples.baselines.ppo.ppo import _advantages
@@ -486,6 +508,7 @@ def test_absorbing_success_value_does_not_leak_across_resets():
         _advantages(r, v, v, end, limit, 0.8, 0.9, "absorbing_success")
 
 
+@pytest.mark.usefixtures("training_rng")
 def test_ppo_absorbing_success_is_opt_in_and_preserves_rewards(tmp_path: Path) -> None:
     pytest.importorskip("torch")
     from examples.baselines.ppo.ppo import Args, train
@@ -514,6 +537,7 @@ def test_ppo_absorbing_success_is_opt_in_and_preserves_rewards(tmp_path: Path) -
     assert 0 <= record["reward_mean"] <= 1
 
 
+@pytest.mark.usefixtures("training_rng")
 def test_ppo_uses_absorbing_target_on_an_actual_success(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

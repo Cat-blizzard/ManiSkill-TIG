@@ -6,6 +6,7 @@ import pytest
 from mani_skill.envs import make
 
 gym = pytest.importorskip("gymnasium", minversion="1.3.0")
+pytestmark = pytest.mark.usefixtures("preserve_random_state")
 
 
 def test_gymnasium_env_checker() -> None:
