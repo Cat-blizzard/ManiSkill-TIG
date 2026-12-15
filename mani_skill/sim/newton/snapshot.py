@@ -18,8 +18,9 @@ def episode_buffers(sim: Any) -> dict[str, wp.array[Any]]:
 
     Model edits invalidate the snapshot. The Newton collision pipeline rebuilds
     contacts before the next solve, but contact queries made *before* that solve
-    still need the previous MuJoCo constraint rows. Workspace capacity monitors
-    intentionally remain cumulative over the lifetime of the simulation.
+    still need the previous MuJoCo constraint rows. Restoring episode state
+    must not clear capacity evidence. MuJoCo keeps it since compilation and
+    Steel since the last reset of each affected world.
     """
     state_fields = ("body_q", "body_qd", "body_f", "joint_q", "joint_qd")
     result = {

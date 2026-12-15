@@ -175,6 +175,18 @@ class BaseSim(ABC):
         """
         return None
 
+    def check_reset_boundary(
+        self, env_idx: Sequence[int], *, reconfigure: bool = False
+    ) -> None:
+        """Reject an unsafe reset before changing the scene or episode RNGs.
+
+        The selection has already been validated by the environment. A rebuild
+        can recover an interrupted step, but a backend may still need to report
+        errors that would be lost when releasing its resources.
+        """
+        if not reconfigure:
+            self.check_observation_boundary()
+
     def get_geometry_sources(self) -> tuple[GeometrySource, ...]:
         """Read immutable input identities for the current compiled scene.
 

@@ -393,10 +393,12 @@ class BaseEnv:
         full = len(selected) == self.num_envs
         if reconfigure and not full:
             raise ValueError("rebuilding the scene requires resetting all environments")
-        if not reconfigure:
-            # Check before reseeding any world. Interrupted physics can be
-            # recovered with a snapshot or a complete scene rebuild.
-            self.scene.physics_sim.check_observation_boundary()
+        if self._scene_generation and not self._closed:
+            # Rejection here leaves the original scene and RNG streams available
+            # for recovery. A failure after a reset starts still requires closing.
+            self.scene.physics_sim.check_reset_boundary(
+                selected, reconfigure=reconfigure
+            )
         # Keep full resets working for tasks written for the original no-argument hook.
         legacy = not inspect.signature(self._initialize_episode).parameters
         if legacy and (not full or settings):

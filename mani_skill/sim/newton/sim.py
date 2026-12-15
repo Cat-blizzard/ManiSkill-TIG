@@ -1035,10 +1035,24 @@ class NewtonSim(BaseSim):
             self.num_envs,
         )
 
+    def check_reset_boundary(
+        self, env_idx: Sequence[int], *, reconfigure: bool = False
+    ) -> None:
+        super().check_reset_boundary(env_idx, reconfigure=reconfigure)
+        # A Steel reset clears per-world flags. A rebuild also destroys the
+        # cumulative monitor on other solvers. Report pending loss before either.
+        if (
+            len(env_idx)
+            and not self._check_capacity_after_control_step
+            and (self._steel is not None or reconfigure)
+        ):
+            self.check_capacity()
+
     def reset_episode(self, env_idx: Sequence[int]) -> None:
         """Discard the previous episode's solver history, inputs and contact forces."""
-        self.check_observation_boundary()
         selected_ids = world_indices(env_idx, self.num_envs)
+        # Direct simulator callers have no BaseEnv preflight.
+        self.check_reset_boundary(env_idx)
         if len(selected_ids) == 0:
             return
         warp: Any = wp
@@ -1050,11 +1064,6 @@ class NewtonSim(BaseSim):
             selected[selected_ids] = True
             mask = warp.array(selected, dtype=wp.bool, device=device)
         # The task initializes poses and velocities after this call.
-        if self._steel is not None and not self._check_capacity_after_control_step:
-            # In a deferred batch, check before reset clears the affected
-            # worlds' status. Outside it, a failed step already raised and
-            # its caller must be able to reset those worlds to recover.
-            self.check_capacity()
         self._solver.reset(self.state, world_mask=mask, flags=0)
         controls = ("joint_f", "joint_act", "joint_target_q", "joint_target_qd")
         for field in controls:

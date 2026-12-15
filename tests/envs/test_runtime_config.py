@@ -117,6 +117,26 @@ def test_configured_clock_and_solver(monkeypatch: pytest.MonkeyPatch) -> None:
         env.close()
 
 
+@pytest.mark.parametrize("raw", ["", "true", " 1", "2"])
+def test_invalid_capacity_setting_requires_an_explicit_choice(
+    monkeypatch: pytest.MonkeyPatch, raw: str
+) -> None:
+    key = "MANISKILL_NEWTON_CHECK_CAPACITY"
+    monkeypatch.setenv(key, raw)
+    with pytest.raises(ValueError, match=f"{key} must be 0 or 1"):
+        make("PickCube-v1", physics_backend="newton.mj_warp:cpu")
+    # Explicit configuration wins, even on a host with a malformed variable.
+    env = make(
+        "PickCube-v1",
+        physics_backend="newton.mj_warp:cpu",
+        sim_config=NewtonSimConfig(check_capacity=True),
+    )
+    try:
+        assert env.get_runtime_config()["simulation"]["compiled"]["capacity_check"]
+    finally:
+        env.close()
+
+
 def test_iteration_summary_requires_an_active_monitor(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

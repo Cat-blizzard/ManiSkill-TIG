@@ -30,6 +30,11 @@ class GymnasiumEnv(gym.Env):
     The adapter owns the environment after construction. Use reset() before
     stepping, including after termination, truncation or close(). Do not
     change the underlying control mode while the adapter is in use.
+
+    Supply one action accepted by the declared Box. Use float32 NumPy arrays
+    within the displayed bounds. The wrapper checks the original array before
+    stepping, so an incompatible dtype or out-of-range value cannot be hidden
+    by conversion or clipping.
     """
 
     def __init__(self, env: BaseEnv):
@@ -68,7 +73,10 @@ class GymnasiumEnv(gym.Env):
         if self._needs_reset:
             raise gym.error.ResetNeeded("call reset() before step()")
         if not self.action_space.contains(action):
-            raise ValueError("expected an unbatched action within action_space")
+            raise ValueError(
+                "expected an unbatched action within action_space "
+                f"(shape {self.action_space.shape}, dtype {self.action_space.dtype})"
+            )
         obs, reward, terminated, truncated, info = self.env.step(action)
         self._needs_reset = bool(terminated[0] or truncated[0])
         return (

@@ -153,8 +153,13 @@ other capture, step, reset, restore or close. The example makes host copies.
    Subsequent GPU trajectories can differ. After an interrupted solve, use
    a saved snapshot or `reset(reconfigure=True)` before sampling again.
    Capacity checks are separate and can raise after the solver has advanced.
-   If capacity is exceeded, discard the affected rollout, adjust the relevant
-   setting and start again. A failed GPU context can require a process restart.
+   Discard affected transitions. A reset rejected by the capacity preflight
+   leaves the scene, clocks and random streams unchanged. Exit the deferred
+   check scope before resetting affected Steel worlds. Restoring a snapshot
+   alone preserves evidence of lost contacts. If the same workload exceeds
+   the budget, create a new environment with adequate capacity. MuJoCo Warp
+   accumulates errors until the next compilation. A failed GPU context can
+   require a process restart.
 5. After a rebuild, renew asset evidence and read new label and mount maps.
    Existing camera bindings and episode snapshots from the old model are
    invalid. For a fixed-asset experiment, put the rebuild inside the same

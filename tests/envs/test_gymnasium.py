@@ -57,6 +57,29 @@ def test_gymnasium_episode_boundary() -> None:
         raw.close()
 
 
+def test_gymnasium_checks_action_before_casting_or_stepping() -> None:
+    from mani_skill.envs.gymnasium import GymnasiumEnv
+
+    raw = make(
+        "PickCube-v1",
+        physics_backend="newton.mj_warp:cpu",
+        control_mode="pd_joint_delta_pos",
+    )
+    env = GymnasiumEnv(raw)
+    with env:
+        env.reset(seed=55)
+        clock = raw.get_observation_clock()
+        valid = np.zeros(8, dtype=np.float32)
+        wrong_dtype = valid.astype(np.float64)
+        for value in (wrong_dtype, valid + np.nan, valid + np.inf, valid + 2):
+            assert not env.action_space.contains(value)
+            with pytest.raises(ValueError, match="action_space"):
+                env.step(value)
+            assert raw.get_observation_clock() == clock
+        assert env.action_space.contains(valid)
+        assert env.step(valid)[4]["elapsed_steps"] == 1
+
+
 def test_gymnasium_no_silent_batch_squeeze() -> None:
     from mani_skill.envs.gymnasium import GymnasiumEnv
 

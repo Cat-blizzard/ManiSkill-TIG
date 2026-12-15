@@ -183,8 +183,72 @@ def test_steel_capacity_loss_cannot_hide_behind_a_reset(deferred: bool) -> None:
                     env.reset()
             else:
                 env.step(None)
+        assert env.get_observation_clock()["scene_generation"] == 1
         env.reset()
+        assert env.scene.physics_sim is sim
         sim.check_capacity()
+        # Clearing the affected rows cannot make an undersized workspace fit.
+        with pytest.raises(RuntimeError, match="capacity"):
+            env.step(None)
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_deferred_steel_loss_rejects_reset_before_any_writes(device: str) -> None:
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    env = PickCube(
+        num_envs=3,
+        physics_backend=f"newton.steel:{device}",
+        sim_config=SteelSimConfig(articulation_constraint_max=256),
+    )
+    try:
+        initial, _ = env.reset(seed=9)
+        initial = cast(np.ndarray, initial)
+        clean = env.capture_episode()
+        sim = cast(NewtonSim, env.scene.physics_sim)
+        assert sim._steel is not None
+        env.step(None)
+        before = env.get_obs()
+        assert isinstance(before, np.ndarray)
+        before = before.copy()
+        clock = env.get_observation_clock()
+        rng = [r.bit_generator.state for r in env._batched_episode_rng]
+        with pytest.raises(RuntimeError, match=r"worlds \[0\]"):
+            with sim.defer_capacity_checks():
+                # Only world zero reports a dropped row. No task hook should run,
+                # even when the caller would reset a different world.
+                overflow = sim._steel.solver.constraint_overflow
+                flags = overflow.numpy().copy()
+                flags[0] = True
+                overflow.assign(flags)
+                with pytest.raises(RuntimeError, match=r"worlds \[0\]"):
+                    sim.reset_episode([0])
+                with pytest.raises(RuntimeError, match=r"worlds \[0\]"):
+                    env.reset(env_idx=[2], seed=77)
+                assert env.get_observation_clock() == clock
+                assert rng == [r.bit_generator.state for r in env._batched_episode_rng]
+                np.testing.assert_array_equal(env.get_obs(), before)
+                with pytest.raises(RuntimeError, match=r"worlds \[0\]"):
+                    env.reset(seed=88, reconfigure=True)
+
+        assert env.scene.physics_sim is sim
+        assert env.get_observation_clock() == clock
+        assert rng == [r.bit_generator.state for r in env._batched_episode_rng]
+        # Snapshots restore episode state without hiding capacity errors.
+        env.restore_episode(clean)
+        np.testing.assert_array_equal(env.get_obs(), initial)
+        with pytest.raises(RuntimeError, match=r"worlds \[0\]"):
+            sim.check_capacity()
+        env.reset(env_idx=[0])
+        sim.check_capacity()
+        recovered = env.get_obs()
+        assert isinstance(recovered, np.ndarray)
+        np.testing.assert_array_equal(recovered[1:], initial[1:])
+        env.restore_episode(clean)
+        env.step(None)
+        assert env.get_observation_clock()["scene_generation"] == 1
     finally:
         env.close()
 
