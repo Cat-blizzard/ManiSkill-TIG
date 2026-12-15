@@ -207,7 +207,31 @@ AssetCache(Path(sys.argv[1]),offline=False).fetch(spec)
     assert len(origin.requests) == 1 and not list((cache.root / "work").iterdir())
 
 
+def _tree_state(root: Path) -> dict[Path, tuple[int, int, int, str | None]]:
+    result: dict[Path, tuple[int, int, int, str | None]] = {}
+    for path in (root, *root.rglob("*")):
+        st = path.lstat()
+        digest = _sha(path.read_bytes()) if path.is_file() else None
+        result[path.relative_to(root)] = (st.st_ino, st.st_mode, st.st_mtime_ns, digest)
+    return result
+
+
+@pytest.mark.parametrize(
+    "read_only",
+    [
+        pytest.param(False, id="integrity"),
+        pytest.param(
+            True,
+            id="read-only",
+            marks=pytest.mark.skipif(
+                os.geteuid() == 0,
+                reason="root may bypass chmod, run the permission check as an unprivileged user",
+            ),
+        ),
+    ],
+)
 def test_no_wait_cli_and_read_only_shared_copy(
+    read_only: bool,
     origin: Origin,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -236,15 +260,20 @@ def test_no_wait_cli_and_read_only_shared_copy(
     paths = [root, *root.rglob("*")]
     original = {path: path.stat().st_mode & 0o777 for path in paths}
     try:
-        for path in paths:
-            path.chmod(0o555 if path.is_dir() else 0o444)
-        assert not os.access(root, os.W_OK) or os.geteuid() == 0
+        if read_only:
+            for path in paths:
+                path.chmod(0o555 if path.is_dir() else 0o444)
+            assert not any(os.access(path, os.W_OK) for path in paths)
+            with pytest.raises(PermissionError):
+                cold.path(spec).open("r+b").close()
+        before = _tree_state(root)
         r = AssetRecorder(AssetManager(registry, cache=cold), history=True)
         r.read(spec.ref, lambda v: v.read_bytes("part/000.bin"))
         report = tmp_path / "lease.json"
         r.save_run(report)
         verify_run(report, r.manager).require_match()
-        assert len(origin.requests) == 1 and set(paths) == {root, *root.rglob("*")}
+        assert len(origin.requests) == 1
+        assert _tree_state(root) == before
     finally:
         for path, mode in original.items():
             path.chmod(mode)
