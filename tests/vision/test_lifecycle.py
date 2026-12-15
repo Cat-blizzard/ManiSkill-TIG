@@ -216,6 +216,70 @@ def test_rebuild_and_reset_failures(monkeypatch: pytest.MonkeyPatch) -> None:
         assert env.capture()["front"].time == 0
 
 
+@pytest.mark.parametrize("rebuild", [True, False])
+@pytest.mark.parametrize("renderer", ["newton", "osmesa"])
+def test_failed_viewer_shutdown_retires_both_cameras(
+    rebuild: bool,
+    renderer: Backend,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A failed native cleanup must invalidate the source, both rigs and old reads."""
+    if renderer == "osmesa":
+        if os.environ.get("PYOPENGL_PLATFORM") != "osmesa":
+            pytest.skip("select PYOPENGL_PLATFORM=osmesa")
+        pytest.importorskip("OpenGL.osmesa")
+    with make_vision(
+        cameras=CAMERAS,
+        renderer=renderer,
+        obs_mode=CHANNELS,
+        render_mode="rgb_array",
+        record_camera=CAMERAS[1],
+    ) as env:
+        initial = env.reset(seed=29)[0]["sensor_data"]
+        movie = env.render()
+        source, policy, recording = env._source, env._policy, env._recording
+        assert source is not None and policy is not None and recording is not None
+        retained_frame = source.read()
+        raw: Any = env.env
+        sim = raw.scene.physics_sim
+        retained_model = sim.model
+        viewer = Mock()
+        viewer.close.side_effect = RuntimeError("viewer cleanup")
+        monkeypatch.setattr(sim, "_viewer", viewer)
+        with pytest.raises(RuntimeError, match="viewer cleanup"):
+            if rebuild:
+                env.reset(reconfigure=True)
+            else:
+                env.close()
+        assert env._source is env._policy is env._recording is None
+        assert not source.is_current(env.env)
+        with pytest.raises(RuntimeError, match="closed"):
+            source.read()
+        for rig in (policy, recording):
+            with pytest.raises(RuntimeError, match="closed"):
+                rig.capture(retained_frame)
+        for read in (env.capture, env.get_obs, env.render):
+            if rebuild:
+                with pytest.raises(ValueError, match="open"):
+                    read()
+            else:
+                with pytest.raises(RuntimeError, match="closed"):
+                    read()
+        env.close()
+        env.close()
+        reopened = env.reset(seed=29)[0]["sensor_data"]
+        assert env.binding_generation == 2
+        assert env.get_observation_clock()["scene_generation"] == 2
+        assert env._source is not source and not source.is_current(env.env)
+        assert raw.scene.physics_sim is not sim
+        assert raw.scene.physics_sim.model is not retained_model
+        np.testing.assert_array_equal(env.render(), movie)
+        for name, images in initial.items():
+            for key, image in images.items():
+                np.testing.assert_array_equal(reopened[name][key], image)
+        viewer.close.assert_called_once_with()
+
+
 def test_attempt_all_closes(monkeypatch: pytest.MonkeyPatch) -> None:
     """One cleanup error must not strand the policy or the native task."""
     env = make_vision(cameras=CAMERAS, render_mode="rgb_array")
