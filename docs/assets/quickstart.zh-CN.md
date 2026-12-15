@@ -2,6 +2,23 @@
 
 本模块只在显式导入或调用时工作。现有机器人路径、PickCube 场景构造、物理参数和加载器接口保持原样。以下命令从项目根目录运行，使用已安装本分支依赖的 Linux Python 环境。
 
+## R3 联合版
+
+需要核对 Trimesh 实际返回给网格加载器的字节时，在独立的 CPU 示例中启用流观察。
+
+```bash
+qa=$(mktemp -d)
+python -m examples.assets.reproduce_pickcube --out "$qa/mesh" --vision --trace-mesh-reads
+python -m examples.assets.reproduce_pickcube --out "$qa/mesh" --verify
+python -m mani_skill.asset_manager explain-run "$qa/mesh/original/run.json"
+```
+
+用 `resources[].stream_at` 查找出现完整读取的事件，再查看运行文件里的 `events[].observed_reads`，核对返回的字节数、完成读取的句柄数和流摘要。没有完整流证据的记录沿用 v1，包含完整流凭据的 v2 需要 R3 验证器。系统调用计数另用 `--trace-reads` 单独运行。详见[联合报告](joint-r3.zh-CN.md)。
+
+远程资产可在子命令前指定 `--total-timeout 300 --lock-timeout 10`。单位为秒，前者包含同一资产各个文件、镜像和重试的耗时。读者不会等下载结束才看见旧目录的损坏。
+
+新实验输出默认 0600。共享时可以在有组访问权限的受信结果目录下使用 `MS_ASSET_SHARED_OUTPUTS=1` 并为导出进程设定 umask 027。已有普通文件保留原有读写位。共享设置不影响私有缓存。请先检查数据分发许可和父目录权限。
+
 ## 第二阶段复现与诊断
 
 ```bash

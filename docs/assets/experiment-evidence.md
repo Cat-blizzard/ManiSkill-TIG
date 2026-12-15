@@ -118,9 +118,10 @@ run schema. Both versions are checked by the current `verify_run` and
 | `complete_reads` | Number of confirmed complete handles for this file. A positive integer. The observed bytes must cover at least this many full copies. |
 | `resources[].stream_at` | Only present when a complete stream was observed. Lists events independently from `reader_at` and `parser_report_at`. |
 
-A trusted producer supplies both stream fields together. An unambiguous
-path, a matching digest and sufficient bytes are required at capture and
-offline replay. A count equal to the file length cannot establish a complete
+A trusted producer supplies both stream fields together. Capture requires
+an unambiguous path. Both capture and offline verification require matching
+digests and sufficient bytes. A portable record cannot reconstruct the
+original machine's inode layout. A count equal to the file length cannot establish a complete
 read. One file may supply many instances. This receipt gives neither a
 specific part identity nor evidence of shader, collision or pixel use.
 

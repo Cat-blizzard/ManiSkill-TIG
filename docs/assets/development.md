@@ -515,3 +515,16 @@ of filenames cannot encode these instances. See `00-vision.txt` and the
   provenance at compilation.
 * The joint snapshot passed 302 scoped CPU cases with two existing xArm6
   warnings. See the [R2 report and QA commands](joint-r2.zh-CN.md).
+
+## 2026-12-16 · Joint R3
+
+* The public base was `5c8284c3`. `bdfd0840` tightened same-repository
+  imports and the read-only integrity gate. `efd4e5f2` split staging from
+  publication and `0681e581` bounded network work, lock waits and retries.
+* `1f7a25e9` kept new cache files private and added explicit result sharing.
+  `2db4ed0d` added opt-in verification of complete Trimesh streams.
+  `5adc9fa4` made killed seed copies recoverable by exact key and added
+  graceful HTTP worker exit.
+* The CPU suite passed 398 tests, including 381 asset cases. The installed
+  wheel passed the same 61 focused tests under Python 3.11 and 3.13.
+  See [R3 evidence, reproduction and limitations](joint-r3.zh-CN.md).

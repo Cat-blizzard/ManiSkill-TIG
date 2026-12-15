@@ -64,3 +64,112 @@ Trimesh 5.0.0 的检查覆盖 9 份 STL 和 11 份 GLB。观察器不覆盖自�
 强制结束测试用的 ZIP 复制进程后，旧实现将整份私有副本遗留在随机工作目录。按版本驱逐找不到它，重复导入也不能清除它。新副本位于同版本工作区内，下一次导入和显式驱逐都只清理该键。被测邻居和原始 ZIP 均保持原样。不要把将被替换的工作区路径作为导入源。
 
 另外在下载方收到多个数据包时让其立即退出，故意保持上游连接挂起。另一个进程取得同一工作区并按已落盘的前缀续传成功。HTTP 进程不继承写锁或文件句柄。正常完成时关闭通道并等待其退出，等待时间受总截止时间限制。超时后只终止本次创建的专用读取进程。9 项相关故障及恢复用例通过。
+
+## 签收版本与范围
+
+Linux 功能验收使用 `5adc9fa4e81a3eecbd312465215d0bda12b39ac5` 的四个资产目录，其他源码来自 `5c8284c37463d1395c735dcede100c0eebc04188`。两者在资产专项目录之外没有差异。快照中包内 Python 文件按相对路径计算的 SHA-256 为 `200af45edbacda0e93304f12ec6faaf6b217a0c52df1db626e7bf59f05e1c35b`。下列结果只描述这个联合基线。
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 资产全套 | 381 项通过 |
+| Core 关联 | 12 项通过，包含 USD 两种初始化顺序、几何来源、模块开关与任务记录 |
+| 视觉关联 | 5 项通过 |
+| 联合 CPU 批次 | 398 项通过，零跳过，按标记排除 2 项 GPU 用例。pytest 用时 269.70 秒 |
+| 静态检查 | Ruff 0.15.2 检查及 55 个文件的格式检查通过。Pyright 1.1.411 严格检查零错误、零警告 |
+| 独立安装包 | 同一 wheel 在 Linux Python 3.13.5 和 3.11.13 分别通过相同的 61 项专项。3.11 环境不含 Newton、Warp、NumPy 或 Trimesh。另在 3.13 下从安装包复核了 8 份历史 v1 和 2 份 v2 记录及配对清单 |
+
+安装包由现有 Hatchling 离线构建并安装到全新的独立目录。此批 wheel SHA-256 为 `08a41648687f40ce9b87c190800cf30ef59205b310e21693fad2e0e0c76e54b1`。测试进程从源码目录之外启动。四个内置资产入口和共 65 份固定文件均在安装目录中核验。没有把两个 Python 版本的重复用例加进 398 项。CPU 批次的 GNU time 最大驻留集为 1,777,032 KiB，含仿真、视觉与测试进程的开销，不能作为资产库独占内存。
+
+### 模型与物理边界
+
+| 对象 | Newton MuJoCo Warp CPU | Newton Steel CPU |
+| --- | --- | --- |
+| Panda 原始 URDF 与默认 Agent | 原始模型编译，Agent 重置并执行一步 | 原始模型编译，Agent 重置并执行一步 |
+| SO100 | 原始模型拒绝 `actfrcrange`，默认 Agent 重置并执行一步 | 原始模型编译，本轮未将此结论外推到 Agent |
+| xArm6 无夹爪 | 原始模型编译，默认 Agent 重置并执行一步。两条 Newton 警告均报告惯量校正涉及两个刚体 | 原始模型拒绝摩擦参数 |
+| 桌面 GLB | 视觉几何编译 | 视觉几何编译 |
+| 转换版 Panda USD | 本轮未重新证明该组合 | 两种初始化顺序通过。直接探针读回 SolverSteel，17 个碰撞记录均无隐式引擎参数 |
+| 带显式引擎参数的 MJCF 示例 | 本轮不据此判断 | 保持拒绝并检查形状参数诊断 |
+
+Newton 1.8.0、Warp 1.19.0、MuJoCo 和 MuJoCo Warp 3.17.0、usd-core 26.8、Trimesh 5.0.0、NumPy 2.5.1。桌面碰撞盒由任务生成。未改变默认物理行为、求解器、相机、依赖版本或测试容差。没有运行训练、GPU、大型物理基准、公共镜像和跨机器数值对照。
+
+### 下载锁的单次对照
+
+使用同一台机器、相同的 128 KiB 合成文件和回环服务。建立成功清单后原地损坏一份文件。在线修复开始收到响应头时把正文暂停 1 秒，并发执行离线 `verify_manifest`。计时范围是树排他锁取得到释放之间的临界区，另计整次修复与读者耗时。
+
+| 快照 | 树排他锁 | 离线核验 | 整次修复 |
+| --- | ---: | --- | ---: |
+| 公开基线 | 1.060 秒 | 1.060 秒，等待后看见已修复文件 | 1.065 秒 |
+| R3 | 0.010 秒 | 0.002 秒，暂停期间报告原文件损坏 | 1.281 秒 |
+
+两个版本的非阻塞驱逐都报告忙，均只有初装及修复两次请求，最终核验都通过。R3 的总耗时包括额外解释器的启动和退出，发布锁耗时缩短不能推导为下载加速。该小样本不能用于承诺吞吐量或尾延迟。
+
+### 双目录回放与读取覆盖
+
+每个后端分别运行公开基线的默认模式和系统调用跟踪，再运行 R3 的三种模式。10 组实验共 20 次独立采集，均为双世界 PickCube-v1，先记录原生环境，再绑定 VisionEnv。渲染、姿态和编译模型设备均为 CPU。使用已安装的 R3 wheel 离线复查两次采集的预检记录、运行记录、清单、样本摘要和对照摘要，并逐项比较样本数组。
+
+| R3 模式 | 确认完整字节的文件 | 仅确认正字节 I/O | 未知 | MuJoCo Warp 用时 | Steel 用时 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 默认 | 2 | 0 | 21 | 33.83 秒 | 29.53 秒 |
+| `--trace-reads` | 2 | 20 | 1 | 39.83 秒 | 33.52 秒 |
+| `--trace-mesh-reads` | 22 | 0 | 1 | 29.52 秒 | 33.41 秒 |
+
+表中每列计数都按一份运行中的 23 个文件去重。两个后端、原目录和迁移后的目录各自取得相同的覆盖数。用时是每组采集和差异检查的单次实际用时，采集由两个独立进程执行。计时包含导入、渲染和构建，受缓存和机器负载影响。不能据此排列三种模式的速度。
+
+- 启用网格流观察后，每次构建和重建都在各自窗口得到 20 个不同网格的 21 次完整读取，共 14,428,812 字节。其中 `finger.glb` 读取两次，其他 19 份各一次。其余两份完整文件凭据来自原有 URDF 和 SRDF 解析器。两种跟踪模式下唯一未知的文件是 `README.md`。
+- 事件 0 和 7 对应初建和重建，资源声明无增减，拓扑无变化。绑定、局部与普通全量重置的观测窗口没有新增目标读取。检查点没有打开观测窗口，保留未知。
+- 迁移前后同一后端的 `manifest_sha256` 相同，记录各有自己的 `run_sha256`。同一后端的每份样本与该后端的公开基线默认模式比较，45 个数组的名称、类型、形状和数值均一致。两目录状态最大绝对差为 0。没有按跨后端数值相等验收。
+- 每组在独立副本中修改 `table.glb` 的一个字节，所有组都报告期望与实际 SHA-256 不同。原始资产未改动。
+
+实验交接包内的 `proof/replay-checks.json` 按后端和模式记录上述结果。`proof/release-*-mesh/` 下有两次采集的 `assets.json`、`run.json`、`preflight.json`、`samples.npz` 和共同的 `comparison.json`。在交接包根目录运行 `python -I -B verify_evidence.py` 可以只用标准库复查索引、结果数量和摘要关联。索引本身的摘要由交接消息单独提供。该检查不重新运行物理仿真或解码样本。
+
+## 独立复核入口
+
+从含两个 Git 对象的资产工作树运行。下面的命令只从本地对象生成临时快照。使用已有 Linux 项目环境，以非特权用户运行。完整测试需要该基线的 Newton、USD、视觉依赖和允许跟踪自有子进程的 strace。若以 root 执行，chmod 屏障用例会明确跳过，不能据此宣称完成非特权只读验证。
+
+```bash
+unset MS_ASSET_OFFLINE MS_ASSET_SHARED_OUTPUTS
+export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export PYOPENGL_PLATFORM=osmesa LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=1
+qa=$(mktemp -d)
+export TMPDIR="$qa" XDG_CACHE_HOME="$qa/cache" WARP_CACHE_PATH="$qa/warp"
+export PYTHONDONTWRITEBYTECODE=1 RUFF_CACHE_DIR="$qa/ruff"
+export MS_ASSET_CACHE="$qa/managed" MS_ASSET_DIR="$qa/user"
+python -m examples.assets.qa_snapshot --out "$qa/src" \
+  --base 5c8284c37463d1395c735dcede100c0eebc04188 \
+  --assets 5adc9fa4e81a3eecbd312465215d0bda12b39ac5
+cd "$qa/src"
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+python -m pytest -q -ra --tb=short -p no:cacheprovider --junitxml="$qa/assets.xml" \
+  -m 'not gpu_sim and not menagerie' tests/asset_manager \
+  tests/integration/test_geometry_sources.py tests/integration/test_usd_order.py \
+  tests/integration/test_component_isolation.py tests/integration/test_pickcube_recording.py \
+  tests/vision/test_asset_run.py
+ruff check mani_skill/asset_manager examples/assets tests/asset_manager
+ruff format --check mani_skill/asset_manager examples/assets tests/asset_manager
+pyright --pythonpath "$(command -v python)" mani_skill/asset_manager examples/assets tests/asset_manager
+```
+
+专项网络测试使用回环 HTTP，不能在整个测试套件上强制设置离线环境变量。重放命令则可全程离线执行。每次输出到全新的目录。
+
+```bash
+export MS_ASSET_OFFLINE=1
+for backend in newton.mj_warp newton.steel; do
+  for mode in plain traced mesh; do
+    extra=()
+    if test "$mode" = traced; then extra+=(--trace-reads); fi
+    if test "$mode" = mesh; then extra+=(--trace-mesh-reads); fi
+    out="$qa/$backend-$mode"
+    python -m examples.assets.reproduce_pickcube --out "$out" \
+      --vision --backend "$backend" "${extra[@]}"
+    python -m examples.assets.reproduce_pickcube --out "$out" --verify
+    python -m mani_skill.asset_manager explain-run "$out/original/run.json" > "$out/explanation.json"
+  done
+done
+```
+
+## 合入与运维边界
+
+1. 仅合入资产目录的线性提交，保留 Core 编译时来源、加载器、物理默认值和视觉实现。无需公共依赖变更或额外服务。旧版写进程应在切换锁协议前结束。已有只读缓存可保留原树锁。
+2. 新的完整流凭据采用显式选择。默认运行和系统调用跟踪不要求 Trimesh 打开器插桩。下游若要使用 v2 记录，应先更新验证器。需要精确到视觉部件或碰撞部件的归因时，仍须由解码器提供关联部件 ID 和环境重建序号的读取凭据。现有记录不会按几何数量分摊读取次数。
+3. 故障注入和缓存清理均限于私有合成数据。两个目录共用解释器和机器，结果仅证明本机路径迁移。没有验证不同主机、异构文件系统、断电持久性、外网代理、GPU 或长期训练。

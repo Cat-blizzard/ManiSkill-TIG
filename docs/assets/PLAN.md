@@ -5,6 +5,14 @@ Linux is the target. See the [usage guide](README.md) and
 [中文使用和交接](quickstart.zh-CN.md). The [audit](audit.md), [development log](development.md)
 and [acceptance checklist](acceptance.md) accompany this plan.
 
+## Joint R3
+
+The [R3 plan, measurements and QA commands](joint-r3.zh-CN.md) use
+`codex/ms4-assets-r3` from the public joint baseline `5c8284c3`. The scope
+covers bounded HTTP and cache coordination, private and shared artifacts,
+strict integration checks and complete stream evidence. Earlier plans below
+refer to their archived baselines.
+
 ## Phase 2
 
 Continue from archived asset commit `61362a95`. The [phase 2 plan](phase2-plan.md)
