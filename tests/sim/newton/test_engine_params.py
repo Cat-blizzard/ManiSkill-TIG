@@ -2,6 +2,7 @@
 # MuJoCo model, that a parameter left out keeps Newton's own value, and that unknown keys
 # and malformed values are rejected while other namespaces are ignored.
 
+from importlib import import_module
 from pathlib import Path
 from typing import Any, cast
 
@@ -66,8 +67,7 @@ def _box_sim(engine_params: dict[str, object]) -> NewtonSim:
 
 
 def test_solref_mode_raw_is_newtons_value() -> None:
-    from newton._src.solvers.mujoco import constants  # pyright: ignore[reportMissingTypeStubs]
-
+    constants = import_module("newton._src.solvers.mujoco.constants")
     assert SOLREF_MODE_RAW == constants.SOLREF_MODE_RAW
 
 
