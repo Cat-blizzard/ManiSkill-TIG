@@ -191,3 +191,28 @@ def test_timed_out_pytest_is_a_failed_execution(tmp_path: Path) -> None:
     )
     stage = suite.report["stages"]["timeout"]
     assert stage["status"] == "fail" and "timed out" in stage.get("reason", "")
+
+
+@pytest.mark.parametrize("bypass", ["", "existing.invalid", "*"])
+def test_local_http_fixtures_stay_on_loopback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bypass: str
+) -> None:
+    """A proxy can reject malformed headers before the code under test sees them."""
+    monkeypatch.setenv("http_proxy", "http://proxy.invalid")
+    monkeypatch.delenv("no_proxy", raising=False)
+    monkeypatch.setenv("NO_PROXY", bypass)
+    test = tmp_path / "test_loopback.py"
+    test.write_text(
+        "import urllib.request as http\n"
+        "def test_loopback():\n"
+        "    assert http.proxy_bypass('127.0.0.1:12345')\n"
+        "    assert http.proxy_bypass('localhost')\n"
+        "    assert http.proxy_bypass('[::1]:12345')\n"
+        "    assert http.getproxies()['http']=='http://proxy.invalid'\n"
+        f"    assert bool(http.proxy_bypass('existing.invalid')) is {bool(bypass)}\n"
+        f"    assert bool(http.proxy_bypass('other.invalid')) is {bypass == '*'}\n"
+    )
+    suite = _suite(tmp_path)
+    suite.pytest("loopback", [str(test)])
+    stage = suite.report["stages"]["loopback"]
+    assert stage["status"] == "pass", (suite.out / stage["log"]).read_text()

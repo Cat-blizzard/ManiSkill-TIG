@@ -215,6 +215,25 @@ class Suite:
             OPENBLAS_NUM_THREADS="1",
             MKL_NUM_THREADS="1",
         )
+        if tests:
+            # The asset tests use intentionally malformed responses from a private
+            # loopback server. A proxy can replace those with its own HTTP 502.
+            bypass = env.get("no_proxy", env.get("NO_PROXY", ""))
+            if bypass.strip() != "*":
+                bypass = ",".join(
+                    dict.fromkeys(
+                        item.strip()
+                        for item in (
+                            *bypass.split(","),
+                            "localhost",
+                            "127.0.0.1",
+                            "[::1]",
+                            "::1",
+                        )
+                        if item.strip()
+                    )
+                )
+            env["NO_PROXY"] = env["no_proxy"] = bypass
         if root != ROOT or (tests and not cuda):
             render = dict(
                 PYOPENGL_PLATFORM="osmesa",
