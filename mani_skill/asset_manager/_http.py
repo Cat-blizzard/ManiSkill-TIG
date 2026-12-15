@@ -165,8 +165,14 @@ class HTTPClient(AbstractContextManager["HTTPClient"]):
             self._socket.close()
             self._socket = None
         if self._process is not None:
-            self._process.kill()
-            self._process.wait()
+            # An idle worker sees EOF and exits normally. Do not add a grace
+            # period after the deadline when a network operation is stuck.
+            grace = min(0.5, max(0.0, self.deadline - time.monotonic()))
+            try:
+                self._process.wait(timeout=grace)
+            except subprocess.TimeoutExpired:
+                self._process.kill()
+                self._process.wait()
             self._process = None
 
     def _connect(self) -> socket.socket:

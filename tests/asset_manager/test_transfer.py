@@ -380,7 +380,7 @@ def test_network_worker_lifetime_and_private_inputs(origin: Origin, tmp_path: Pa
         assert cache.fetch(spec).read_bytes() == DATA
         assert cache.fetch(spec) == cache.check(spec)
         (worker,) = workers
-        assert worker.returncode is not None
+        assert worker.returncode == 0
         assert "token=" not in str(worker.args)
         assert str(cache.root) not in str(worker.args)
     assert origin.requests == [("/one?token=private", None)] * 2 + [("/two", None)]
@@ -398,3 +398,76 @@ def test_idle_socket_timeout_is_still_retryable(origin: Origin, tmp_path: Path):
     cache = _online(tmp_path, attempts=2, timeout=0.15, total_timeout=3)
     assert cache.fetch(spec).read_bytes() == DATA
     assert origin.requests == [("/idle", None), ("/idle", "bytes=20-")]
+
+
+def test_abrupt_client_exit_releases_workspace_before_http_finishes(
+    origin: Origin, tmp_path: Path
+):
+    import subprocess
+    import sys
+
+    from mani_skill.asset_manager import AssetRegistry
+
+    payload = DATA * 64
+    reached, release = threading.Event(), threading.Event()
+
+    def interrupted(h: BaseHTTPRequestHandler) -> None:
+        h.send_response(200)
+        h.send_header("Content-Length", str(len(payload)))
+        h.end_headers()
+        h.wfile.write(payload[:320_000])
+        reached.set()
+        assert release.wait(15)
+
+    def resumed(h: BaseHTTPRequestHandler) -> None:
+        start = int(h.headers["Range"].removeprefix("bytes=").removesuffix("-"))
+        h.send_response(206)
+        h.send_header(
+            "Content-Range", f"bytes {start}-{len(payload) - 1}/{len(payload)}"
+        )
+        h.end_headers()
+        h.wfile.write(payload[start:])
+
+    url = origin.route("/exit", interrupted, resumed)
+    spec = replace(
+        _asset(url),
+        files=(AssetFile("payload.bin", hashlib.sha256(payload).hexdigest(), (url,)),),
+    )
+    cache = _online(tmp_path, lock_timeout=0.5, attempts=1)
+    code = """
+import os, sys
+from pathlib import Path
+from mani_skill.asset_manager import AssetCache, AssetRegistry, DownloadPolicy
+from mani_skill.asset_manager._http import HTTPClient
+spec = AssetRegistry.loads(sys.stdin.read()).list()[0]
+original = HTTPClient._read
+received = 0
+def abrupt(self, channel):
+    global received
+    packet = original(self, channel)
+    if packet.startswith(b"D"):
+        received += len(packet) - 1
+        if received >= 220000:
+            os._exit(33)
+    return packet
+HTTPClient._read = abrupt
+AssetCache(Path(sys.argv[1]), offline=False, policy=DownloadPolicy(total_timeout=6)).fetch(spec)
+"""
+    try:
+        client = subprocess.run(
+            [sys.executable, "-B", "-c", code, str(cache.root)],
+            input=AssetRegistry([spec]).dumps(),
+            text=True,
+            timeout=12,
+            check=False,
+        )
+        assert client.returncode == 33 and reached.is_set()
+        (part,) = cache.root.rglob("*.part")
+        prefix = part.read_bytes()
+        assert 0 < len(prefix) < 220_000 and payload.startswith(prefix)
+        assert not cache.path(spec).exists()
+        assert cache.fetch(spec).read_bytes() == payload
+        assert origin.requests == [("/exit", None), ("/exit", f"bytes={len(prefix)}-")]
+        assert not list((cache.root / "work").iterdir())
+    finally:
+        release.set()

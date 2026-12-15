@@ -33,6 +33,7 @@ from mani_skill.asset_manager import (
     DownloadPolicy,
     IntegrityError,
     OfflineError,
+    ResourceError,
     ZipSource,
     verify_manifest,
     verify_run,
@@ -486,3 +487,56 @@ def test_seed_fetch_and_eviction_share_one_workspace(origin: Origin, tmp_path: P
     assert waiting.seed(spec, archive) == store.path(spec)
     assert origin.requests == [("/writer", None)]
     assert not list((store.root / "work").iterdir())
+
+
+@pytest.mark.parametrize("recovery", ["evict", "seed"])
+def test_killed_seed_copy_is_owned_by_its_cache_key(
+    origin: Origin, tmp_path: Path, recovery: str
+):
+    spec, body = _model(origin.url + "/never")
+    cache = AssetCache(tmp_path / "private", offline=True)
+    archive = tmp_path / "provided.zip"
+    archive.write_bytes(body)
+    # Use the same private parent but leave an unrelated entry outside this key.
+    unrelated = cache.root / "work" / "unrelated"
+    unrelated.mkdir(parents=True)
+    (unrelated / "keep").write_bytes(b"untouched")
+    code = """
+import os,sys
+from pathlib import Path
+from mani_skill.asset_manager import AssetCache, AssetRegistry
+from mani_skill.asset_manager import cache
+copy = cache.copy_stream
+def stop(*args, **kwargs):
+    copy(*args, **kwargs)
+    os._exit(32)
+cache.copy_stream = stop
+spec = AssetRegistry.loads(sys.stdin.read()).list()[0]
+AssetCache(Path(sys.argv[1]), offline=True).seed(spec, Path(sys.argv[2]))
+"""
+    child = subprocess.run(
+        [sys.executable, "-B", "-c", code, str(cache.root), str(archive)],
+        input=AssetRegistry([spec]).dumps(),
+        text=True,
+        timeout=20,
+        check=False,
+    )
+    assert child.returncode == 32
+    assert not cache.path(spec).exists()
+    (private,) = (cache.root / "work").rglob("seed.zip")
+    assert private.read_bytes() == body
+    with pytest.raises(ResourceError, match="disposable cache workspace"):
+        cache.seed(spec, private)
+    assert private.read_bytes() == body
+    link = private.with_name("input-link")
+    link.symlink_to(archive)
+    with pytest.raises(ResourceError, match="disposable cache workspace"):
+        cache.seed(spec, link)
+    assert link.is_symlink() and archive.read_bytes() == body
+    if recovery == "seed":
+        assert cache.seed(spec, archive) == cache.check(spec)
+    else:
+        assert cache.evict(spec, wait=False)
+    assert set((cache.root / "work").iterdir()) == {unrelated}
+    assert archive.read_bytes() == body and not origin.requests
+    assert (unrelated / "keep").read_bytes() == b"untouched"

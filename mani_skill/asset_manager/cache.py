@@ -7,7 +7,6 @@ import json
 import os
 import shutil
 import stat
-import tempfile
 import time
 from collections.abc import Generator
 from contextlib import ExitStack, contextmanager
@@ -302,17 +301,27 @@ class AssetCache:
 
     def seed(self, spec: AssetSpec, archive: Path) -> Path:
         """Import a local ZIP against its catalog pins, even when offline."""
-        self._key(spec)
+        key = self._key(spec)
         if spec.archive is None:
             raise CatalogError(f"{spec.ref} has no ZIP source")
         if not Path(archive).is_file():
             raise ResourceError(f"expected a local ZIP file: {archive}")
         budget = _Budget(self.policy)
         with self._lock(spec, budget, write=True, workspace=True):
-            work = _directory(self.root / "work")
+            # A killed seed may leave a full private ZIP. Keep it under the
+            # locked key so retry and exact-version eviction can reclaim it.
+            work = _directory(_directory(self.root / "work") / key)
+            private = work / "seed.zip"
             try:
-                with tempfile.TemporaryDirectory(dir=work) as tmp:
-                    private = Path(tmp) / "seed.zip"
+                supplied = Path(os.path.abspath(archive))
+                if supplied.is_relative_to(work) or supplied.resolve().is_relative_to(
+                    work
+                ):
+                    raise ResourceError(
+                        "supply a seed outside its disposable cache workspace"
+                    )
+                _discard(private)
+                try:
                     with Path(archive).open("rb") as stream:
                         copy_stream(
                             stream,
@@ -334,6 +343,10 @@ class AssetCache:
                         else:
                             return self.path(spec)
                     self._install(spec, budget, seed=private)
+                finally:
+                    private.unlink(missing_ok=True)
+                    if work.is_dir() and not any(work.iterdir()):
+                        work.rmdir()
             except OSError as exc:
                 raise ResourceError(f"cannot seed {spec.ref}: {exc}") from exc
             return self.path(spec)
