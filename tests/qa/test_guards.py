@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tools.qa import devices, run
+from tools.qa import devices, pickcube, run
 
 
 def test_missing_probe_blocks_only_dependent_comparisons(tmp_path: Path) -> None:
@@ -66,8 +66,9 @@ def test_cross_device_events(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         path = tmp_path / device / "A"
         path.mkdir(parents=True)
         np.save(path / "actions.npy", np.zeros((3, 2, 8)))
+        count = len(pickcube.MODES[device])
         arrays = {
-            key: np.zeros((3, 3, 2))
+            key: np.zeros((count, 3, 2))
             for key in (
                 *devices.CONTINUOUS,
                 "clock",
@@ -77,19 +78,32 @@ def test_cross_device_events(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
                 "success",
             )
         }
+        arrays["state"] = np.zeros((count, 5, 2, 42), np.float32)
         if device == "cuda":
-            arrays["state"][0, 1, 1] = 0.25
+            arrays["state"][0, 1, 1, 0] = 0.25
+            arrays["state"][-1, 4, 1, 18] = 1
+            arrays["truncated"][2, 2, 0] = 1
             arrays["success"][0, 2, 0] = 1
         np.savez(path / "trajectory.npz", allow_pickle=False, **arrays)
         hashes = devices.evidence_files("A", path)
         (path / "runtime.json").write_text(
             json.dumps(
-                dict(device=device, case="A", seeds=devices.SEEDS, sha256=hashes)
+                dict(
+                    device=device,
+                    case="A",
+                    seeds=devices.SEEDS,
+                    sha256=hashes,
+                    modes=pickcube.MODES[device],
+                )
             )
         )
     report = devices.compare_devices(tmp_path / "cpu", tmp_path / "cuda")
     assert report["discrete_and_clock"] == "fail"
-    assert report["cases"]["A"]["state"]["max_abs"] == 0.25
+    assert report["cases"]["A"]["state"]["max_abs"] == 1
+    assert report["cases"]["A"]["state"]["per_mode"]["original"][1] == 0.25
+    assert report["cases"]["A"]["truncated"]["status"] == "fail"
+    assert report["cases"]["A"]["is_grasped"]["per_mode"]["rebuilt"][4] == 1
+    assert report["cases"]["A"]["is_grasped"]["status"] == "fail"
     assert report["cases"]["A"]["success"]["status"] == "fail"
     np.save(tmp_path / "cuda" / "A" / "actions.npy", np.ones((3, 2, 8)))
     with pytest.raises(ValueError, match="mismatched evidence"):
