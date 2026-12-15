@@ -156,10 +156,11 @@ with make_vision(cameras=[wrist], obs_mode="depth+pointcloud") as env:
   `extrinsic_cv` (N,4,4, world to camera) and `cam2world_gl` (N,4,4).
   The native `frame.camera_to_world` uses CV axes. `frame.time` is the global
   simulation clock. The per-world episode counter comes from the task.
-- For mild distortion, supply a `BrownConrady(k1, k2, p1, p2, k3)` lens.
-  Newton uses per-pixel inverse rays. A custom lens implements
-  `distort` and `undistort` on normalized xy arrays. Non-converging
-  inversions fail, and nonlinear lenses have no single GL projection.
+- For a calibrated `BrownConrady(k1, k2, p1, p2, k3)` lens, Newton uses
+  per-pixel inverse rays. The [inverse checks](GEOMETRY.md#r3-lens-inversion)
+  reject nonfinite values, failed convergence and uncertain invertibility
+  across the sampled ray disk. Nonlinear lenses have no single GL projection.
+  A custom lens implements `distort` and `undistort` on normalized xy arrays.
   Save custom lens parameters separately.
 
 ## Choose a renderer and device
@@ -172,7 +173,7 @@ image. One CUDA device has been qualified. Multi-GPU combinations are untested.
 
 | Choice | Qualified features | Limits |
 | --- | --- | --- |
-| `renderer="newton"` | Headless CPU and CUDA RGB, axial depth, instance IDs, XYZ, varied resolutions, textures, directional lighting, shadows, pinhole and mild Brown–Conrady distortion | Visible Newton primitives and triangle meshes. Tested rigid tasks and synthetic surfaces. No transparent compositing, multi-bounce lighting or RT hardware claim. |
+| `renderer="newton"` | Headless CPU and CUDA RGB, axial depth, instance IDs, XYZ, varied resolutions, textures, directional lighting, shadows, pinhole and calibrated Brown–Conrady distortion within the checked domain | Visible Newton primitives and triangle meshes. Tested rigid tasks and synthetic surfaces. No transparent compositing, multi-bounce lighting or RT hardware claim. |
 | `renderer="osmesa"` | Mesa llvmpipe on Linux, CPU arrays, same four channels, opaque boxes, planes, indexed meshes, decoded RGB(A) textures, rigid mounts and multiple worlds | One GL thread, sequential world draws, linear pinhole, no shadows, CUDA buffers, nonlinear lens, dynamic surfaces or analytic curved primitives. Requires an OSMesa-capable system. |
 | [ReferenceRenderer](../../mani_skill/vision/reference.py) | Independent NumPy intersections, flat colours for front-facing boxes, planes, spheres, cylinders and capsules | Low-level fixture oracle. Cannot render the Panda meshes. |
 | ViewerViser, ViewerGL, ViewerRTX, OVRTX, SAPIEN and MuJoCo Warp renderer | [Audited candidates](AUDIT.md) | No qualified sensor adapter or benchmark here. |

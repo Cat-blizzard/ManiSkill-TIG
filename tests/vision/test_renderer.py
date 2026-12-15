@@ -126,6 +126,36 @@ def test_first_intersections() -> None:
         assert red[:, 0].mean() > 20 and red[:, 2].mean() < 2
 
 
+@pytest.mark.parametrize("degrees,k1,k2", [(75, 0.1, 0.05), (70, -0.28, 0.07)])
+def test_distorted_floor_corners(degrees: int, k1: float, k2: float) -> None:
+    """Verify both renderers and depth lifting against a known plane and lens equation."""
+    frame = solid_frame()
+    cal = replace(
+        Intrinsics.from_fov(160, 120, np.deg2rad(degrees)),
+        lens=BrownConrady(k1=k1, k2=k2),
+    )
+    cam = Camera("top", cal, look_at((0, 0, 0.85), (0, 0, 0), (0, 1, 0)))
+    u = np.array([0, 159, 0, 159])
+    v = np.array([0, 0, 119, 119])
+    for renderer in (ReferenceRenderer, NewtonRenderer):
+        rig = renderer(frame.scene, (cam,))
+        try:
+            sample = rig.capture(frame)["top"]
+            xyz = sample.numpy()["pointcloud"][0, v, u]
+            local = sample.camera_points_numpy()[0, v, u]
+        finally:
+            rig.close()
+
+        # The floor is one axial metre from the optical centre. World Y points up.
+        np.testing.assert_allclose(xyz[:, 2], -0.15, rtol=0, atol=2e-6)
+        expected = np.column_stack((xyz[:, 0], -xyz[:, 1], np.ones(4)))
+        np.testing.assert_allclose(local, expected, rtol=0, atol=2e-6)
+        radius2 = np.sum(expected[:, :2] ** 2, axis=1)
+        gain = 1 + k1 * radius2 + k2 * radius2**2
+        pixels = expected[:, :2] * gain[:, None] * (cal.fx, cal.fy) + (cal.cx, cal.cy)
+        np.testing.assert_allclose(pixels, np.column_stack((u, v)), rtol=0, atol=1e-3)
+
+
 def test_range_and_ownership() -> None:
     """A foreground hit outside the calibrated range masks every output, including RGB."""
     frame = solid_frame()

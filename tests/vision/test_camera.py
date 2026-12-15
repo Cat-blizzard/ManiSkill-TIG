@@ -146,10 +146,13 @@ def test_lens_rejects_invalid_coordinates(bad: float) -> None:
             f(np.array([[0.0, 0.0], [bad, 0.5]]))
 
 
-@pytest.mark.parametrize("k1,k2", [(1.0, -1.0), (-4.0, 4.0), (0.5, -0.5)])
-def test_zero_residual_cannot_hide_a_fold(k1: float, k2: float) -> None:
-    """At r=1 these lenses have unit gain but fold or become singular within the disk."""
-    lens = BrownConrady(k1=k1, k2=k2)
+@pytest.mark.parametrize(
+    "k1,k2,p2",
+    [(1.0, -1.0, 0.0), (-4.0, 4.0, 0.0), (0.5, -0.5, 0.0), (1.5, -1.0, -1 / 6)],
+)
+def test_zero_residual_cannot_hide_a_fold(k1: float, k2: float, p2: float) -> None:
+    """Even a fixed point at (1,0) can hide singularities on the ray disk."""
+    lens = BrownConrady(k1=k1, k2=k2, p2=p2)
     xy = np.array([1.0, 0.0])
     np.testing.assert_array_equal(lens.distort(xy), xy)
     with pytest.raises(ValueError, match="invertible"):

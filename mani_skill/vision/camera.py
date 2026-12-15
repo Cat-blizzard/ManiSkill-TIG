@@ -65,7 +65,7 @@ class Lens(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class BrownConrady:
-    """OpenCV's five-parameter model for mild radial and tangential distortion."""
+    """OpenCV five-parameter lens with a checked central inverse on the ray disk."""
 
     k1: float = 0.0
     k2: float = 0.0
@@ -78,29 +78,88 @@ class BrownConrady:
         if not all(map(math.isfinite, (self.k1, self.k2, self.p1, self.p2, self.k3))):
             raise ValueError("distortion coefficients must be finite")
 
-    def distort(self, xy: Matrix) -> Matrix:
-        """Apply radial gain and the two decentering terms."""
+    @staticmethod
+    def _coordinates(xy: ArrayLike) -> Matrix:
+        """Keep the inverse residual meaningful for lower precision inputs."""
+        points = np.asarray(xy, dtype=np.float64)
+        if points.shape[-1:] != (2,) or not np.isfinite(points).all():
+            raise ValueError("expected finite lens coordinates of shape (..., 2)")
+        return points
+
+    def _terms(self, xy: Matrix) -> tuple[Matrix, Matrix]:
+        """Evaluate the radial scale and decentering displacement together."""
         x, y = xy[..., 0], xy[..., 1]
         r2 = x * x + y * y
         gain = 1 + r2 * (self.k1 + r2 * (self.k2 + r2 * self.k3))
-        return np.stack(
+        shift = np.stack(
             (
-                x * gain + 2 * self.p1 * x * y + self.p2 * (r2 + 2 * x * x),
-                y * gain + 2 * self.p2 * x * y + self.p1 * (r2 + 2 * y * y),
+                2 * self.p1 * x * y + self.p2 * (r2 + 2 * x * x),
+                2 * self.p2 * x * y + self.p1 * (r2 + 2 * y * y),
             ),
             axis=-1,
         )
+        return gain[..., None], shift
 
-    def undistort(self, xy: Matrix) -> Matrix:
-        """Solve by fixed-point iteration and reject non-converging calibrations."""
-        estimate = xy.copy()
+    def distort(self, xy: ArrayLike) -> Matrix:
+        """Map calibrated rays to finite normalized sensor coordinates."""
+        points = self._coordinates(xy)
         with np.errstate(invalid="ignore", over="ignore"):
+            gain, shift = self._terms(points)
+            return self._coordinates(points * gain + shift)
+
+    def _check_disk(self, xy: Matrix) -> None:
+        """Require a positive definite lens Jacobian over the recovered ray disk.
+
+        The radial map has eigenvalues radial slope and its mean from the
+        origin. Bound both by the minimum of the cubic slope in s = r**2.
+        The tangential Jacobian can reduce either by at most 6*r*norm(p).
+        This sufficient test also catches folds between sparse samples.
+        """
+        if not xy.size:
+            return
+        radius2 = float(np.max(np.sum(xy * xy, axis=-1)))
+        extrema = [0.0, radius2]
+        if min(self.k1, self.k2, self.k3) < 0.0:
+            try:
+                critical = np.roots([21 * self.k3, 10 * self.k2, 3 * self.k1])
+            except np.linalg.LinAlgError as exc:
+                raise ValueError("cannot certify a finite lens derivative") from exc
+            for t in critical:
+                if t.imag == 0 and 0.0 < t.real < radius2:
+                    extrema.append(float(t.real))
+        s = np.asarray(extrema)
+        slope = 1 + s * (3 * self.k1 + s * (5 * self.k2 + s * 7 * self.k3))
+        bound = 6 * math.sqrt(radius2) * math.hypot(self.p1, self.p2)
+        if not np.isfinite(slope).all() or not math.isfinite(bound):
+            raise ValueError("expected finite lens derivatives")
+        if np.min(slope) <= bound:
+            raise ValueError("lens is not certifiably invertible over these rays")
+
+    def undistort(self, xy: ArrayLike) -> Matrix:
+        """Remove decentering and divide by radial gain on the central branch."""
+        points = self._coordinates(xy)
+        target = points.reshape(-1, 2)
+        result = target.copy()
+        active = np.arange(len(target))
+        with np.errstate(invalid="ignore", over="ignore", divide="ignore"):
             for _ in range(40):
-                error = xy - self.distort(estimate)
-                if np.max(np.abs(error), initial=0.0) < 1e-12:
-                    return estimate
-                estimate += error
-        raise ValueError("lens inversion did not converge over these rays")
+                if not active.size:
+                    break
+                estimate = result[active]
+                gain, shift = self._terms(estimate)
+                if not np.isfinite(gain).all() or not np.isfinite(shift).all():
+                    raise ValueError("expected finite lens inversion terms")
+                if np.any(gain <= 0):
+                    raise ValueError("lens is not invertible at this radial gain")
+                update = (target[active] - shift) / gain
+                result[active] = update
+                active = active[np.any(update != estimate, axis=-1)]
+
+            residual = self.distort(result) - target
+            if np.max(np.abs(residual), initial=0.0) >= 1e-12:
+                raise ValueError("lens inversion did not converge over these rays")
+            self._check_disk(result)
+        return result.reshape(points.shape)
 
 
 @dataclass(frozen=True, slots=True)
