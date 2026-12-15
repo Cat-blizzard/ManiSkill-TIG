@@ -13,6 +13,7 @@ from typing import Any
 
 from mani_skill import ASSET_DIR
 
+from ._download import DownloadPolicy
 from ._snapshot import record, write_atomic
 from .cache import AssetCache
 from .errors import AssetError
@@ -43,6 +44,20 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--cache-dir", type=Path, help="private managed cache root")
     parser.add_argument(
         "--offline", action="store_true", default=None, help="never download"
+    )
+    parser.add_argument(
+        "--total-timeout",
+        type=float,
+        default=DownloadPolicy.total_timeout,
+        metavar="SECONDS",
+        help="total acquisition budget per remote asset, including retries and lock waits",
+    )
+    parser.add_argument(
+        "--lock-timeout",
+        type=float,
+        default=DownloadPolicy.lock_timeout,
+        metavar="SECONDS",
+        help="cumulative lock wait per cache operation",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     listing = commands.add_parser(
@@ -163,7 +178,10 @@ def _run(args: argparse.Namespace) -> tuple[bool, object]:
     registry = AssetRegistry.builtin(local_root=args.local_root)
     for path in args.catalog:
         registry.include(path)
-    cache = AssetCache(args.cache_dir, offline=args.offline)
+    policy = DownloadPolicy(
+        total_timeout=args.total_timeout, lock_timeout=args.lock_timeout
+    )
+    cache = AssetCache(args.cache_dir, offline=args.offline, policy=policy)
     manager = AssetManager(registry, cache=cache)
     if cmd == "list":
         return True, [

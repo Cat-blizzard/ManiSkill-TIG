@@ -137,7 +137,7 @@ asset inside a model's search path. Keep directly referenced files in one tree.
 | Local files | Explicit binding, then `mani_skill.ASSET_DIR`, normally `~/.maniskill/data`. `MS_ASSET_DIR` selects the **parent** of `data` and `demos`. |
 | `AssetCache(root=...)` | Explicit directory, then `MS_ASSET_CACHE`, then `ASSET_DIR.parent / "cache" / "assets-v1"`. |
 | `offline=...` | Explicit boolean, then `MS_ASSET_OFFLINE`. Accepted values are `1/0`, `true/false` or `yes/no`. The default is online on demand. |
-| `policy=DownloadPolicy(...)` | Default 3 attempts per mirror, 30 s network operation timeout, 60 s cumulative lock wait (`lock_timeout`), 4 GiB per file, 16 GiB per asset or ZIP and 50,000 ZIP members. |
+| `policy=DownloadPolicy(...)` | Default 3 attempts per distinct mirror, 30 s idle timeout, 1,800 s total acquisition budget, 60 s cumulative lock wait, 60 s maximum server-requested delay, 4 GiB per file, 16 GiB per asset or ZIP and 50,000 ZIP members. |
 
 Use a private Linux filesystem supporting `flock`, directory `fsync` and atomic
 rename within the cache. Each ID/version has a separate hashed key. Concurrent
@@ -160,6 +160,39 @@ R3 updates in the same cache. They do not coordinate on the workspace lock.
 cache operation in seconds. Expiry reports `CacheBusyError` with the asset
 and lock type. A caller holding a lease decides its lifetime. The timeout
 never revokes another process's lease.
+
+For example, allow a remote asset five minutes including at most ten seconds
+of contention and at most fifteen seconds for any one server-directed delay.
+
+```python
+from mani_skill.asset_manager import AssetCache, DownloadPolicy
+
+cache = AssetCache(policy=DownloadPolicy(
+    timeout=20, total_timeout=300, lock_timeout=10, max_retry_after=15,
+))
+```
+
+The CLI accepts `--total-timeout 300 --lock-timeout 10` before the subcommand.
+The monotonic acquisition budget is per remote version, including retries,
+different files and mirrors, network setup, backoff and lock waits. Lease
+use and independent assets in a dependency plan have separate lifetimes.
+Network I/O runs in a disposable standard-library interpreter over a Linux
+Unix-domain packet socket, started only when an HTTP request is needed.
+The caller owns the files and locks. Expiry closes the channel and reaps
+the worker, including during a slow header, redirect or body. Disallowing
+child processes or Unix-domain sockets prevents online transfer. A checked
+offline tree or local ZIP seed needs neither. Local copying and publication
+check time cooperatively. The library cannot interrupt a filesystem call,
+a digest in progress, cleanup, or a rename already being committed.
+
+A complete response with a bad SHA-256 retires that mirror. A bad assembled
+206 response permits one clean retry if attempts remain. An ignored Range
+returning 200 counts as a full reply. HTTP 429 and 503 honor a numeric or
+HTTP-date `Retry-After` up to `max_retry_after`. Invalid values use the
+normal bounded exponential backoff. When the delay would exhaust the
+remaining budget the caller can try another mirror without retrying the busy
+URL. A timeout can leave an unpublished prefix for a later Range request.
+Only the final matching digest can promote it.
 
 | Method on `AssetCache` | Semantics for one remote `AssetSpec` |
 | --- | --- |

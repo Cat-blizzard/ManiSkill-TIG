@@ -17,6 +17,7 @@ from typing import Any
 from mani_skill import ASSET_DIR
 
 from ._download import DownloadPolicy, copy_stream, materialize
+from ._http import remaining
 from ._io import digest, read_json, sha256_file
 from .errors import (
     CacheBusyError,
@@ -149,18 +150,19 @@ def _walk_error(error: OSError) -> None:
     raise IntegrityError(f"cannot enumerate cached files: {error}") from error
 
 
-class _LockBudget:
+class _Budget:
     """Charge all contended acquisitions for one operation to a single allowance."""
 
     def __init__(self, policy: DownloadPolicy) -> None:
         self.remaining = policy.lock_timeout
+        self.deadline = time.monotonic() + policy.total_timeout
 
     def acquire(
         self, fd: int, mode: int, spec: AssetSpec, *, wait: bool, workspace: bool
     ) -> None:
         label = "workspace" if workspace else "published tree"
         started = time.monotonic()
-        until = started + self.remaining
+        until = min(started + self.remaining, self.deadline)
         interval = 0.005
         while True:
             try:
@@ -215,7 +217,7 @@ class AssetCache:
     def _lock(
         self,
         spec: AssetSpec,
-        budget: _LockBudget,
+        budget: _Budget,
         *,
         write: bool,
         workspace: bool = False,
@@ -262,7 +264,7 @@ class AssetCache:
     @contextmanager
     def lease(self, spec: AssetSpec) -> Generator[Path, None, None]:
         """Yield a verified root. A missing or corrupt tree is fetched only online."""
-        budget = _LockBudget(self.policy)
+        budget = _Budget(self.policy)
         with ExitStack() as reader:
 
             def probe() -> Path | None:
@@ -305,15 +307,21 @@ class AssetCache:
             raise CatalogError(f"{spec.ref} has no ZIP source")
         if not Path(archive).is_file():
             raise ResourceError(f"expected a local ZIP file: {archive}")
-        budget = _LockBudget(self.policy)
+        budget = _Budget(self.policy)
         with self._lock(spec, budget, write=True, workspace=True):
             work = _directory(self.root / "work")
             try:
                 with tempfile.TemporaryDirectory(dir=work) as tmp:
                     private = Path(tmp) / "seed.zip"
                     with Path(archive).open("rb") as stream:
-                        copy_stream(stream, private, limit=self.policy.max_asset_bytes)
+                        copy_stream(
+                            stream,
+                            private,
+                            limit=self.policy.max_asset_bytes,
+                            deadline=budget.deadline,
+                        )
                     actual = sha256_file(private)
+                    remaining(budget.deadline)
                     if actual != spec.archive.sha256:
                         raise IntegrityError(
                             f"{spec.ref}: expected ZIP SHA-256 {spec.archive.sha256}, got {actual}"
@@ -331,7 +339,7 @@ class AssetCache:
             return self.path(spec)
 
     def _install(
-        self, spec: AssetSpec, budget: _LockBudget, *, seed: Path | None = None
+        self, spec: AssetSpec, budget: _Budget, *, seed: Path | None = None
     ) -> None:
         """Prepare under the workspace lock. Only the rename needs tree exclusion."""
         try:
@@ -341,7 +349,15 @@ class AssetCache:
             _discard(stage)
             files = _directory(_directory(stage) / "files")
             try:
-                materialize(spec, partials, files, self.policy, seed=seed)
+                materialize(
+                    spec,
+                    partials,
+                    files,
+                    self.policy,
+                    seed=seed,
+                    deadline=budget.deadline,
+                )
+                remaining(budget.deadline)
                 record = _receipt(spec)
                 record["receipt_sha256"] = digest(record)
                 with (stage / "receipt.json").open("x", encoding="utf-8") as out:
@@ -352,10 +368,12 @@ class AssetCache:
                 for directory, _, _ in os.walk(
                     stage, topdown=False, onerror=_walk_error
                 ):
+                    remaining(budget.deadline)
                     _sync_dir(Path(directory))
                 rejected = work / "rejected"
                 _discard(rejected)
                 with self._lock(spec, budget, write=True) as tree:
+                    remaining(budget.deadline)
                     replacing = tree.exists() or tree.is_symlink()
                     if replacing:
                         os.replace(tree, rejected)
@@ -380,9 +398,7 @@ class AssetCache:
 
     def check(self, spec: AssetSpec) -> Path:
         """Verify a cache entry without downloading or repairing it."""
-        with self._lock(
-            spec, _LockBudget(self.policy), write=False, readonly=True
-        ) as tree:
+        with self._lock(spec, _Budget(self.policy), write=False, readonly=True) as tree:
             if not tree.exists() and not tree.is_symlink():
                 raise OfflineError(f"{spec.ref} is absent from {self.root}")
             return _check_tree(spec, tree) / spec.entrypoint
@@ -390,7 +406,7 @@ class AssetCache:
     def evict(self, spec: AssetSpec, *, wait: bool = True) -> bool:
         """Remove one version. wait=False fails on a busy workspace or tree."""
         key = self._key(spec)
-        budget = _LockBudget(self.policy)
+        budget = _Budget(self.policy)
         with self._lock(spec, budget, write=True, workspace=True, wait=wait):
             root = _directory(self.root / "work")
             work, removed = root / key, root / (key + ".evicted")
