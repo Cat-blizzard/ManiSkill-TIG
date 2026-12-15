@@ -1,16 +1,17 @@
 <!-- Dependency review for the MS4 core, asset and vision maintainers. -->
 
-# Phase 2 interface review
+# Integrated vision interfaces and Phase 2 review
 
-**R2 update.** The integrated adapter checks committed state and uses the
-observation clock, static shape lookup and immutable geometry declarations.
-Read the [binding and ownership guide](../ms4-validation/integration.md) and
-[joint review](../ms4-validation/joint-r2.zh-CN.md) for current behavior.
-The table below records the earlier design discussion.
+The current `NewtonSource` requires `NewtonActor.static_shape_indices()`
+and `NewtonSim.get_geometry_sources()` at binding time. Every live read calls
+`NewtonSim.check_observation_boundary()`. A missing method or a rejected
+boundary propagates to the caller. Stale bindings fail before pose access.
 
-The pinned implementations are core `75836858` and assets `61362a95`.
-The proposed names below describe a contract for review. They are not calls
-required by the example. No shared type, registration or dependency changes.
+The [R3 checks](R3.zh-CN.md) export one integrated Git commit by default.
+The split core `75836858` and assets `61362a95` below refer to earlier
+experiments. Replaying them requires a matching historical vision commit.
+See the [binding guide](../ms4-validation/integration.md) and
+[joint review](../ms4-validation/joint-r2.zh-CN.md) for the integrated contract.
 
 ## Ownership inventory
 
@@ -19,8 +20,8 @@ required by the example. No shared type, registration or dependency changes.
 | A | Newton model flags, geometry enums, body labels, world membership, particles and display BVH | Export in `newton_source`, then independently upload in `newton_renderer`. Reject unsupported topology. OSMesa only consumes the exported scene. |
 | A | `state.body_q`, `model.shape_transform`, vertex buffers | Borrow the current references on every read. The adapter validates shape and device, the display kernel gathers them. Warp arrays are a local transport choice. |
 | A | Device choice, Warp pointer pairs, visual CUDA graph, split-device copy and stream ordering | Keep placement, alias checks, scratch and recapture inside the image backend. One current stream or explicit producer/consumer ordering. No graph handles or CUDA pointers in a proposed core contract. |
-| B | Static `actor._shape_indices`, retained builder records and correspondence to visible primitives | Core owns compiled owner, link and part correspondence, including shared and subset worlds. Legacy lookups belong to the Newton adapter only. An ambiguous mapping must fail closed when tracing. |
-| B | `sim._inside_control_step`, elapsed physics ticks and validity after writes | Core should identify a committed read boundary, including writes, reset, restore, rebuild and standalone ticks. The private control flag only guards that control interval. |
+| B | Static row lookup and compiled visual part declarations | Core provides the ordered source records and shape indices. Later builder edits cannot rewrite the compiled declaration. |
+| B | Read boundary and elapsed physics ticks | Core checks for in-flight and interrupted solves. Reads after same-time resets and writes always resample pose storage. |
 | B | New simulator or model in the same task, invalidated views, storage replacement | Core should expose topology lifetime separately from pose storage lifetime. The current adapter tests live simulator and weak model identity. The wrapper counts **visual** binds, including recovery after a failed draw. |
 | B | Stable instance and link identity versus packed row and per-frame segmentation | Core supplies owner keys and local world membership. Vision maps them to a label table and retains it with the sample. A row, filename or physics timestamp is never a global instance key. |
 | C | Exact resource/version, file and tree digests, dependency edges, roles, loader evidence | Asset manager resolves these, owns leases and verifies manifests. Vision joins only observed visual files and records decoded attributes, optical configuration and effective appearance. |
@@ -103,13 +104,9 @@ PPO implementation are needed for this experiment.
 
 ## Additional integration snapshot
 
-The separate integration line introduced public accessors in `30ed8752`.
-The vision adapter feature-detects `NewtonActor.static_shape_indices()`
-at bind time and `NewtonSim.check_observation_boundary()` per capture.
-Exceptions propagate. It only consults the two legacy fields when the public
-accessors are absent. The older core's private control flag does not cover
-the entire collision or manual integration interval. Capture there must be
-serialized after the native call returns.
+The integrated adapter uses the public methods above directly. Earlier
+implementations inspected private fields. A private control flag alone
+cannot distinguish all incomplete manual ticks and interrupted solves.
 
 `VisionEnv.get_observation_clock()` delegates to the native task and raises
 `NotImplementedError` when the core does not supply the clock. Camera sampling

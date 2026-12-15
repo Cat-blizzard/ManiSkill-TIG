@@ -112,3 +112,63 @@ def test_invalid_calibration_fails_at_the_boundary() -> None:
         cal.project([[0, 1, -1]], np.eye(4))
     with pytest.raises(ValueError, match="positive"):
         cal.unproject([[0, 1]], [0], np.eye(4))
+
+
+@pytest.mark.parametrize("degrees,k1,k2", [(75, 0.1, 0.05), (70, -0.28, 0.07)])
+def test_moderate_distortion_over_entire_sensor(
+    degrees: int, k1: float, k2: float
+) -> None:
+    """Recover every pixel centre, including the calibrated corners in R2-07."""
+    from dataclasses import replace
+
+    ideal = Intrinsics.from_fov(640, 480, math.radians(degrees))
+    lens = BrownConrady(k1=k1, k2=k2)
+    cal = replace(ideal, lens=lens)
+    target = ideal.rays()[..., :2]
+    xy = cal.rays()[..., :2]
+    residual = float(np.max(np.abs(lens.distort(xy) - target)))
+    print(f"{degrees} degrees, {xy.shape[:2]}, max normalized residual {residual:.4g}")
+    assert residual < 1e-12
+    corners = np.array([[0, 0], [639, 479], [319.5, 239.5], [639, 0]])
+    np.testing.assert_allclose(
+        cal.rays(corners[:2])[:, :2], xy[[0, -1], [0, -1]], atol=1e-12, rtol=0
+    )
+    pixels, _ = cal.project(cal.rays(corners), np.eye(4))
+    np.testing.assert_allclose(pixels, corners, rtol=0, atol=1e-9)
+
+
+@pytest.mark.parametrize("bad", [np.inf, -np.inf, np.nan, 1e200])
+def test_lens_rejects_invalid_coordinates(bad: float) -> None:
+    """Reject non-finite operands and overflow in both directions."""
+    lens = BrownConrady(k1=0.1, k2=0.05)
+    for f in (lens.distort, lens.undistort):
+        with pytest.raises(ValueError, match="finite"):
+            f(np.array([[0.0, 0.0], [bad, 0.5]]))
+
+
+@pytest.mark.parametrize(
+    "k1,k2,p2",
+    [(1.0, -1.0, 0.0), (-4.0, 4.0, 0.0), (0.5, -0.5, 0.0), (1.5, -1.0, -1 / 6)],
+)
+def test_zero_residual_cannot_hide_a_fold(k1: float, k2: float, p2: float) -> None:
+    """Even a fixed point at (1,0) can hide singularities on the ray disk."""
+    lens = BrownConrady(k1=k1, k2=k2, p2=p2)
+    xy = np.array([1.0, 0.0])
+    np.testing.assert_array_equal(lens.distort(xy), xy)
+    with pytest.raises(ValueError, match="invertible"):
+        lens.undistort(xy)
+
+
+def test_lens_inverse_preserves_shape_precision_and_input() -> None:
+    """Allow individual and empty samples and keep low-precision inputs immutable."""
+    lens = BrownConrady(0.12, 0.03, -0.004, 0.002, 0.001)
+    for shape in ((2,), (3, 4, 2), (0, 2)):
+        target = np.full(shape, 0.625, dtype=np.float32)
+        target.setflags(write=False)
+        inverse = lens.undistort(target)
+        assert inverse.shape == shape and inverse.dtype == np.float64
+        np.testing.assert_allclose(lens.distort(inverse), target, rtol=0, atol=1e-12)
+        assert np.all(target == 0.625)
+    for f in (lens.distort, lens.undistort):
+        with pytest.raises(ValueError, match="shape"):
+            f(np.zeros((1, 3)))

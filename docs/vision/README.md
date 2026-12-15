@@ -10,7 +10,7 @@ solver, task, dependency declarations and viewer are unchanged. Use
 `make_vision` for image observations. The base factory on this revision
 still rejects native `obs_mode="rgb"` and `render_mode="rgb_array"`.
 
-[第二阶段交接](PHASE2.zh-CN.md) · [QA 与复现](QA.zh-CN.md) ·
+[R3 验证](R3.zh-CN.md) · [第二阶段交接](PHASE2.zh-CN.md) · [QA 与复现](QA.zh-CN.md) ·
 [生命周期](LIFECYCLE.zh-CN.md) · [资产](ASSETS.md) · [几何](GEOMETRY.md) ·
 [性能](PERFORMANCE.zh-CN.md) · [视觉训练](LEARNING.zh-CN.md) ·
 [接口评审](INTERFACES.md) · [USD 顺序问题与修复](USD-ORDER.zh-CN.md) ·
@@ -156,10 +156,11 @@ with make_vision(cameras=[wrist], obs_mode="depth+pointcloud") as env:
   `extrinsic_cv` (N,4,4, world to camera) and `cam2world_gl` (N,4,4).
   The native `frame.camera_to_world` uses CV axes. `frame.time` is the global
   simulation clock. The per-world episode counter comes from the task.
-- For mild distortion, supply a `BrownConrady(k1, k2, p1, p2, k3)` lens.
-  Newton uses per-pixel inverse rays. A custom lens implements
-  `distort` and `undistort` on normalized xy arrays. Non-converging
-  inversions fail, and nonlinear lenses have no single GL projection.
+- For a calibrated `BrownConrady(k1, k2, p1, p2, k3)` lens, Newton uses
+  per-pixel inverse rays. The [inverse checks](GEOMETRY.md#r3-lens-inversion)
+  reject nonfinite values, failed convergence and uncertain invertibility
+  across the sampled ray disk. Nonlinear lenses have no single GL projection.
+  A custom lens implements `distort` and `undistort` on normalized xy arrays.
   Save custom lens parameters separately.
 
 ## Choose a renderer and device
@@ -172,7 +173,7 @@ image. One CUDA device has been qualified. Multi-GPU combinations are untested.
 
 | Choice | Qualified features | Limits |
 | --- | --- | --- |
-| `renderer="newton"` | Headless CPU and CUDA RGB, axial depth, instance IDs, XYZ, varied resolutions, textures, directional lighting, shadows, pinhole and mild Brown–Conrady distortion | Visible Newton primitives and triangle meshes. Tested rigid tasks and synthetic surfaces. No transparent compositing, multi-bounce lighting or RT hardware claim. |
+| `renderer="newton"` | Headless CPU and CUDA RGB, axial depth, instance IDs, XYZ, varied resolutions, textures, directional lighting, shadows, pinhole and calibrated Brown–Conrady distortion within the checked domain | Visible Newton primitives and triangle meshes. Tested rigid tasks and synthetic surfaces. No transparent compositing, multi-bounce lighting or RT hardware claim. |
 | `renderer="osmesa"` | Mesa llvmpipe on Linux, CPU arrays, same four channels, opaque boxes, planes, indexed meshes, decoded RGB(A) textures, rigid mounts and multiple worlds | One GL thread, sequential world draws, linear pinhole, no shadows, CUDA buffers, nonlinear lens, dynamic surfaces or analytic curved primitives. Requires an OSMesa-capable system. |
 | [ReferenceRenderer](../../mani_skill/vision/reference.py) | Independent NumPy intersections, flat colours for front-facing boxes, planes, spheres, cylinders and capsules | Low-level fixture oracle. Cannot render the Panda meshes. |
 | ViewerViser, ViewerGL, ViewerRTX, OVRTX, SAPIEN and MuJoCo Warp renderer | [Audited candidates](AUDIT.md) | No qualified sensor adapter or benchmark here. |
@@ -252,13 +253,33 @@ with VisionGymnasiumEnv(make_vision(obs_mode="rgbd", render_mode="rgb_array")) a
     obs, _ = gym_env.reset(seed=42)
     assert gym_env.observation_space.contains(obs)
     assert gym_env.render().shape == (120, 160, 3)
+    action = gym_env.action_space.sample()  # one bounded float32 action
+    obs, reward, terminated, truncated, info = gym_env.step(action)
 ```
 
 The native wrapper exposes a batched `observation_space` and an unbatched
 `single_observation_space` for host output if Gymnasium is available. The
 Gymnasium adapter requires an episodic task, one world and NumPy output.
-Call reset again after termination or truncation. Use the native wrapper
-for selected resets.
+Pass a single float32 array within the declared action bounds. Gymnasium
+checks the supplied array with `Box.contains` before control. It rejects
+float64 and out-of-range actions without conversion, clipping or a physics
+tick. You can correct a rejected input and try again.
+
+The adapter checks each optical pose from the same draw, including RGB-only
+observations and recording. A nonfinite frame pose raises `ValueError` naming
+the camera. If a valid action reached control, a failed observation may
+follow a committed action. Call `reset()` after a control or capture error
+during step, an interrupted native reset, termination or truncation. A
+second step raises `ResetNeeded` until reset succeeds. A recording failure
+leaves the policy clock unchanged.
+
+For selected resets or raw diagnostics use `VisionEnv`. By default Newton
+keeps invalid-pose sentinels in native frames (nonfinite pose, black RGB,
+NaN depth and world points, segmentation −1). They are diagnostic data
+outside ordinary Gymnasium spaces. Use `frame.checked_pose_numpy()` or
+`frame.parameters()` to check explicitly. The optional `validate_poses=True`
+on native reset, step, get_obs or render also requests host pose checks.
+A native user can retry `get_obs()` at a committed step without replaying it.
 
 **Recording.** Enable `render_mode="rgb_array"` and optionally set
 `record_camera`. A dedicated RGB renderer is allocated at first render.

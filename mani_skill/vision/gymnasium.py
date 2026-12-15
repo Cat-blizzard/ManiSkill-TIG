@@ -64,7 +64,12 @@ def _info(info: dict[str, NDArray[Any]]) -> dict[str, Any]:
 
 
 class VisionGymnasiumEnv(gym.Env):
-    """Own a single episodic visual environment without changing the global registry."""
+    """Own a single episodic visual environment without changing the global registry.
+
+    Supply an unbatched float32 action inside the declared bounds. Invalid
+    actions fail before control. Once control starts, an exception requires
+    reset before another action. Each host image uses the pose from its draw.
+    """
 
     def __init__(self, env: VisionEnv) -> None:
         """Check host output and prepare spaces without taking an extra observation."""
@@ -92,9 +97,10 @@ class VisionGymnasiumEnv(gym.Env):
             raise ValueError("indexed resets require the native batched environment")
         self._needs_reset = True
         gym.Env.reset(self, seed=seed)
-        obs, info = self.env.reset(seed=seed, options=options)
+        obs, info = self.env.reset(seed=seed, options=options, validate_poses=True)
+        result = _single(obs), _info(info)
         self._needs_reset = False
-        return _single(obs), _info(info)
+        return result
 
     def step(
         self, action: NDArray[np.float32]
@@ -103,20 +109,29 @@ class VisionGymnasiumEnv(gym.Env):
         if self._needs_reset:
             raise gym.error.ResetNeeded("call reset() before step()")
         if not self.action_space.contains(action):
-            raise ValueError("expected one action within action_space")
-        obs, reward, terminated, truncated, info = self.env.step(action)
-        self._needs_reset = bool(terminated[0] or truncated[0])
-        return (
+            raise ValueError(
+                "expected an unbatched action within action_space "
+                f"(shape {self.action_space.shape}, dtype {self.action_space.dtype})"
+            )
+        # Control may commit before image capture or conversion fails. A caller
+        # retrying an interrupted step must not apply the same action twice.
+        self._needs_reset = True
+        obs, reward, terminated, truncated, info = self.env.step(
+            action, validate_poses=True
+        )
+        result = (
             _single(obs),
             float(reward[0]),
             bool(terminated[0]),
             bool(truncated[0]),
             _info(info),
         )
+        self._needs_reset = result[2] or result[3]
+        return result
 
     def render(self) -> NDArray[np.uint8] | None:
         """Return an HWC recording for Gymnasium video tools when RGB recording is enabled."""
-        images = self.env.render()
+        images = self.env.render(validate_poses=True)
         return images[0] if images is not None else None
 
     def close(self) -> None:

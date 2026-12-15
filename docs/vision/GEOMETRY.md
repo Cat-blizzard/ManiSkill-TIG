@@ -71,3 +71,31 @@ statistics after three CUDA control steps differed in their low digits.
 The evidence archive includes the rerun as `calibration/cuda.json`. Keep
 the original and the independent repeat separate. A fixed policy and seed
 do not guarantee a bitwise replay of the underlying simulation.
+
+## R3 lens inversion
+
+The five-coefficient Brown–Conrady inverse works in float64. Each iteration
+subtracts the tangential shift from the measured normalized point and divides
+by the current radial gain. A nonpositive gain, a nonfinite value or a maximum
+absolute forward residual of at least `1e-12` after 40 iterations raises
+`ValueError`. The forward map remains available to inspect a folding calibration.
+
+A zero residual can occur at a fold. For the inverse, let R be the largest
+recovered ray radius. For s = r² in [0, R²], the radial slope is
+`1 + 3 k1 s + 5 k2 s² + 7 k3 s³`. Its minimum over the endpoints and
+stationary points bounds the radial Jacobian's two eigenvalues from below
+(the transverse eigenvalue is the mean radial slope from the centre).
+The tangential Jacobian has spectral norm at most
+`6 R hypot(p1, p2)`. Requiring the lower bound to exceed that norm gives a
+positive definite Jacobian throughout the disk, hence a one-to-one map there.
+This conservative test can reject usable strong or mixed calibrations.
+There is no guarantee outside the disk or for arbitrary custom lenses.
+
+Linux CPU full-grid checks at 640 × 480 yielded maximum normalized
+residuals of 4.44e-16 at 75° vertical FOV with (k1, k2) = (0.1, 0.05)
+and 3.78e-15 at 70° with (−0.28, 0.07), all other coefficients zero.
+At 160 × 120 both Newton CPU and the reference renderer reconstructed a
+floor one axial metre away within 2 µm at all four corners. Reprojection
+through the radial polynomial agreed within 0.001 px. Run
+`python -m pytest -q -s tests/vision/test_camera.py tests/vision/test_renderer.py -m 'not gpu_sim'`.
+OSMesa supports pinhole cameras only.

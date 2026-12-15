@@ -211,20 +211,29 @@ class VisionEnv:
             self._release()
             raise
 
-    def get_obs(self) -> Observation:
-        """Sample policy images. Borrowed Warp arrays expire on the next policy draw."""
+    def get_obs(self, *, validate_poses: bool = False) -> Observation:
+        """Sample policy images. Borrowed Warp arrays expire on the next policy draw.
+
+        Explicit validation reads the optical matrices on the host, including
+        for RGB-only views. Native device observations retain diagnostic values
+        and require no extra synchronization by default.
+        """
         sampled = self.capture(
             copy=self.output == "warp" and not self.borrow_observations
         )
         images: dict[str, dict[str, Any]] = {}
         for name, frame in sampled.items():
+            if validate_poses:
+                frame.checked_pose_numpy()
             if self.output == "numpy":
                 images[name] = frame.numpy()
             else:
                 images[name] = {key: value for key, value in frame.data.items()}
         return {"sensor_data": images}
 
-    def reset(self, **kwargs: Any) -> tuple[Observation, Any]:
+    def reset(
+        self, *, validate_poses: bool = False, **kwargs: Any
+    ) -> tuple[Observation, Any]:
         """Forward full or selected resets and sample all worlds after initialization."""
         try:
             _, info = self.env.reset(**kwargs)
@@ -233,14 +242,22 @@ class VisionEnv:
                 self._release()
             raise
         self._closed = False
-        return self.get_obs(), info
+        return self.get_obs(validate_poses=validate_poses), info
 
-    def step(self, action: Any) -> tuple[Observation, Any, Any, Any, Any]:
+    def step(
+        self, action: Any, *, validate_poses: bool = False
+    ) -> tuple[Observation, Any, Any, Any, Any]:
         """Use the base task's complete control interval before reading any pixels."""
         _, reward, terminated, truncated, info = self.env.step(action)
-        return self.get_obs(), reward, terminated, truncated, info
+        return (
+            self.get_obs(validate_poses=validate_poses),
+            reward,
+            terminated,
+            truncated,
+            info,
+        )
 
-    def render(self) -> NDArray[np.uint8] | None:
+    def render(self, *, validate_poses: bool = False) -> NDArray[np.uint8] | None:
         """Return one separate NHWC uint8 recording image per world when requested."""
         if self.render_mode is None:
             return None
@@ -256,7 +273,12 @@ class VisionEnv:
             )
         frame = source.read()
         try:
-            return rgb_array(self._recording, frame, self.record_camera.name)
+            return rgb_array(
+                self._recording,
+                frame,
+                self.record_camera.name,
+                validate_pose=validate_poses,
+            )
         except BaseException:
             recording, self._recording = self._recording, None
             recording.close()

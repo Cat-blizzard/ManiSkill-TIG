@@ -1,4 +1,4 @@
-"""Optional joint-archive QA for asset readback, visual origins and the recording."""
+"""Integrated QA for asset readback, visual origins and the recording."""
 
 from __future__ import annotations
 
@@ -15,13 +15,12 @@ from PIL import Image
 
 from examples.vision.asset_run import record, verify
 from examples.vision.inspect_run import export, pack_run
+from mani_skill import asset_manager as api
 from mani_skill.envs import BaseEnv, make
 from mani_skill.sim.core import Pose
 from mani_skill.vision import Appearance, Camera, Intrinsics, look_at
 from mani_skill.vision.env import VisionEnv
 from mani_skill.vision.provenance import visual_manifest
-
-api: Any = pytest.importorskip("mani_skill.asset_manager")
 
 
 def test_asset_recording(tmp_path: Path) -> None:
@@ -204,14 +203,11 @@ def test_multiple_meshes_per_actor(tmp_path: Path) -> None:
     assert not api.verify_manifest(path, manager=manager).ok
 
 
-@pytest.mark.skipif(
-    not hasattr(api.AssetRecorder, "environment"), reason="needs leased session API"
-)
 @pytest.mark.parametrize("solver", ["mj_warp", "steel"])
 def test_leased_asset_session(
     solver: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Exercise the optional later phase-2 lease API with one explicit owner."""
+    """Exercise the integrated lease API with one explicit owner."""
     recorder = api.AssetRecorder(history=True)
 
     def native() -> BaseEnv:
