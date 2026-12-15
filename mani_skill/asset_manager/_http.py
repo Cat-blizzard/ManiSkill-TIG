@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from ._io import private_opener
 from .errors import DownloadError, IntegrityError
 
 _RANGE = re.compile(r"bytes ([0-9]{1,20})-([0-9]{1,20})/([0-9]{1,20})")
@@ -219,7 +220,10 @@ class HTTPClient(AbstractContextManager["HTTPClient"]):
             if kind != "start" or start not in (0, offset):
                 raise ConnectionError("invalid HTTP transfer start")
             written = 0
-            with path.open("ab" if start else "wb") as target:
+            with open(path, "ab" if start else "wb", opener=private_opener) as target:
+                # Tighten legacy partials opened for an online retry.
+                if os.fstat(target.fileno()).st_mode & 0o077:
+                    os.fchmod(target.fileno(), 0o600)
                 while (packet := self._read(channel)).startswith(b"D"):
                     written += len(packet) - 1
                     if start + written > limit:

@@ -27,6 +27,7 @@ from mani_skill.asset_manager import (
     verify_manifest,
     verify_run,
 )
+from mani_skill.asset_manager._snapshot import atomic_output
 from mani_skill.envs import make
 
 Record = dict[str, Any]
@@ -204,7 +205,11 @@ def capture(
         raise RuntimeError("environment remained open after session exit")
     if source_context(PACKAGE_DIR, index) != source:
         raise RuntimeError("package Python files changed during capture")
-    np.savez_compressed(out / "samples.npz", allow_pickle=False, **arrays)
+    with (
+        atomic_output(out / "samples.npz") as fd,
+        open(fd, "wb", closefd=False) as stream,
+    ):
+        np.savez_compressed(stream, allow_pickle=False, **arrays)
     metadata.update(
         {
             "samples": samples,

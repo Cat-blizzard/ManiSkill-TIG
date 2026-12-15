@@ -17,7 +17,7 @@ from typing import IO
 from urllib.parse import urlsplit
 
 from ._http import HTTPClient, HTTPStatus, SafeRedirect, remaining
-from ._io import safe_path, sha256_file
+from ._io import private_opener, safe_path, sha256_file
 from .errors import CatalogError, DownloadError, IntegrityError
 from .model import AssetSpec, ZipSource
 
@@ -71,7 +71,7 @@ class DownloadPolicy:
 def copy_stream(stream: IO[bytes], path: Path, *, limit: int, deadline: float) -> int:
     written = 0
     remaining(deadline)
-    with path.open("wb") as target:
+    with open(path, "xb", opener=private_opener) as target:
         while chunk := stream.read(_CHUNK):
             remaining(deadline)
             written += len(chunk)
@@ -194,6 +194,17 @@ def _members(
     return result
 
 
+def _destination(stage: Path, name: str) -> Path:
+    # Paths have been checked by the catalog. mkdir(parents=True) would
+    # otherwise give intermediate directories the directory's default ACL.
+    target = stage / name
+    parent = stage
+    for part in Path(name).parts[:-1]:
+        parent /= part
+        parent.mkdir(mode=0o700, exist_ok=True)
+    return target
+
+
 def _extract(
     spec: AssetSpec,
     source: ZipSource,
@@ -214,8 +225,7 @@ def _extract(
             if member.file_size > limit:
                 raise DownloadError(f"{file.path} exceeds extracted byte limit")
             # Only catalog paths are used as destinations. Never extractall().
-            target = stage / file.path
-            target.parent.mkdir(parents=True, exist_ok=True)
+            target = _destination(stage, file.path)
             with bundle.open(member) as stream:
                 available -= copy_stream(stream, target, limit=limit, deadline=deadline)
 
@@ -258,7 +268,6 @@ def materialize(
         for file in spec.files:
             limit = min(available, policy.max_file_bytes)
             source = _fetch(file.urls, file.sha256, partials, policy, limit, client)
-            target = stage / file.path
-            target.parent.mkdir(parents=True, exist_ok=True)
+            target = _destination(stage, file.path)
             with source.open("rb") as stream:
                 available -= copy_stream(stream, target, limit=limit, deadline=deadline)

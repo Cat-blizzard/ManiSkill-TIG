@@ -18,7 +18,7 @@ from mani_skill import ASSET_DIR
 
 from ._download import DownloadPolicy, copy_stream, materialize
 from ._http import remaining
-from ._io import digest, read_json, sha256_file
+from ._io import digest, private_opener, read_json, sha256_file
 from .errors import (
     CacheBusyError,
     CatalogError,
@@ -360,7 +360,9 @@ class AssetCache:
                 remaining(budget.deadline)
                 record = _receipt(spec)
                 record["receipt_sha256"] = digest(record)
-                with (stage / "receipt.json").open("x", encoding="utf-8") as out:
+                with open(
+                    stage / "receipt.json", "x", encoding="utf-8", opener=private_opener
+                ) as out:
                     json.dump(record, out, sort_keys=True, indent=2)
                     out.flush()
                     os.fsync(out.fileno())

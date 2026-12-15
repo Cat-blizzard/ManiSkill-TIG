@@ -8,10 +8,10 @@ Run from the repository root with the Newton dependencies installed.
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 from mani_skill.asset_manager import AssetRecorder, verify_manifest
+from mani_skill.asset_manager._snapshot import write_atomic
 from mani_skill.envs import make
 
 
@@ -42,10 +42,7 @@ def main() -> None:
         manifest = args.out / "assets.json"
         recorder.save(manifest)
         report["asset_manifest_sha256"] = recorder.manifest()["manifest_sha256"]
-        (args.out / "runtime.json").write_text(
-            json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + "\n",
-            encoding="utf-8",
-        )
+        write_atomic(args.out / "runtime.json", report)
         verify_manifest(manifest).require_match()
         print(f"Verified assets for {runtime['env_id']} in {manifest}")
     finally:

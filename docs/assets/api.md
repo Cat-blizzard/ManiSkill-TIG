@@ -210,6 +210,34 @@ for an existing version is a conflict. Choose a new version for changed content.
 Changing download mirrors alone can reuse the same verified bytes. A saved
 experiment additionally checks its recorded public source locations.
 
+### Sharing experimental results
+
+New reports are private by default (0600). To share newly created manifests,
+pinned catalogs, run records and PickCube comparison and sample outputs,
+set `MS_ASSET_SHARED_OUTPUTS=1` in the exporting process. Use a trusted
+results directory with suitable traversal permissions. For example, in a
+Linux shell run the export with a group-readable mask.
+
+```bash
+(umask 027 && MS_ASSET_SHARED_OUTPUTS=1 python -m examples.assets.reproduce_pickcube --out "$out")
+```
+
+New shared files get `0666 & ~umask`. When Linux thread status is unavailable
+the fallback is private. Replacement of an existing regular file preserves
+its ordinary read and write bits and group, even without the sharing flag.
+The writer must own it and be allowed to retain its group. Set the desired
+permissions before regenerating a report. No symbolic-link destination,
+special file, execute or privilege bits are carried forward. The parent
+directory determines inherited ACLs. Existing custom ACLs and extended
+attributes are not transferred. Staging starts at 0600 and the final mode
+is set on the finished file before atomic publication.
+
+This switch never shares a managed cache. New internal directories are
+created with mode 0700 and files with mode 0600, subject to further local
+restrictions. Existing directories and offline copies are not chmodded.
+Use a dedicated private cache root. Share an intentionally provisioned
+read-only copy or a pinned archive according to its redistribution terms.
+
 ## Resource inspection and extensions
 
 | Format | Scope |
