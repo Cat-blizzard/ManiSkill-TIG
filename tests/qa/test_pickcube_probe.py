@@ -419,6 +419,28 @@ def test_consistent_but_wrong_task_outputs(
     assert set(report["protocol_errors"]) == set("ABCD")
 
 
+@pytest.mark.parametrize("modes", [3, 4])
+def test_recompute_each_transition_in_its_own_replay(modes: int) -> None:
+    """Include a moving arm and one grasp, even when replay and step counts match."""
+    state = np.zeros((modes, 5, 2, 42), np.float32)
+    success = np.ones((modes, 3, 2), np.bool_)
+    reward = np.ones((modes, 3, 2), np.float32)
+    # Equality at both PickCube success thresholds is inclusive.
+    state[:, 1, 0, 26] = state[:, 1, 0, 39] = 0.025
+    state[:, 1, 0, 9] = 0.2
+    # At step two the object is at the goal but the arm is moving. In
+    # replay zero only, grasping contributes two extra points out of five.
+    state[:, 3, 1, 9] = 2
+    state[0, 3, 1, 18] = 1
+    success[:, 1, 1] = False
+    reward[:, 1, 1] = 0.2
+    reward[0, 1, 1] = 0.6
+    trace: probe.Arrays = {"state": state, "reward": reward, "success": success}
+    assert probe._task_errors(trace) == []
+    reward[0, 1, 1] = 0.2
+    assert probe._task_errors(trace) == ["normalized reward from state"]
+
+
 @pytest.mark.parametrize("repeat", [False, True])
 def test_motion_elsewhere_does_not_explain_a_pixel_change(
     tmp_path: Path, repeat: bool
