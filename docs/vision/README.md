@@ -253,13 +253,32 @@ with VisionGymnasiumEnv(make_vision(obs_mode="rgbd", render_mode="rgb_array")) a
     obs, _ = gym_env.reset(seed=42)
     assert gym_env.observation_space.contains(obs)
     assert gym_env.render().shape == (120, 160, 3)
+    action = gym_env.action_space.sample()  # one bounded float32 action
+    obs, reward, terminated, truncated, info = gym_env.step(action)
 ```
 
 The native wrapper exposes a batched `observation_space` and an unbatched
 `single_observation_space` for host output if Gymnasium is available. The
 Gymnasium adapter requires an episodic task, one world and NumPy output.
-Call reset again after termination or truncation. Use the native wrapper
-for selected resets.
+Pass a single float32 array within the declared action bounds. Gymnasium
+checks the supplied array with `Box.contains` before control. It rejects
+float64 and out-of-range actions without conversion, clipping or a physics
+tick. You can correct a rejected input and try again.
+
+The adapter checks each optical pose from the same draw, including RGB-only
+observations and recording. An invalid pose raises `ValueError` naming the
+camera. If a valid action reached control, a failed observation may follow
+a committed action. Call `reset()` after a failed step, a failed reset,
+termination or truncation. A second step raises `ResetNeeded` until reset
+succeeds. A recording failure leaves the policy clock unchanged.
+
+For selected resets or raw diagnostics use `VisionEnv`. By default Newton
+keeps invalid-pose sentinels in native frames (nonfinite pose, black RGB,
+NaN depth and world points, segmentation −1). They are diagnostic data
+outside ordinary Gymnasium spaces. Use `frame.checked_pose_numpy()` or
+`frame.parameters()` to check explicitly. The optional `validate_poses=True`
+on native reset, step, get_obs or render also requests host pose checks.
+A native user can retry `get_obs()` at a committed step without replaying it.
 
 **Recording.** Enable `render_mode="rgb_array"` and optionally set
 `record_camera`. A dedicated RGB renderer is allocated at first render.

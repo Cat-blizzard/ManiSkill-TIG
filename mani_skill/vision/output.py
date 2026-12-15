@@ -82,11 +82,16 @@ class CameraFrame:
         rays = self.camera.intrinsics.rays().astype(np.float32)
         return np.multiply(z, rays, dtype=np.float32)
 
-    def parameters(self) -> dict[str, NDArray[Any]]:
-        """Return batched K, world-to-CV and GL-to-world matrices in host memory."""
-        poses = _host(self.camera_to_world).astype(np.float64)
+    def checked_pose_numpy(self) -> NDArray[Any]:
+        """Read this draw's optical poses on the host and reject invalid worlds."""
+        poses = _host(self.camera_to_world)
         if not np.isfinite(poses).all():
             raise ValueError(f"invalid optical pose for camera {self.camera.name!r}")
+        return poses
+
+    def parameters(self) -> dict[str, NDArray[Any]]:
+        """Return batched K, world-to-CV and GL-to-world matrices in host memory."""
+        poses = self.checked_pose_numpy().astype(np.float64, copy=False)
         k = self.camera.intrinsics.matrix
         return {
             "intrinsic_cv": np.broadcast_to(k, (len(poses), 3, 3)).copy(),
@@ -113,9 +118,13 @@ class Renderer(Protocol):
         ...
 
 
-def rgb_array(renderer: Renderer, frame: SceneFrame, name: str) -> NDArray[np.uint8]:
+def rgb_array(
+    renderer: Renderer, frame: SceneFrame, name: str, *, validate_pose: bool = False
+) -> NDArray[np.uint8]:
     """Record a detached NHWC RGB batch from a named view without starting a viewer."""
     sample = renderer.capture(frame, copy=False, names=(name,))[name]
+    if validate_pose:
+        sample.checked_pose_numpy()
     if "rgb" not in sample.data:
         raise ValueError("recording requires an RGB channel")
     return _host(sample.data["rgb"])

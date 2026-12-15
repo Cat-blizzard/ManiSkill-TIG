@@ -3,6 +3,7 @@
 import importlib
 import json
 from typing import Any
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -181,7 +182,8 @@ def test_gymnasium_action_rejection_precedes_control() -> None:
         control_mode="pd_joint_delta_pos",
         max_episode_steps=3,
     )
-    with VisionGymnasiumEnv(native) as env:
+    env = VisionGymnasiumEnv(native)
+    with env:
         env.reset(seed=29)
         clock = native.get_observation_clock()
         action = np.zeros(env.action_space.shape, np.float32)
@@ -192,7 +194,7 @@ def test_gymnasium_action_rejection_precedes_control() -> None:
             too_high,
             action + np.float32(np.nan),
         ):
-            with pytest.raises(ValueError, match="action"):
+            with pytest.raises(ValueError, match="action_space.*shape.*float32"):
                 env.step(invalid)
             assert native.get_observation_clock() == clock
         for i, bound in enumerate((env.action_space.low, env.action_space.high), 1):
@@ -202,8 +204,9 @@ def test_gymnasium_action_rejection_precedes_control() -> None:
 
 
 @pytest.mark.parametrize("mode", ["rgb", "rgb+depth+segmentation+pointcloud"])
+@pytest.mark.parametrize("fault", ["nan", "zero_rotation"])
 def test_gymnasium_invalid_pose_cannot_replay_action(
-    mode: str, monkeypatch: pytest.MonkeyPatch
+    mode: str, fault: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Corrupt only private optical inputs. Raw captures still expose diagnostic values."""
     gym: Any = pytest.importorskip("gymnasium")
@@ -220,12 +223,17 @@ def test_gymnasium_invalid_pose_cannot_replay_action(
         control_mode="pd_joint_delta_pos",
         max_episode_steps=6,
     )
-    with VisionGymnasiumEnv(native) as env:
+    env = VisionGymnasiumEnv(native)
+    with env:
         first, _ = env.reset(seed=29)
         assert env.observation_space.contains(first)
         action = np.zeros(env.action_space.shape, np.float32)
         assert env.render() is not None
-        bad = wp.transform(wp.vec3(float("nan"), 0.0, 0.0), wp.quat_identity())
+        bad = (
+            wp.transform(wp.vec3(float("nan"), 0.0, 0.0), wp.quat_identity())
+            if fault == "nan"
+            else wp.transform(wp.vec3(0.0), wp.quat(0.0, 0.0, 0.0, 0.0))
+        )
         policy: Any = native._policy
         recording: Any = native._recording
         with monkeypatch.context() as patch:
@@ -238,14 +246,18 @@ def test_gymnasium_invalid_pose_cannot_replay_action(
                 assert np.isnan(raw["depth"]).all()
                 assert np.isnan(raw["pointcloud"]).all()
                 assert (raw["segmentation"] == -1).all()
+            draw = Mock(wraps=policy.capture)
+            patch.setattr(policy, "capture", draw)
             with pytest.raises(ValueError, match="optical pose.*wrist"):
                 env.step(action)
+            draw.assert_called_once()
             after = native.get_observation_clock()
             assert after["elapsed_steps"] == [1]
             assert after["physics_steps"] == 4
             with pytest.raises(gym.error.ResetNeeded):
                 env.step(action)
             assert native.get_observation_clock() == after
+            draw.assert_called_once()
             with pytest.raises(ValueError, match="optical pose.*wrist"):
                 env.reset(seed=29)
             with pytest.raises(gym.error.ResetNeeded):
@@ -275,7 +287,8 @@ def test_gymnasium_failed_capture_requires_reset(
         control_mode="pd_joint_delta_pos",
         max_episode_steps=4,
     )
-    with VisionGymnasiumEnv(native) as env:
+    env = VisionGymnasiumEnv(native)
+    with env:
         env.reset(seed=29)
         action = np.zeros(env.action_space.shape, np.float32)
         with monkeypatch.context() as patch:
@@ -292,3 +305,23 @@ def test_gymnasium_failed_capture_requires_reset(
             env.step(action)
         assert native.get_observation_clock() == after
         assert env.observation_space.contains(env.reset(seed=29)[0])
+
+
+def test_native_warp_pose_readback_is_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep host validation out of native Warp policy reads, even for RGB alone."""
+    with make_vision(
+        cameras=pick_cube_cameras(32, 24), obs_mode="rgb", output="warp"
+    ) as native:
+        with monkeypatch.context() as patch:
+            download = Mock(side_effect=AssertionError("unexpected frame readback"))
+            patch.setattr("mani_skill.vision.output._host", download)
+            native.reset(seed=29)
+            native.step(None)
+            native.get_obs()
+            download.assert_not_called()
+            with pytest.raises(AssertionError, match="unexpected frame readback"):
+                native.get_obs(validate_poses=True)
+            download.assert_called_once()
+        frames = native.capture()
+        for frame in frames.values():
+            assert frame.checked_pose_numpy().shape == (1, 4, 4)
