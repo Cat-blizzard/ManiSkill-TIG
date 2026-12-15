@@ -12,15 +12,13 @@ from typing import Any, Literal, cast
 import newton
 import warp as wp
 
+from benchmarks.common.physics_scores import GAP, GRAVITY, HALF, INITIAL_VZ
+from benchmarks.common.physics_scores import free_gap as free_gap
 from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
 
 Integrator = Literal["implicitfast", "discrete"]
-HALF = 0.02
-GAP = 0.006
-INITIAL_VZ = -1.2
-GRAVITY = 9.81
 
 
 @dataclass(frozen=True)
@@ -44,11 +42,6 @@ class Impact:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
-
-
-def free_gap(ticks: int, dt: float) -> float:
-    """Semi-implicit Euler under constant gravity and zero contact impulse."""
-    return GAP + ticks * dt * INITIAL_VZ - GRAVITY * dt**2 * ticks * (ticks + 1) / 2
 
 
 def _direct(sim: Any, cfg: NewtonSimConfig, index: int, mass: float) -> list[Tick]:

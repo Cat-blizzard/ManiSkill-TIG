@@ -28,7 +28,7 @@ from benchmarks.scenes import grasp, tasks
 from benchmarks.tolerances import GRASP
 
 if TYPE_CHECKING:
-    from benchmarks.report import Context, Section
+    from benchmarks.report import Context, Metric, Section
 
 GPU_WORLDS = 1024
 OWN = ("finger_gap", "penetration_max")
@@ -206,12 +206,33 @@ def flips(
     return lines, summary or "no mass flips on any side"
 
 
-def _over(values: dict[str, Any], reference: dict[str, Any]) -> list[str]:
-    over = [n for n in OWN if values[n] > GRASP[n].value]
-    over += [n for n in AGAINST if _against(values, reference, n) > GRASP[n].value]
-    if values["dropped"] != reference["dropped"]:
-        over.append("dropped")
-    return over
+def _scores(
+    case: str, values: dict[str, Any], reference: dict[str, Any]
+) -> list[Metric]:
+    from benchmarks.report import Metric
+
+    scores = [
+        Metric(
+            case,
+            n,
+            GRASP[n].unit,
+            float(values[n]) if n in OWN else _against(values, reference, n),
+            GRASP[n].value,
+            "max",
+        )
+        for n in (*OWN, *AGAINST)
+    ]
+    scores.append(
+        Metric(
+            case,
+            "dropped",
+            "mismatch",
+            int(values["dropped"] != reference["dropped"]),
+            0,
+            "max",
+        )
+    )
+    return scores
 
 
 def _against(values: dict[str, Any], reference: dict[str, Any], number: str) -> float:
@@ -228,7 +249,7 @@ def _mm(value: float) -> str:
 
 
 def run(context: Context) -> Section:
-    from benchmarks.report import Check, Section
+    from benchmarks.report import Check, Metric, Section
 
     full = context.suite == "full"
     masses = grasp.MASSES if full else (grasp.QUICK_MASS,)
@@ -242,6 +263,7 @@ def run(context: Context) -> Section:
     planned = grasp.GraspRun.from_npz(plan_data)
     rows: list[tuple[float, str, dict[str, Any], list[str]]] = []
     over: dict[str, list[str]] = {s.name: [] for s in sets}
+    scores: dict[str, list[Metric]] = {s.name: [] for s in sets}
     spreads: list[float] = []
     same_start: dict[float, list[bool]] = {}
     replay_gap = 0.0
@@ -263,14 +285,20 @@ def run(context: Context) -> Section:
                 mass,
                 "PhysX GPU",
                 physx["physx_cuda"],
-                _over(physx["physx_cuda"], reference),
+                [
+                    m.metric
+                    for m in _scores("PhysX GPU", physx["physx_cuda"], reference)
+                    if m.failed
+                ],
             )
         )
         for fingers in sets:
             for label, worlds, device in ms4_runs:
                 result = grasp.run_ms4(actions, mass, fingers, worlds, device)
                 values = grasp.metrics(result, marks)
-                failed = _over(values, reference)
+                measured = _scores(f"{mass:g} kg / {label}", values, reference)
+                scores[fingers.name].extend(measured)
+                failed = [m.metric for m in measured if m.failed]
                 rows.append((mass, f"MS4 {label}, {fingers.name}", values, failed))
                 over[fingers.name] += [f"{mass:g} kg {n} ({label})" for n in failed]
                 if worlds > 1:
@@ -285,6 +313,7 @@ def run(context: Context) -> Section:
         checks.append(
             Check(
                 name=f"MS4 grasp, {fingers.name}",
+                metrics=scores[fingers.name],
                 status="exceeds" if failed else "pass",
                 detail=(
                     f"{len(failed)} over: "
@@ -303,6 +332,9 @@ def run(context: Context) -> Section:
             name="PhysX CPU replay of the plan",
             status="pass" if replay_gap <= 1e-6 else "exceeds",
             detail=f"largest cube distance from the planning run: {replay_gap:.3g} m",
+            metrics=[
+                Metric("plan", "max position error", "m", replay_gap, 1e-6, "max")
+            ],
         )
     )
     lines = [

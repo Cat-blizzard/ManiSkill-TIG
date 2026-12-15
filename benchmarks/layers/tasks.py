@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from benchmarks.common.ms3 import load_manifest, ms3_result, sha256
+from benchmarks.common.physics_scores import TASK_TITLE, success_score
 from benchmarks.common.workers import Job, run_jobs
 from benchmarks.ms3.replay_input import read_recording
 from benchmarks.scenes import tasks
@@ -374,7 +375,7 @@ def _recorded_table(
 
 
 def run(context: Context) -> Section:
-    from benchmarks.report import Check, Section
+    from benchmarks.report import Check, Metric, Section
 
     full = context.suite == "full"
     if context.ms3_plan_python and not context.live_ms3:
@@ -438,6 +439,24 @@ def run(context: Context) -> Section:
                 f"{_hz(recording)} Hz",
                 status="pass" if good else "exceeds",
                 detail=f"largest difference {largest:.3g} m, {differ} judged otherwise",
+                metrics=[
+                    Metric(
+                        "recording",
+                        "max position error",
+                        "m",
+                        float(largest),
+                        TASK_REPLAY_MATCH.value,
+                        "max",
+                    ),
+                    Metric(
+                        "recording",
+                        "changed judgements",
+                        "seeds",
+                        int(differ),
+                        0,
+                        "max",
+                    ),
+                ],
             )
         )
 
@@ -524,14 +543,14 @@ def run(context: Context) -> Section:
                 f"{len(classes['physics'])} | {physics or '-'} |"
             )
             detail += ", " + ", ".join(f"{k} {len(v)}" for k, v in classes.items())
-            over = abs(float(outcome.mean()) - float(base.mean())) > (
-                TASK_SUCCESS_RATE.value
-            )
+            score = success_score(int(outcome.sum()), int(base.sum()), seeds)
+            over = score.failed
             checks.append(
                 Check(
                     name=name,
                     status="exceeds" if over else "pass",
                     detail=detail,
+                    metrics=[score],
                     explained_by="Layer 3: task replays (seed classes: chaos only)"
                     if over and not len(classes["physics"])
                     else "",
@@ -556,7 +575,7 @@ def run(context: Context) -> Section:
         "are left for a reason.",
     ]
     return Section(
-        title="Layer 3: task replays",
+        title=TASK_TITLE,
         checks=checks,
         markdown="\n".join(lines),
         measurements={

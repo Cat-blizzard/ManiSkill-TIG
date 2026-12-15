@@ -19,12 +19,9 @@ import numpy as np
 import warp as wp
 from numpy.typing import NDArray
 
-HALF = 0.02
-TABLE_HALF = (1.209, 0.6045, 0.45982146)
+from benchmarks.common.physics_scores import ALERT_MM, GRAVITY, HALF, TABLE_HALF
+
 LOADS = (0.0, 5.0, 15.0, 30.0, 50.0, 60.0)
-GRAVITY = 9.81
-# A diagnostic alert at one quarter of the 40 mm edge length.
-ALERT_MM = 2 * HALF * 1000 / 4
 
 
 def build_table_model(

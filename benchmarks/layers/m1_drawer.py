@@ -229,7 +229,7 @@ def metrics(series: Series) -> dict[str, float]:
 
 
 def run(context: Context) -> Section:
-    from benchmarks.report import Check, Section
+    from benchmarks.report import Check, Metric, Section
 
     full = context.suite == "full"
     series = {
@@ -280,6 +280,10 @@ def run(context: Context) -> Section:
             "pass" if all(peak <= tolerance for peak in peaks.values()) else "exceeds",
             f"At control samples: {1000 * peaks['ms4_cpu']:.3f} mm CPU and "
             f"{1000 * peaks['ms4_gpu']:.3f} mm GPU; limit {1000 * tolerance:g} mm",
+            metrics=[
+                Metric(side, "overshoot", "m", float(peak), tolerance, "max")
+                for side, peak in peaks.items()
+            ],
         )
     )
     lines = [
@@ -342,6 +346,32 @@ def run(context: Context) -> Section:
                         f"opening {1000 * impact.opening:.4f} mm, "
                         f"closing {1000 * impact.closing:.4f} mm; "
                         f"both stops reached in every world: {impact.all_reached}",
+                        metrics=[
+                            Metric(
+                                "opening",
+                                "overshoot",
+                                "m",
+                                float(impact.opening),
+                                tolerance,
+                                "max",
+                            ),
+                            Metric(
+                                "closing",
+                                "overshoot",
+                                "m",
+                                float(impact.closing),
+                                tolerance,
+                                "max",
+                            ),
+                            Metric(
+                                "all worlds",
+                                "missed stop",
+                                "flag",
+                                int(not impact.all_reached),
+                                0,
+                                "max",
+                            ),
+                        ],
                     )
                 )
     return Section(title="M1 drawer", checks=checks, markdown="\n".join(lines))

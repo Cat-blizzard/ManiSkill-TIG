@@ -4,7 +4,7 @@ Usage::
 
     python -m benchmarks.report --suite quick|full|menagerie [--gpu 2] [--out PATH]
         [--ms3-python PATH] [--ms3-plan-python PATH] [--record-ms3] [--only SECTION ...]
-        [--no-capacity-check]
+        [--no-capacity-check] [--save-work PATH]
 
 Without ``--ms3-python`` the ManiSkill 3 side is read from the stored reference data in
 ``benchmarks/reference``. With it, the ManiSkill 3 side runs live in that interpreter's
@@ -312,6 +312,17 @@ def _capacity_check_env(enabled: bool) -> Generator[None, None, None]:
             os.environ[name] = previous
 
 
+@contextmanager
+def _workspace(save: Path | None) -> Generator[Path, None, None]:
+    """Preserve raw evidence on request, including on a failed run."""
+    if save is None:
+        with tempfile.TemporaryDirectory(prefix="ms4-parity-") as tmp:
+            yield Path(tmp)
+    else:
+        save.mkdir(mode=0o700, parents=True, exist_ok=False)
+        yield save.resolve()
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse the command line, run the sections, write the report."""
     parser = argparse.ArgumentParser(
@@ -328,6 +339,12 @@ def main(argv: list[str] | None = None) -> int:
         help="physical index of a second GPU, for layer 4's cross-GPU comparison",
     )
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument(
+        "--save-work",
+        type=Path,
+        metavar="PATH",
+        help="keep worker inputs and outputs in a new private directory (may contain local paths)",
+    )
     parser.add_argument("--ms3-python", default=None)
     parser.add_argument(
         "--ms3-plan-python",
@@ -356,6 +373,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--record-ms3 needs --ms3-python")
     if args.ms3_plan_python and args.ms3_python is None:
         parser.error("--ms3-plan-python needs --ms3-python")
+    if args.save_work is not None and args.save_work.exists():
+        parser.error("--save-work requires a new directory")
     if args.gpu is not None:
         # Before anything imports warp or torch.
         os.environ["CUDA_VISIBLE_DEVICES"] = str(args.gpu)
@@ -378,11 +397,11 @@ def main(argv: list[str] | None = None) -> int:
     sections: list[Section] = []
     with (
         _capacity_check_env(not args.no_capacity_check),
-        tempfile.TemporaryDirectory(prefix="ms4-parity-") as tmp,
+        _workspace(args.save_work) as tmp,
     ):
         context = Context(
             suite=args.suite,
-            work_dir=Path(tmp),
+            work_dir=tmp,
             reference_dir=REFERENCE_DIR,
             ms3_python=args.ms3_python,
             record_ms3=args.record_ms3,

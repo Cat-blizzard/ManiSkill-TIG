@@ -17,6 +17,9 @@ import mujoco_warp  # pyright: ignore[reportMissingTypeStubs]
 import numpy as np
 import warp as wp
 
+from benchmarks.common.physics_scores import FREQUENCIES as FREQUENCIES
+from benchmarks.common.physics_scores import SEEDS as SEEDS
+from benchmarks.common.physics_scores import TASKS as TASKS
 from benchmarks.ms3 import task_success
 from benchmarks.ms3.replay_input import action_at_step
 from benchmarks.scenes.env import ParityEnv, SceneSpec
@@ -29,9 +32,6 @@ from mani_skill.sim.newton.steel import SteelSimConfig
 
 Array = np.ndarray[Any, Any]
 
-TASKS = ("PickCube-v1", "PushCube-v1", "PullCube-v1", "StackCube-v1")
-FREQUENCIES = ((100, 20), (240, 60))
-SEEDS = tuple(range(50))
 EVERY = 5
 """Object poses are stored every EVERY control steps (and after the last)."""
 

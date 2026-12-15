@@ -25,7 +25,7 @@ from benchmarks.scenes.env import ParityEnv, SceneSpec
 from benchmarks.tolerances import TRACKING_FLAG
 
 if TYPE_CHECKING:
-    from benchmarks.report import Context, Section
+    from benchmarks.report import Context, Metric, Section
 
 Array = np.ndarray[Any, Any]
 
@@ -596,10 +596,13 @@ def compare_with_m1(context: Context, full: bool) -> tuple[list[Comparison], str
     return comparisons, "\n".join(lines)
 
 
-def compare_world_counts(context: Context) -> tuple[list[str], list[str]]:
+def compare_world_counts(context: Context) -> tuple[list[str], list[str], list[Metric]]:
     """Design 2.5: the MS4 GPU with EXTRA_WORLDS worlds against the MS4 CPU, every
     sequence; world 0's largest arm (rad) and finger (m) difference over the run.
     Returns the table and what exceeds TRACKING_FLAG."""
+    from benchmarks.report import Metric
+
+    scores: list[Metric] = []
     flag = TRACKING_FLAG
     lines = [
         f"MS4 GPU with {' and '.join(map(str, EXTRA_WORLDS))} worlds against the MS4 "
@@ -622,17 +625,27 @@ def compare_world_counts(context: Context) -> tuple[list[str], list[str]]:
                 arm = float(diff[:, _arm(uid, dof)].max())
                 finger = float(diff[:, fingers].max()) if fingers else 0.0
                 key = f"{LABEL[uid]} {seq}"
+                case = f"{key} {worlds} worlds"
+                scores.append(
+                    Metric(case, "arm", "rad", arm, flag["revolute"].value, "max")
+                )
+                if fingers:
+                    scores.append(
+                        Metric(
+                            case, "fingers", "m", finger, flag["prismatic"].value, "max"
+                        )
+                    )
                 lines.append(
                     f"| {key} | {worlds} | {arm:.2e} | "
                     f"{f'{1000 * finger:.3f}' if fingers else '-'} | {gpu.spread:.2e} |"
                 )
                 if arm > flag["revolute"].value or finger > flag["prismatic"].value:
                     over.append(f"{key} {worlds} worlds")
-    return lines, over
+    return lines, over, scores
 
 
 def run(context: Context) -> Section:
-    from benchmarks.report import Check, Section
+    from benchmarks.report import Check, Metric, Section
 
     comparisons, tables = compare_with_m1(context, context.suite == "full")
     compared = [c for c in comparisons if not c.recorded]
@@ -702,16 +715,28 @@ def run(context: Context) -> Section:
                 "exceeds" if missed else "pass",
                 f"{len(missed)} of {len(relevant)} sequences exceed {limit:g} {unit}"
                 + (": " + ", ".join(missed) if missed else ""),
+                metrics=[
+                    Metric(
+                        c.name.removesuffix(f" {metric}"),
+                        kind,
+                        unit,
+                        float(c.value),
+                        limit,
+                        "max",
+                    )
+                    for c in relevant
+                ],
             )
         )
     if context.suite == "full":
-        world_lines, over = compare_world_counts(context)
+        world_lines, over, scores = compare_world_counts(context)
         lines += ["", *world_lines, ""]
         checks.append(
             Check(
                 name="MS4 GPU 1 and 1024 worlds against MS4 CPU",
                 status="exceeds" if over else "pass",
                 detail="; ".join(over) if over else "every sequence within tolerance",
+                metrics=scores,
             )
         )
     return Section(

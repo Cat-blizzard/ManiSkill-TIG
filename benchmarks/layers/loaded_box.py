@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from benchmarks.loaded_box import ALERT_MM
+from benchmarks.common.physics_scores import ALERT_MM, LOAD_TITLE, load_scores
 from benchmarks.loaded_box import run as press
 
 if TYPE_CHECKING:
@@ -30,7 +30,7 @@ def run(context: Context) -> Section:
     from benchmarks.report import Check, Section
 
     del context
-    section = Section("Loaded cube on a kinematic table")
+    section = Section(LOAD_TITLE)
     lines = [
         "Standalone Newton, CPU, 240 Hz, 64 g cube, 40 mm side, every-tick collision detection.",
         "The downward force ramps from zero to 50 N over 0.125 s, holds to 0.5 s,",
@@ -55,7 +55,7 @@ def run(context: Context) -> Section:
                 240, integrator, support_pose=pose, guided=guided, loads=(0.0, 50.0)
             )
             section.measurements[integrator + " " + label] = result
-            for row in result["summary"]:
+            for index, row in enumerate(result["summary"]):
                 load = row["load_n"]
                 name = f"{integrator} {label} {load:g} N"
                 reason = violation(row)
@@ -64,6 +64,7 @@ def run(context: Context) -> Section:
                         name,
                         "exceeds" if reason else "pass",
                         reason or "inside test area, no deep overlap",
+                        metrics=load_scores(result, index),
                     )
                 )
                 lines.append(

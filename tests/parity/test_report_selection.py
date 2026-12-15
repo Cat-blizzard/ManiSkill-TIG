@@ -69,3 +69,31 @@ def test_selected_sections_preserve_scope_and_sanitize_invalid_evidence(
         assert data["measurements"] == {}
     else:
         assert data["measurements"] == {"Test basic": {"distance": 0.1}}
+
+
+def test_keep_private_workspace_after_failure(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def fail(context: report.Context) -> report.Section:
+        (context.work_dir / "before").write_bytes(b"raw evidence")
+        raise ValueError("simulated failed worker")
+
+    layer = SimpleNamespace(run=fail)
+    monkeypatch.setattr(report, "gpu_info", Mock(return_value={}))
+    monkeypatch.setattr(report, "package_versions", Mock(return_value={}))
+    monkeypatch.setattr(report.importlib, "import_module", Mock(return_value=layer))
+    target = tmp_path / "raw"
+    args = [
+        "--only",
+        "basic",
+        "--out",
+        str(tmp_path / "run.md"),
+        "--save-work",
+        str(target),
+    ]
+    assert main(args) == 1
+    assert (target / "before").read_bytes() == b"raw evidence"
+    with pytest.raises(SystemExit) as error:
+        main(args)
+    assert error.value.code == 2
+    assert (target / "before").read_bytes() == b"raw evidence"

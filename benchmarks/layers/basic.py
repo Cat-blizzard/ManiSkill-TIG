@@ -156,7 +156,7 @@ def run_case(
 
 
 def _check(result: CaseResult) -> Check:
-    from benchmarks.report import Check
+    from benchmarks.report import Check, Metric
 
     case = result.case
     if case.kind == "incline" and case.expected == "record":
@@ -165,24 +165,42 @@ def _check(result: CaseResult) -> Check:
     numbers = [
         n for n in CHECKED[case.kind] if any(n in result.values[c] for c in columns)
     ]
-    over = [
-        (column, number)
-        for column in columns
-        for number in numbers
-        if number in result.values[column]
-        and result.values[column][number] > limit(case, number)
-    ]
+    scores: list[Metric] = []
+    for column in columns:
+        for number in numbers:
+            if number not in result.values[column]:
+                continue
+            tolerance = BASIC.get(TOLERANCE_OF.get(number, number))
+            unit = tolerance.unit if tolerance else "flag"
+            if number == "stack_sink":
+                unit = "m"  # The threshold already includes every layer.
+            scores.append(
+                Metric(
+                    column,
+                    number,
+                    unit,
+                    float(result.values[column][number]),
+                    limit(case, number),
+                    "max",
+                )
+            )
+    over = [m.key for m in scores if m.failed]
     if not over:
         return Check(
             name=case.name,
             status="pass",
             detail=f"{len(numbers)} numbers, {', '.join(COLUMNS[c] for c in columns)}",
+            metrics=scores,
         )
     reasons = {KNOWN.get((case.name, number), "") for _, number in over}
     detail = "; ".join(f"{number} on {COLUMNS[column]}" for column, number in over)
     explained = "" if "" in reasons else "Layer 2 basic scenes, known differences"
     return Check(
-        name=case.name, status="exceeds", detail=detail, explained_by=explained
+        name=case.name,
+        status="exceeds",
+        detail=detail,
+        explained_by=explained,
+        metrics=scores,
     )
 
 

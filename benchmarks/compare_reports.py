@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, TypeGuard
 
+from benchmarks.common import physics_scores as physics
 from benchmarks.layers import limit
 from benchmarks.report import Check, Metric, suite_modules
 
@@ -102,6 +103,42 @@ def _recover_limits(
         check.validate_metrics()
 
 
+def _recover_physics(
+    suite: str,
+    checks: dict[Key, Check],
+    measurements: dict[Key, Any],
+) -> None:
+    """Rescore paired traces when present, including pre-metric R2 reports."""
+
+    def restore(section: str, name: str, values: list[Metric]) -> None:
+        check = checks.get((section, name))
+        if check is None or check.status == "error":
+            return  # Handled by the row gate.
+        values.sort(key=lambda m: m.key)
+        if check.metrics and check.metrics != values:
+            raise ValueError(f"inconsistent physical evidence: {section} / {name}")
+        check.metrics = values
+        check.validate_metrics()
+
+    tasks: dict[str, Any] = {}
+    try:
+        for (section, name), run in measurements.items():
+            if section == physics.IMPACT_TITLE:
+                restore(section, name, physics.impact_scores(run))
+            elif section == physics.LOAD_TITLE:
+                for index, load in enumerate((0, 50)):
+                    restore(
+                        section, f"{name} {load} N", physics.load_scores(run, index)
+                    )
+            elif section == physics.TASK_TITLE:
+                tasks[name] = run
+        if tasks and suite == "full":
+            for name, scores in physics.task_scores(tasks).items():
+                restore(physics.TASK_TITLE, name, scores)
+    except (TypeError, KeyError, IndexError, OverflowError) as exc:
+        raise ValueError(f"invalid physical measurement: {exc}") from exc
+
+
 def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, value in pairs:
@@ -183,6 +220,7 @@ class Report:
             for name, value in runs.items():
                 measurements[section, name] = value
         _recover_limits(obj["suite"], header, checks, measurements, selection)
+        _recover_physics(obj["suite"], checks, measurements)
         return cls(
             obj["suite"],
             header,
@@ -373,6 +411,15 @@ def compare(baseline: Report, current: Report) -> dict[str, Any]:
         elif key not in baseline.measurements:
             kind = "added"
         elif baseline.measurements[key] != current.measurements[key]:
+            if key[0] == physics.TASK_TITLE:
+                old_run, new_run = baseline.measurements[key], current.measurements[key]
+                for field_name in ("seed_order", "reference_sha256"):
+                    if (
+                        not _object(old_run)
+                        or not _object(new_run)
+                        or old_run.get(field_name) != new_run.get(field_name)
+                    ):
+                        raise ValueError(f"different replay {field_name}: {key}")
             kind = "changed"
         else:
             continue
