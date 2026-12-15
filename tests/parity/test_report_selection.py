@@ -135,3 +135,34 @@ def test_determinism_worker_obeys_report_workspace_lifetime(
         assert trace.read_bytes() == b"{}"
     else:
         assert not trace.exists()
+
+
+def test_contact_frequency_keeps_its_own_timing_inputs_and_results(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from benchmarks.layers import contact_frequency, throughput
+
+    ctx = report.Context("full", tmp_path, tmp_path, None, False, None)
+    monkeypatch.setattr(contact_frequency, "BASIC_CASES", ())
+    monkeypatch.setattr(contact_frequency, "_grasp", Mock(return_value=([], [])))
+    monkeypatch.setattr(contact_frequency, "SPEED_RUNS", (("T1", 1024),))
+
+    def launch(command: list[str], **kwargs: object) -> SimpleNamespace:
+        config = json.loads(Path(command[-1]).read_text())
+        timing = {
+            "contacts_per_world": 1.0,
+            "graph": {"ms_per_step": 2.0 if config["breakdown"] else 1.0},
+        }
+        Path(config["out"]).write_text(json.dumps(timing))
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(throughput, "subprocess", SimpleNamespace(run=launch))
+    contact_frequency.run(ctx)
+    throughput.run_ms4(ctx, "T1", 1024)
+    assert ctx.work_dir == tmp_path
+    cases = [(tmp_path / "contact_frequency", False), (tmp_path, True)]
+    for directory, breakdown in cases:
+        config = json.loads((directory / "speed_ms4_T1_1024.config.json").read_text())
+        assert config["breakdown"] == breakdown
+        elapsed = json.loads((directory / "speed_ms4_T1_1024.json").read_text())
+        assert elapsed["graph"]["ms_per_step"] == (2.0 if breakdown else 1.0)

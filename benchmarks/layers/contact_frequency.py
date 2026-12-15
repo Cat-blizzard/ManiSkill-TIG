@@ -188,6 +188,10 @@ def _speed(context: Context) -> tuple[list[str], Check]:
 def run(context: Context) -> Section:
     from benchmarks.report import Section
 
+    # These workers reuse the basic, grasp and speed file names. Keep both
+    # measurements when the complete suite runs those sections as well.
+    context = replace(context, work_dir=context.work_dir / "contact_frequency")
+    context.work_dir.mkdir(mode=0o700)
     lines = [__doc__ or "", ""]
     checks: list[Check] = []
     for case in BASIC_CASES:

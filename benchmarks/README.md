@@ -445,8 +445,20 @@ candidate, on the same device with the same dependencies and reference
 inputs. Use the JSON companions written by `benchmarks.report`.
 
 ```sh
+python -m benchmarks.report --suite quick --gpu 0 --save-work private-quick \
+    --out candidate.md
 python -m benchmarks.compare_reports baseline.json candidate.json --out changes.json
 ```
+
+Match the baseline's MS3 mode and other options. The example uses stored
+MS3 data. With `--ms3-python`, use the same live interpreter on both sides.
+`--save-work` requires a new directory and keeps worker inputs and outputs
+even if a later step fails. MS4 determinism runs are under
+`private-quick/determinism/`. Full runs keep the collision frequency tests
+in a separate `contact_frequency/` subdirectory so the later throughput
+measurements retain different timings. Reports and raw files can contain local paths
+and machine identifiers. Keep them private until reviewed. Without the
+option the temporary report workspace is removed on exit.
 
 The Markdown heading identifies a partial run and lists the selected modules.
 The JSON `selection` maps those modules to the section titles in `checks`.
@@ -457,15 +469,23 @@ before aggregation cannot be recovered. Use a reviewed hash for old inputs.
 
 The comparison exits 1 for a missing row, execution error, new tolerance
 violation, removed tolerance or lost explanation on a persistent violation.
+When both reports have scores it also checks each case and metric. A newly
+failing metric, a larger excess on an existing violation or a missing
+baseline metric in the candidate fails the comparison. An improvement
+elsewhere cannot offset that failure. A transition from finite settling
+time to unsettled counts as deterioration. Units, thresholds and directions
+must agree.
 It exits 2 for malformed or incompatible reports, including duplicate check
 names within a section, different suites, different reference MANIFEST
 hashes, a missing measurement from an otherwise successful run, non-finite
 JSON values or a baseline with execution errors. Reports without the `suite`
 field need a separately verified baseline. No baseline is updated in place.
 
-Exit 0 still requires inspecting `persistent_violations` and `changes`.
-A larger numerical error in an already failing row or a slower throughput
-measurement can leave the status unchanged. `recorded` rows have no pass
+Inspect `metric_summary`, `resolved_metrics`, `persistent_violations` and
+`unassessed` even after exit 0. The comparator can recover scores from
+some historical raw measurements. Missing historical scores leave only
+the status check. A new passing metric also appears in `unassessed` until
+it has a baseline. Throughput and other `recorded` rows have no pass
 criterion. The JSON diff includes input SHA-256 hashes and commit metadata.
 Inspect `raw_measurement_changes` for added and changed runs. The list
 includes changes to embedded commit IDs. Review per-seed and per-task
@@ -476,6 +496,9 @@ world before summarizing world zero. Invalid samples make the section fail
 and the report process exit 1. A finite trace that never settles has
 `settled=false` and `settle_s=null`. Each run records validated world and
 sample counts, overshoot, rebound, retreat and the available position spread.
+
+See the [R3 integration report](../docs/ms4-validation/joint-r3.zh-CN.md)
+for the paired measurements and the limits of the historical comparison.
 
 ## Normal load and support geometry
 
