@@ -261,6 +261,8 @@ def _rollout(
     errors: list[CameraError],
 ) -> tuple[Arrays, Arrays]:
     """Reset only row zero after step one and drive row one to its time limit."""
+    worlds = raw.scene.physics_sim.model.body_world.numpy()
+    np.testing.assert_array_equal(worlds, np.repeat([0, 1], len(worlds) // 2))
     initial, images = _sample(env, raw, obs, 0, [0, 0], origin_ticks, errors)
     samples = [initial]
     frames = [images]
@@ -594,21 +596,22 @@ def _frame_row(
     }
     statuses: set[Verdict] = set()
 
-    def classify(a: str, first: int, b: str) -> Verdict:
-        # A changed image with identical simulator poses cannot be attributed to
-        # a divergent CUDA trajectory. A moved scene still needs numerical review.
-        if (
-            device == "cpu"
-            or boundary == 0
-            or np.array_equal(
-                runs[a]["body_q"][first, boundary], runs[b]["body_q"][mode, boundary]
-            )
-        ):
+    def classify(a: str, first: int, b: str, delta: dict[str, list[int]]) -> Verdict:
+        if device == "cpu" or boundary == 0:
             return "fail"
+        # Newton stores each replicated world's bodies contiguously. A changed
+        # pixel must be accounted for by motion in that particular world.
+        left = runs[a]["body_q"][first, boundary].reshape(2, -1)
+        right = runs[b]["body_q"][mode, boundary].reshape(2, -1)
+        for world in range(2):
+            if any(counts[world] for counts in delta.values()) and np.array_equal(
+                left[world], right[world]
+            ):
+                return "fail"
         return "review"
 
     if changed:
-        statuses.add(classify("C", mode, "D"))
+        statuses.add(classify("C", mode, "D", changed))
     for case, sample in current.items():
         for name in CAMERAS:
             if not np.allclose(
@@ -623,7 +626,7 @@ def _frame_row(
             original = {k: v[0, boundary] for k, v in frames[case].items()}
             if delta := _frame_delta(original, sample):
                 row["repeats"][case] = delta
-                statuses.add(classify(case, 0, case))
+                statuses.add(classify(case, 0, case, delta))
     row["status"] = worst_status(statuses)
     return row
 
@@ -650,6 +653,43 @@ def fixed_actions() -> NDArray[np.float32]:
     return actions
 
 
+def _task_errors(trace: Arrays) -> list[str]:
+    """Check this fixed PickCube-v1 task independently of the environment's info."""
+    state = trace["state"]
+    tcp, goal, cube = state[..., 19:22], state[..., 26:29], state[..., 29:32]
+    reach, remaining = cube - tcp, goal - cube
+    errors: list[str] = []
+    if not np.array_equal(reach, state[..., 36:39]) or not np.array_equal(
+        remaining, state[..., 39:42]
+    ):
+        errors.append("object displacement")
+
+    # Only post-action observations carry rewards. The partial reset at index
+    # two shares a clock with step one but is not another action.
+    steps = [1, 3, 4]
+    post = state[:, steps]
+    arm = post[..., 9:16]
+    grasp = post[..., 18].astype(np.bool_)
+    distance = np.linalg.norm(remaining[:, steps], axis=-1)
+    placed = distance <= 0.025
+    success = placed & (np.max(np.abs(arm), axis=-1) <= 0.2)
+    if not np.array_equal(success, trace["success"]):
+        errors.append("success from state")
+
+    # The task computes normalized dense reward on the host on both devices.
+    # Check each run against its own state before comparing continuous values.
+    reaching = 1 - np.tanh(5 * np.linalg.norm(reach[:, steps], axis=-1))
+    score = (
+        reaching
+        + (2 - np.tanh(5 * distance)) * grasp
+        + (1 - np.tanh(5 * np.linalg.norm(arm, axis=-1))) * placed
+    )
+    expected = np.where(success, 5, score).astype(np.float32) / np.float32(5)
+    if not np.array_equal(expected, trace["reward"]):
+        errors.append("normalized reward from state")
+    return errors
+
+
 def _protocol(trace: Arrays, modes: int) -> list[str]:
     """Validate the five observations and three transitions independently of case A."""
     n = len(BOUNDARIES)
@@ -670,6 +710,8 @@ def _protocol(trace: Arrays, modes: int) -> list[str]:
         if len(shape) < 3 or shape[2] == 0:
             raise ValueError(f"invalid trajectory dimensions for {name}")
         if name in ("body_q", "body_qd"):
+            if shape[2] % 2:
+                raise ValueError(f"invalid trajectory world layout for {name}")
             width = 7 if name == "body_q" else 6
             layout[name] = ((modes, n, trace["body_q"].shape[2], width), np.float32)
         else:
@@ -681,7 +723,7 @@ def _protocol(trace: Arrays, modes: int) -> list[str]:
             or not np.isfinite(trace[name]).all()
         ):
             raise ValueError(f"invalid trajectory evidence for {name}")
-    errors: list[str] = []
+    errors = _task_errors(trace)
     if not np.all(trace["clock"] == np.array([0, 4, 4, 8, 12]) * (1 / 240)):
         errors.append("clock")
     if not np.all(trace["elapsed"] == [[0, 0], [1, 1], [0, 1], [1, 2], [2, 3]]):

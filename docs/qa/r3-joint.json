@@ -1,0 +1,2204 @@
+{
+  "schema": 1,
+  "date_local": "2026-12-16",
+  "time_zone": "Asia/Shanghai",
+  "scope": "Frozen platform and integration candidate, a separate archived R2 comparison, and offline QA follow-up.",
+  "candidate": "347d5f93d40f37c100d3a247a4f984c595ccf696",
+  "candidate_tree": "69e1c220ac1965607c4e65a8102e2b0cedecfd94",
+  "qa": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+  "qa_tree": "f9055146f6d73147e14cd65f4bc9f3c9ba84baaa",
+  "probe_sha256": "37cc29f0048babf8631a7e5de67310e38c3501bd8e63f06ec01ead83626b06a0",
+  "evidence_root": "results/ms4-qa-r3-20261216",
+  "plan": "ab3301b816e83dfc0fe3200e3ef096626ffdb5fb",
+  "verdict": "attention",
+  "severity": "high",
+  "release_decision": "Core",
+  "runtime": {
+    "implementation": "NewtonSim / SolverMuJoCo",
+    "device": "2",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "solver": "newton",
+    "integrator": "implicitfast",
+    "deterministic_contacts": false,
+    "sim_Hz": 240,
+    "control_Hz": 60,
+    "num_envs": 2,
+    "python": "3.12.11",
+    "packages": {
+      "numpy": "2.5.1",
+      "scipy": "1.18.1",
+      "gymnasium": "1.3.0",
+      "torch": "2.7.1+cu128",
+      "mujoco": "3.17.0",
+      "mujoco-warp": "3.17.0",
+      "newton": "1.8.0",
+      "warp-lang": "1.19.0",
+      "pytest": "9.2.0",
+      "PyOpenGL": "3.1.10"
+    },
+    "duplicate_versions_in_resolution_order": {
+      "numpy": [
+        "2.5.1",
+        "1.26.4"
+      ],
+      "scipy": [
+        "1.18.1",
+        "1.15.3"
+      ],
+      "gymnasium": [
+        "1.3.0",
+        "0.29.1"
+      ]
+    }
+  },
+  "integration": {
+    "status": "attention",
+    "exit": 1,
+    "outcomes": {
+      "exports": "pass",
+      "modules-cpu": "pass",
+      "cpu-A": "pass",
+      "cpu-B": "pass",
+      "cpu-C": "pass",
+      "cpu-D": "pass",
+      "cpu-compare": "pass",
+      "modules-cuda": "pass",
+      "cuda-A": "pass",
+      "cuda-B": "pass",
+      "cuda-C": "pass",
+      "cuda-D": "pass",
+      "cuda-compare": "review",
+      "devices": "pass",
+      "physics": "pass"
+    },
+    "input": {
+      "file": "joint-integration/sources.json",
+      "sha256": "c11812d31589c123661802e003eaa956984582044c8e86f8e25a3f3f1b882f60"
+    },
+    "report": {
+      "file": "joint-integration/report.json",
+      "sha256": "75c89ea88d0ebf2ed0b44067bbc5864b2d2cc2640cd2b70e9d8d72ad39ddadc6"
+    },
+    "history_only": true,
+    "inventory": {
+      "file": "joint-inventory.json",
+      "sha256": "5bcae6e740450c4992280fe5ac10872de9d34ae63a73415f86ec0eca9d9f6de9"
+    },
+    "checked_full_selection": {
+      "cpu": {
+        "outcomes": {
+          "pass": 624
+        },
+        "deselected": 55,
+        "warnings": {
+          "NewtonWarning": 2,
+          "UserWarning": 6
+        },
+        "sha256": "ed81bb40fc48643f2fb5c7e9b81005a7fe9da3c898dfc8e5f88712e5d9e3eec1",
+        "by_area": {
+          "agents": 11,
+          "asset_manager": 381,
+          "envs": 84,
+          "integration": 28,
+          "sim": 21,
+          "vision": 99
+        }
+      },
+      "cuda": {
+        "outcomes": {
+          "pass": 55
+        },
+        "deselected": 243,
+        "warnings": {},
+        "sha256": "d8cc3ad319f24a257f2563f6c03ab8496a6390f6ea92f8c26a95aff4312dd554",
+        "by_area": {
+          "agents": 1,
+          "envs": 21,
+          "integration": 6,
+          "sim": 8,
+          "vision": 19
+        }
+      }
+    },
+    "comparisons": {
+      "cpu": {
+        "outcome": {
+          "status": "pass",
+          "semantic_status": "pass",
+          "numeric_status": "pass",
+          "frame_status": "pass"
+        },
+        "report": {
+          "file": "joint-integration/cpu/comparison.json",
+          "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6"
+        },
+        "audit": {
+          "file": "joint-integration/independent-cpu.json",
+          "sha256": "66157fbed1e4c55cdc955f4f2bd63fa5dd0d43d6a70d96e84ad5b5d81b4f9e61"
+        },
+        "camera": {
+          "views": 120,
+          "hits": 520080,
+          "pose": 1.7568130750156286e-07,
+          "pixel": 2.1846323853047522e-05,
+          "xyz_m": 3.901107072934451e-07,
+          "depth_m": 3.1289522217647914e-07
+        },
+        "by_world": {
+          "identical_body_comparisons": 51,
+          "unique_body_poses": 9,
+          "mismatches": [],
+          "cd_world_contradictions": [],
+          "cd_changed_scalars": {
+            "front_rgb": 0,
+            "front_depth": 0,
+            "front_pointcloud": 0,
+            "front_segmentation": 0,
+            "wrist_rgb": 0,
+            "wrist_depth": 0,
+            "wrist_pointcloud": 0,
+            "wrist_segmentation": 0,
+            "wrist_camera_to_world": 0,
+            "front_camera_to_world": 0,
+            "hand_pose": 0,
+            "wrist_expected": 0,
+            "front_expected": 0
+          },
+          "cd_max_abs": {
+            "front_rgb": 0,
+            "front_depth": 0,
+            "front_pointcloud": 0,
+            "front_segmentation": 0,
+            "wrist_rgb": 0,
+            "wrist_depth": 0,
+            "wrist_pointcloud": 0,
+            "wrist_segmentation": 0,
+            "wrist_camera_to_world": 0,
+            "front_camera_to_world": 0,
+            "hand_pose": 0,
+            "wrist_expected": 0,
+            "front_expected": 0
+          },
+          "repeated_changed_scalars": {
+            "front_rgb": 0,
+            "front_depth": 0,
+            "front_pointcloud": 0,
+            "front_segmentation": 0,
+            "wrist_rgb": 0,
+            "wrist_depth": 0,
+            "wrist_pointcloud": 0,
+            "wrist_segmentation": 0,
+            "wrist_camera_to_world": 0,
+            "front_camera_to_world": 0,
+            "hand_pose": 0,
+            "wrist_expected": 0,
+            "front_expected": 0
+          },
+          "status_by_boundary": {
+            "pass": 15
+          }
+        },
+        "physics": {
+          "A": {
+            "events": 18,
+            "reward_max_abs": 0.0,
+            "success": 3,
+            "grasp": 0
+          },
+          "B": {
+            "events": 18,
+            "reward_max_abs": 0.0,
+            "success": 3,
+            "grasp": 0
+          },
+          "C": {
+            "events": 18,
+            "reward_max_abs": 0.0,
+            "success": 3,
+            "grasp": 0
+          },
+          "D": {
+            "events": 18,
+            "reward_max_abs": 0.0,
+            "success": 3,
+            "grasp": 0
+          }
+        },
+        "assets": {
+          "panda": "sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c",
+          "table": "sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+        },
+        "max_across_pairs": {
+          "reward": 0.0,
+          "body_q": 0.0,
+          "body_qd": 0.0,
+          "joint_q": 0.0,
+          "joint_qd": 0.0,
+          "state": 0.0
+        }
+      },
+      "cuda": {
+        "outcome": {
+          "status": "review",
+          "semantic_status": "pass",
+          "numeric_status": "review",
+          "frame_status": "review"
+        },
+        "report": {
+          "file": "joint-integration/cuda/comparison.json",
+          "sha256": "5ae912987f63ebafbf6c4eb3d4bc6221de91215de39ac951a375f68f212e1bcd"
+        },
+        "audit": {
+          "file": "joint-integration/independent-cuda.json",
+          "sha256": "0ae6a75f9efd49d2ea435c4cac9f5a7cf953eb1fee05d3dce9063df45fed08c7"
+        },
+        "camera": {
+          "views": 160,
+          "hits": 693440,
+          "pose": 1.396627021810204e-07,
+          "pixel": 2.2196535304885856e-05,
+          "xyz_m": 2.657344133627504e-07,
+          "depth_m": 2.4858909286606945e-07
+        },
+        "by_world": {
+          "identical_body_comparisons": 38,
+          "unique_body_poses": 42,
+          "mismatches": [],
+          "cd_world_contradictions": [],
+          "cd_changed_scalars": {
+            "front_rgb": 0,
+            "front_depth": 15,
+            "front_pointcloud": 32,
+            "front_segmentation": 0,
+            "wrist_rgb": 0,
+            "wrist_depth": 36,
+            "wrist_pointcloud": 98,
+            "wrist_segmentation": 0,
+            "wrist_camera_to_world": 0,
+            "front_camera_to_world": 0,
+            "hand_pose": 3,
+            "wrist_expected": 3,
+            "front_expected": 0
+          },
+          "cd_max_abs": {
+            "front_rgb": 0,
+            "front_depth": 1.1920928955078125e-07,
+            "front_pointcloud": 1.7881393432617188e-07,
+            "front_segmentation": 0,
+            "wrist_rgb": 0,
+            "wrist_depth": 1.7881393432617188e-07,
+            "wrist_pointcloud": 1.7881393432617188e-07,
+            "wrist_segmentation": 0,
+            "wrist_camera_to_world": 0,
+            "front_camera_to_world": 0,
+            "hand_pose": 4.656612873077393e-10,
+            "wrist_expected": 4.656612873077393e-10,
+            "front_expected": 0
+          },
+          "repeated_changed_scalars": {
+            "front_rgb": 0,
+            "front_depth": 15,
+            "front_pointcloud": 32,
+            "front_segmentation": 0,
+            "wrist_rgb": 0,
+            "wrist_depth": 40,
+            "wrist_pointcloud": 106,
+            "wrist_segmentation": 0,
+            "wrist_camera_to_world": 0,
+            "front_camera_to_world": 0,
+            "hand_pose": 3,
+            "wrist_expected": 3,
+            "front_expected": 0
+          },
+          "status_by_boundary": {
+            "pass": 10,
+            "review": 10
+          }
+        },
+        "physics": {
+          "A": {
+            "events": 24,
+            "reward_max_abs": 0.0,
+            "success": 4,
+            "grasp": 0
+          },
+          "B": {
+            "events": 24,
+            "reward_max_abs": 0.0,
+            "success": 4,
+            "grasp": 0
+          },
+          "C": {
+            "events": 24,
+            "reward_max_abs": 0.0,
+            "success": 4,
+            "grasp": 0
+          },
+          "D": {
+            "events": 24,
+            "reward_max_abs": 0.0,
+            "success": 4,
+            "grasp": 0
+          }
+        },
+        "assets": {
+          "panda": "sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c",
+          "table": "sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+        },
+        "max_across_pairs": {
+          "reward": 0.0,
+          "body_q": 2.408636012862786e-09,
+          "body_qd": 4.424508688316564e-07,
+          "joint_q": 2.7939677238464355e-09,
+          "joint_qd": 4.424508688316564e-07,
+          "state": 1.9604340195655823e-07
+        },
+        "gaps_by_pair": {
+          "AB": {
+            "reward": 0,
+            "body_q": 17,
+            "body_qd": 240,
+            "joint_q": 10,
+            "joint_qd": 41,
+            "state": 32
+          },
+          "AC": {
+            "reward": 0,
+            "body_q": 11,
+            "body_qd": 79,
+            "joint_q": 4,
+            "joint_qd": 13,
+            "state": 10
+          },
+          "AD": {
+            "reward": 0,
+            "body_q": 3,
+            "body_qd": 114,
+            "joint_q": 2,
+            "joint_qd": 16,
+            "state": 11
+          },
+          "BD": {
+            "reward": 0,
+            "body_q": 12,
+            "body_qd": 132,
+            "joint_q": 7,
+            "joint_qd": 23,
+            "state": 16
+          },
+          "CD": {
+            "reward": 0,
+            "body_q": 8,
+            "body_qd": 98,
+            "joint_q": 1,
+            "joint_qd": 12,
+            "state": 10
+          }
+        }
+      }
+    },
+    "cross_device": {
+      "file": "joint-integration/devices.json",
+      "sha256": "2ef2bb14711054af70b884506a99af3e727c1717711a7c5c03ebba8848898821"
+    },
+    "cpu_cuda_max_abs": {
+      "success": 0.0,
+      "terminated": 0.0,
+      "truncated": 0.0,
+      "elapsed": 0.0,
+      "clock": 0.0,
+      "is_grasped": 0.0,
+      "reward": 9.685754776000977e-08,
+      "body_q": 3.5762786865234375e-07,
+      "body_qd": 1.6987323760986328e-06,
+      "joint_q": 9.313225746154785e-09,
+      "joint_qd": 2.205371856689453e-06,
+      "state": 2.205371856689453e-06
+    }
+  },
+  "platform_checks": {
+    "joint-tests": {
+      "passed": 227,
+      "log": {
+        "file": "joint-tests.log",
+        "sha256": "e56c2333eef3a6ac6aa6befc335760f5a51b2bb7bb0a7bf54d5e3153ed9d6009"
+      }
+    },
+    "joint-venv": {
+      "passed": 227,
+      "log": {
+        "file": "joint-venv.log",
+        "sha256": "0293d30fd8371ce5372d3945015dd5317a2207facaeb2748ec049a2a18458c0c"
+      }
+    },
+    "pyright": {
+      "filesAnalyzed": 26,
+      "errorCount": 0,
+      "warningCount": 0,
+      "informationCount": 0
+    },
+    "vcs_precondition": {
+      "passed": 205,
+      "failed": 22,
+      "log": {
+        "file": "joint-extras.log",
+        "sha256": "35d5c215a463ed53e19c2333949759b521a3add08010a88de54330a4c3419e3e"
+      },
+      "scope": "Raw source export lacks Git HEAD. Repeated on a clean detached Git checkout."
+    },
+    "isolation": {
+      "joint-hygiene": {
+        "cases": 7,
+        "after_fault_leaked": false,
+        "changed": {
+          "tests/envs/test_gymnasium.py::test_gymnasium_env_checker": [
+            "agents"
+          ]
+        },
+        "raw": {
+          "file": "joint-hygiene.json",
+          "sha256": "4a807f9a13d230daaaa182d9039ee8bb2a19c8a97f3917e3b7c277c5c079b4b2"
+        }
+      },
+      "joint-warm": {
+        "cases": 7,
+        "after_fault_leaked": false,
+        "changed": {},
+        "raw": {
+          "file": "joint-warm.json",
+          "sha256": "9db8a538ac0bf281de303a942945d7beebe1d2a522d7474ffc192753c107f5e6"
+        }
+      }
+    },
+    "asset_and_vision_controls": {
+      "joint-asset-control": {
+        "exit": 0,
+        "outcomes": {
+          "pass": 3
+        },
+        "receipt_sha256": "80f29b9d44c1f768b2716bbbd20f4352f8f6b7c812995777d011c5ab0d1c57b0"
+      },
+      "joint-vision-control": {
+        "exit": 0,
+        "outcomes": {
+          "pass": 5
+        },
+        "receipt_sha256": "94a57832d0ac777049db5bf9634588de44b607ec6f23a21dfee40df32b25455e"
+      },
+      "joint-asset-import": {
+        "exit": 1,
+        "outcomes": {
+          "fail": 1
+        },
+        "receipt_sha256": "b561ae5626e46fd1ff4de04856453e1941f7184814232d46bfb885626eda2253"
+      },
+      "joint-vision-import": {
+        "exit": 2,
+        "outcomes": {
+          "error": 1
+        },
+        "receipt_sha256": "bd467eed3f7bb1e76ada0bab4fd96bd9ce70b6086fa9210899ef59f87a708a01"
+      },
+      "joint-rewrite": {
+        "exit": 1,
+        "outcomes": {
+          "fail": 2
+        },
+        "receipt_sha256": "11a31249b7171499bab4f7c9104fd67440ac9b315ba2083fce42ad592e8942ba"
+      },
+      "joint-mtime": {
+        "exit": 1,
+        "outcomes": {
+          "fail": 2
+        },
+        "receipt_sha256": "6a47f27acf5a447bc1bbefca447a581d816319f1bf695bb5713c0df8ba7a084d"
+      },
+      "ns-joint-read-0": {
+        "exit": 0,
+        "outcomes": {
+          "pass": 1,
+          "skip": 1
+        },
+        "receipt_sha256": "d480d82411f358367a9d4b72263d5c60692ed44374b9afd178f1e8b22feb81fe"
+      },
+      "ns-joint-read-user": {
+        "exit": 0,
+        "outcomes": {
+          "pass": 2
+        },
+        "receipt_sha256": "ca2995f41c86bda51cc1481c8c705e785251a9f0c7d71e7be78b1cb702f683ba"
+      },
+      "ns-joint-rewrite-0": {
+        "exit": 1,
+        "outcomes": {
+          "fail": 1,
+          "skip": 1
+        },
+        "receipt_sha256": "d71bee1e781dc8612d0e66e9a3848d90d78dce05eea30d3352a5a6d183215707"
+      }
+    },
+    "faults": {
+      "shared_recording": {
+        "short-reward": 1,
+        "short-body": 1,
+        "clock": 1,
+        "step-count": 1,
+        "actions": 1,
+        "success": 1,
+        "truncated": 1,
+        "dtype": 1
+      },
+      "copied_archives": {
+        "cpu-wrist_pose": {
+          "compare": 1,
+          "status": "fail"
+        },
+        "cpu-short": {
+          "compare": 1,
+          "status": "incomplete"
+        },
+        "cpu-pixel": {
+          "compare": 1,
+          "status": "fail"
+        },
+        "cpu-grasp": {
+          "compare": 1,
+          "status": "fail"
+        },
+        "cpu-reward": {
+          "compare": 0,
+          "status": "pass",
+          "independent": 1
+        },
+        "cpu-event": {
+          "compare": 0,
+          "status": "pass",
+          "independent": 1
+        },
+        "cpu-world_pixel": {
+          "compare": 1,
+          "status": "fail",
+          "equal_worlds": [
+            true,
+            true
+          ],
+          "frame_status": "fail"
+        },
+        "cuda-wrist_pose": {
+          "compare": 1,
+          "status": "fail"
+        },
+        "cuda-short": {
+          "compare": 1,
+          "status": "incomplete"
+        },
+        "cuda-pixel": {
+          "compare": 1,
+          "status": "fail"
+        },
+        "cuda-grasp": {
+          "compare": 1,
+          "status": "fail"
+        },
+        "cuda-reward": {
+          "compare": 2,
+          "status": "review",
+          "independent": 1
+        },
+        "cuda-event": {
+          "compare": 2,
+          "status": "review",
+          "independent": 1
+        },
+        "cuda-world_pixel": {
+          "compare": 2,
+          "status": "review",
+          "equal_worlds": [
+            false,
+            false
+          ],
+          "frame_status": "review"
+        }
+      },
+      "static_world_changed_pixel": {
+        "status": "review",
+        "semantic_status": "pass",
+        "report": {
+          "file": "joint-world-red/cuda/comparison.json",
+          "sha256": "65c9626c5c60a69f4ba46250f67327d4e91689d21d8e70c986a507a1b135f20a"
+        }
+      }
+    }
+  },
+  "local_ubuntu_24_04_user_space": [
+    {
+      "qa": "347d5f93d40f37c100d3a247a4f984c595ccf696",
+      "python": "3.11.13",
+      "profile": "fast",
+      "status": "pass",
+      "report": {
+        "file": "job-joint-fast11/joint-fast11/report.json",
+        "sha256": "942b3c29be0edf1b37e8368bca9fb54666261a31ff021c8d30f154fe6a57e33e"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 215
+        },
+        "deselected": 8,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "f64a7a2da29c21fc953b93e4bcae683ee32e14416a6edaf8a6eb7b87c96ee4b3"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.4.6",
+        "pytest": "9.1.1",
+        "scipy": "1.17.1",
+        "warp-lang": "1.19.0"
+      }
+    },
+    {
+      "qa": "347d5f93d40f37c100d3a247a4f984c595ccf696",
+      "python": "3.12.11",
+      "profile": "fast",
+      "status": "pass",
+      "report": {
+        "file": "job-joint-fast12/joint-fast12/report.json",
+        "sha256": "a1c00bbc76a1c1d5c318f78a24ded5ed7e4e0df8b62c0ff93e24a55218abd9bf"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 215
+        },
+        "deselected": 8,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "7daa6ac42ec1585d7a6dadffad0838b0d7a97b15e78b1bba9a11aea284f029a2"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.5.1",
+        "pytest": "9.1.1",
+        "scipy": "1.18.1",
+        "warp-lang": "1.19.0"
+      }
+    },
+    {
+      "qa": "347d5f93d40f37c100d3a247a4f984c595ccf696",
+      "python": "3.13.5",
+      "profile": "fast",
+      "status": "pass",
+      "report": {
+        "file": "job-joint-fast13/joint-fast13/report.json",
+        "sha256": "5a932ef1153441174b5209d05f335062a6807e822a856ce1a4db049bf30577f1"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 215
+        },
+        "deselected": 8,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "1588fb5f7b329c6fa607291ead73abe366ca5abc9eccb487ab423f378c5981cb"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.5.1",
+        "pytest": "9.1.1",
+        "scipy": "1.18.1",
+        "warp-lang": "1.19.0"
+      }
+    },
+    {
+      "qa": "347d5f93d40f37c100d3a247a4f984c595ccf696",
+      "python": "3.11.13",
+      "profile": "standard",
+      "status": "pass",
+      "report": {
+        "file": "job-joint-std11/joint-std11/report.json",
+        "sha256": "11c8ffce12b62421b734d33295f1ed75f16d45935d3cbc93735599e756f0b81f"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 1388,
+          "xfail": 1
+        },
+        "deselected": 109,
+        "warnings": {
+          "NewtonWarning": 6,
+          "UserWarning": 8
+        },
+        "sha256": "c6bb40b4187accba3beb87336bccf2c7e0810a19452de7a9d37e50f464d284b0"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.4.6",
+        "pytest": "9.1.1",
+        "scipy": "1.17.1",
+        "torch": "2.7.1+cpu",
+        "warp-lang": "1.19.0"
+      },
+      "ppo": {
+        "outcomes": {
+          "pass": 38
+        },
+        "deselected": 0,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "0523f744dfaf78c8bd22ac06f82cff21fb5e7f55a3a45ecd46ec73787b3ec73a"
+      },
+      "wheel": {
+        "package_files": 182,
+        "assets": 65,
+        "locked_deps": false,
+        "sha256": "db1535ef6a50e08430ce2d3872982e5d6814d933de1d9788808f79b0a49b1d1e",
+        "status": "passed"
+      },
+      "stability_cpu": {
+        "median_env_steps_per_s": 32.7434,
+        "max_sampled_rss_mib": 650.2148,
+        "closed_delta_rss_mib": 7.5195,
+        "max_sampled_fds": 6,
+        "closed_delta_fds": 0
+      }
+    },
+    {
+      "qa": "347d5f93d40f37c100d3a247a4f984c595ccf696",
+      "python": "3.12.11",
+      "profile": "standard",
+      "status": "pass",
+      "report": {
+        "file": "job-joint-std12/joint-std12/report.json",
+        "sha256": "8df0623d3f950f51f260e9c1515fc1a9fa6f4e7411e80d71e8aed8471e6b2aa6"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 1388,
+          "xfail": 1
+        },
+        "deselected": 109,
+        "warnings": {
+          "NewtonWarning": 6,
+          "UserWarning": 8
+        },
+        "sha256": "39415a150f76b89fda191b7cc6c316f295bf86ff27be7a15d1dcd1ce939c2c84"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.5.1",
+        "pytest": "9.1.1",
+        "scipy": "1.18.1",
+        "torch": "2.7.1+cpu",
+        "warp-lang": "1.19.0"
+      },
+      "ppo": {
+        "outcomes": {
+          "pass": 38
+        },
+        "deselected": 0,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "bef30b0a9dd955011da4d08c324b585a4f99b52f4a4a2aedb9de3e145b76ed41"
+      },
+      "wheel": {
+        "package_files": 182,
+        "assets": 65,
+        "locked_deps": false,
+        "sha256": "db1535ef6a50e08430ce2d3872982e5d6814d933de1d9788808f79b0a49b1d1e",
+        "status": "passed"
+      },
+      "stability_cpu": {
+        "median_env_steps_per_s": 34.7958,
+        "max_sampled_rss_mib": 653.7891,
+        "closed_delta_rss_mib": 4.5586,
+        "max_sampled_fds": 6,
+        "closed_delta_fds": 0
+      }
+    },
+    {
+      "qa": "347d5f93d40f37c100d3a247a4f984c595ccf696",
+      "python": "3.13.5",
+      "profile": "standard",
+      "status": "pass",
+      "report": {
+        "file": "job-joint-std13/joint-std13/report.json",
+        "sha256": "04cf12357dbf8b77fc980f1499812a873b431c487e2b08f6e1c2f19a085a0fee"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 1388,
+          "xfail": 1
+        },
+        "deselected": 109,
+        "warnings": {
+          "NewtonWarning": 6,
+          "UserWarning": 8
+        },
+        "sha256": "d9e2affd47a0672b678c3e78b0541f866aec8da7e26c3585d27c524d85415e00"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.5.1",
+        "pytest": "9.1.1",
+        "scipy": "1.18.1",
+        "torch": "2.7.1+cpu",
+        "warp-lang": "1.19.0"
+      },
+      "ppo": {
+        "outcomes": {
+          "pass": 38
+        },
+        "deselected": 0,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "357d67251629ea1c8e1c6143bafb80c2ac97e7562fba515c6bceefcf845eeea9"
+      },
+      "wheel": {
+        "package_files": 182,
+        "assets": 65,
+        "locked_deps": false,
+        "sha256": "db1535ef6a50e08430ce2d3872982e5d6814d933de1d9788808f79b0a49b1d1e",
+        "status": "passed"
+      },
+      "stability_cpu": {
+        "median_env_steps_per_s": 34.1154,
+        "max_sampled_rss_mib": 656.8906,
+        "closed_delta_rss_mib": 0.6797,
+        "max_sampled_fds": 6,
+        "closed_delta_fds": 0
+      }
+    }
+  ],
+  "candidate_comparator": {
+    "commit": "65274e3c147dad113330bf17ceaf68930e177810",
+    "tree": "e6644bd3332a7f6f252e7bbd5140ef80de402581",
+    "previous_comparator": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+    "scope": "Only archived R2 reports, no fresh physics run.",
+    "suites": {
+      "quick": {
+        "r2_sha256": "89f0b15ec485ca62638db0be4f1719ff8eff7fc5ee56b23a37c7d329bbd6f417",
+        "self_diff_sha256": "66a0483298b3511657b048d4374295e88488364f5e7b3ef9d8ab68db97380194",
+        "self_exit": 0,
+        "persistent": 22,
+        "old_unassessed": 47,
+        "new_unassessed": 43,
+        "unassessed_by_status": {
+          "exceeds": 20,
+          "pass": 23
+        },
+        "matched_check_count": 6,
+        "matched_by_section": {
+          "First impact on a kinematic table": 4,
+          "Layer 2: joint limit impact": 2
+        },
+        "recovered_by_status": {
+          "pass": 4
+        },
+        "matched_metrics": 30,
+        "violations": 6
+      },
+      "full": {
+        "r2_sha256": "97eaf5da82d3101c62679d40234ee2fbc5fea30f061c078db2cc08ec7e8515ff",
+        "self_diff_sha256": "2db5814ba417884d87af72cb373d4e0b3afb7e594ca38a12028da84a4723577b",
+        "self_exit": 0,
+        "persistent": 47,
+        "old_unassessed": 151,
+        "new_unassessed": 99,
+        "unassessed_by_status": {
+          "exceeds": 27,
+          "pass": 72
+        },
+        "matched_check_count": 54,
+        "matched_by_section": {
+          "Layer 3: task replays": 24,
+          "First impact on a kinematic table": 12,
+          "Loaded cube on a kinematic table": 16,
+          "Layer 2: joint limit impact": 2
+        },
+        "recovered_by_status": {
+          "pass": 34,
+          "exceeds": 18
+        },
+        "matched_metrics": 338,
+        "violations": 170
+      }
+    },
+    "controls": {
+      "quick_limit": {
+        "exit": 1,
+        "source_sha256": "0f06f2677b7d7d536afde73a06e9e1adebc1f6ce3790f71d7a5fc728544d6e56",
+        "failures": [
+          "worsened violation"
+        ],
+        "diff_sha256": "a8b4c9f601c495b0e4ab5b9c318534d2c6316ad94ccd88ccef510666337af11c"
+      },
+      "full_limit": {
+        "exit": 1,
+        "source_sha256": "73e06189dbe80a2416c9ac65aeaa2b391461fa679261003b64540f62515d94c0",
+        "failures": [
+          "worsened violation"
+        ],
+        "diff_sha256": "2d64b427350388a1a5f83b16f3055f31fc2810951dc9daecc7e7f16b1bcf40e8"
+      },
+      "cpu_success_4_to_3": {
+        "exit": 1,
+        "source_sha256": "01ed5afcdaaa775064fdcc3a6dbf91f54d7cbc3aa42c9622c22e824325d2ca77",
+        "failures": [
+          "worsened violation"
+        ],
+        "diff_sha256": "a31a989a82565cbb9146d4255fbbea8ac89385a34b83c214660b360c6652965b"
+      },
+      "swapped_first_seeds": {
+        "exit": 2,
+        "source_sha256": "6911ee99db833d8e0be37a8ab21b8c000facbc4ea6fd7ad1edb32a462223b0d1"
+      },
+      "extra_mm_penetration": {
+        "exit": 1,
+        "source_sha256": "ca1f9218e519bde7c13f9b30965d2621043b28606287e1e342bdea87584a6ff0",
+        "failures": [
+          "worsened violation"
+        ],
+        "diff_sha256": "481b9278ee5f21b0a6f62df1dc320fbf2325f11a3106662a9b5fcb282628a9fa"
+      },
+      "incomplete_impact": {
+        "exit": 2,
+        "source_sha256": "86b7192148f43fbeb3d35362834e464c93ef1e965fb369c7a44c5bb951f84e32"
+      }
+    },
+    "missing_csv_sha256": "ecca4edda499a671f7136e6620a000c90101e4681d969ed877878898db94542a",
+    "pytest": {
+      "passed": 100,
+      "log": {
+        "file": "compare-candidate.log",
+        "sha256": "5b3ad228ba91e68fcdb84a6e71e677b95b03f5499fe1c375b4fd4cf401787c78"
+      }
+    }
+  },
+  "core_quick": {
+    "measured": "1ced784df88c4412b237fd129ece8e6d09374f86",
+    "tree": "239bb6407def32f00b298bdcd3427664e297fd7a",
+    "comparator": "65274e3c147dad113330bf17ceaf68930e177810",
+    "artifact": "quick.json",
+    "sha256": "31579d0d23838ed82ef597835d3228318c5442d78cab1a92612f9c3a5ffd7b94",
+    "checks": {
+      "exceeds": 22,
+      "pass": 27,
+      "recorded": 19
+    },
+    "comparisons": {
+      "fixed": {
+        "baseline": "31d901be7654a64c8213a9bb6f3e347608b0681e",
+        "baseline_sha256": "921d3f222b8c1b3e40b3facf21b2a857f3728bf700cfe8cc4dcd0d6b30d436e3",
+        "output_sha256": "35a8438ffe3a9951b257ad745b16c3fdffade75ae4473f76b0351b2455c278b9",
+        "byte_identical_to_core": true,
+        "outcome": "review",
+        "exit": 1,
+        "persistent": 22,
+        "unassessed": 45,
+        "changes_only_in_metrics": 17,
+        "added_measurements": [
+          [
+            "Layer 2: joint limit impact",
+            "1 kg, 0.5 m/s / MS4 CPU, ke 1e5, critical"
+          ],
+          [
+            "Layer 2: joint limit impact",
+            "1 kg, 0.5 m/s / MS4 CPU, native solref (0.02 s, 1)"
+          ],
+          [
+            "Layer 2: joint limit impact",
+            "1 kg, 0.5 m/s / PhysX CPU"
+          ],
+          [
+            "Layer 2: joint limit impact",
+            "1 kg, 0.5 m/s / PhysX GPU"
+          ]
+        ],
+        "field_counts": {
+          ".runtime.config.deterministic_contacts": 4,
+          ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts": 4,
+          ".runtime_groups[0].runtime.simulation.config.deterministic_contacts": 4,
+          ".runtime_groups[0].runtime.source.commit": 4
+        }
+      },
+      "r2": {
+        "baseline": "47d8bdeb092b4b1fae62244156fbf27c45807ef3",
+        "baseline_sha256": "89f0b15ec485ca62638db0be4f1719ff8eff7fc5ee56b23a37c7d329bbd6f417",
+        "output_sha256": "37d4358488263b4d815ffd83c438c759fa51fbac8ebb6789eba7995ac3381ff0",
+        "byte_identical_to_core": true,
+        "outcome": "no detected regression",
+        "exit": 0,
+        "persistent": 22,
+        "unassessed": 43,
+        "changes_only_in_metrics": 15,
+        "added_measurements": [],
+        "field_counts": {
+          ".runtime.config.deterministic_contacts": 4,
+          ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts": 4,
+          ".runtime_groups[0].runtime.simulation.config.deterministic_contacts": 4,
+          ".runtime_groups[0].runtime.source.commit": 4
+        }
+      }
+    },
+    "field_audit": {
+      "file": "c3-quick/field-audit.json",
+      "sha256": "49c3639c15a437f20a140077eaf9cc513a7bd9539d21ad5d80d8e884ad11055c"
+    }
+  },
+  "cpu_host": {
+    "model": "Intel(R) Xeon(R) Platinum 8481C",
+    "host": "Ubuntu 22.04.5",
+    "ci_user_space": "Isolated Ubuntu 24.04.5 without NVIDIA nodes",
+    "CI_dispatch": false,
+    "uv": "0.11.14",
+    "retired_environments": {
+      "file": "retired-venvs.json",
+      "sha256": "cf378d1062f6f8de400e4cd2adc7ca84c86247247957bb618285901decda429e"
+    }
+  },
+  "cpu_blocks": {
+    "qa": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+    "target": "347d5f93d40f37c100d3a247a4f984c595ccf696",
+    "tree": "69e1c220ac1965607c4e65a8102e2b0cedecfd94",
+    "device": "cpu",
+    "python": "3.13.5",
+    "probe": "37cc29f0048babf8631a7e5de67310e38c3501bd8e63f06ec01ead83626b06a0",
+    "plan": {
+      "file": "joint-blocks-cpu/plan.json",
+      "sha256": "b2cbc16ffc6000bf39efc4005f3ea55fbab2d31d72a28a205c8ce55d9d51351a"
+    },
+    "orders": [
+      "ABDC",
+      "BCAD",
+      "CDBA",
+      "DACB"
+    ],
+    "summary": {
+      "file": "joint-blocks-cpu/summary.json",
+      "sha256": "71c6b27876dd1473541f5e0c621dbf5c393e5e5adf54a28890649d7a90195c79"
+    },
+    "trials": 16,
+    "trial_receipts_digest": "b06d8740101fce41c265cc60009001773b0615b97815d3c78a87111066d91ed9",
+    "blocked_attempts": 0,
+    "outcomes": {
+      "status": "pass",
+      "semantic_status": "pass",
+      "numeric_status": "pass"
+    },
+    "independent": {
+      "reward_evaluations": 288,
+      "reward_max_abs": 0.0,
+      "hits": 2080320,
+      "views": 480,
+      "pose": 1.7568130750156286e-07,
+      "pixel": 2.1846323853047522e-05,
+      "xyz_m": 3.901107072934451e-07,
+      "depth_m": 3.1289522217647914e-07
+    },
+    "blocks": [
+      {
+        "report": {
+          "file": "joint-blocks-cpu/block-1/comparison.json",
+          "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6"
+        },
+        "outcomes": {
+          "status": "pass",
+          "semantic_status": "pass",
+          "numeric_status": "pass",
+          "frame_status": "pass"
+        },
+        "boundaries": {
+          "pass": 15
+        },
+        "changes": {}
+      },
+      {
+        "report": {
+          "file": "joint-blocks-cpu/block-2/comparison.json",
+          "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6"
+        },
+        "outcomes": {
+          "status": "pass",
+          "semantic_status": "pass",
+          "numeric_status": "pass",
+          "frame_status": "pass"
+        },
+        "boundaries": {
+          "pass": 15
+        },
+        "changes": {}
+      },
+      {
+        "report": {
+          "file": "joint-blocks-cpu/block-3/comparison.json",
+          "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6"
+        },
+        "outcomes": {
+          "status": "pass",
+          "semantic_status": "pass",
+          "numeric_status": "pass",
+          "frame_status": "pass"
+        },
+        "boundaries": {
+          "pass": 15
+        },
+        "changes": {}
+      },
+      {
+        "report": {
+          "file": "joint-blocks-cpu/block-4/comparison.json",
+          "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6"
+        },
+        "outcomes": {
+          "status": "pass",
+          "semantic_status": "pass",
+          "numeric_status": "pass",
+          "frame_status": "pass"
+        },
+        "boundaries": {
+          "pass": 15
+        },
+        "changes": {}
+      }
+    ],
+    "all_initial_and_discrete_equal": true,
+    "deterministic_contacts": false,
+    "verified_metrics": 12,
+    "equal_to_public_r2": {
+      "trajectory_arrays": 176,
+      "matching_runs": 16,
+      "frame_arrays": 104
+    },
+    "by_world": {
+      "identical_body_comparisons": 231,
+      "unique_body_poses": 9,
+      "mismatches": [],
+      "cd_world_contradictions": [],
+      "cd_changed_scalars": {
+        "front_rgb": 0,
+        "front_depth": 0,
+        "front_pointcloud": 0,
+        "front_segmentation": 0,
+        "wrist_rgb": 0,
+        "wrist_depth": 0,
+        "wrist_pointcloud": 0,
+        "wrist_segmentation": 0,
+        "wrist_camera_to_world": 0,
+        "front_camera_to_world": 0,
+        "hand_pose": 0,
+        "wrist_expected": 0,
+        "front_expected": 0
+      },
+      "cd_max_abs": {
+        "front_rgb": 0,
+        "front_depth": 0,
+        "front_pointcloud": 0,
+        "front_segmentation": 0,
+        "wrist_rgb": 0,
+        "wrist_depth": 0,
+        "wrist_pointcloud": 0,
+        "wrist_segmentation": 0,
+        "wrist_camera_to_world": 0,
+        "front_camera_to_world": 0,
+        "hand_pose": 0,
+        "wrist_expected": 0,
+        "front_expected": 0
+      },
+      "repeated_changed_scalars": {
+        "front_rgb": 0,
+        "front_depth": 0,
+        "front_pointcloud": 0,
+        "front_segmentation": 0,
+        "wrist_rgb": 0,
+        "wrist_depth": 0,
+        "wrist_pointcloud": 0,
+        "wrist_segmentation": 0,
+        "wrist_camera_to_world": 0,
+        "front_camera_to_world": 0,
+        "hand_pose": 0,
+        "wrist_expected": 0,
+        "front_expected": 0
+      },
+      "status_by_boundary": {
+        "pass": 60
+      }
+    }
+  },
+  "qa_follow_up": {
+    "commit": "199e29af7eb5d52520dd3aadbad4e799a72a5e83",
+    "tree": "92d24364becec5043ce49acbc335f22f5a9f55b0",
+    "reproduction": "e23a82a4c648282759a51d914484903a8a1555e8",
+    "checks": {
+      "qa_passed": 137,
+      "probe_passed_per_python": 48,
+      "ruff_files": 17,
+      "pyright": {
+        "filesAnalyzed": 26,
+        "errorCount": 0,
+        "warningCount": 0,
+        "informationCount": 0
+      }
+    },
+    "previous_fault_reproduction": {
+      "file": "post-red.log",
+      "sha256": "74f48a528ba8e5a09df34f05c8d3a8f95185cda2f79342d65a1c4ce43f2bcecf"
+    },
+    "initial_implementation_attempt": {
+      "file": "post-test1.log",
+      "sha256": "d33e98c3b4a973e9a3d4c2292b97b5ebfeec47a24e9daf06d8ac4d8ec1cf46c3"
+    },
+    "static_world_changed_pixel": {
+      "exit": 1,
+      "status": "fail",
+      "report": {
+        "file": "post-commit-world/cuda/comparison.json",
+        "sha256": "d3ec3d222f14de176d1fbcfa9e5ce9798ada2dce2687da6570a9998edf4529eb"
+      }
+    },
+    "archive_controls": {
+      "cpu-wrist_pose": {
+        "compare": 1,
+        "status": "fail"
+      },
+      "cpu-short": {
+        "compare": 1,
+        "status": "incomplete"
+      },
+      "cpu-pixel": {
+        "compare": 1,
+        "status": "fail"
+      },
+      "cpu-grasp": {
+        "compare": 1,
+        "status": "fail"
+      },
+      "cpu-reward": {
+        "compare": 1,
+        "status": "fail",
+        "independent": 1
+      },
+      "cpu-event": {
+        "compare": 1,
+        "status": "fail",
+        "independent": 1
+      },
+      "cpu-world_pixel": {
+        "compare": 1,
+        "status": "fail",
+        "equal_worlds": [
+          true,
+          true
+        ],
+        "frame_status": "fail"
+      },
+      "cuda-wrist_pose": {
+        "compare": 1,
+        "status": "fail"
+      },
+      "cuda-short": {
+        "compare": 1,
+        "status": "incomplete"
+      },
+      "cuda-pixel": {
+        "compare": 1,
+        "status": "fail"
+      },
+      "cuda-grasp": {
+        "compare": 1,
+        "status": "fail"
+      },
+      "cuda-reward": {
+        "compare": 1,
+        "status": "fail",
+        "independent": 1
+      },
+      "cuda-event": {
+        "compare": 1,
+        "status": "fail",
+        "independent": 1
+      },
+      "cuda-world_pixel": {
+        "compare": 2,
+        "status": "review",
+        "equal_worlds": [
+          false,
+          false
+        ],
+        "frame_status": "review"
+      }
+    },
+    "fresh_cpu_contrast": {
+      "sources": {
+        "file": "post-contrast/sources.json",
+        "sha256": "4261cc0bac8fe78a9ece4bdfab1f10e1818bca527bcebbca8e36203b2b5070af"
+      },
+      "probe_sha256": "20ce830876cfe85066dc0361a97df087f3bb8c911698920ae754fd37a2f1a3ec",
+      "unchanged": true,
+      "comparison": {
+        "file": "post-contrast/cpu/comparison.json",
+        "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6"
+      }
+    },
+    "offline_rechecks": {
+      "cpu-final/cpu": {
+        "exit": 0,
+        "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6",
+        "status": "pass",
+        "unchanged": true
+      },
+      "joint-integration/cpu": {
+        "exit": 0,
+        "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6",
+        "status": "pass",
+        "unchanged": true
+      },
+      "joint-integration/cuda": {
+        "exit": 2,
+        "sha256": "5ae912987f63ebafbf6c4eb3d4bc6221de91215de39ac951a375f68f212e1bcd",
+        "status": "review",
+        "unchanged": true
+      },
+      "joint-blocks-cpu/block-1": {
+        "exit": 0,
+        "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6",
+        "status": "pass",
+        "unchanged": true
+      },
+      "joint-blocks-cpu/block-2": {
+        "exit": 0,
+        "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6",
+        "status": "pass",
+        "unchanged": true
+      },
+      "joint-blocks-cpu/block-3": {
+        "exit": 0,
+        "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6",
+        "status": "pass",
+        "unchanged": true
+      },
+      "joint-blocks-cpu/block-4": {
+        "exit": 0,
+        "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6",
+        "status": "pass",
+        "unchanged": true
+      },
+      "joint-blocks/block-1": {
+        "exit": 2,
+        "sha256": "a8f8ea1aaee525392515e21af2cf622a3d812a266c29eaecc650dcc45cf92ea8",
+        "status": "review",
+        "unchanged": true
+      },
+      "joint-blocks/block-2": {
+        "exit": 2,
+        "sha256": "3fc08a2a192167a94a504632cc7595f7f3b055232d9b93d75861b7532e20d5c6",
+        "status": "review",
+        "unchanged": true
+      },
+      "joint-blocks/block-3": {
+        "exit": 2,
+        "sha256": "f7f4be163059c47fb8e3370adbb0a6a67ce70a4c5b5eb36a92b9e2790f868d5a",
+        "status": "review",
+        "unchanged": true
+      },
+      "joint-blocks/block-4": {
+        "exit": 2,
+        "sha256": "351f02a7e6314f8b5d9f7a6daca154e5b02950e21e9399afda9da21d687d3bd5",
+        "status": "review",
+        "unchanged": true
+      }
+    }
+  },
+  "cuda_blocks": {
+    "qa": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+    "target": "347d5f93d40f37c100d3a247a4f984c595ccf696",
+    "tree": "69e1c220ac1965607c4e65a8102e2b0cedecfd94",
+    "device": "cuda",
+    "python": "3.12.11",
+    "probe": "37cc29f0048babf8631a7e5de67310e38c3501bd8e63f06ec01ead83626b06a0",
+    "plan": {
+      "file": "joint-blocks/plan.json",
+      "sha256": "6c1f6945f6d471dc987f165602b42af540ad73c98273b204f24a79acf2766077"
+    },
+    "orders": [
+      "ABDC",
+      "BCAD",
+      "CDBA",
+      "DACB"
+    ],
+    "summary": {
+      "file": "joint-blocks/summary.json",
+      "sha256": "970f14d817f996d7c406ce651bcfd8dc6e02d4f0030295d61cc364efa0f76909"
+    },
+    "trials": 16,
+    "trial_receipts_digest": "5e3fd89337040eb733bb6b6c110c04204bf7031cfe858aa671ce6bb51ebe88b6",
+    "blocked_attempts": 1,
+    "outcomes": {
+      "status": "review",
+      "semantic_status": "pass",
+      "numeric_status": "review"
+    },
+    "independent": {
+      "reward_evaluations": 384,
+      "reward_max_abs": 0.0,
+      "hits": 2773760,
+      "views": 640,
+      "pose": 1.396627021810204e-07,
+      "pixel": 2.2196535304885856e-05,
+      "xyz_m": 2.657344133627504e-07,
+      "depth_m": 2.4858909286606945e-07
+    },
+    "blocks": [
+      {
+        "report": {
+          "file": "joint-blocks/block-1/comparison.json",
+          "sha256": "a8f8ea1aaee525392515e21af2cf622a3d812a266c29eaecc650dcc45cf92ea8"
+        },
+        "outcomes": {
+          "status": "review",
+          "semantic_status": "pass",
+          "numeric_status": "review",
+          "frame_status": "review"
+        },
+        "boundaries": {
+          "pass": 13,
+          "review": 7
+        },
+        "changes": {
+          "wrist_depth": 25,
+          "wrist_pointcloud": 64,
+          "front_depth": 12,
+          "front_pointcloud": 27,
+          "hand_pose": 1,
+          "wrist_expected": 1
+        }
+      },
+      {
+        "report": {
+          "file": "joint-blocks/block-2/comparison.json",
+          "sha256": "3fc08a2a192167a94a504632cc7595f7f3b055232d9b93d75861b7532e20d5c6"
+        },
+        "outcomes": {
+          "status": "review",
+          "semantic_status": "pass",
+          "numeric_status": "review",
+          "frame_status": "review"
+        },
+        "boundaries": {
+          "pass": 6,
+          "review": 14
+        },
+        "changes": {
+          "wrist_depth": 45,
+          "wrist_pointcloud": 116,
+          "front_depth": 9,
+          "front_pointcloud": 20
+        }
+      },
+      {
+        "report": {
+          "file": "joint-blocks/block-3/comparison.json",
+          "sha256": "f7f4be163059c47fb8e3370adbb0a6a67ce70a4c5b5eb36a92b9e2790f868d5a"
+        },
+        "outcomes": {
+          "status": "review",
+          "semantic_status": "pass",
+          "numeric_status": "review",
+          "frame_status": "review"
+        },
+        "boundaries": {
+          "pass": 9,
+          "review": 11
+        },
+        "changes": {
+          "wrist_depth": 38,
+          "wrist_pointcloud": 95,
+          "front_depth": 12,
+          "front_pointcloud": 27,
+          "hand_pose": 2,
+          "wrist_expected": 2
+        }
+      },
+      {
+        "report": {
+          "file": "joint-blocks/block-4/comparison.json",
+          "sha256": "351f02a7e6314f8b5d9f7a6daca154e5b02950e21e9399afda9da21d687d3bd5"
+        },
+        "outcomes": {
+          "status": "review",
+          "semantic_status": "pass",
+          "numeric_status": "review",
+          "frame_status": "review"
+        },
+        "boundaries": {
+          "pass": 10,
+          "review": 10
+        },
+        "changes": {
+          "wrist_depth": 34,
+          "wrist_pointcloud": 84,
+          "front_depth": 7,
+          "front_pointcloud": 16,
+          "hand_pose": 1,
+          "wrist_expected": 1
+        }
+      }
+    ],
+    "all_initial_and_discrete_equal": true,
+    "deterministic_contacts": false,
+    "verified_metrics": 12,
+    "metrics": {
+      "reward": {
+        "status": "pass",
+        "controls": {
+          "A": {
+            "outside": {
+              "rebuilt": 0,
+              "restored": 0
+            },
+            "span_max": 0.0
+          },
+          "B": {
+            "outside": {
+              "rebuilt": 0,
+              "restored": 0
+            },
+            "span_max": 0.0
+          },
+          "C": {
+            "outside": {
+              "rebuilt": 0,
+              "restored": 0
+            },
+            "span_max": 0.0
+          },
+          "D": {
+            "outside": {
+              "rebuilt": 0,
+              "restored": 0
+            },
+            "span_max": 0.0
+          }
+        },
+        "pairs": {
+          "AB": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 0.0,
+            "paired_max": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "AC": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 0.0,
+            "paired_max": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "AD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 0.0,
+            "paired_max": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "BD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 0.0,
+            "paired_max": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "CD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 0.0,
+            "paired_max": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "body_q": {
+        "status": "review",
+        "controls": {
+          "A": {
+            "outside": {
+              "rebuilt": 12,
+              "restored": 13
+            },
+            "span_max": 1.862645149230957e-09
+          },
+          "B": {
+            "outside": {
+              "rebuilt": 12,
+              "restored": 12
+            },
+            "span_max": 3.2429482432760892e-09
+          },
+          "C": {
+            "outside": {
+              "rebuilt": 23,
+              "restored": 10
+            },
+            "span_max": 1.862645149230957e-09
+          },
+          "D": {
+            "outside": {
+              "rebuilt": 17,
+              "restored": 16
+            },
+            "span_max": 2.275236332671682e-09
+          }
+        },
+        "pairs": {
+          "AB": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 3.5948659327100785e-10,
+            "paired_max": [
+              2.2269248667328156e-09,
+              1.1023206791804796e-09,
+              1.862645149230957e-09,
+              1.89301763153793e-09
+            ]
+          },
+          "AC": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 3.9832759313185306e-10,
+            "paired_max": [
+              1.1023206791804796e-09,
+              1.862645149230957e-09,
+              1.862645149230957e-09,
+              1.3969838619232178e-09
+            ]
+          },
+          "AD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 4.0733640765955315e-10,
+            "paired_max": [
+              1.1023206791804796e-09,
+              2.0034081060771314e-09,
+              1.89301763153793e-09,
+              1.3969838619232178e-09
+            ]
+          },
+          "BD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 4.641628331691905e-10,
+            "paired_max": [
+              2.7920107337209288e-09,
+              2.707837620796738e-09,
+              1.89301763153793e-09,
+              1.89301763153793e-09
+            ]
+          },
+          "CD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 3.8101469895801543e-10,
+            "paired_max": [
+              6.102508984251465e-10,
+              1.862645149230957e-09,
+              1.5098005623492838e-09,
+              1.3969838619232178e-09
+            ]
+          }
+        }
+      },
+      "body_qd": {
+        "status": "review",
+        "controls": {
+          "A": {
+            "outside": {
+              "rebuilt": 343,
+              "restored": 138
+            },
+            "span_max": 2.501678295629972e-07
+          },
+          "B": {
+            "outside": {
+              "rebuilt": 409,
+              "restored": 395
+            },
+            "span_max": 4.424508688316564e-07
+          },
+          "C": {
+            "outside": {
+              "rebuilt": 437,
+              "restored": 149
+            },
+            "span_max": 4.2174139025519253e-07
+          },
+          "D": {
+            "outside": {
+              "rebuilt": 272,
+              "restored": 306
+            },
+            "span_max": 4.424508688316564e-07
+          }
+        },
+        "pairs": {
+          "AB": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 7.934173851253945e-08,
+            "paired_max": [
+              2.501678295629972e-07,
+              2.501678295629972e-07,
+              1.4901161193847656e-07,
+              4.424508688316564e-07
+            ]
+          },
+          "AC": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 8.683480956506173e-08,
+            "paired_max": [
+              2.501678295629972e-07,
+              2.501678295629972e-07,
+              4.2174139025519253e-07,
+              2.501678295629972e-07
+            ]
+          },
+          "AD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 8.362336245681945e-08,
+            "paired_max": [
+              2.501678295629972e-07,
+              2.501678295629972e-07,
+              4.424508688316564e-07,
+              1.4901161193847656e-07
+            ]
+          },
+          "BD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 1.1784831599470635e-07,
+            "paired_max": [
+              2.501678295629972e-07,
+              2.337151272513438e-07,
+              4.424508688316564e-07,
+              4.424508688316564e-07
+            ]
+          },
+          "CD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 2.7939677238464355e-08,
+            "paired_max": [
+              1.9371509552001953e-07,
+              2.501678295629972e-07,
+              1.341104507446289e-07,
+              2.501678295629972e-07
+            ]
+          }
+        }
+      },
+      "joint_q": {
+        "status": "review",
+        "controls": {
+          "A": {
+            "outside": {
+              "rebuilt": 10,
+              "restored": 13
+            },
+            "span_max": 1.862645149230957e-09
+          },
+          "B": {
+            "outside": {
+              "rebuilt": 12,
+              "restored": 12
+            },
+            "span_max": 3.2429482432760892e-09
+          },
+          "C": {
+            "outside": {
+              "rebuilt": 25,
+              "restored": 13
+            },
+            "span_max": 2.7939677238464355e-09
+          },
+          "D": {
+            "outside": {
+              "rebuilt": 17,
+              "restored": 19
+            },
+            "span_max": 2.7939677238464355e-09
+          }
+        },
+        "pairs": {
+          "AB": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 5.820766091346741e-10,
+            "paired_max": [
+              2.2269248667328156e-09,
+              1.1023206791804796e-09,
+              1.862645149230957e-09,
+              1.89301763153793e-09
+            ]
+          },
+          "AC": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 4.656612873077393e-10,
+            "paired_max": [
+              1.1023206791804796e-09,
+              1.862645149230957e-09,
+              1.862645149230957e-09,
+              2.7939677238464355e-09
+            ]
+          },
+          "AD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 4.656612873077393e-10,
+            "paired_max": [
+              1.1023206791804796e-09,
+              2.0034081060771314e-09,
+              1.89301763153793e-09,
+              1.862645149230957e-09
+            ]
+          },
+          "BD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 4.641628331691905e-10,
+            "paired_max": [
+              2.7920107337209288e-09,
+              2.707837620796738e-09,
+              1.89301763153793e-09,
+              1.89301763153793e-09
+            ]
+          },
+          "CD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 3.8101469895801543e-10,
+            "paired_max": [
+              9.313225746154785e-10,
+              1.862645149230957e-09,
+              1.862645149230957e-09,
+              1.862645149230957e-09
+            ]
+          }
+        }
+      },
+      "joint_qd": {
+        "status": "review",
+        "controls": {
+          "A": {
+            "outside": {
+              "rebuilt": 52,
+              "restored": 30
+            },
+            "span_max": 2.501678295629972e-07
+          },
+          "B": {
+            "outside": {
+              "rebuilt": 68,
+              "restored": 81
+            },
+            "span_max": 4.424508688316564e-07
+          },
+          "C": {
+            "outside": {
+              "rebuilt": 85,
+              "restored": 40
+            },
+            "span_max": 4.2174139025519253e-07
+          },
+          "D": {
+            "outside": {
+              "rebuilt": 33,
+              "restored": 50
+            },
+            "span_max": 4.424508688316564e-07
+          }
+        },
+        "pairs": {
+          "AB": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 7.934173851253945e-08,
+            "paired_max": [
+              2.501678295629972e-07,
+              2.501678295629972e-07,
+              2.505257725715637e-07,
+              4.424508688316564e-07
+            ]
+          },
+          "AC": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 8.683480956506173e-08,
+            "paired_max": [
+              2.501678295629972e-07,
+              2.501678295629972e-07,
+              4.2174139025519253e-07,
+              2.501678295629972e-07
+            ]
+          },
+          "AD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 8.362336245681945e-08,
+            "paired_max": [
+              2.501678295629972e-07,
+              2.501678295629972e-07,
+              4.424508688316564e-07,
+              1.685693860054016e-07
+            ]
+          },
+          "BD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 1.1784831599470635e-07,
+            "paired_max": [
+              2.501678295629972e-07,
+              2.337151272513438e-07,
+              4.424508688316564e-07,
+              4.424508688316564e-07
+            ]
+          },
+          "CD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 2.9802322387695312e-08,
+            "paired_max": [
+              1.7881393432617188e-07,
+              2.501678295629972e-07,
+              1.0682799711503321e-07,
+              2.501678295629972e-07
+            ]
+          }
+        }
+      },
+      "state": {
+        "status": "review",
+        "controls": {
+          "A": {
+            "outside": {
+              "rebuilt": 39,
+              "restored": 29
+            },
+            "span_max": 2.3748725652694702e-07
+          },
+          "B": {
+            "outside": {
+              "rebuilt": 47,
+              "restored": 35
+            },
+            "span_max": 2.4586915969848633e-07
+          },
+          "C": {
+            "outside": {
+              "rebuilt": 58,
+              "restored": 28
+            },
+            "span_max": 1.9744038581848145e-07
+          },
+          "D": {
+            "outside": {
+              "rebuilt": 37,
+              "restored": 53
+            },
+            "span_max": 1.601874828338623e-07
+          }
+        },
+        "pairs": {
+          "AB": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 4.470348358154297e-08,
+            "paired_max": [
+              9.499490261077881e-08,
+              1.4994293451309204e-07,
+              2.505257725715637e-07,
+              2.1047890186309814e-07
+            ]
+          },
+          "AC": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 2.3283064365386963e-08,
+            "paired_max": [
+              1.2852251529693604e-07,
+              8.940696716308594e-08,
+              1.4994293451309204e-07,
+              1.3969838619232178e-07
+            ]
+          },
+          "AD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 3.725290298461914e-08,
+            "paired_max": [
+              1.30385160446167e-07,
+              8.940696716308594e-08,
+              1.3317912817001343e-07,
+              1.685693860054016e-07
+            ]
+          },
+          "BD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 2.0489096641540527e-08,
+            "paired_max": [
+              1.043081283569336e-07,
+              1.043081283569336e-07,
+              1.2665987014770508e-07,
+              1.043081283569336e-07
+            ]
+          },
+          "CD": {
+            "disjoint_count": 0,
+            "gap_max": 0.0,
+            "max_abs_mean_delta": 2.9802322387695312e-08,
+            "paired_max": [
+              1.7881393432617188e-07,
+              5.960464477539063e-08,
+              6.984919309616089e-08,
+              1.695007085800171e-07
+            ]
+          }
+        }
+      }
+    },
+    "physical_card_identity": "43503bbca019146c0a70ae4b014bab91d1949de6facc2c5c3509acc1c34975c5",
+    "gpu": 2,
+    "name": "NVIDIA GeForce RTX 5090",
+    "driver": "580.95.05",
+    "memory_MiB_before": [
+      23,
+      23
+    ],
+    "utilization_pct_before": [
+      0,
+      1
+    ],
+    "attempt_exit_codes": [
+      3,
+      2
+    ],
+    "by_world": {
+      "identical_body_comparisons": 165,
+      "unique_body_poses": 155,
+      "mismatches": [],
+      "cd_world_contradictions": [],
+      "cd_changed_scalars": {
+        "front_rgb": 0,
+        "front_depth": 40,
+        "front_pointcloud": 90,
+        "front_segmentation": 0,
+        "wrist_rgb": 0,
+        "wrist_depth": 142,
+        "wrist_pointcloud": 359,
+        "wrist_segmentation": 0,
+        "wrist_camera_to_world": 0,
+        "front_camera_to_world": 0,
+        "hand_pose": 4,
+        "wrist_expected": 4,
+        "front_expected": 0
+      },
+      "cd_max_abs": {
+        "front_rgb": 0,
+        "front_depth": 1.1920928955078125e-07,
+        "front_pointcloud": 1.7881393432617188e-07,
+        "front_segmentation": 0,
+        "wrist_rgb": 0,
+        "wrist_depth": 1.7881393432617188e-07,
+        "wrist_pointcloud": 1.7881393432617188e-07,
+        "wrist_segmentation": 0,
+        "wrist_camera_to_world": 0,
+        "front_camera_to_world": 0,
+        "hand_pose": 4.656612873077393e-10,
+        "wrist_expected": 4.656612873077393e-10,
+        "front_expected": 0
+      },
+      "repeated_changed_scalars": {
+        "front_rgb": 0,
+        "front_depth": 56,
+        "front_pointcloud": 124,
+        "front_segmentation": 0,
+        "wrist_rgb": 0,
+        "wrist_depth": 259,
+        "wrist_pointcloud": 658,
+        "wrist_segmentation": 0,
+        "wrist_camera_to_world": 0,
+        "front_camera_to_world": 0,
+        "hand_pose": 10,
+        "wrist_expected": 10,
+        "front_expected": 0
+      },
+      "status_by_boundary": {
+        "pass": 38,
+        "review": 42
+      }
+    },
+    "blocked_before_indices": [
+      0
+    ]
+  },
+  "limits": [
+    "Only one 2-world PickCube trajectory, seeds 2800 and 45, three actions",
+    "No actual grasp episode",
+    "Descriptive CUDA data only. No causal or equivalence claim.",
+    "No new full physics rerun by QA, release decision, Menagerie, long soak or large training",
+    "The post-freeze verification reused CUDA data. No new CUDA execution with that probe."
+  ]
+}

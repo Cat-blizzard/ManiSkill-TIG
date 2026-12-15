@@ -1,0 +1,841 @@
+{
+  "schema": 1,
+  "scope": "R3 QA runner on the public R2 runtime. CPU only. No remote workflow.",
+  "date_local": "2026-12-16",
+  "time_zone": "Asia/Shanghai",
+  "runner": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+  "runner_tree": "f9055146f6d73147e14cd65f4bc9f3c9ba84baaa",
+  "target": "5c8284c37463d1395c735dcede100c0eebc04188",
+  "target_tree": "7ad9f6fca6e93f80831a095109c88e8cab676a55",
+  "status": "pass",
+  "evidence_root": "results/ms4-qa-r3-20261216",
+  "platform": {
+    "cpu": "Intel(R) Xeon(R) Platinum 8481C",
+    "host": "Ubuntu 22.04.5",
+    "isolated_user_space": "Ubuntu 24.04.5, unprivileged bubblewrap, no NVIDIA device nodes",
+    "uv": "0.11.14",
+    "system_packages_sha256": "e6969571d6c72b50fc0c3658cc13599af3ea0b9f42596632de0d17405dbec5c1",
+    "workflow": "manual CPU only, shell commands executed locally, no GitHub Actions dispatch"
+  },
+  "checks": {
+    "pytest": 227,
+    "ruff_files": 17,
+    "default_pyright": {
+      "filesAnalyzed": 175,
+      "errorCount": 0,
+      "warningCount": 0
+    },
+    "focused_pyright": {
+      "filesAnalyzed": 26,
+      "errorCount": 0,
+      "warningCount": 0
+    }
+  },
+  "final_profiles_with_private_warp_cache": [
+    {
+      "qa": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+      "python": "3.11.13",
+      "profile": "fast",
+      "status": "pass",
+      "report": {
+        "file": "job-final-fast11/final-fast11/report.json",
+        "sha256": "73b68c75c81ac3054823dd5e958b9ea7399e3d90419dc14320e787152b7ed2c8"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 214
+        },
+        "deselected": 8,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "be3c10f464c099d28a292d307c42a9028a5be37491b895c4c4e0a49151e79831"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.4.6",
+        "pytest": "9.1.1",
+        "scipy": "1.17.1",
+        "warp-lang": "1.19.0"
+      }
+    },
+    {
+      "qa": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+      "python": "3.12.11",
+      "profile": "fast",
+      "status": "pass",
+      "report": {
+        "file": "job-final-fast12/final-fast12/report.json",
+        "sha256": "d7648cd5a7df071eb6e09f5d00eb022efa06566e9caaff0ccce869264ce2e188"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 214
+        },
+        "deselected": 8,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "609825717526e452e1d47df79418904f393d24cebc9600416dc082bd3ac3ecd5"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.5.1",
+        "pytest": "9.1.1",
+        "scipy": "1.18.1",
+        "warp-lang": "1.19.0"
+      }
+    },
+    {
+      "qa": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+      "python": "3.13.5",
+      "profile": "fast",
+      "status": "pass",
+      "report": {
+        "file": "job-final-fast13/final-fast13/report.json",
+        "sha256": "6ce9b4f42438084aa39b3fa8e2bed3b343b0ac18e9b6881bca87ba1ded0d875a"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 214
+        },
+        "deselected": 8,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "96d7ea60169b2a5f75d2875089d77907dd9f8cbf5f41aeba46011d408756f372"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.5.1",
+        "pytest": "9.1.1",
+        "scipy": "1.18.1",
+        "warp-lang": "1.19.0"
+      }
+    },
+    {
+      "qa": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+      "python": "3.11.13",
+      "profile": "standard",
+      "status": "pass",
+      "report": {
+        "file": "job-final-std11/final-std11/report.json",
+        "sha256": "202097541b253b7e453f02ee05c65946ec3e94ea995917dd6cfb489788daf09d"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 1251,
+          "xfail": 1
+        },
+        "deselected": 107,
+        "warnings": {
+          "NewtonWarning": 6,
+          "UserWarning": 8
+        },
+        "sha256": "d2d5a3e691a73e54ed649ca3db76028b51e71e819e3c55263bbd9538582ebbc2"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.4.6",
+        "pytest": "9.1.1",
+        "scipy": "1.17.1",
+        "torch": "2.7.1+cpu",
+        "warp-lang": "1.19.0"
+      },
+      "ppo": {
+        "outcomes": {
+          "pass": 32
+        },
+        "deselected": 0,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "fb799d9502c2229c640829e0cdb4df964d3579e8db482fb1ccca0f0baf90bb9b"
+      },
+      "wheel": {
+        "package_files": 180,
+        "assets": 65,
+        "locked_deps": false,
+        "sha256": "0da290a63678a2f27605869931dd9b4b083633d2ae7de4f0a4c10fbc5807d675",
+        "status": "passed"
+      },
+      "stability_cpu": {
+        "median_env_steps_per_s": 32.5173,
+        "max_sampled_rss_mib": 648.0117,
+        "closed_delta_rss_mib": 2.3398,
+        "max_sampled_fds": 6,
+        "closed_delta_fds": 0
+      }
+    },
+    {
+      "qa": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+      "python": "3.12.11",
+      "profile": "standard",
+      "status": "pass",
+      "report": {
+        "file": "job-final-std12/final-std12/report.json",
+        "sha256": "e639799b1f7d5eebb81604f769e188bf6ee3462ce9b11403d614b6631c94f738"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 1251,
+          "xfail": 1
+        },
+        "deselected": 107,
+        "warnings": {
+          "NewtonWarning": 6,
+          "UserWarning": 8
+        },
+        "sha256": "c1caf7b2aa62c8d699f0a7967cb7b46c23a426b93048500d164da936746064c2"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.5.1",
+        "pytest": "9.1.1",
+        "scipy": "1.18.1",
+        "torch": "2.7.1+cpu",
+        "warp-lang": "1.19.0"
+      },
+      "ppo": {
+        "outcomes": {
+          "pass": 32
+        },
+        "deselected": 0,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "954dea679b3feea0bb1f46e33f50c492068be5cd99dcca8f11015f26a14f5de7"
+      },
+      "wheel": {
+        "package_files": 180,
+        "assets": 65,
+        "locked_deps": false,
+        "sha256": "0da290a63678a2f27605869931dd9b4b083633d2ae7de4f0a4c10fbc5807d675",
+        "status": "passed"
+      },
+      "stability_cpu": {
+        "median_env_steps_per_s": 45.6557,
+        "max_sampled_rss_mib": 647.7188,
+        "closed_delta_rss_mib": 5.1328,
+        "max_sampled_fds": 6,
+        "closed_delta_fds": 0
+      }
+    },
+    {
+      "qa": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+      "python": "3.13.5",
+      "profile": "standard",
+      "status": "pass",
+      "report": {
+        "file": "job-final-std13/final-std13/report.json",
+        "sha256": "db05883845838e6e7a6d60c188c4a24d4900894e24215f56ede9c2385a48c4d6"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 1251,
+          "xfail": 1
+        },
+        "deselected": 107,
+        "warnings": {
+          "NewtonWarning": 6,
+          "UserWarning": 8
+        },
+        "sha256": "b5310436cd18472bba53bfe347ea9ae933253d2a88984f9ad939d332488e34a9"
+      },
+      "packages": {
+        "PyOpenGL": "3.1.10",
+        "gymnasium": "1.3.0",
+        "mujoco": "3.17.0",
+        "mujoco-warp": "3.17.0",
+        "newton": "1.8.0",
+        "numpy": "2.5.1",
+        "pytest": "9.1.1",
+        "scipy": "1.18.1",
+        "torch": "2.7.1+cpu",
+        "warp-lang": "1.19.0"
+      },
+      "ppo": {
+        "outcomes": {
+          "pass": 32
+        },
+        "deselected": 0,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "22e7835addfb441520d0a57cea00cfcdfa0318da7eb032e0a4cf111f111b795e"
+      },
+      "wheel": {
+        "package_files": 180,
+        "assets": 65,
+        "locked_deps": false,
+        "sha256": "0da290a63678a2f27605869931dd9b4b083633d2ae7de4f0a4c10fbc5807d675",
+        "status": "passed"
+      },
+      "stability_cpu": {
+        "median_env_steps_per_s": 43.4769,
+        "max_sampled_rss_mib": 658.6172,
+        "closed_delta_rss_mib": 5.0078,
+        "max_sampled_fds": 6,
+        "closed_delta_fds": 0
+      }
+    }
+  ],
+  "prior_profiles_fresh_warp_cache": [
+    {
+      "qa": "be8366f82d820e00976543b5047ae2fceffe576a",
+      "python": "3.11.13",
+      "profile": "fast",
+      "status": "pass",
+      "report": {
+        "file": "job-nfast11/nfast11/report.json",
+        "sha256": "23e4592a063aa9ddb7cce693ccf460642c2687503e7e95f17c7c15a65313c694"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 206
+        },
+        "deselected": 8,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "ef8da3d7ecae3af38bf842e65d626b5dd0c8426db05a8e34ad803d809d8c54ed"
+      }
+    },
+    {
+      "qa": "be8366f82d820e00976543b5047ae2fceffe576a",
+      "python": "3.12.11",
+      "profile": "fast",
+      "status": "pass",
+      "report": {
+        "file": "job-nfast12/nfast12/report.json",
+        "sha256": "99c79f68faeed09b0c91370ce8caf18c6bc5cfdf1e5e74e536a54ecf15bab58b"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 206
+        },
+        "deselected": 8,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "1340f1b668b62a13cfceab0dc40ebf11ae5a4097b8c675c6f76a7fd637b33d9c"
+      }
+    },
+    {
+      "qa": "be8366f82d820e00976543b5047ae2fceffe576a",
+      "python": "3.13.5",
+      "profile": "fast",
+      "status": "pass",
+      "report": {
+        "file": "job-nfast13/nfast13/report.json",
+        "sha256": "23c147950141bd8fdd2ddba0d7594d389b9ca87fdbd14fc10528268f7a743826"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 206
+        },
+        "deselected": 8,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "e0d483d46d61d143c800cf8f9be4151a410b804d5d88c0c5152abe160bf19c27"
+      }
+    },
+    {
+      "qa": "16403c30421ee720a0bb721aa7ff3c520a08adec",
+      "python": "3.11.13",
+      "profile": "standard",
+      "status": "pass",
+      "report": {
+        "file": "job-nstd11/nstd11/report.json",
+        "sha256": "fc9d56807dfc9d71c265fc47b74554e5bfdd22e982ca66fc90a947329b708114"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 1231,
+          "xfail": 1
+        },
+        "deselected": 107,
+        "warnings": {
+          "NewtonWarning": 6,
+          "UserWarning": 8
+        },
+        "sha256": "e4add3878c9ea30b016acc2bdea9f5cf060217434a9798b32a3c3c48ac7d5a4d"
+      },
+      "ppo": {
+        "outcomes": {
+          "pass": 32
+        },
+        "deselected": 0,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "9ebce3898e78cc611f490f3d033481cba98885129db379ebed0573f428ea13aa"
+      }
+    },
+    {
+      "qa": "16403c30421ee720a0bb721aa7ff3c520a08adec",
+      "python": "3.12.11",
+      "profile": "standard",
+      "status": "pass",
+      "report": {
+        "file": "job-nstd12/nstd12/report.json",
+        "sha256": "12d606184947507f79ea8b1be111b3a79777da5d7082e4ad9bcc2b69541c5c5a"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 1231,
+          "xfail": 1
+        },
+        "deselected": 107,
+        "warnings": {
+          "NewtonWarning": 6,
+          "UserWarning": 8
+        },
+        "sha256": "771e866bf031571803963c93bec2bc1fe0d2e9619b9dc3e6569d2bdde121eec3"
+      },
+      "ppo": {
+        "outcomes": {
+          "pass": 32
+        },
+        "deselected": 0,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "e7bfd740466e2f839ffbf56957dcf3801ba0378aa12db3ed9ea8809e83d595ec"
+      }
+    },
+    {
+      "qa": "16403c30421ee720a0bb721aa7ff3c520a08adec",
+      "python": "3.13.5",
+      "profile": "standard",
+      "status": "pass",
+      "report": {
+        "file": "job-nstd13/nstd13/report.json",
+        "sha256": "4a4000c57334bf4a793cbd21848f2cbc84def9e3d2a8b7352b4dd5e6de72bb9f"
+      },
+      "cpu": {
+        "outcomes": {
+          "pass": 1231,
+          "xfail": 1
+        },
+        "deselected": 107,
+        "warnings": {
+          "NewtonWarning": 6,
+          "UserWarning": 8
+        },
+        "sha256": "bcdabd26847dd2e3cea258185d031da2e23f11634279fa44f58ad40a556cb42a"
+      },
+      "ppo": {
+        "outcomes": {
+          "pass": 32
+        },
+        "deselected": 0,
+        "warnings": {
+          "UserWarning": 2
+        },
+        "sha256": "44b79a9b0f2b20e938b99bebaf1cc2913a05641abfb39528378d51ff2c6b854e"
+      }
+    }
+  ],
+  "prior_proxy_failures": [
+    {
+      "file": "std11/report.json",
+      "sha256": "a8661e84db9a93df53e1acd6d9b350b2a26bf22bb963d11af0340992bdeb17cd"
+    },
+    {
+      "file": "std12/report.json",
+      "sha256": "dea5961dbdb1eafc91668e8ed147bfb2e9eb77707092aa7726ca16d1ce5aa751"
+    },
+    {
+      "file": "std13/report.json",
+      "sha256": "b7fc49a9c5828a50688164d2aa2ff5b0a15a92929b63ac28e566dcf3e2f6e1ab"
+    }
+  ],
+  "integration_cpu": {
+    "runner": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+    "status": "pass",
+    "report": {
+      "file": "cpu-final/report.json",
+      "sha256": "9401d1fe09a5b538cd15654f79226f19edd7df2831dc698e8bd29a059697c96a"
+    },
+    "modules": {
+      "outcomes": {
+        "pass": 501
+      },
+      "deselected": 53,
+      "warnings": {
+        "NewtonWarning": 2,
+        "UserWarning": 6
+      },
+      "sha256": "8026e502dbd69536f1613635fe3646f6612490a8eb1336a2b01edec2b71ef7af"
+    },
+    "sources": {
+      "file": "cpu-final/sources.json",
+      "sha256": "fc83bd10519901dc4b4d805975f077c69b550bd9a14750451308daa970e39034"
+    },
+    "comparison": {
+      "file": "cpu-final/cpu/comparison.json",
+      "sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6"
+    },
+    "raw_probe_sha256": "37cc29f0048babf8631a7e5de67310e38c3501bd8e63f06ec01ead83626b06a0",
+    "optical_and_reward_check": {
+      "file": "cpu-final/independent-cpu.json",
+      "sha256": "e05c903e3262caede35ff6a512cc7aeaac057875fdce5bfeab60d9f37ce9de0b"
+    },
+    "physics": {
+      "A": {
+        "events": 18,
+        "reward_max_abs": 0.0,
+        "success": 3,
+        "grasp": 0
+      },
+      "B": {
+        "events": 18,
+        "reward_max_abs": 0.0,
+        "success": 3,
+        "grasp": 0
+      },
+      "C": {
+        "events": 18,
+        "reward_max_abs": 0.0,
+        "success": 3,
+        "grasp": 0
+      },
+      "D": {
+        "events": 18,
+        "reward_max_abs": 0.0,
+        "success": 3,
+        "grasp": 0
+      }
+    },
+    "camera": {
+      "views": 120,
+      "hits": 520080,
+      "pose": 1.7568130750156286e-07,
+      "pixel": 2.1846323853047522e-05,
+      "xyz_m": 3.901107072934451e-07,
+      "depth_m": 3.1289522217647914e-07
+    },
+    "assets": {
+      "panda": "sha256-28738736bf4650018405f4caf6a13b2a3558cf1577b9ebb63159bfe8303f995c",
+      "table": "sha256-49eb17cb4b6fb8e4ebe370aae8938230b5987cde03d5e16040e053b177054d2d"
+    }
+  },
+  "r2_archive": {
+    "scope": "R2 evidence audit only. Isolated CPU limit rerun. No new suite.",
+    "qa": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096",
+    "reports": {
+      "quick": {
+        "sha256": "89f0b15ec485ca62638db0be4f1719ff8eff7fc5ee56b23a37c7d329bbd6f417",
+        "checks": 68,
+        "status": {
+          "exceeds": 22,
+          "pass": 27,
+          "recorded": 19
+        },
+        "limits": [
+          {
+            "check": "MS4 limit, native solref (0.02 s, 1)",
+            "count": 3,
+            "violations": 3,
+            "scoped_explanations": 0,
+            "unsettled": 1
+          },
+          {
+            "check": "MS4 limit, ke 1e5, critical",
+            "count": 3,
+            "violations": 3,
+            "scoped_explanations": 3,
+            "unsettled": 1
+          }
+        ],
+        "unscored": {
+          "exceeds": 20,
+          "pass": 27
+        },
+        "unexplained": 5,
+        "earlier_header": "31d901be7654",
+        "earlier_status_regressions": 0,
+        "earlier_paired_metrics": 0
+      },
+      "full": {
+        "sha256": "97eaf5da82d3101c62679d40234ee2fbc5fea30f061c078db2cc08ec7e8515ff",
+        "checks": 197,
+        "status": {
+          "exceeds": 47,
+          "pass": 106,
+          "recorded": 44
+        },
+        "limits": [
+          {
+            "check": "MS4 limit, native solref (0.02 s, 1)",
+            "count": 81,
+            "violations": 63,
+            "scoped_explanations": 0,
+            "unsettled": 27
+          },
+          {
+            "check": "MS4 limit, ke 1e5, critical",
+            "count": 81,
+            "violations": 75,
+            "scoped_explanations": 75,
+            "unsettled": 27
+          }
+        ],
+        "unscored": {
+          "exceeds": 45,
+          "pass": 106
+        },
+        "unexplained": 27,
+        "earlier_header": "5c12f2e4c2e4",
+        "earlier_status_regressions": 0,
+        "earlier_paired_metrics": 0
+      }
+    },
+    "quick_cpu_scores_equal": 6
+  },
+  "r2_without_paired_scores_csv_sha256": "af7210753b9a6400855fb8f75580044dc09800bc691aa7b57c392930acb09386",
+  "faults": {
+    "prior_same_fault_all_cases_exit": {
+      "short-reward": 0,
+      "short-body": 0,
+      "clock": 0,
+      "step-count": 0,
+      "actions": 0,
+      "success": 0,
+      "truncated": 0,
+      "dtype": 0
+    },
+    "frozen_same_fault_all_cases_exit": {
+      "short-reward": 1,
+      "short-body": 1,
+      "clock": 1,
+      "step-count": 1,
+      "actions": 1,
+      "success": 1,
+      "truncated": 1,
+      "dtype": 1
+    },
+    "lagged_pose": "Newton body pose from preceding boundary, current clock. R2 exit 0, R3 exit 1.",
+    "pytest_abort": "R2 blocked, R3 failure and SIGABRT in child receipt summary",
+    "injected_overshoot": "Quick and full copies both rejected. New stiff overshoot has no attribution."
+  },
+  "joint_owner_revisions": {
+    "r2": "5c8284c37463d1395c735dcede100c0eebc04188",
+    "assets": "2db4ed0df918a08e2cc6a5276a2e1ea96f33f1fa",
+    "vision": "30193cd40f7078e9c4edc4edc82389e4f4a7f7f2"
+  },
+  "owner_negative_and_control_checks": [
+    {
+      "test": "r2-asset-import",
+      "outcomes": {
+        "skip": 1
+      },
+      "pytest_exit": 0,
+      "injections": 1,
+      "receipt_sha256": "31e83dcf16f8956b897e0d9694d330bf3c97e6448b69ca390c6738fbfaee1414"
+    },
+    {
+      "test": "r2-vision-import",
+      "outcomes": {
+        "skip": 1
+      },
+      "pytest_exit": 5,
+      "injections": 1,
+      "receipt_sha256": "0d4fdd6d627363532f0e809d7b2925d6517e8c5238bca4fd81d662235d2c1f33"
+    },
+    {
+      "test": "assets-asset-import",
+      "outcomes": {
+        "fail": 1
+      },
+      "pytest_exit": 1,
+      "injections": 1,
+      "receipt_sha256": "f2cc3cfb8cdc21587ff3f6fa7097b184a787e5f32ff02091178bbe53c4061c29"
+    },
+    {
+      "test": "vision-vision-import",
+      "outcomes": {
+        "error": 1
+      },
+      "pytest_exit": 2,
+      "injections": 1,
+      "receipt_sha256": "9d93cebf924772b759f8c6ff6cf7e2ce2144f693af92d4b6b24d7861f9a7c75e"
+    },
+    {
+      "test": "r2-rewrite",
+      "outcomes": {
+        "pass": 1
+      },
+      "pytest_exit": 0,
+      "injections": 1,
+      "receipt_sha256": "7ad94bd89764c0788e8a88c471d35697d66798ab7dad1bd189d1285ef09b3175"
+    },
+    {
+      "test": "r2-mtime",
+      "outcomes": {
+        "pass": 1
+      },
+      "pytest_exit": 0,
+      "injections": 1,
+      "receipt_sha256": "7ad94bd89764c0788e8a88c471d35697d66798ab7dad1bd189d1285ef09b3175"
+    },
+    {
+      "test": "assets-rewrite",
+      "outcomes": {
+        "fail": 2
+      },
+      "pytest_exit": 1,
+      "injections": 2,
+      "receipt_sha256": "726e7256d980290cfbb67945974570d6c61f6820c40caf1fdc13a8925da4e956"
+    },
+    {
+      "test": "assets-mtime",
+      "outcomes": {
+        "fail": 2
+      },
+      "pytest_exit": 1,
+      "injections": 2,
+      "receipt_sha256": "a204e3778ac1a2964710ac5b4d4b35d093d7c76c5f678ae13418f404d4f944af"
+    },
+    {
+      "test": "assets-asset-control",
+      "outcomes": {
+        "pass": 3
+      },
+      "pytest_exit": 0,
+      "injections": 0,
+      "receipt_sha256": "e481b07dd2932d7d12ac0e0aa35b6a7ef9c74847cc1432c7c055699981a468d6"
+    },
+    {
+      "test": "vision-vision-control",
+      "outcomes": {
+        "pass": 5
+      },
+      "pytest_exit": 0,
+      "injections": 0,
+      "receipt_sha256": "f7f6c32bf2de63311436e8f9aaced42cdb2b0281a6875f4c68ee51cf33c6bb2e"
+    },
+    {
+      "test": "ns-r2-read-0",
+      "outcomes": {
+        "pass": 1
+      },
+      "pytest_exit": 0,
+      "injections": 0,
+      "receipt_sha256": "3e57a716fc9c6425f1d817a949119a8af0716c2bf27280d20af3a0bf2df63ee7"
+    },
+    {
+      "test": "ns-assets-read-0",
+      "outcomes": {
+        "pass": 1,
+        "skip": 1
+      },
+      "pytest_exit": 0,
+      "injections": 0,
+      "receipt_sha256": "fe1c145ed814fae76fd32b42920e0d396e92006cd23444289f6019238faebd1d"
+    },
+    {
+      "test": "ns-assets-read-user",
+      "outcomes": {
+        "pass": 2
+      },
+      "pytest_exit": 0,
+      "injections": 0,
+      "receipt_sha256": "ca2995f41c86bda51cc1481c8c705e785251a9f0c7d71e7be78b1cb702f683ba"
+    },
+    {
+      "test": "ns-assets-rewrite-0",
+      "outcomes": {
+        "fail": 1,
+        "skip": 1
+      },
+      "pytest_exit": 1,
+      "injections": 1,
+      "receipt_sha256": "596e5b1d870f816e2183bcfb4d8e5f46a67d27bfc9f112d75f6293f0dc5fb405"
+    }
+  ],
+  "isolation": {
+    "ordered_runs": [
+      {
+        "file": "hygiene-order/report.json",
+        "sha256": "7a95ddc0801c1c38ad28325ce43e3a949f6e572b083ef0bb7171a061dc9bdc31"
+      },
+      {
+        "file": "hygiene-missing/report.json",
+        "sha256": "d82f187a1504fa697c41b088fa3e174da125f03ab6127d1ca2c2f3522bac4f27"
+      }
+    ],
+    "agent_first_and_gym_first": {
+      "passes_each": 15,
+      "warnings_each": 2
+    },
+    "missing_torch_and_gymnasium": {
+      "passed": 1,
+      "skipped": 2,
+      "status": "attention"
+    },
+    "state_deltas_on_r2": {
+      "tests/agents/test_agent_core.py::test_box_spec_converts_to_gymnasium_lazily": [],
+      "tests/agents/test_agent_core.py::test_register_agent": [],
+      "tests/envs/test_gymnasium.py::test_gymnasium_env_checker": [
+        "random",
+        "agents"
+      ],
+      "tests/envs/test_gymnasium.py::test_gymnasium_episode_boundary": [
+        "random"
+      ],
+      "tests/envs/test_gymnasium.py::test_gymnasium_no_silent_batch_squeeze": [
+        "random"
+      ],
+      "tests/examples/test_train_ppo.py::test_held_out_eval_counts_first_episodes_without_changing_training": [
+        "torch"
+      ]
+    },
+    "injected_registry_leak_on_r2": true
+  },
+  "cpu_rehearsal": {
+    "qa": "be8366f82d820e00976543b5047ae2fceffe576a",
+    "target": "5c8284c37463d1395c735dcede100c0eebc04188",
+    "orders": [
+      "ABDC",
+      "BCAD",
+      "CDBA",
+      "DACB"
+    ],
+    "executions": 16,
+    "status": "pass",
+    "summary": {
+      "file": "blocks-cpu/summary.json",
+      "sha256": "71c6b27876dd1473541f5e0c621dbf5c393e5e5adf54a28890649d7a90195c79"
+    },
+    "rechecked_with_runner": "8cce7aea6a7e7fa64d9c9ac13b3ac693f807a096"
+  },
+  "uncovered": [
+    "R3 candidate and GPU are covered separately",
+    "large training",
+    "new physics suites beyond quick limit",
+    "long-duration or leak qualification"
+  ]
+}
