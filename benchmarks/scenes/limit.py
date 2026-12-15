@@ -22,7 +22,7 @@ import numpy as np
 from benchmarks.scenes.env import SceneSpec
 from mani_skill.envs.scene import ManiSkillScene
 from mani_skill.sim.core.builders.articulation import ArticulationBuilder
-from mani_skill.sim.core.builders.records import PrismaticJointRecord
+from mani_skill.sim.core.builders.records import DriveRecord, PrismaticJointRecord
 from mani_skill.sim.core.pose import Pose
 from mani_skill.sim.newton.sim import NewtonSim, NewtonSimConfig
 
@@ -73,14 +73,18 @@ CASES = tuple(LimitCase(m, v) for m in MASSES for v in SPEEDS)
 QUICK_CASE = LimitCase(1.0, 0.5)
 
 
-def rig(builder: ArticulationBuilder, mass: float) -> None:
+def rig(
+    builder: ArticulationBuilder, mass: float, *, drive: DriveRecord | None = None
+) -> None:
     """Fill ``builder`` with the rig: a fixed base box and the sliding link."""
     base = builder.create_link_builder()
     base.set_name("base").add_box_collision(half_size=(0.05, 0.05, 0.05))
     link = builder.create_link_builder(base)
     inertia = mass * SIDE * SIDE / 6
     link.set_name("link").set_mass_and_inertia(mass, inertia=(inertia,) * 3)
-    link.set_joint_properties(PrismaticJointRecord(name="slide", limits=(LOWER, UPPER)))
+    link.set_joint_properties(
+        PrismaticJointRecord(name="slide", limits=(LOWER, UPPER), drive=drive)
+    )
     builder.set_initial_pose(Pose((0.0, 0.0, 1.0)))
     builder.set_name("limit_rig")
 
@@ -105,7 +109,12 @@ def rig_scene(mass: float) -> SceneSpec:
 
 
 def build_rig(
-    mass: float, gains: LimitGains, num_envs: int, device: str | None
+    mass: float,
+    gains: LimitGains,
+    num_envs: int,
+    device: str | None,
+    *,
+    drive: DriveRecord | None = None,
 ) -> tuple[NewtonSim, Any]:
     """Build the rig in MS4 with the given limit gains.
 
@@ -119,7 +128,7 @@ def build_rig(
     )
     scene = ManiSkillScene(physics_sim=sim, render_sim=sim)
     builder = scene.create_articulation_builder()
-    rig(builder, mass)
+    rig(builder, mass, drive=drive)
     articulation = builder.build("limit_rig", fix_root_link=True)
     sim.compile_physical_scene()
     if gains.ke is not None:
