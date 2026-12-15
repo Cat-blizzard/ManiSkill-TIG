@@ -215,8 +215,11 @@ def train(
     args: Args,
     *,
     env_factory: Callable[[Args, int], TrainingEnv] | None = None,
+    eval_env_factory: Callable[[Args, int], TrainingEnv] | None = None,
     metadata: Mapping[str, object] | None = None,
 ) -> None:
+    if eval_env_factory is not None and env_factory is None:
+        raise ValueError("a custom evaluation factory requires a training factory")
     if args.solver not in (None, "mj_warp", "steel"):
         raise ValueError("unsupported Newton solver")
     if args.solver == "steel" and args.integrator is not None:
@@ -293,8 +296,9 @@ def train(
         resources.callback(env.close)
         eval_env = None
         if args.eval_num_envs:
+            make_eval = factory if eval_env_factory is None else eval_env_factory
             with _preserve_rng(device):
-                eval_env = factory(args, args.eval_num_envs)
+                eval_env = make_eval(args, args.eval_num_envs)
             resources.callback(eval_env.close)
         timing = _environment_timing(env, args)
         if eval_env is not None and _environment_timing(eval_env, args) != timing:

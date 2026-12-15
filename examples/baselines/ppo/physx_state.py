@@ -1,6 +1,9 @@
 """State invariants for indexed resets in the ManiSkill 3 PickCube adapter."""
 
-from dataclasses import dataclass
+import json
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -16,6 +19,13 @@ class ResetAudit:
     reread_worlds: int = 0
     max_position_difference_m: float = 0.0
     max_quaternion_difference: float = 0.0
+
+    def save(self, directory: Path, *, role: Literal["train", "eval"]) -> None:
+        """Keep role identity independent of which reset paths were exercised."""
+        if self.partial_resets or self.cleared_stale_grasps:
+            (directory / f"physx_{role}_reset_audit.json").write_text(
+                json.dumps(asdict(self), indent=2) + "\n", encoding="utf-8"
+            )
 
     def begin_episode(self, obs: FloatArray, keep: NDArray[np.bool_]) -> None:
         """Contact from the preceding solve has no sample in a new episode."""

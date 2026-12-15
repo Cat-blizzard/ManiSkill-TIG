@@ -86,6 +86,21 @@ runtimes need different `PYTHONPATH` values, use a launcher for the MS3
 interpreter that sets its own import path. Use the same PyTorch build in both
 runtimes.
 
+Even with `render_backend="none"`, MS3 PickCube constructs a SAPIEN render
+material. On the tested headless Linux host, an empty `CUDA_VISIBLE_DEVICES`
+and automatic Vulkan driver selection caused a native crash during
+`build_cube`. If Mesa's software Vulkan driver is installed, select its ICD
+for the CPU comparison process. Verify the manifest path on the host first.
+
+```sh
+CUDA_VISIBLE_DEVICES="" VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json \
+  python -m examples.baselines.ppo.compare --device cpu --ms3-python "$MS3_PYTHON" \
+    --updates 1 --rollout-steps 2 --num-minibatches 1 --update-epochs 1 \
+    --eval-every 1 --max-episode-steps 2 --output-dir runs/pickcube-cpu-pair
+```
+
+This two-step check exercises both adapters. It cannot assess learning.
+
 ```sh
 CUDA_VISIBLE_DEVICES=2 python -m examples.baselines.ppo.compare \
     --ms3-python "$MS3_PYTHON" --output-dir runs/pickcube-delta-7 --seed 7
@@ -175,11 +190,23 @@ output directories for each condition.
 `transitions_to_threshold` is the first single evaluation at the threshold.
 `transitions_to_sustained_threshold` is the confirming sample count after
 two successive qualifying evaluations. A missing result is `null`.
+For that same confirming update the paired summary reports both
+`elapsed_to_sustained_seconds` (training-loop wall time including evaluations)
+and `training_to_sustained_seconds` (minus time spent evaluating the policy).
+The latter includes training-loop overhead such as logging. The separate
+`process_elapsed_seconds` includes startup and shutdown. These times refer
+to different intervals and should be compared with the same evaluation schedule.
 Reusing a fixed evaluation set helps compare checkpoints. Assess the final
 policy independently on new initial states before reporting generalization.
 
 
 ### PhysX reset checks
+
+When an adapter performs partial resets or clears stale grasp samples it
+writes `physx_train_reset_audit.json` or `physx_eval_reset_audit.json` on close.
+The two files distinguish roles even with matching batch sizes and reset
+patterns. Older runs used `physx_reset_audit.json` or
+`physx_full_reset_audit.json` based on reset type and could lose one role.
 
 The MS3 3.0.1 adapter on CUDA uses `ms3_indexed_root_pose`. The stock
 scene writes every Panda's fetched base pose back to PhysX during an

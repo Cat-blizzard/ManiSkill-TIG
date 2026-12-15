@@ -5,10 +5,17 @@ from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Literal, NamedTuple, cast
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 from numpy.typing import NDArray
+
+
+class _Box(NamedTuple):
+    shape: tuple[int, ...]
+    low: NDArray[np.float32]
+    high: NDArray[np.float32]
 
 
 def test_gae_bootstraps_timeouts_without_carrying_the_reset_episode_reward():
@@ -40,14 +47,9 @@ def test_held_out_eval_counts_first_episodes_without_changing_training(
     # A small policy exercises the actual PPO loop without spending time on matrix initialization.
     monkeypatch.setattr(ppo, "_mlp", ppo._linear)
 
-    class Box(NamedTuple):
-        shape: tuple[int, ...]
-        low: NDArray[np.float32]
-        high: NDArray[np.float32]
-
     class Env:
         max_episode_steps = 2
-        single_action_space = Box(
+        single_action_space = _Box(
             shape=(1,),
             low=np.array([-2], dtype=np.float32),
             high=np.array([3], dtype=np.float32),
@@ -167,6 +169,35 @@ def test_held_out_eval_counts_first_episodes_without_changing_training(
     assert torch.load(args.output_dir / "policy.pt")["environment_steps"] == 12
     assert not (baseline.output_dir / "eval_metrics.jsonl").exists()
     assert not (baseline.output_dir / "checkpoints").exists()
+
+
+@pytest.mark.parametrize("hit", [False, True])
+def test_time_to_confirm_distinguishes_training_and_wall_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, hit: bool
+) -> None:
+    from examples.baselines.ppo import compare
+
+    run = tmp_path / "newton"
+    run.mkdir()
+    (run / "config.json").write_text(json.dumps({"success_threshold": 0.8}))
+    (run / "eval_metrics.jsonl").write_text(
+        "\n".join(
+            json.dumps({"update": i, "success_rate": rate})
+            for i, rate in enumerate([1.0, float(hit), 1.0])
+        )
+    )
+    (run / "metrics.jsonl").write_text(
+        "\n".join(
+            json.dumps(dict(update=i, elapsed_seconds=10 * i, training_seconds=6 * i))
+            for i in (1, 2)
+        )
+    )
+    monkeypatch.setattr(
+        compare.subprocess, "run", Mock(return_value=SimpleNamespace(returncode=0))
+    )
+    _, summary = compare.run_backend("newton", [], tmp_path, [])
+    assert summary["elapsed_to_sustained_seconds"] == (10 if hit else None)
+    assert summary["training_to_sustained_seconds"] == (6 if hit else None)
 
 
 def test_newton_ppo_horizon_applies_to_each_world(tmp_path: Path) -> None:
@@ -481,3 +512,80 @@ def test_ppo_absorbing_success_is_opt_in_and_preserves_rewards(tmp_path: Path) -
     assert record["absorbing_successes"] == record["terminated"]
     assert record["termination_bootstraps"] == 0
     assert 0 <= record["reward_mean"] <= 1
+
+
+def test_ppo_uses_absorbing_target_on_an_actual_success(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("torch")
+    from examples.baselines.ppo import ppo
+
+    # The zero input and zero initial biases give V(s)=0 before the first
+    # optimizer step. The reported terminal advantage is therefore the target.
+    monkeypatch.setattr(ppo, "_mlp", ppo._linear)
+
+    class OneStep:
+        max_episode_steps = 1
+        single_action_space = _Box(
+            shape=(1,), low=np.array([-1], np.float32), high=np.array([1], np.float32)
+        )
+        single_observation_space = single_action_space
+
+        def reset(
+            self,
+            *,
+            seed: int | None = None,
+            options: dict[str, list[int]] | None = None,
+        ) -> tuple[NDArray[np.float32], dict[str, object]]:
+            return np.zeros((2, 1), np.float32), {}
+
+        def step(
+            self, action: NDArray[np.float32]
+        ) -> tuple[
+            NDArray[np.float32],
+            NDArray[np.float32],
+            NDArray[np.bool_],
+            NDArray[np.bool_],
+            dict[str, object],
+        ]:
+            # World zero succeeds on its last action. World one only times out.
+            success = np.array([True, False])
+            return (
+                np.ones_like(action),
+                success.astype(np.float32),
+                success,
+                np.ones(2, np.bool_),
+                {"success": success},
+            )
+
+        def close(self) -> None:
+            pass
+
+    args = ppo.Args(
+        output_dir=tmp_path / "success",
+        device="cpu",
+        num_envs=2,
+        rollout_steps=2,
+        updates=1,
+        update_epochs=1,
+        num_minibatches=1,
+    )
+    assert args.bootstrap_mode == "timeout_only" and args.target_kl is None
+    # The adapter must know its role even when the two batch sizes coincide.
+    roles: list[str] = []
+
+    def factory(role: str) -> OneStep:
+        roles.append(role)
+        return OneStep()
+
+    ppo.train(
+        replace(args, bootstrap_mode="absorbing_success", eval_num_envs=2),
+        env_factory=lambda args, n: factory("train"),
+        eval_env_factory=lambda args, n: factory("eval"),
+    )
+    assert roles == ["train", "eval"]
+    record = json.loads((args.output_dir / "metrics.jsonl").read_text())
+    assert record["absorbing_successes"] == record["terminated"] == 2
+    assert record["mean_termination_advantage"] == pytest.approx(1 / (1 - args.gamma))
+    assert record["time_limit_bootstraps"] == 2
+    assert record["reward_mean"] == 0.5

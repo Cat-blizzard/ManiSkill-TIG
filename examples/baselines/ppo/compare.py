@@ -93,6 +93,9 @@ def run_backend(
         "elapsed_to_sustained_seconds": (
             updates[sustained["update"]]["elapsed_seconds"] if sustained else None
         ),
+        "training_to_sustained_seconds": (
+            updates[sustained["update"]]["training_seconds"] if sustained else None
+        ),
         "final_update": updates[max(updates)],
         "process_elapsed_seconds": elapsed,
     }

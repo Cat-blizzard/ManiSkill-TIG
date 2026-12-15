@@ -1,9 +1,27 @@
 """The MS3 readback adapter may reconcile FK only after proving reset isolation."""
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from examples.baselines.ppo.physx_state import ResetAudit
+
+
+@pytest.mark.parametrize("partial", [0, 3])
+def test_reset_audits_for_two_roles_survive_close_in_reverse_order(
+    tmp_path: Path, partial: int
+) -> None:
+    train = ResetAudit(cleared_stale_grasps=2, partial_resets=partial)
+    evaluation = ResetAudit(cleared_stale_grasps=6, partial_resets=partial)
+    evaluation.save(tmp_path, role="eval")
+    train.save(tmp_path, role="train")
+    for role, count in (("train", 2), ("eval", 6)):
+        path = tmp_path / f"physx_{role}_reset_audit.json"
+        record = json.loads(path.read_text())
+        assert record["cleared_stale_grasps"] == count
+        assert record["partial_resets"] == partial
 
 
 def _sibling():

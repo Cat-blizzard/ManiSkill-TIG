@@ -6,9 +6,8 @@ ManiSkill 4 checkout must be absent from that interpreter's import path.
 
 from __future__ import annotations
 
-import json
-from dataclasses import asdict
-from typing import Any, Protocol, cast
+from functools import partial
+from typing import Any, Literal, Protocol, cast
 
 import gymnasium as gym
 import numpy as np
@@ -46,7 +45,9 @@ class _TensorBatch(Protocol):
 class PickCubePhysX:
     """Expose the same batched state and reset interface used by the trainer."""
 
-    def __init__(self, args: Args, num_envs: int):
+    def __init__(
+        self, args: Args, num_envs: int, *, role: Literal["train", "eval"] = "train"
+    ):
         if args.solver is not None:
             raise ValueError("--solver is only supported by the Newton backend")
         if args.integrator is not None:
@@ -97,7 +98,8 @@ class PickCubePhysX:
         self.single_action_space = self._base.single_action_space
         self._last_observation: FloatArray | None = None
         self._audit = ResetAudit()
-        self._audit_path = args.output_dir / "physx_reset_audit.json"
+        self._audit_dir = args.output_dir
+        self._role: Literal["train", "eval"] = role
         self._offsets = (
             self._base.scene.scene_offsets.cpu().numpy().copy()
             if args.device == "cuda"
@@ -197,15 +199,7 @@ class PickCubePhysX:
 
     def close(self) -> None:
         self._env.close()
-        if self._audit.partial_resets or self._audit.cleared_stale_grasps:
-            # Training and evaluation adapters can share an output directory.
-            if not self._audit.partial_resets:
-                self._audit_path = self._audit_path.with_name(
-                    "physx_full_reset_audit.json"
-                )
-            self._audit_path.write_text(
-                json.dumps(asdict(self._audit), indent=2), encoding="utf-8"
-            )
+        self._audit.save(self._audit_dir, role=self._role)
 
 
 if __name__ == "__main__":
@@ -215,6 +209,7 @@ if __name__ == "__main__":
     train(
         args,
         env_factory=PickCubePhysX,
+        eval_env_factory=partial(PickCubePhysX, role="eval"),
         metadata={
             "physics_backend": f"physx_{args.device}",
             "render_backend": "none",
