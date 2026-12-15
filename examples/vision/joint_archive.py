@@ -9,8 +9,9 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-CORE = "75836858103141831531d8afb41df695d1e749a7"
-ASSETS = "61362a95e965c4ee87d7ddb5190ef964b4d9ab88"
+CORE = "HEAD"
+ASSETS = "HEAD"
+SOURCE_PATHS = ("mani_skill", "pyproject.toml", "tests", "examples", "benchmarks")
 VISION_PATHS = (
     "mani_skill/vision",
     "tests/vision",
@@ -51,34 +52,48 @@ def assemble(
     vision: str = "HEAD",
     replace_components: bool = False,
 ) -> dict[str, str]:
-    """Read commits only. Optionally exclude components already present in core.
+    """Export one integrated commit by default, or an explicit historical overlay.
 
-    Replacement filters the incoming Git archive. It never overwrites an
-    existing destination and cannot leave stale files from earlier versions.
+    Resolve each symbolic ref only once, even if HEAD moves during packaging.
+    Replacing components in a mixed tree requires explicit opt-in.
     """
-    refs = {"core": _commit(core), "vision": _commit(vision)}
+    requested = {"core": core, "vision": vision}
+    if assets is not None:
+        requested["assets"] = assets
+    resolved = {ref: _commit(ref) for ref in dict.fromkeys(requested.values())}
+    refs = {role: resolved[ref] for role, ref in requested.items()}
+    revision = refs["core"]
+    integrated = len(set(refs.values())) == 1
     additions = VISION_PATHS + ASSET_PATHS
-    if assets:
-        refs["assets"] = _commit(assets)
-    conflicts = _git("ls-tree", "--name-only", refs["core"], "--", *additions)
-    if conflicts and not replace_components:
-        raise ValueError(f"overlay already present in the core archive: {conflicts}")
+    if not integrated and not replace_components:
+        conflicts = _git("ls-tree", "--name-only", revision, "--", *additions)
+        if conflicts:
+            raise ValueError(
+                f"overlay already present in the core archive: {conflicts}"
+            )
+
     out.mkdir(parents=True, exist_ok=False)
-    _export(
-        out,
-        refs["core"],
-        "mani_skill",
-        "pyproject.toml",
-        "tests",
-        "examples",
-        "benchmarks",
-        *(f":(exclude){p}" for p in additions if replace_components),
-    )
-    if any((out / p).exists() for p in additions):
-        raise ValueError("Git archive did not exclude all replaced components")
-    if assets:
-        _export(out, refs["assets"], *ASSET_PATHS)
-    _export(out, refs["vision"], *VISION_PATHS)
+    if integrated:
+        omit = ASSET_PATHS if assets is None else ()
+        _export(
+            out,
+            revision,
+            *SOURCE_PATHS,
+            "docs/vision",
+            *(f":(exclude){p}" for p in omit),
+        )
+    else:
+        _export(
+            out,
+            revision,
+            *SOURCE_PATHS,
+            *(f":(exclude){p}" for p in additions if replace_components),
+        )
+        if any((out / p).exists() for p in additions):
+            raise ValueError("Git archive did not exclude all replaced components")
+        if assets is not None:
+            _export(out, refs["assets"], *ASSET_PATHS)
+        _export(out, refs["vision"], *VISION_PATHS)
     (out / "VISION_SOURCES.json").write_text(json.dumps(refs, indent=2) + "\n", "utf8")
     return refs
 
@@ -88,8 +103,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--core", default=CORE)
-    parser.add_argument("--assets", default=ASSETS)
-    parser.add_argument("--without-assets", action="store_true")
+    asset_options = parser.add_mutually_exclusive_group()
+    asset_options.add_argument("--assets", default=ASSETS)
+    asset_options.add_argument("--without-assets", action="store_true")
     parser.add_argument("--vision", default="HEAD")
     parser.add_argument(
         "--replace-components",

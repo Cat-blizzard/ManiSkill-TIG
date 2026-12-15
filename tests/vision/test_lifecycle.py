@@ -315,22 +315,25 @@ def test_persistent_label_history() -> None:
         np.testing.assert_array_equal(ids[0], ids[1])
 
 
-def test_public_capabilities_take_precedence(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Exercise both optional accessors even on the original pinned core."""
+def test_required_newton_read_interfaces(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Bind once through the compiled public descriptors and guard each live read."""
     raw: Any = make(
         "PickCube-v1", physics_backend="newton.mj_warp:cpu", obs_mode="none"
     )
     with closing(raw):
         sim = raw.scene.physics_sim
         static = next(a for a in sim.actors.values() if a.is_static)
-        current = getattr(static, "static_shape_indices", None)
-        indices = current() if current else tuple(static._shape_indices.numpy().ravel())
-        accessor = Mock(return_value=indices)
-        monkeypatch.setattr(static, "static_shape_indices", accessor, raising=False)
+        accessor = Mock(wraps=static.static_shape_indices)
+        geometry = Mock(wraps=sim.get_geometry_sources)
+        monkeypatch.setattr(static, "static_shape_indices", accessor)
+        monkeypatch.setattr(sim, "get_geometry_sources", geometry)
         source = NewtonSource(raw)
-        accessor.assert_called_once()
+        source.read()
+        source.read()
+        accessor.assert_called_once_with()
+        geometry.assert_called_once_with()
         boundary = Mock(side_effect=RuntimeError("rejected by native boundary"))
-        monkeypatch.setattr(sim, "check_observation_boundary", boundary, raising=False)
+        monkeypatch.setattr(sim, "check_observation_boundary", boundary)
         with pytest.raises(RuntimeError, match="native boundary"):
             source.read()
         boundary.assert_called_once()

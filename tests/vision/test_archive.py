@@ -54,6 +54,10 @@ def test_replacement_is_opt_in_and_complete(
     for name in ("mani_skill", "tests", "examples", "benchmarks"):
         (root / name / "keep").write_text("core", "utf8")
     core = commit("integrated")
+    integrated = tmp_path / "integrated-without-assets"
+    assert archive.assemble(integrated, assets=None) == {"core": core, "vision": core}
+    assert (integrated / "mani_skill/vision/old").exists()
+    assert not any((integrated / p).exists() for p in archive.ASSET_PATHS)
     for path in paths:
         (root / path / "old").unlink()
         (root / path / "new").write_text(path, "utf8")
@@ -83,21 +87,23 @@ def test_default_archive_constructs_newton_source(tmp_path: Path) -> None:
     root = tmp_path / "integrated"
     root.mkdir()
     _git(root, "init", "-q")
-    for subtree in (
-        "mani_skill",
-        "examples/vision",
-        "tests/vision",
-        "docs/vision",
-        "benchmarks/vision",
-    ):
+    for subtree in ("mani_skill", "examples/vision"):
         shutil.copytree(
             archive.ROOT / subtree,
             root / subtree,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
     shutil.copy(archive.ROOT / "pyproject.toml", root)
-    (root / "tests/asset_manager").mkdir()
-    (root / "tests/asset_manager/marker").touch()
+    # Keep the test runnable inside a source export without Git metadata or docs.
+    for subtree in (
+        "tests/vision",
+        "tests/asset_manager",
+        "docs/vision",
+        "benchmarks/vision",
+    ):
+        directory = root / subtree
+        directory.mkdir(parents=True)
+        (directory / "marker").touch()
     _git(root, "add", "-f", ".")
     _git(root, "commit", "-qm", "integrated")
     revision = _git(root, "rev-parse", "HEAD")

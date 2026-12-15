@@ -4,8 +4,8 @@
 
 For the current integration, read the [Phase 2 update](#phase-2-update),
 [capability inventory](INTERFACES.md) and [version matrix](PHASE2.zh-CN.md).
-Private fields below describe the fallback on the pinned core. When a
-public read check or static-shape accessor is present, the adapter uses it.
+The integrated Newton adapter requires compiled geometry declarations,
+static shape indices and the public observation boundary check.
 
 ## Ownership
 
@@ -241,12 +241,12 @@ documentation wholesale when reviewing the changes.
 | Shared path | What Core should keep on integration |
 | --- | --- |
 | `mani_skill/vision/env.py` | One native clock delegate, the live graph and observation mode fields, the new binding generation and retry semantics. The wrapper supports a core without a clock through explicit failure on a clock request. |
-| `mani_skill/vision/newton_source.py` | Prefer the integrated static row and observation boundary accessors. The opt-in fallback exists for the older pinned core. Do not execute both code paths. |
+| `mani_skill/vision/newton_source.py` | Require the integrated static row, geometry source and observation boundary accessors. |
 | `mani_skill/vision/newton_renderer.py` | One read-only captured-graph property. Keep visual scratch cleanup and graph invalidation. |
 | `benchmarks/vision/geometry.py` | Preserve the core's explicit float64 XYZ residual before taking the norm, plus the additional named camera frame and reprojection measurements. |
 | `docs/vision/README.md` | Preserve the platform integration navigation and the standalone Linux usage, support matrix and QA links. |
 | `docs/vision/DELIVERY.zh-CN.md` | Retain the dated first phase scope, the later platform recording links and the second phase entry. |
-| `docs/vision/INTEGRATION.md` | Distinguish the already available integrated observation checks from old-core fallbacks and the outstanding review requests. |
+| `docs/vision/INTEGRATION.md` | Keep the required observation checks and outstanding review requests distinct. |
 
 The integration line also ships `examples/integration/pickcube.py`.
 Its construction contract explicitly retains the verified task until the

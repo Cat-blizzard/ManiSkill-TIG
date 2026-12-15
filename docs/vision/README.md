@@ -10,7 +10,7 @@ solver, task, dependency declarations and viewer are unchanged. Use
 `make_vision` for image observations. The base factory on this revision
 still rejects native `obs_mode="rgb"` and `render_mode="rgb_array"`.
 
-[第二阶段交接](PHASE2.zh-CN.md) · [QA 与复现](QA.zh-CN.md) ·
+[R3 验证](R3.zh-CN.md) · [第二阶段交接](PHASE2.zh-CN.md) · [QA 与复现](QA.zh-CN.md) ·
 [生命周期](LIFECYCLE.zh-CN.md) · [资产](ASSETS.md) · [几何](GEOMETRY.md) ·
 [性能](PERFORMANCE.zh-CN.md) · [视觉训练](LEARNING.zh-CN.md) ·
 [接口评审](INTERFACES.md) · [USD 顺序问题与修复](USD-ORDER.zh-CN.md) ·

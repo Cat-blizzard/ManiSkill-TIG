@@ -2,7 +2,7 @@
 
 # Linux 独立复验
 
-联合整改 R2 的 80×60 双相机、图重放和 QA Case C 复验见 [QA-07 专项报告](QA-07.zh-CN.md)。下文保留第二阶段的独立复验流程。
+联合整改 R2 的 80×60 双相机、图重放和 QA Case C 复验见 [QA-07 专项报告](QA-07.zh-CN.md)。当前流程见 [R3 视觉组件复验](R3.zh-CN.md)。下文同时保留第二阶段独立组合的复验参数。
 
 以下命令使用 Bash。默认只运行 CPU。项目环境、依赖及设备锁沿用服务器现状。其他 Linux 机器用自己的已有 Newton 环境替换解释器路径。测试结果与归档写入新目录，执行前确保所需 Git 对象在本地。无需切换公共分支或执行网络下载。
 
@@ -13,7 +13,7 @@ set -euo pipefail
 umask 077
 # MS4_PROJECT_ROOT 指向包含 ms4-work 与 ManiSkill-TIG 的项目目录。
 ROOT="$MS4_PROJECT_ROOT"
-WORK="$ROOT/ms4-work/ms4-vision"
+WORK="$(git rev-parse --show-toplevel)"
 RUN="$ROOT/ms4-work/ms4-vision-runs"
 PY="$ROOT/ManiSkill-TIG/.venv/bin/python"
 PT="$ROOT/tig-newton18-shared/.venv/bin/python"
@@ -39,7 +39,9 @@ export PYTHONPATH="$PWD:$RUN/extra"
 cat VISION_SOURCES.json
 ```
 
-默认读取当前视觉提交。指定 `--vision 22f64512` 可复验主录制、训练和计时样本所用的运行代码。指定 `--vision 6c615fd5` 还包含重放诊断、GPU 引用对照及对应测试。`f00f0399` 增加显式调用的求解中断探针。`a72b9591` 新增公开入口导入检查，常规 CPU 选择比之前多一项，运行代码未变。`--without-assets` 可省去资产模块。脚本使用 `git archive`，不复制工作树中的未提交文件。若核心已经包含这些组件，只有指定 `--replace-components` 才允许从输入流排除旧组件。目标目录必须不存在。
+默认从当前 Git 工作树的 `HEAD` 一次性解析核心、资产、视觉三者的提交，使用 `git archive` 导出已提交源码。目标目录必须不存在。对集成核心执行跨版本覆盖仍需 `--replace-components`。单独设置 `--without-assets` 仅用于隔离诊断。当前 `tests/vision/test_asset_run.py` 要求资产模块真实存在，缺少它时应报告收集失败。
+
+复验早期独立版本时需要本地存在全部历史对象。用 `--core 75836858 --assets 61362a95 --vision 22f64512` 选择早期三方组合。不要混用该旧核心和当前视觉代码。公开的单提交快照可以直接运行默认导出，无需获取历史对象。
 
 ## CPU 回归、录制与几何
 
@@ -69,7 +71,7 @@ done
 (
   cd "$WORK"
   export PYTHONPATH="$PWD:$RUN/extra"
-  "$PY" -m examples.vision.joint_archive --without-assets --vision 22f64512 \
+  "$PY" -m examples.vision.joint_archive --core 75836858 --without-assets --vision 22f64512 \
     --out "$D/no-assets"
   cd "$D/no-assets"
   export PYTHONPATH="$PWD:$RUN/extra"
