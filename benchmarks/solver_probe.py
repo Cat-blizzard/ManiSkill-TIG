@@ -84,7 +84,15 @@ def _gripper(device: str, mass: float, matched_mu: float | None) -> Any:
 
 
 def _inputs(
-    case: str, device: str, hz: int, mass: float, load: float, matched_mu: float | None
+    case: str,
+    device: str,
+    hz: int,
+    mass: float,
+    load: float,
+    matched_mu: float | None,
+    *,
+    guided: bool = False,
+    jaw_target: float = 0.010,
 ) -> tuple[Any, int, Array]:
     if case == "pinch":
         model = _gripper(device, mass, matched_mu)
@@ -95,12 +103,12 @@ def _inputs(
         z = mass * GRAVITY * np.clip((0.25 - t) * 8, 0, 1) - load * np.clip(
             (t - 0.5) * 4, 0, 1
         )
-        target = 0.010 * np.clip(t * 8, 0, 1)
+        target = jaw_target * np.clip(t * 8, 0, 1)
         return model, 2, np.column_stack((target, z)).astype(np.float32)
-    if case not in ("impact", "face", "corner"):
+    if case not in ("impact", "face", "edge", "corner"):
         raise ValueError(case)
     model = build_table_model(
-        (0.0,), device, 2500.0, 100.0, "face" if case == "impact" else case, False
+        (0.0,), device, 2500.0, 100.0, "face" if case == "impact" else case, guided
     )
     if case == "impact":
         q = model.joint_q.numpy().copy()
@@ -147,6 +155,9 @@ def trace(
     line_search_iterations: int | None = None,
     matched_mu: float | None = None,
     ordered_contacts: bool = False,
+    guided: bool = False,
+    jaw_target: float = 0.010,
+    capture_witnesses: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Array]]:
     if (
         hz <= 0
@@ -172,7 +183,13 @@ def trace(
         raise ValueError(
             "matched friction is only defined for pinch with finite nonnegative mu"
         )
-    m, i, cmd = _inputs(case, device, hz, mass, load, matched_mu)
+    if guided and case not in ("face", "edge", "corner"):
+        raise ValueError("guided motion requires a supported box")
+    if not 0 <= jaw_target <= 0.022 or (case != "pinch" and jaw_target != 0.010):
+        raise ValueError("jaw target must select a valid pinch displacement")
+    m, i, cmd = _inputs(
+        case, device, hz, mass, load, matched_mu, guided=guided, jaw_target=jaw_target
+    )
     cap = 128
     m.rigid_contact_max = cap
     pipeline = newton.CollisionPipeline(
@@ -261,6 +278,14 @@ def trace(
         if not 0 <= n <= cap:
             raise RuntimeError("collision capacity exceeded")
         add("candidate_count", n)
+        if capture_witnesses:
+            add("before_pose", a.body_q.numpy())
+            add("before_twist", a.body_qd.numpy())
+            for key in ("shape0", "shape1", "normal", "point0", "point1"):
+                src = getattr(c, "rigid_contact_" + key).numpy()
+                rows = np.zeros_like(src)
+                rows[:n] = src[:n]
+                add(key, rows)
         if k == 0:
             initial_contacts = {
                 "initial_" + field: getattr(c, field).numpy()[:n].copy()
@@ -275,6 +300,11 @@ def trace(
             first, first_multiset = _contact_hashes(list(initial_contacts.values()))
         s.step(a, b, control, c, 1 / hz, observables=obs)
         a, b = b, a
+        if capture_witnesses:
+            wrench = obs.contact_f.numpy()
+            pad = np.zeros_like(wrench)
+            pad[:n] = wrench[:n]
+            add("wrench", pad)
         if solver_name != "steel":
             flags = int(obs.overflow.numpy()[0])
             if flags & ~int(
@@ -283,11 +313,12 @@ def trace(
                 raise RuntimeError(f"Newton overflow flags {flags} at step {k + 1}")
             add("solver_flags", flags)
             add("solver_niter", s.mjw_data.solver_niter.numpy()[0])
-            # Cube is the final free body. Its generalized z coordinate
-            # is followed by the three rotational degrees of freedom.
-            add("constraint_z_n", s.mjw_data.qfrc_constraint.numpy()[0, -4])
-            add("smooth_z_n", s.mjw_data.qfrc_smooth.numpy()[0, -4])
-            add("mass_acc_z_n", kg * float(s.mjw_data.qacc.numpy()[0, -4]))
+            # The free cube has three rotational DOFs after z. The guided
+            # box has only a prismatic z DOF.
+            z = -1 if guided else -4
+            add("constraint_z_n", s.mjw_data.qfrc_constraint.numpy()[0, z])
+            add("smooth_z_n", s.mjw_data.qfrc_smooth.numpy()[0, z])
+            add("mass_acc_z_n", kg * float(s.mjw_data.qacc.numpy()[0, z]))
         q = a.body_q.numpy()
         v = a.body_qd.numpy()
         f = _forces(m, c, obs, i)
@@ -332,6 +363,13 @@ def trace(
         )
     data = {k: np.stack(v) for k, v in series.items()}
     data["command"] = cmd
+    if capture_witnesses:
+        data["shape_body"] = m.shape_body.numpy().copy()
+        data["cube_inertia"] = m.body_inertia.numpy()[i].copy()
+        if solver_name != "steel":
+            data["inverse_weight"] = s.mjw_model.body_invweight0.numpy().copy()
+            data["geom_solref"] = s.mjw_model.geom_solref.numpy().copy()
+            data["geom_solimp"] = s.mjw_model.geom_solimp.numpy().copy()
     data.update(initial_contacts)
     cube = data["body_q"][:, i]
     data["gap_mm"] = 1000 * box_gap(cube)
@@ -440,7 +478,7 @@ def main() -> None:
     p.add_argument("--solvers", choices=SOLVERS, nargs="+", default=SOLVERS)
     p.add_argument(
         "--cases",
-        choices=("face", "corner", "impact", "pinch"),
+        choices=("face", "edge", "corner", "impact", "pinch"),
         nargs="+",
         default=("impact", "face", "corner", "pinch"),
     )
