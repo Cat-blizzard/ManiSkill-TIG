@@ -1,0 +1,49 @@
+section,name,r2,r3,r2_metrics,r3_metrics,same,r2_failed,r3_failed,regressions,resolved
+Layer 1: compiled model,compile_panda,exceeds,exceeds,42,42,42,18,18,0,0
+Layer 1: compiled model,compile_xarm6_nogripper,exceeds,exceeds,36,36,36,12,12,0,0
+Layer 1: compiled model,compile_so100,exceeds,exceeds,36,36,36,10,10,0,0
+Layer 1: compiled model,compile_drawer,exceeds,exceeds,38,38,38,6,6,0,0
+Layer 1: compiled model,compile_shapes,exceeds,exceeds,30,30,30,6,6,0,0
+Layer 1: compiled model,compile_mjcf,exceeds,exceeds,40,40,40,16,16,0,0
+MJCF import,MJCF oracle 1: records,pass,pass,11,11,11,0,0,0,0
+MJCF import,"MJCF Newton FK, MS4",pass,pass,11,11,11,0,0,0,0
+MJCF import,"MJCF Newton FK, add_mjcf",recorded,recorded,0,0,0,0,0,0,0
+MJCF import,"MJCF oracle 2: parameters, MS4",exceeds,exceeds,55,55,55,17,17,0,0
+MJCF import,"MJCF oracle 3: parameters, add_mjcf",recorded,recorded,0,0,0,0,0,0,0
+MJCF import,"MJCF trajectories, MS4",exceeds,exceeds,40,40,40,4,4,0,0
+MJCF import,"MJCF trajectories, add_mjcf",recorded,recorded,0,0,0,0,0,0,0
+USD import,USD consistency with the file,exceeds,exceeds,13,13,13,2,2,0,0
+USD import,USD oracle 2: MS4 against add_usd,exceeds,exceeds,65,65,65,31,31,0,0
+USD import,"USD forward kinematics, one axis of each joint moving",pass,pass,13,13,13,0,0,0,0
+USD import,USD oracle 3: converted robots against their URDF or MJCF,exceeds,exceeds,15,15,15,7,7,0,0
+USD import,USD oracle 3: converted robots' trajectories,exceeds,exceeds,10,10,10,2,2,0,0
+M1 three-way tracking,M1 report 3.3 numbers,exceeds,exceeds,180,180,179,6,6,0,0
+M1 three-way tracking,"MS4 vs PhysX CPU, revolute trajectory",exceeds,exceeds,8,8,7,6,6,0,0
+M1 three-way tracking,"MS4 vs PhysX CPU, prismatic trajectory",exceeds,exceeds,4,4,3,4,4,1,0
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,pass,pass,24,24,19,0,0,0,0
+M1 drawer,PhysX reproduces M1 3.4,pass,pass,68,68,68,0,0,0,0
+M1 drawer,MS4 native-limit replay,pass,pass,34,34,34,0,0,0,0
+M1 drawer,MS4 drawer overshoot,exceeds,exceeds,2,2,2,2,2,0,0
+M1 drawer,"Drawer native limit at physics steps, CPU × 1",exceeds,exceeds,3,3,3,2,2,0,0
+M1 drawer,"Drawer two-step limit at physics steps, CPU × 1",pass,pass,3,3,3,0,0,0,0
+M1 drawer,"Drawer native limit at physics steps, GPU × 1024",exceeds,exceeds,3,3,3,2,2,0,0
+M1 drawer,"Drawer two-step limit at physics steps, GPU × 1024",pass,pass,3,3,3,0,0,0,0
+M1 force limit,M1 report 3.5 numbers,pass,pass,48,48,48,0,0,0,0
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",pass,pass,15,15,15,0,0,0,0
+Layer 2: basic scenes,fall,exceeds,exceeds,15,15,15,4,4,0,0
+Layer 2: basic scenes,rest 0.064 kg,pass,pass,18,18,18,0,0,0,0
+Layer 2: basic scenes,rest 1 kg,pass,pass,18,18,18,0,0,0,0
+Layer 2: basic scenes,incline 15 deg,pass,pass,9,9,7,0,0,0,0
+Layer 2: basic scenes,incline 25 deg,pass,pass,9,9,5,0,0,0,0
+Layer 2: basic scenes,incline 28 deg,exceeds,exceeds,9,9,5,3,3,2,0
+Layer 2: basic scenes,incline 35 deg,exceeds,exceeds,9,9,5,6,6,3,0
+Layer 2: basic scenes,incline 45 deg,exceeds,exceeds,9,9,5,6,6,1,0
+Layer 2: basic scenes,"incline 33 deg, cube 0.3 on slope 0.8",recorded,recorded,0,0,0,0,0,0,0
+Layer 2: basic scenes,stack of 3,pass,pass,12,12,8,0,0,0,0
+Layer 2: basic scenes,stack of 5,exceeds,exceeds,12,12,7,3,3,2,0
+Layer 2: grasp,"MS4 grasp, A, as now",exceeds,exceeds,72,72,32,51,51,20,0
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",exceeds,exceeds,72,72,38,24,24,6,0
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",exceeds,exceeds,72,72,35,24,24,7,0
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",exceeds,exceeds,72,72,32,42,42,11,0
+Layer 2: grasp,PhysX CPU replay of the plan,pass,pass,1,1,1,0,0,0,0
+Layer 2: grasp,Grasp flip rate,recorded,recorded,0,0,0,0,0,0,0

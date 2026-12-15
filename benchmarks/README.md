@@ -460,6 +460,17 @@ measurements retain different timings. Reports and raw files can contain local p
 and machine identifiers. Keep them private until reviewed. Without the
 option the temporary report workspace is removed on exit.
 
+A saved task worker JSON does not capture the parent process environment.
+For a full comparison use `benchmarks.report` again. When debugging a single
+MS4 task worker, explicitly restore the device visibility and
+`MANISKILL_NEWTON_CHECK_CAPACITY` from the original run. The report sets
+this variable to `1` by default and to `0` with `--no-capacity-check`.
+Use a fresh output path. In the resulting NPZ, check each entry of
+`runtime_groups_json` against the original, including
+`runtime.simulation.compiled.capacity_check` and the step counts in
+`runtime.simulation.iteration_flags_since_compile`. A missing flag history
+cannot establish a count of zero warnings.
+
 The Markdown heading identifies a partial run and lists the selected modules.
 The JSON `selection` maps those modules to the section titles in `checks`.
 The suite comparator rejects a partial selection even if both inputs used

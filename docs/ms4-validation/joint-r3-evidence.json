@@ -1,0 +1,735 @@
+{
+  "date_local": "2026-12-16",
+  "platform": "Linux",
+  "release": "hold",
+  "revisions": {
+    "baseline": {
+      "commit": "5c8284c37463d1395c735dcede100c0eebc04188",
+      "tree": "7ad9f6fca6e93f80831a095109c88e8cab676a55"
+    },
+    "runtime_evidence": {
+      "commit": "cec3d4559f284d362f7d983034d95b027583b656",
+      "tree": "99c07705e6ad006e5a36c89c23c5cd335d030d61"
+    },
+    "archive": {
+      "commit": "5dc7df5f2557433c29e428bd0141857310aca743",
+      "tree": "0a1fb61f341315cbf27c9337e13ec06d41332bf6"
+    },
+    "joint_code": {
+      "commit": "156c21e691665a536eeffe5d1e72d209c037fe83",
+      "tree": "020f00cbb23b909518188832f602e5aabf46b34c"
+    },
+    "benchmark": {
+      "commit": "1ced784df88c4412b237fd129ece8e6d09374f86",
+      "tree": "239bb6407def32f00b298bdcd3427664e297fd7a"
+    },
+    "core": {
+      "commit": "9e2c2badb7d3d90f14042f92b54824c654c7b808",
+      "tree": "c80631eb6fe2b49bbf12835ce1f26bf92a369ed4"
+    },
+    "assets": {
+      "commit": "cb4aac8a022a4874d066be2edf2ca6427f666bdc",
+      "tree": "cdfd9139563982ef71f2186085becf951aaa427a"
+    },
+    "vision": {
+      "commit": "fcac130f4b9d4a4909d26908282c4be9fe8cbc48",
+      "tree": "7864f3f11f446199a24e0add26c0a9e584a364c0"
+    },
+    "qa": {
+      "commit": "429aeb35c58d0e94cc6c65050a59a2724da89452",
+      "tree": "0dafcc9cc5373e034fbc38709faaab58c32b39f4"
+    },
+    "initial_integration": {
+      "commit": "347d5f93d40f37c100d3a247a4f984c595ccf696",
+      "tree": "69e1c220ac1965607c4e65a8102e2b0cedecfd94"
+    },
+    "measurement_revision": {
+      "commit": "4bfbafabbeb3fcd0f221971b1ddf6167a6038db0",
+      "tree": "5c29f9aadadb4986e787f22f63518313ecd42ed4"
+    },
+    "first_qa_fixes": {
+      "commit": "199e29af7eb5d52520dd3aadbad4e799a72a5e83",
+      "tree": "92d24364becec5043ce49acbc335f22f5a9f55b0"
+    }
+  },
+  "linux_tests": {
+    "by_group": [
+      {
+        "label": "archiveCPU",
+        "commit": "5dc7df5f2557433c29e428bd0141857310aca743",
+        "passed": 1425,
+        "new": 1425,
+        "duplicates": 0,
+        "xfail": [
+          "test_newton_actor_replication_respects_scene_idxs"
+        ],
+        "skipped": [
+          "tests.vision.test_learning"
+        ],
+        "receipt": "5d01f70ae69ba2820c4ba62c2a706321c0bc87bafc60b93c197c648c75078be0"
+      },
+      {
+        "label": "archiveGPU",
+        "commit": "5dc7df5f2557433c29e428bd0141857310aca743",
+        "passed": 100,
+        "new": 100,
+        "duplicates": 0,
+        "xfail": [],
+        "skipped": [
+          "tests.vision.test_learning"
+        ],
+        "receipt": "46d3d8a20aa4570c33e1b9a57818829d1321448aa8ae054993ab2801d0adeef7"
+      },
+      {
+        "label": "archiveCPUTorch",
+        "commit": "5dc7df5f2557433c29e428bd0141857310aca743",
+        "passed": 3,
+        "new": 3,
+        "duplicates": 0,
+        "xfail": [],
+        "skipped": [],
+        "receipt": "234da2c82647bef8908c973232f12ae3dbf2a7752f067371827a3c27eb446e65"
+      },
+      {
+        "label": "archiveGPUTorch",
+        "commit": "5dc7df5f2557433c29e428bd0141857310aca743",
+        "passed": 2,
+        "new": 2,
+        "duplicates": 0,
+        "xfail": [],
+        "skipped": [],
+        "receipt": "2433ca14cd3f9418a30309695a5745eaf496450a246320c2fefbea9054a6fe88"
+      },
+      {
+        "label": "archiveCPUPPO",
+        "commit": "5dc7df5f2557433c29e428bd0141857310aca743",
+        "passed": 38,
+        "new": 34,
+        "duplicates": 4,
+        "xfail": [],
+        "skipped": [],
+        "receipt": "511f92ae34a3dbf3f9137ab7191ffabc2c50dd6e9fb96c67440fe2d4a893d99c"
+      },
+      {
+        "label": "finalSelection",
+        "commit": "156c21e691665a536eeffe5d1e72d209c037fe83",
+        "passed": 512,
+        "new": 1,
+        "duplicates": 511,
+        "xfail": [],
+        "skipped": [],
+        "receipt": "344d603be5b5933ec56ee4a78e337a57fbd95fbd75006db63b904194184b2cea"
+      }
+    ],
+    "unique_passed": 1565,
+    "strict_xfail": [
+      "test_newton_actor_replication_respects_scene_idxs"
+    ],
+    "optional_learning_in_supplemental_suites": 5
+  },
+  "tools": {
+    "ruff": "0.15.2",
+    "changed_python_formatted": 108,
+    "pyright": "1.1.411",
+    "overlapping_pyright_selections": {
+      "core": 183,
+      "combined": 117,
+      "changed": 102,
+      "extra": 10,
+      "ppo": 5,
+      "ms3": 3
+    }
+  },
+  "identical_git_objects": {
+    "start": "1ced784d",
+    "end": "156c21e6",
+    "objects": {
+      "mani_skill": "30268b55cbc9cfac4620e793735f1db326ed0035",
+      "benchmarks/reference": "4643598eba66c1c50eed26098100f6a9ea5aedaa",
+      "benchmarks/tolerances.py": "3058114d5382912826ce37f2460856753a302b7f",
+      "examples/baselines/ppo": "64296f1a1f2b88fe9211e63dfbf8abf4102fbd3b",
+      "pyproject.toml": "c8b4debdb5115341188ca6f2faf8f7863d1fabb1",
+      "uv.lock": "65aaaad7e75ffe5d983cd34d3ceb181e8e64d74d"
+    }
+  },
+  "reference": {
+    "root": "benchmarks/reference/ms3-3.0.1",
+    "manifest_sha256": "4002ebbf15224db0980577d84ad22c3c730eed7f89ed0d4aa9b3b3abcc8e4b1e",
+    "files": 153,
+    "bytes": 4013785
+  },
+  "module_comparison": {
+    "CPU": {
+      "exit": 0,
+      "verdict": "pass",
+      "pairs": [
+        "AB",
+        "AC",
+        "AD",
+        "BD",
+        "CD"
+      ],
+      "report_sha256": "0d627de74e0eab4f45b070b6be2d6b24c6196493c660eee28d8c6bc12b8080a6"
+    },
+    "GPU": {
+      "exit": 2,
+      "verdict": "review",
+      "pairs": [
+        "AB",
+        "AC",
+        "AD",
+        "BD",
+        "CD"
+      ],
+      "report_sha256": "77b604fbc9b5dc52efb6e353fc10eda8f841df50968c3d231d9d3e1da4129353"
+    }
+  },
+  "wheel": {
+    "sha256": "db1535ef6a50e08430ce2d3872982e5d6814d933de1d9788808f79b0a49b1d1e",
+    "revision": "cec3d455",
+    "package_files": 182,
+    "wheel_entries": 187,
+    "arrays": 315,
+    "camera_pairs": 68,
+    "camera": {
+      "orth": 3.3434541046872823e-07,
+      "px": 1.5963991181422443e-05,
+      "xyz": 3.4673002957674726e-07
+    },
+    "usd": {
+      "0": "failed",
+      "0.003": "failed",
+      "admitted": "SolverSteel",
+      "clean": 17
+    }
+  },
+  "workspace_checks": {
+    "D3": {
+      "report_sha256": "ec4b1f5c2db064db073991e5c04eb8c15fe104e9935d6a33218b5a9d0d28f40a",
+      "samples": 4,
+      "frames_each": 181,
+      "end_delta_mm": {
+        "same_b": 53.405878061444895,
+        "world5": 143.48029285812532,
+        "world15": 124.39911372962217
+      }
+    },
+    "contact_frequency": {
+      "report_sha256": "ef9ba37de643938745e9c801e792aacaa5e7a4434655269c505ba23165c37509",
+      "saved_intact": 32,
+      "additional_T1_1024": true,
+      "physics_per_control": {
+        "T1-1024": 1.2733787585648826,
+        "T2-1024": 1.3658720462824112,
+        "T3-1024": 1.103232951072182,
+        "T2-4096": 1.361326281634554,
+        "T3-4096": 1.0860745178532218
+      }
+    }
+  },
+  "supplemental": {
+    "suite": "full selection of 8 modules only",
+    "measurements": {
+      "r2": "d6aaaa8583f101f3a4dcae8db2d482453dfff1e115e759d91e0e6712cbd94c70",
+      "r3": "5ca86a467f947e9a8cf322b53c2f53c79e5356f682a4807f7717b462249c7249"
+    },
+    "instrumented_r2": "eecd63f98275",
+    "r3": "4bfbafab",
+    "measured_checks": 43,
+    "recorded_checks": 5,
+    "matched": 1259,
+    "counts": {
+      "same": 1073,
+      "smaller": 40,
+      "larger": 53,
+      "within": 93
+    },
+    "violations": {
+      "r2": 316,
+      "r3": 316
+    }
+  },
+  "versions": {
+    "python": "3.13.5",
+    "newton": "1.8.0",
+    "warp-lang": "1.19.0",
+    "mujoco": "3.17.0",
+    "mujoco-warp": "3.17.0",
+    "numpy": "2.5.1",
+    "mani_skill": "4.0.0"
+  },
+  "suites": {
+    "quick": {
+      "seconds": 1138.963918428868,
+      "baseline": "89f0b15ec485ca62638db0be4f1719ff8eff7fc5ee56b23a37c7d329bbd6f417",
+      "candidate": "31579d0d23838ed82ef597835d3228318c5442d78cab1a92612f9c3a5ffd7b94",
+      "diff": "37d4358488263b4d815ffd83c438c759fa51fbac8ebb6789eba7995ac3381ff0",
+      "checks": 68,
+      "counts": {
+        "exceeds": 22,
+        "pass": 27,
+        "recorded": 19,
+        "unexplained": 5
+      },
+      "failures": 0,
+      "failure_types": {},
+      "sections": 13,
+      "unexplained": {
+        "M1 three-way tracking": 2,
+        "M1 drawer": 1,
+        "Layer 2: joint limit impact": 1,
+        "Layer 2: grasp": 1
+      },
+      "persistent": 22,
+      "changed_details": 0,
+      "changed_status": 0,
+      "changed_raw": 8,
+      "resolved_metrics": 0,
+      "unassessed": {
+        "other": 31,
+        "reference_cpu": 4,
+        "source_hash": 8
+      },
+      "paired": 6,
+      "subcases": {
+        "r2_observations": 30,
+        "r3_observations": 30,
+        "r2_violations": 6,
+        "r2_unsettled": 2,
+        "r3_violations": 6,
+        "r3_unsettled": 2
+      },
+      "suite_exit": 0,
+      "comparison_exit": 0,
+      "input_files": 221,
+      "raw_manifest_sha256": "d6244858b45d16cb909d8d2e9838eb21f13c9826de97006525d86cc814751c47",
+      "gpu_model": "NVIDIA GeForce RTX 5090",
+      "driver": "580.95.05"
+    },
+    "full": {
+      "seconds": 9645.691712654196,
+      "baseline": "97eaf5da82d3101c62679d40234ee2fbc5fea30f061c078db2cc08ec7e8515ff",
+      "candidate": "6027d4333f6767f18f7908f2a88e7383406ca004c20126feda60202901bfbebe",
+      "diff": "baa35c052ab65358a945c811eb5f683296b60baf69a0fab491c223e5d61926cc",
+      "checks": 197,
+      "counts": {
+        "exceeds": 48,
+        "pass": 105,
+        "recorded": 44,
+        "unexplained": 28
+      },
+      "failures": 5,
+      "failure_types": {
+        "lost explanation": 1,
+        "new tolerance violation": 1,
+        "worsened violation": 2,
+        "new metric violation": 1
+      },
+      "sections": 15,
+      "unexplained": {
+        "M1 three-way tracking": 2,
+        "M1 drawer": 3,
+        "Layer 2: basic scenes": 2,
+        "Layer 2: joint limit impact": 1,
+        "Loaded cube on a kinematic table": 4,
+        "Layer 2: grasp": 2,
+        "Layer 3: task replays": 14
+      },
+      "persistent": 47,
+      "changed_details": 14,
+      "changed_status": 1,
+      "changed_raw": 44,
+      "resolved_metrics": 0,
+      "unassessed": {
+        "other": 43,
+        "reference_cpu": 8,
+        "source_hash": 48
+      },
+      "paired": 54,
+      "subcases": {
+        "r2_observations": 338,
+        "r3_observations": 338,
+        "r2_violations": 170,
+        "r2_unsettled": 54,
+        "r3_violations": 171,
+        "r3_unsettled": 54
+      },
+      "suite_exit": 0,
+      "comparison_exit": 1,
+      "input_files": 621,
+      "raw_manifest_sha256": "5f787e16e4b81aef7aa65b71562af0e7327da51b7ad98c36d6f9f75bffaa863f",
+      "gpu_model": "NVIDIA GeForce RTX 5090",
+      "driver": "580.95.05"
+    }
+  },
+  "fixed_quick": {
+    "exit": 1,
+    "status": "review",
+    "reference": "31d901be7654a64c8213a9bb6f3e347608b0681e",
+    "output_sha256": "35a8438ffe3a9951b257ad745b16c3fdffade75ae4473f76b0351b2455c278b9"
+  },
+  "replay": {
+    "events_each": 27200,
+    "changed": 1050,
+    "standard_per_backend": 400,
+    "gpu_changed": 32,
+    "cpu_changed": 0,
+    "gate_experiment": {
+      "schedule_sha256": "eeb33e2219c548b5d9074aaea7aff5a29881e1dbeba80a63e0590b335af89de3",
+      "workers": 24,
+      "worlds_per_worker": 50,
+      "unperturbed_per_worker": 5,
+      "capacity_check": true,
+      "excluded_workers_without_capacity_check": 24,
+      "excluded_manifest_sha256": "dd12ce5fc768cbfeb5ccdb7393fcc15b9c6919c389226c1259349f40e94fb9b4"
+    }
+  },
+  "physics_interventions": {
+    "change_production_defaults": false,
+    "analysis_only": true
+  },
+  "ppo": {
+    "changed_defaults": false,
+    "bootstrap_mode": "timeout_only",
+    "target_kl": null,
+    "settings_verified": 28,
+    "smoke_processes": 6,
+    "updates_per_smoke": 3,
+    "new_convergence_training": false,
+    "archived_policies": 27,
+    "repeats": 2,
+    "worlds_per_policy": 64
+  },
+  "table_recalculation": {
+    "simulation": "Linux",
+    "analysis": "Linux and local independent runs on the same Linux inputs",
+    "tables": 40,
+    "rows": 5334,
+    "byte_identical": 38,
+    "differences": {
+      "joint-r3-paired.csv": {
+        "rows": 24,
+        "byte_identical": false,
+        "differing_scalars": 15,
+        "peak_abs": 1.734723475976807e-18,
+        "fields": {
+          "mean_n": 15
+        },
+        "linux_sha256": "8fc8ef42b400295a99cc8081011656e6428b4f73d298bd770cd6601757a043fb",
+        "published_sha256": "9160bd4f10a3e9b9922d0196fd4fda7da9ec5b425c5dcec7ad94cc4e55326f64"
+      },
+      "joint-r3-reward.csv": {
+        "rows": 108,
+        "byte_identical": false,
+        "differing_scalars": 8,
+        "peak_abs": 2.220446049250313e-16,
+        "fields": {
+          "steps5_min": 2,
+          "steps5_max": 3,
+          "quarter_min": 1,
+          "quarter_max": 2
+        },
+        "linux_sha256": "54502fcfb068904db91d50d4f6330b2746278aea104ab057cddaa9fb0b4d7417",
+        "published_sha256": "6c2cf0372204a5bd1386219f51a0c3b37970cf42c34209d2f965b9b9126b3046"
+      }
+    }
+  },
+  "comparison_recheck": {
+    "commit": "156c21e691665a536eeffe5d1e72d209c037fe83",
+    "quick_diff_bytes_equal": true,
+    "full_diff_bytes_equal": true,
+    "fixed_quick_json_equal": true
+  },
+  "incline_replication": {
+    "35": {
+      "scene": "be2ba11b798868a00d14c99a80cf743f57154e2421ce07ed24ea4779c92a3b08",
+      "schedule": "6720fc041d335746f00b2d664aec2f5cfb0da33e9a9c9dcd92c1812f5f18bba8",
+      "probe": "c360765fe1e937ff26180bfa25b235a9cbe5afbad0874e35aca1e8f98079d973",
+      "manifest": "48fcc738bd7cb73d87d5c44649d88b6576275745569257cf4ae277dc586da53a",
+      "same_gpu_as_full": true,
+      "sampled_control_frames": 121,
+      "compiled_capacity_guard": true,
+      "processes": 8,
+      "cpu_control_count": 8,
+      "observations": {
+        "R2": {
+          "repeats": 48,
+          "first_event": {
+            "none": 47,
+            "side": 1
+          },
+          "exits_by_block": [
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "R3": {
+          "repeats": 48,
+          "first_event": {
+            "none": 47,
+            "side": 1
+          },
+          "exits_by_block": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    },
+    "45": {
+      "scene": "f760e3cf5697bdf5705a0f91c1f73100de0ad362eb9a2d2730247c58572d9d4f",
+      "schedule": "6720fc041d335746f00b2d664aec2f5cfb0da33e9a9c9dcd92c1812f5f18bba8",
+      "probe": "1a0cf295179e6f12aa8f96dadd40bbe87275e66a57d5266de3497463bbb12c5d",
+      "manifest": "1e98590543cd7b80a1c9bb90dbfc35ae0303a48c58a0129779e5a98d698ee5c5",
+      "same_gpu_as_full": true,
+      "sampled_control_frames": 121,
+      "compiled_capacity_guard": true,
+      "processes": 8,
+      "cpu_control_count": 8,
+      "observations": {
+        "R2": {
+          "repeats": 48,
+          "first_event": {
+            "side": 17,
+            "none": 31
+          },
+          "exits_by_block": [
+            5,
+            2,
+            3,
+            7
+          ]
+        },
+        "R3": {
+          "repeats": 48,
+          "first_event": {
+            "none": 25,
+            "side": 23
+          },
+          "exits_by_block": [
+            6,
+            7,
+            6,
+            4
+          ]
+        }
+      }
+    },
+    "45-repeat": {
+      "scene": "f760e3cf5697bdf5705a0f91c1f73100de0ad362eb9a2d2730247c58572d9d4f",
+      "schedule": "6e862bed68d94c81fd249871611198c5ef2a7ef1742b0a0a5b35be9266988870",
+      "probe": "1a0cf295179e6f12aa8f96dadd40bbe87275e66a57d5266de3497463bbb12c5d",
+      "manifest": "b1e56d81ac9d43e44c6fdb7908dc9910f62fa9ea2593d258a36ea18fd7ea8218",
+      "same_gpu_as_full": true,
+      "sampled_control_frames": 121,
+      "compiled_capacity_guard": true,
+      "processes": 16,
+      "cpu_control_count": 16,
+      "observations": {
+        "R2": {
+          "repeats": 96,
+          "first_event": {
+            "none": 51,
+            "side": 45
+          },
+          "exits_by_block": [
+            4,
+            9,
+            6,
+            6,
+            6,
+            3,
+            5,
+            6
+          ]
+        },
+        "R3": {
+          "repeats": 96,
+          "first_event": {
+            "none": 54,
+            "side": 42
+          },
+          "exits_by_block": [
+            7,
+            6,
+            7,
+            3,
+            5,
+            3,
+            5,
+            6
+          ]
+        }
+      }
+    }
+  },
+  "tables": {
+    "joint-r3-50g-steps.csv": {
+      "rows": 98,
+      "sha256_lf": "a082dff60255dc2c000e06f40a5bdd2aa6b1d3a7b19313b366822a9e827de680"
+    },
+    "joint-r3-50g.csv": {
+      "rows": 7,
+      "sha256_lf": "5ed17117807983dd094b8f9a9ef70c4894332e513a72999eb32279996acd7b38"
+    },
+    "joint-r3-ad.csv": {
+      "rows": 120,
+      "sha256_lf": "a3aaeebbd762af03e73f60d7fbe87316fb55b60fb779931cbbb14e071ae15daf"
+    },
+    "joint-r3-assembly.csv": {
+      "rows": 200,
+      "sha256_lf": "7e0b2e03dcc199039a905ab5063ef6b9a482fbffae2df8f7a2e8c63c65ae8605"
+    },
+    "joint-r3-assets.csv": {
+      "rows": 12,
+      "sha256_lf": "95ab006c9cf8018cb535a8b7966cc5f01175008f3fb1df2a295245af1e5aa0e2"
+    },
+    "joint-r3-balance.csv": {
+      "rows": 84,
+      "sha256_lf": "2ee14d61ae501f807d6b047690f717bbd824640af055e9642e1002ec6c121e2f"
+    },
+    "joint-r3-calibration-values.csv": {
+      "rows": 1259,
+      "sha256_lf": "e1274cbcf35c909c41987ff3c977734a4de1fa98d681574844c9a83b32348679"
+    },
+    "joint-r3-calibration.csv": {
+      "rows": 48,
+      "sha256_lf": "1d52ce7447831ffad331e13edd4fa63b4b3a43ffb3717a82bdd061ee4c821f2b"
+    },
+    "joint-r3-checks.csv": {
+      "rows": 265,
+      "sha256_lf": "42eb2cd4a54bbe34586c79356ef0c82c70897ef96889021b1ec131eaa7983c27"
+    },
+    "joint-r3-continuation.csv": {
+      "rows": 72,
+      "sha256_lf": "7cb312cf2a85df9ba8fba9cb8d995005941d7bb0b59b2b659092cfed638d10eb"
+    },
+    "joint-r3-d3-stages.csv": {
+      "rows": 16,
+      "sha256_lf": "9a41d5397ccc229b5a8581a0f999125c42cfb23fb9ac89ec939fba2047d829cb"
+    },
+    "joint-r3-d3.csv": {
+      "rows": 70,
+      "sha256_lf": "f8129bb1c50b3830d155216adae9336dc8027271fdd4125feaaa1848fa1c82d9"
+    },
+    "joint-r3-determinism.csv": {
+      "rows": 150,
+      "sha256_lf": "efd2318f83b958e203991339c70b6534efd9ec6752fb24519cb8ac2b83241ebc"
+    },
+    "joint-r3-endpoints.csv": {
+      "rows": 42,
+      "sha256_lf": "d3db2eb7dacad05d6d2c860bc623758a11c9b40f9db6faab79e561d9b4844554"
+    },
+    "joint-r3-flags.csv": {
+      "rows": 176,
+      "sha256_lf": "c71fed64714e1d2303a3da77abdff8f4eaf960bf9bbfaa0b0e0c5d22803e7df0"
+    },
+    "joint-r3-frequency.csv": {
+      "rows": 10,
+      "sha256_lf": "4467bf8742c14fc7ab646ced6704e46fe0f321b1a05a29edd521221d75cd0781"
+    },
+    "joint-r3-gate-replay.csv": {
+      "rows": 24,
+      "sha256_lf": "d13ea4a5af661d8b6bf2c86babdfc453b019e8612884e20861b27df3e8967ced"
+    },
+    "joint-r3-gate-seeds.csv": {
+      "rows": 150,
+      "sha256_lf": "93217d24a079eabb290853a46e35f7ad99f1ae0aafb865b7c5a439a314ecdb5f"
+    },
+    "joint-r3-gpu-positions.csv": {
+      "rows": 400,
+      "sha256_lf": "46e6cb22a125c4082044d4f2c642aefbcd3d68ba5f4e1370568e62a7edf30e71"
+    },
+    "joint-r3-grasp.csv": {
+      "rows": 15,
+      "sha256_lf": "143adad4ca1b7488f7caca4d320f4a07e813a15922e2a63d12786c1feb20034f"
+    },
+    "joint-r3-incline.csv": {
+      "rows": 106,
+      "sha256_lf": "f45e74bfb15b500a22a1006a282badfd209c1bd6238e7f28a7deb99bc164bf83"
+    },
+    "joint-r3-incline45-repeat.csv": {
+      "rows": 208,
+      "sha256_lf": "ac9d2bcbac9f1f6a9058a006cb8e24fa0ecc69fce645bf861539878aa63a94d5"
+    },
+    "joint-r3-incline45.csv": {
+      "rows": 106,
+      "sha256_lf": "ad69ffa29741822d61563e367ad7d4fb13984109c423b8d569defac409481a4f"
+    },
+    "joint-r3-lifetime.csv": {
+      "rows": 96,
+      "sha256_lf": "57bcb81aa4b1187a6470b748f1dcbd19d135077c0e600041d3e2c39f6c2a77c5"
+    },
+    "joint-r3-limits.csv": {
+      "rows": 81,
+      "sha256_lf": "175e12f660c48e382bfb82e9a86c067d855b1d2b2fe61cea503c2c936f12d17b"
+    },
+    "joint-r3-metrics.csv": {
+      "rows": 180,
+      "sha256_lf": "cf40641bd5a5ea7112e5896dc7475a61ceffe5df1ebd3c1aa98d3dfdac7ba2b3"
+    },
+    "joint-r3-order.csv": {
+      "rows": 72,
+      "sha256_lf": "c7953644f0dd63d1488c64c1358e2b98f44fd20219608ea3174443863f5dd305"
+    },
+    "joint-r3-paired.csv": {
+      "rows": 24,
+      "sha256_lf": "9160bd4f10a3e9b9922d0196fd4fda7da9ec5b425c5dcec7ad94cc4e55326f64"
+    },
+    "joint-r3-pairs.csv": {
+      "rows": 8,
+      "sha256_lf": "632fbbcbe1c212d4c3e67fba48d63eaee6560d987e6d4a9fe5d226b5940d8604"
+    },
+    "joint-r3-pinch.csv": {
+      "rows": 90,
+      "sha256_lf": "df693a3b1de3b48a99c98069deb4efbe2259af2aa3ab6c83af69ba00edcc45d3"
+    },
+    "joint-r3-ppo.csv": {
+      "rows": 81,
+      "sha256_lf": "5a9b4dc27640f2b591476d4138f17000c236d419cfd715a296ae1ac025d66f50"
+    },
+    "joint-r3-projection.csv": {
+      "rows": 36,
+      "sha256_lf": "184951f7894112a2a3aca63fb8ce61f027f91ef775f450bdbbdc43078997f1ec"
+    },
+    "joint-r3-recordings.csv": {
+      "rows": 20,
+      "sha256_lf": "b95d1a024a5d516a277fb5b353fa619cd5fe5077fb4afb03a9b1802b51ba5c43"
+    },
+    "joint-r3-replay.csv": {
+      "rows": 392,
+      "sha256_lf": "2ad1718ccc9fb178b7a890ee0f0502379efbba0fea6fc7ae09efc212b1913a92"
+    },
+    "joint-r3-reward.csv": {
+      "rows": 108,
+      "sha256_lf": "6c2cf0372204a5bd1386219f51a0c3b37970cf42c34209d2f965b9b9126b3046"
+    },
+    "joint-r3-seeds.csv": {
+      "rows": 400,
+      "sha256_lf": "91205891bc6d3f03bda5e9b6b49d5d6a27073296fe7af522ad94e4299dbd0c60"
+    },
+    "joint-r3-smoke.csv": {
+      "rows": 6,
+      "sha256_lf": "d12190c9e978ae28da44f1032aebab5d1ef7bd5225662fc91bf400cf731e1e3c"
+    },
+    "joint-r3-speed.csv": {
+      "rows": 36,
+      "sha256_lf": "77411049176b9511950c12da0e01ca843a00f3b3eba2df5f79ac78efb7d3e301"
+    },
+    "joint-r3-stop.csv": {
+      "rows": 12,
+      "sha256_lf": "d205193661b20d5f1b6fe44612febbb450466a2bab25e9aecb6ed8d48261693b"
+    },
+    "joint-r3-support.csv": {
+      "rows": 54,
+      "sha256_lf": "06f38bd99f4f1930acb06dbe5077fa13cd21fbed828e93dcc87f7ada101d0a92"
+    }
+  },
+  "closure": {
+    "sha256_lf": "6cb9bca95952a9344e0b0f1257a64caf0214a83112cfc63679b05996eed940d0"
+  }
+}

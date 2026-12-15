@@ -1,0 +1,181 @@
+suite,section,check,metric,unit,r2_observations,r2_violations,r2_unsettled,r2_max_excess,r3_observations,r3_violations,r3_unsettled,r3_max_excess
+quick,First impact on a kinematic table,240 Hz discrete control_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz discrete control_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz discrete control_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz discrete control_step,no support,flag,1,0,0,0,1,0,0,0
+quick,First impact on a kinematic table,240 Hz discrete control_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz discrete control_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz discrete physics_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz discrete physics_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz discrete physics_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz discrete physics_step,no support,flag,1,0,0,0,1,0,0,0
+quick,First impact on a kinematic table,240 Hz discrete physics_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz discrete physics_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz implicitfast control_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz implicitfast control_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz implicitfast control_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz implicitfast control_step,no support,flag,1,0,0,0,1,0,0,0
+quick,First impact on a kinematic table,240 Hz implicitfast control_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz implicitfast control_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz implicitfast physics_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz implicitfast physics_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz implicitfast physics_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz implicitfast physics_step,no support,flag,1,0,0,0,1,0,0,0
+quick,First impact on a kinematic table,240 Hz implicitfast physics_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+quick,First impact on a kinematic table,240 Hz implicitfast physics_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+quick,Layer 2: joint limit impact,"MS4 limit, ke 1e5, critical",overshoot,m,1,1,0,0.0033332537412643377,1,1,0,0.0033332537412643377
+quick,Layer 2: joint limit impact,"MS4 limit, ke 1e5, critical",rebound,of the impact speed,1,1,0,0.4688717365264893,1,1,0,0.4688717365264893
+quick,Layer 2: joint limit impact,"MS4 limit, ke 1e5, critical",settle,s,1,1,1,,1,1,1,
+quick,Layer 2: joint limit impact,"MS4 limit, native solref (0.02 s, 1)",overshoot,m,1,1,0,0.001864952921867365,1,1,0,0.001864952921867365
+quick,Layer 2: joint limit impact,"MS4 limit, native solref (0.02 s, 1)",rebound,of the impact speed,1,1,0,0.04766861498355865,1,1,0,0.04766861498355865
+quick,Layer 2: joint limit impact,"MS4 limit, native solref (0.02 s, 1)",settle,s,1,1,1,,1,1,1,
+full,First impact on a kinematic table,240 Hz discrete control_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz discrete control_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz discrete control_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz discrete control_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,240 Hz discrete control_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz discrete control_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz discrete physics_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz discrete physics_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz discrete physics_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz discrete physics_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,240 Hz discrete physics_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz discrete physics_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz implicitfast control_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz implicitfast control_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz implicitfast control_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz implicitfast control_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,240 Hz implicitfast control_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz implicitfast control_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz implicitfast physics_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz implicitfast physics_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz implicitfast physics_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz implicitfast physics_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,240 Hz implicitfast physics_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,240 Hz implicitfast physics_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz discrete control_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz discrete control_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz discrete control_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz discrete control_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,480 Hz discrete control_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz discrete control_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz discrete physics_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz discrete physics_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz discrete physics_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz discrete physics_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,480 Hz discrete physics_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz discrete physics_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz implicitfast control_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz implicitfast control_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz implicitfast control_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz implicitfast control_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,480 Hz implicitfast control_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz implicitfast control_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz implicitfast physics_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz implicitfast physics_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz implicitfast physics_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz implicitfast physics_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,480 Hz implicitfast physics_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,480 Hz implicitfast physics_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz discrete control_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz discrete control_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz discrete control_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz discrete control_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,960 Hz discrete control_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz discrete control_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz discrete physics_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz discrete physics_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz discrete physics_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz discrete physics_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,960 Hz discrete physics_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz discrete physics_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz implicitfast control_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz implicitfast control_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz implicitfast control_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz implicitfast control_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,960 Hz implicitfast control_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz implicitfast control_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz implicitfast physics_step,free fall gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz implicitfast physics_step,gap error,m,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz implicitfast physics_step,impulse error,N s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz implicitfast physics_step,no support,flag,1,0,0,0,1,0,0,0
+full,First impact on a kinematic table,960 Hz implicitfast physics_step,speed error,m/s,1,0,0,0.0,1,0,0,0.0
+full,First impact on a kinematic table,960 Hz implicitfast physics_step,unexpected impulse,N s,1,0,0,0.0,1,0,0,0.0
+full,Layer 2: joint limit impact,"MS4 limit, ke 1e5, critical",overshoot,m,27,21,0,0.029812989711761467,27,21,0,0.029812989711761467
+full,Layer 2: joint limit impact,"MS4 limit, ke 1e5, critical",rebound,of the impact speed,27,27,0,0.6869846820831299,27,27,0,0.6869846820831299
+full,Layer 2: joint limit impact,"MS4 limit, ke 1e5, critical",settle,s,27,27,27,,27,27,27,
+full,Layer 2: joint limit impact,"MS4 limit, native solref (0.02 s, 1)",overshoot,m,27,18,0,0.002678675532340998,27,18,0,0.002678675532340998
+full,Layer 2: joint limit impact,"MS4 limit, native solref (0.02 s, 1)",rebound,of the impact speed,27,18,0,0.04924900606274604,27,18,0,0.04924900606274604
+full,Layer 2: joint limit impact,"MS4 limit, native solref (0.02 s, 1)",settle,s,27,27,27,,27,27,27,
+full,Layer 3: task replays,"Success rate: PickCube-v1 100/20 Hz, MS4 CPU",absolute success rate gap,fraction,1,1,0,0.87,1,1,0,0.87
+full,Layer 3: task replays,"Success rate: PickCube-v1 100/20 Hz, MS4 GPU",absolute success rate gap,fraction,1,1,0,0.87,1,1,0,0.87
+full,Layer 3: task replays,"Success rate: PickCube-v1 100/20 Hz, PhysX GPU",absolute success rate gap,fraction,1,0,0,0.0,1,0,0,0.0
+full,Layer 3: task replays,"Success rate: PickCube-v1 240/60 Hz, MS4 CPU",absolute success rate gap,fraction,1,1,0,0.35000000000000003,1,1,0,0.35000000000000003
+full,Layer 3: task replays,"Success rate: PickCube-v1 240/60 Hz, MS4 GPU",absolute success rate gap,fraction,1,1,0,0.35000000000000003,1,1,0,0.37000000000000005
+full,Layer 3: task replays,"Success rate: PickCube-v1 240/60 Hz, PhysX GPU",absolute success rate gap,fraction,1,0,0,0.0,1,0,0,0.0
+full,Layer 3: task replays,"Success rate: PullCube-v1 100/20 Hz, MS4 CPU",absolute success rate gap,fraction,1,1,0,0.83,1,1,0,0.83
+full,Layer 3: task replays,"Success rate: PullCube-v1 100/20 Hz, MS4 GPU",absolute success rate gap,fraction,1,1,0,0.8099999999999999,1,1,0,0.83
+full,Layer 3: task replays,"Success rate: PullCube-v1 100/20 Hz, PhysX GPU",absolute success rate gap,fraction,1,0,0,0.0,1,0,0,0.0
+full,Layer 3: task replays,"Success rate: PullCube-v1 240/60 Hz, MS4 CPU",absolute success rate gap,fraction,1,0,0,0.0,1,0,0,0.0
+full,Layer 3: task replays,"Success rate: PullCube-v1 240/60 Hz, MS4 GPU",absolute success rate gap,fraction,1,0,0,0.0,1,1,0,0.01000000000000005
+full,Layer 3: task replays,"Success rate: PullCube-v1 240/60 Hz, PhysX GPU",absolute success rate gap,fraction,1,0,0,0.0,1,0,0,0.0
+full,Layer 3: task replays,"Success rate: PushCube-v1 100/20 Hz, MS4 CPU",absolute success rate gap,fraction,1,1,0,0.7699999999999999,1,1,0,0.7699999999999999
+full,Layer 3: task replays,"Success rate: PushCube-v1 100/20 Hz, MS4 GPU",absolute success rate gap,fraction,1,1,0,0.7699999999999999,1,1,0,0.71
+full,Layer 3: task replays,"Success rate: PushCube-v1 100/20 Hz, PhysX GPU",absolute success rate gap,fraction,1,0,0,0.0,1,0,0,0.0
+full,Layer 3: task replays,"Success rate: PushCube-v1 240/60 Hz, MS4 CPU",absolute success rate gap,fraction,1,1,0,0.5499999999999999,1,1,0,0.5499999999999999
+full,Layer 3: task replays,"Success rate: PushCube-v1 240/60 Hz, MS4 GPU",absolute success rate gap,fraction,1,1,0,0.5699999999999998,1,1,0,0.5099999999999999
+full,Layer 3: task replays,"Success rate: PushCube-v1 240/60 Hz, PhysX GPU",absolute success rate gap,fraction,1,0,0,0.0,1,0,0,0.0
+full,Layer 3: task replays,"Success rate: StackCube-v1 100/20 Hz, MS4 CPU",absolute success rate gap,fraction,1,1,0,0.95,1,1,0,0.95
+full,Layer 3: task replays,"Success rate: StackCube-v1 100/20 Hz, MS4 GPU",absolute success rate gap,fraction,1,1,0,0.95,1,1,0,0.95
+full,Layer 3: task replays,"Success rate: StackCube-v1 100/20 Hz, PhysX GPU",absolute success rate gap,fraction,1,0,0,0.0,1,0,0,0.0
+full,Layer 3: task replays,"Success rate: StackCube-v1 240/60 Hz, MS4 CPU",absolute success rate gap,fraction,1,1,0,0.73,1,1,0,0.73
+full,Layer 3: task replays,"Success rate: StackCube-v1 240/60 Hz, MS4 GPU",absolute success rate gap,fraction,1,1,0,0.75,1,1,0,0.71
+full,Layer 3: task replays,"Success rate: StackCube-v1 240/60 Hz, PhysX GPU",absolute success rate gap,fraction,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete corner free 0 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete corner free 0 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete corner free 0 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0
+full,Loaded cube on a kinematic table,discrete corner free 50 N,max center depth,mm,1,1,0,137.00076937675476,1,1,0,137.00076937675476
+full,Loaded cube on a kinematic table,discrete corner free 50 N,max penetration,mm,1,1,0,154.3849574666164,1,1,0,154.3849574666164
+full,Loaded cube on a kinematic table,discrete corner free 50 N,ticks from first event through end,ticks,3,2,0,152,3,2,0,152
+full,Loaded cube on a kinematic table,discrete corner guided 0 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete corner guided 0 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete corner guided 0 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0
+full,Loaded cube on a kinematic table,discrete corner guided 50 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete corner guided 50 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete corner guided 50 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0
+full,Loaded cube on a kinematic table,discrete edge free 0 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete edge free 0 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete edge free 0 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0
+full,Loaded cube on a kinematic table,discrete edge free 50 N,max center depth,mm,1,1,0,138.6701464653015,1,1,0,138.6701464653015
+full,Loaded cube on a kinematic table,discrete edge free 50 N,max penetration,mm,1,1,0,158.33553813831952,1,1,0,158.33553813831952
+full,Loaded cube on a kinematic table,discrete edge free 50 N,ticks from first event through end,ticks,3,2,0,131,3,2,0,131
+full,Loaded cube on a kinematic table,discrete face free 0 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete face free 0 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete face free 0 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0
+full,Loaded cube on a kinematic table,discrete face free 50 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete face free 50 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,discrete face free 50 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0
+full,Loaded cube on a kinematic table,implicitfast corner free 0 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast corner free 0 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast corner free 0 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0
+full,Loaded cube on a kinematic table,implicitfast corner free 50 N,max center depth,mm,1,1,0,120.67060172557831,1,1,0,120.67060172557831
+full,Loaded cube on a kinematic table,implicitfast corner free 50 N,max penetration,mm,1,1,0,143.2535195990046,1,1,0,143.2535195990046
+full,Loaded cube on a kinematic table,implicitfast corner free 50 N,ticks from first event through end,ticks,3,3,0,153,3,3,0,153
+full,Loaded cube on a kinematic table,implicitfast corner guided 0 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast corner guided 0 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast corner guided 0 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0
+full,Loaded cube on a kinematic table,implicitfast corner guided 50 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast corner guided 50 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast corner guided 50 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0
+full,Loaded cube on a kinematic table,implicitfast edge free 0 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast edge free 0 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast edge free 0 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0
+full,Loaded cube on a kinematic table,implicitfast edge free 50 N,max center depth,mm,1,1,0,122.8838562965393,1,1,0,122.8838562965393
+full,Loaded cube on a kinematic table,implicitfast edge free 50 N,max penetration,mm,1,1,0,142.94596548473828,1,1,0,142.94596548473828
+full,Loaded cube on a kinematic table,implicitfast edge free 50 N,ticks from first event through end,ticks,3,3,0,135,3,3,0,135
+full,Loaded cube on a kinematic table,implicitfast face free 0 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast face free 0 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast face free 0 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0
+full,Loaded cube on a kinematic table,implicitfast face free 50 N,max center depth,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast face free 50 N,max penetration,mm,1,0,0,0.0,1,0,0,0.0
+full,Loaded cube on a kinematic table,implicitfast face free 50 N,ticks from first event through end,ticks,3,0,0,0,3,0,0,0

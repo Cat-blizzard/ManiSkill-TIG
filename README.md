@@ -11,6 +11,10 @@ the assets actually used, two calibrated cameras, native states, actions and
 replay outcomes on Linux. The [asset manager](docs/assets/README.md) and
 [visual sensors](docs/vision/README.md) are opt-in.
 
+See the [R3 Linux test results and known limitations](docs/ms4-validation/joint-r3.zh-CN.md)
+for the current development snapshot. Steel is experimental. Contact ordering
+is opt-in and does not guarantee reproducible CUDA trajectories.
+
 ## ManiSkill 3 release information
 
 The installation, platform support and task catalogue below refer to the MS3 release.

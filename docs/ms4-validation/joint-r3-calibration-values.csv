@@ -1,0 +1,1260 @@
+section,check,case,metric,unit,threshold,r2,r3,difference,r2_over,r3_over,change
+Layer 1: compiled model,compile_panda,com,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,com,largest deviation,m,1e-06,3.80654676184847e-07,3.80654676184847e-07,0.0,0,0,same
+Layer 1: compiled model,compile_panda,convex_support,violations,count,0,4,4,0,1,1,same
+Layer 1: compiled model,compile_panda,convex_support,largest deviation,m,1e-06,0.0005724618588109909,0.0005724618588109909,0.0,1,1,same
+Layer 1: compiled model,compile_panda,convex_volume,violations,count,0,8,8,0,1,1,same
+Layer 1: compiled model,compile_panda,convex_volume,largest deviation,relative,1e-06,0.0022324113379494775,0.0022324113379494775,0.0,1,1,same
+Layer 1: compiled model,compile_panda,drive,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,drive,largest deviation,relative,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_panda,friction,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,friction,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_panda,inertia,violations,count,0,4,4,0,1,1,same
+Layer 1: compiled model,compile_panda,inertia,largest deviation,relative to the largest principal moment,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_panda,joint_anchor,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,joint_anchor,largest deviation,m,1e-06,3.811101247626283e-07,3.811101247626283e-07,0.0,0,0,same
+Layer 1: compiled model,compile_panda,joint_armature,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,joint_armature,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_panda,joint_axis,violations,count,0,1,1,0,1,1,same
+Layer 1: compiled model,compile_panda,joint_axis,largest deviation,rad,1e-06,1.0990553296593104e-06,1.0990553296593104e-06,0.0,1,1,same
+Layer 1: compiled model,compile_panda,joint_damping,violations,count,0,9,9,0,1,1,same
+Layer 1: compiled model,compile_panda,joint_damping,largest deviation,absolute,1e-06,0.30000001192092896,0.30000001192092896,0.0,1,1,same
+Layer 1: compiled model,compile_panda,joint_friction,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,joint_friction,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_panda,joint_limits,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,joint_limits,largest deviation,rad or m,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_panda,link_damping,violations,count,0,30,30,0,1,1,same
+Layer 1: compiled model,compile_panda,link_damping,largest deviation,absolute,1e-06,0.05000000074505806,0.05000000074505806,0.0,1,1,same
+Layer 1: compiled model,compile_panda,link_pose_position,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,link_pose_position,largest deviation,m,1e-06,3.80654676184847e-07,3.80654676184847e-07,0.0,0,0,same
+Layer 1: compiled model,compile_panda,link_pose_rotation,violations,count,0,6,6,0,1,1,same
+Layer 1: compiled model,compile_panda,link_pose_rotation,largest deviation,rad,1e-06,1.0728834524063304e-06,1.0728834524063304e-06,0.0,1,1,same
+Layer 1: compiled model,compile_panda,mass,violations,count,0,4,4,0,1,1,same
+Layer 1: compiled model,compile_panda,mass,largest deviation,relative,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_panda,restitution,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,restitution,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_panda,shape_pose_position,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,shape_pose_position,largest deviation,m,1e-06,3.854035286977194e-07,3.854035286977194e-07,0.0,0,0,same
+Layer 1: compiled model,compile_panda,shape_pose_rotation,violations,count,0,8,8,0,1,1,same
+Layer 1: compiled model,compile_panda,shape_pose_rotation,largest deviation,rad,1e-06,1.092895376079634e-06,1.092895376079634e-06,0.0,1,1,same
+Layer 1: compiled model,compile_panda,shape_size,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,shape_size,largest deviation,m,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_panda,structure,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_panda,structure,largest deviation,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,com,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,com,largest deviation,m,1e-06,3.187227006673724e-07,3.187227006673724e-07,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,convex_support,violations,count,0,4,4,0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,convex_support,largest deviation,m,1e-06,0.0006041283207000037,0.0006041283207000037,0.0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,convex_volume,violations,count,0,7,7,0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,convex_volume,largest deviation,relative,1e-06,0.008282667271837886,0.008282667271837886,0.0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,drive,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,drive,largest deviation,relative,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,friction,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,friction,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,inertia,violations,count,0,4,4,0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,inertia,largest deviation,relative to the largest principal moment,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_anchor,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_anchor,largest deviation,m,1e-06,2.518547590576837e-07,2.518547590576837e-07,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_armature,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_armature,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_axis,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_axis,largest deviation,rad,1e-06,6.305622083477544e-07,6.305622083477544e-07,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_damping,violations,count,0,6,6,0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_damping,largest deviation,absolute,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_friction,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_friction,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_limits,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,joint_limits,largest deviation,rad or m,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,link_damping,violations,count,0,18,18,0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,link_damping,largest deviation,absolute,1e-06,0.05000000074505806,0.05000000074505806,0.0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,link_pose_position,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,link_pose_position,largest deviation,m,1e-06,3.187227006673724e-07,3.187227006673724e-07,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,link_pose_rotation,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,link_pose_rotation,largest deviation,rad,1e-06,5.882802473240794e-07,5.882802473240794e-07,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,mass,violations,count,0,2,2,0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,mass,largest deviation,relative,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_xarm6_nogripper,restitution,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,restitution,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,structure,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_xarm6_nogripper,structure,largest deviation,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_so100,com,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,com,largest deviation,m,1e-06,1.708869070309179e-07,1.708869070309179e-07,0.0,0,0,same
+Layer 1: compiled model,compile_so100,convex_support,violations,count,0,10,10,0,1,1,same
+Layer 1: compiled model,compile_so100,convex_support,largest deviation,m,1e-06,0.0005665303238484992,0.0005665303238484992,0.0,1,1,same
+Layer 1: compiled model,compile_so100,convex_volume,violations,count,0,10,10,0,1,1,same
+Layer 1: compiled model,compile_so100,convex_volume,largest deviation,relative,1e-06,0.017755583496404992,0.017755583496404992,0.0,1,1,same
+Layer 1: compiled model,compile_so100,drive,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,drive,largest deviation,relative,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_so100,friction,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,friction,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_so100,inertia,violations,count,0,2,2,0,1,1,same
+Layer 1: compiled model,compile_so100,inertia,largest deviation,relative to the largest principal moment,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_so100,joint_anchor,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,joint_anchor,largest deviation,m,1e-06,1.4995142673851384e-07,1.4995142673851384e-07,0.0,0,0,same
+Layer 1: compiled model,compile_so100,joint_armature,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,joint_armature,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_so100,joint_axis,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,joint_axis,largest deviation,rad,1e-06,2.833425745560667e-07,2.833425745560667e-07,0.0,0,0,same
+Layer 1: compiled model,compile_so100,joint_damping,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,joint_damping,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_so100,joint_friction,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,joint_friction,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_so100,joint_limits,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,joint_limits,largest deviation,rad or m,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_so100,link_damping,violations,count,0,18,18,0,1,1,same
+Layer 1: compiled model,compile_so100,link_damping,largest deviation,absolute,1e-06,0.05000000074505806,0.05000000074505806,0.0,1,1,same
+Layer 1: compiled model,compile_so100,link_pose_position,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,link_pose_position,largest deviation,m,1e-06,1.708869070309179e-07,1.708869070309179e-07,0.0,0,0,same
+Layer 1: compiled model,compile_so100,link_pose_rotation,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,link_pose_rotation,largest deviation,rad,1e-06,2.749331469909438e-07,2.749331469909438e-07,0.0,0,0,same
+Layer 1: compiled model,compile_so100,mass,violations,count,0,2,2,0,1,1,same
+Layer 1: compiled model,compile_so100,mass,largest deviation,relative,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_so100,restitution,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,restitution,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_so100,structure,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_so100,structure,largest deviation,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,com,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,com,largest deviation,m,1e-06,5.949227352645696e-08,5.949227352645696e-08,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,drive,violations,count,0,1,1,0,1,1,same
+Layer 1: compiled model,compile_drawer,drive,largest deviation,relative,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_drawer,friction,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,friction,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,inertia,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,inertia,largest deviation,relative to the largest principal moment,1e-06,3.0417477295591705e-08,3.0417477295591705e-08,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,joint_anchor,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,joint_anchor,largest deviation,m,1e-06,1.8176056588319636e-08,1.8176056588319636e-08,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,joint_armature,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,joint_armature,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,joint_axis,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,joint_axis,largest deviation,rad,1e-06,6.681349695725203e-09,6.681349695725203e-09,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,joint_damping,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,joint_damping,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,joint_friction,violations,count,0,1,1,0,1,1,same
+Layer 1: compiled model,compile_drawer,joint_friction,largest deviation,absolute,1e-06,0.05000000074505806,0.05000000074505806,0.0,1,1,same
+Layer 1: compiled model,compile_drawer,joint_limits,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,joint_limits,largest deviation,rad or m,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,link_damping,violations,count,0,4,4,0,1,1,same
+Layer 1: compiled model,compile_drawer,link_damping,largest deviation,absolute,1e-06,0.05000000074505806,0.05000000074505806,0.0,1,1,same
+Layer 1: compiled model,compile_drawer,link_pose_position,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,link_pose_position,largest deviation,m,1e-06,5.960464477539063e-08,5.960464477539063e-08,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,link_pose_rotation,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,link_pose_rotation,largest deviation,rad,1e-06,2.5809689813652746e-08,2.5809689813652746e-08,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,mass,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,mass,largest deviation,relative,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,restitution,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,restitution,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,shape_pose_position,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,shape_pose_position,largest deviation,m,1e-06,6.311403754734715e-08,6.311403754734715e-08,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,shape_pose_rotation,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,shape_pose_rotation,largest deviation,rad,1e-06,2.5809689813652746e-08,2.5809689813652746e-08,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,shape_size,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,shape_size,largest deviation,m,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_drawer,structure,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_drawer,structure,largest deviation,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,capsule_ends,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,capsule_ends,largest deviation,m,1e-06,2.475248441559979e-09,2.475248441559979e-09,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,com,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,com,largest deviation,m,1e-06,2.950272916868988e-09,2.950272916868988e-09,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,convex_support,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,convex_support,largest deviation,m,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,convex_volume,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,convex_volume,largest deviation,relative,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,friction,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,friction,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,inertia,violations,count,0,1,1,0,1,1,same
+Layer 1: compiled model,compile_shapes,inertia,largest deviation,relative to the largest principal moment,1e-06,0.008370152674830177,0.008370152674830177,0.0,1,1,same
+Layer 1: compiled model,compile_shapes,link_damping,violations,count,0,7,7,0,1,1,same
+Layer 1: compiled model,compile_shapes,link_damping,largest deviation,absolute,1e-06,0.05000000074505806,0.05000000074505806,0.0,1,1,same
+Layer 1: compiled model,compile_shapes,link_pose_position,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,link_pose_position,largest deviation,m,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,link_pose_rotation,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,link_pose_rotation,largest deviation,rad,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,mass,violations,count,0,1,1,0,1,1,same
+Layer 1: compiled model,compile_shapes,mass,largest deviation,relative,1e-06,0.006413250462823095,0.006413250462823095,0.0,1,1,same
+Layer 1: compiled model,compile_shapes,restitution,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,restitution,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,shape_pose_position,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,shape_pose_position,largest deviation,m,1e-06,2.638325121697936e-08,2.638325121697936e-08,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,shape_pose_rotation,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,shape_pose_rotation,largest deviation,rad,1e-06,4.222227039737862e-08,4.222227039737862e-08,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,shape_size,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,shape_size,largest deviation,m,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_shapes,structure,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_shapes,structure,largest deviation,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,capsule_ends,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,capsule_ends,largest deviation,m,1e-06,5.641917086674596e-07,5.641917086674596e-07,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,com,violations,count,0,2,2,0,1,1,same
+Layer 1: compiled model,compile_mjcf,com,largest deviation,m,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_mjcf,drive,violations,count,0,38,38,0,1,1,same
+Layer 1: compiled model,compile_mjcf,drive,largest deviation,relative,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_mjcf,friction,violations,count,0,28,28,0,1,1,same
+Layer 1: compiled model,compile_mjcf,friction,largest deviation,absolute,1e-06,0.699999988079071,0.699999988079071,0.0,1,1,same
+Layer 1: compiled model,compile_mjcf,inertia,violations,count,0,7,7,0,1,1,same
+Layer 1: compiled model,compile_mjcf,inertia,largest deviation,relative to the largest principal moment,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_mjcf,joint_anchor,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,joint_anchor,largest deviation,m,1e-06,6.330364911508918e-07,6.330364911508918e-07,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,joint_armature,violations,count,0,33,33,0,1,1,same
+Layer 1: compiled model,compile_mjcf,joint_armature,largest deviation,absolute,1e-06,0.20000000298023224,0.20000000298023224,0.0,1,1,same
+Layer 1: compiled model,compile_mjcf,joint_axis,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,joint_axis,largest deviation,rad,1e-06,1.9879595297700577e-07,1.9879595297700577e-07,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,joint_damping,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,joint_damping,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,joint_friction,violations,count,0,38,38,0,1,1,same
+Layer 1: compiled model,compile_mjcf,joint_friction,largest deviation,absolute,1e-06,0.05000000074505806,0.05000000074505806,0.0,1,1,same
+Layer 1: compiled model,compile_mjcf,joint_limits,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,joint_limits,largest deviation,rad or m,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,link_damping,violations,count,0,70,70,0,1,1,same
+Layer 1: compiled model,compile_mjcf,link_damping,largest deviation,absolute,1e-06,0.05000000074505806,0.05000000074505806,0.0,1,1,same
+Layer 1: compiled model,compile_mjcf,link_pose_position,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,link_pose_position,largest deviation,m,1e-06,5.668878731578172e-07,5.668878731578172e-07,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,link_pose_rotation,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,link_pose_rotation,largest deviation,rad,1e-06,1.7006264434609717e-07,1.7006264434609717e-07,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,mass,violations,count,0,7,7,0,1,1,same
+Layer 1: compiled model,compile_mjcf,mass,largest deviation,relative,1e-06,1.0,1.0,0.0,1,1,same
+Layer 1: compiled model,compile_mjcf,restitution,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,restitution,largest deviation,absolute,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,shape_pose_position,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,shape_pose_position,largest deviation,m,1e-06,2.384185791015625e-07,2.384185791015625e-07,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,shape_pose_rotation,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,shape_pose_rotation,largest deviation,rad,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,shape_size,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,shape_size,largest deviation,m,1e-06,0.0,0.0,0.0,0,0,same
+Layer 1: compiled model,compile_mjcf,structure,violations,count,0,0,0,0,0,0,same
+Layer 1: compiled model,compile_mjcf,structure,largest deviation,flag,0.0,0.0,0.0,0.0,0,0,same
+MJCF import,MJCF oracle 1: records,features,record pose,m or rad,1e-10,1.0638028178764803e-15,1.0638028178764803e-15,0.0,0,0,same
+MJCF import,MJCF oracle 1: records,newton tabletop,record pose,m or rad,1e-10,0.0,0.0,0.0,0,0,same
+MJCF import,MJCF oracle 1: records,newton nv_ant,record pose,m or rad,1e-10,8.400361489980555e-16,8.400361489980555e-16,0.0,0,0,same
+MJCF import,MJCF oracle 1: records,newton nv_humanoid,record pose,m or rad,1e-10,1.3322676295501878e-15,1.3322676295501878e-15,0.0,0,0,same
+MJCF import,MJCF oracle 1: records,newton exclude,record pose,m or rad,1e-10,0.0,0.0,0.0,0,0,same
+MJCF import,MJCF oracle 1: records,newton exclude hyphen,record pose,m or rad,1e-10,0.0,0.0,0.0,0,0,same
+MJCF import,MJCF oracle 1: records,ms3 ant,record pose,m or rad,1e-10,8.400361489980555e-16,8.400361489980555e-16,0.0,0,0,same
+MJCF import,MJCF oracle 1: records,ms3 cartpole,record pose,m or rad,1e-10,3.3306690738754696e-16,3.3306690738754696e-16,0.0,0,0,same
+MJCF import,MJCF oracle 1: records,ms3 hopper,record pose,m or rad,1e-10,1.7763568394002505e-15,1.7763568394002505e-15,0.0,0,0,same
+MJCF import,MJCF oracle 1: records,ms3 humanoid,record pose,m or rad,1e-10,1.3485229738512337e-15,1.3485229738512337e-15,0.0,0,0,same
+MJCF import,MJCF oracle 1: records,newton constraints,record pose,m or rad,1e-10,3.330669073875469e-16,3.330669073875469e-16,0.0,0,0,same
+MJCF import,"MJCF Newton FK, MS4",features,FK pose,m or rad,1e-05,4.4986403776048964e-07,4.4986403776048964e-07,0.0,0,0,same
+MJCF import,"MJCF Newton FK, MS4",newton tabletop,FK pose,m or rad,1e-05,5.7220459037665705e-08,5.7220459037665705e-08,0.0,0,0,same
+MJCF import,"MJCF Newton FK, MS4",newton nv_ant,FK pose,m or rad,1e-05,2.827115928581896e-07,2.827115928581896e-07,0.0,0,0,same
+MJCF import,"MJCF Newton FK, MS4",newton nv_humanoid,FK pose,m or rad,1e-05,1.0913335368734067e-06,1.0913335368734067e-06,0.0,0,0,same
+MJCF import,"MJCF Newton FK, MS4",newton exclude,FK pose,m or rad,1e-05,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF Newton FK, MS4",newton exclude hyphen,FK pose,m or rad,1e-05,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF Newton FK, MS4",ms3 ant,FK pose,m or rad,1e-05,2.827115928581896e-07,2.827115928581896e-07,0.0,0,0,same
+MJCF import,"MJCF Newton FK, MS4",ms3 cartpole,FK pose,m or rad,1e-05,2.16326922153343e-07,2.16326922153343e-07,0.0,0,0,same
+MJCF import,"MJCF Newton FK, MS4",ms3 hopper,FK pose,m or rad,1e-05,9.429188558840451e-07,9.429188558840451e-07,0.0,0,0,same
+MJCF import,"MJCF Newton FK, MS4",ms3 humanoid,FK pose,m or rad,1e-05,1.1201863778786958e-06,1.1201863778786958e-06,0.0,0,0,same
+MJCF import,"MJCF Newton FK, MS4",newton constraints,FK pose,m or rad,1e-05,2.420136183678429e-07,2.420136183678429e-07,0.0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",features,parameter differences,count,0,5,5,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",features,unexplained parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",features,incompatible parameters,count,0,5,5,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",features,exact parameter mismatches,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",features,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton tabletop,parameter differences,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton tabletop,unexplained parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton tabletop,incompatible parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton tabletop,exact parameter mismatches,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton tabletop,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton nv_ant,parameter differences,count,0,8,8,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton nv_ant,unexplained parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton nv_ant,incompatible parameters,count,0,8,8,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton nv_ant,exact parameter mismatches,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton nv_ant,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton nv_humanoid,parameter differences,count,0,22,22,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton nv_humanoid,unexplained parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton nv_humanoid,incompatible parameters,count,0,21,21,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton nv_humanoid,exact parameter mismatches,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton nv_humanoid,worst relative to tolerance,tolerance multiples,1,1000000.0,1000000.0,0.0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton exclude,parameter differences,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton exclude,unexplained parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton exclude,incompatible parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton exclude,exact parameter mismatches,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton exclude,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton exclude hyphen,parameter differences,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton exclude hyphen,unexplained parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton exclude hyphen,incompatible parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton exclude hyphen,exact parameter mismatches,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton exclude hyphen,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 ant,parameter differences,count,0,8,8,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 ant,unexplained parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 ant,incompatible parameters,count,0,8,8,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 ant,exact parameter mismatches,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 ant,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 cartpole,parameter differences,count,0,1,1,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 cartpole,unexplained parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 cartpole,incompatible parameters,count,0,1,1,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 cartpole,exact parameter mismatches,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 cartpole,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 hopper,parameter differences,count,0,4,4,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 hopper,unexplained parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 hopper,incompatible parameters,count,0,4,4,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 hopper,exact parameter mismatches,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 hopper,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 humanoid,parameter differences,count,0,21,21,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 humanoid,unexplained parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 humanoid,incompatible parameters,count,0,21,21,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 humanoid,exact parameter mismatches,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",ms3 humanoid,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton constraints,parameter differences,count,0,3,3,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton constraints,unexplained parameters,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton constraints,incompatible parameters,count,0,3,3,0,1,1,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton constraints,exact parameter mismatches,count,0,0,0,0,0,0,same
+MJCF import,"MJCF oracle 2: parameters, MS4",newton constraints,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",features / free,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",features / free,max trajectory deviation,m or rad,8.473119672558482e-07,6.143828797289252e-05,6.143828797289252e-05,0.0,1,1,same
+MJCF import,"MJCF trajectories, MS4",features / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",features / contact,max trajectory deviation,m or rad,0.00024660650899524517,0.12140920170003167,0.12140920170003167,0.0,1,1,same
+MJCF import,"MJCF trajectories, MS4",newton tabletop / free,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton tabletop / free,max trajectory deviation,m or rad,4.989926338794248e-07,4.989926272180867e-08,4.989926272180867e-08,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton tabletop / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton tabletop / contact,max trajectory deviation,m or rad,0.520991153061195,0.03859957585724938,0.03859957585724938,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton nv_ant / free,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton nv_ant / free,max trajectory deviation,m or rad,3.3647123309776816e-07,3.738496756611198e-08,3.738496756611198e-08,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton nv_ant / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton nv_ant / contact,max trajectory deviation,m or rad,1.1975699756305858e-05,9.532783948884571e-07,9.532783948884571e-07,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton nv_humanoid / free,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton nv_humanoid / free,max trajectory deviation,m or rad,2.5840253670139646e-06,28.378587034911135,28.378587034911135,0.0,1,1,same
+MJCF import,"MJCF trajectories, MS4",newton nv_humanoid / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton nv_humanoid / contact,max trajectory deviation,m or rad,0.0005840302794346552,24.106270282608403,24.106270282608403,0.0,1,1,same
+MJCF import,"MJCF trajectories, MS4",newton exclude / free,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton exclude / free,max trajectory deviation,m or rad,1.9598857647906698e-07,1.9598857647906698e-08,1.9598857647906698e-08,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton exclude / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton exclude / contact,max trajectory deviation,m or rad,1.9598857647906698e-07,1.9598857647906698e-08,1.9598857647906698e-08,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton exclude hyphen / free,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton exclude hyphen / free,max trajectory deviation,m or rad,1.9598857647906698e-07,1.9598857647906698e-08,1.9598857647906698e-08,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton exclude hyphen / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",newton exclude hyphen / contact,max trajectory deviation,m or rad,1.9598857647906698e-07,1.9598857647906698e-08,1.9598857647906698e-08,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 ant / free,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 ant / free,max trajectory deviation,m or rad,3.3647123309776816e-07,3.738496756611198e-08,3.738496756611198e-08,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 ant / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 ant / contact,max trajectory deviation,m or rad,7.308919499626754e-06,3.975753121165937e-07,3.975753121165937e-07,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 cartpole / free,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 cartpole / free,max trajectory deviation,m or rad,3.746427452711032e-06,3.7464269908582537e-07,3.7464269908582537e-07,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 cartpole / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 cartpole / contact,max trajectory deviation,m or rad,3.746427452711032e-06,3.7464269908582537e-07,3.7464269908582537e-07,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 hopper / free,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 hopper / free,max trajectory deviation,m or rad,2.3547520822120305e-06,7.387007863179917e-07,7.387007863179917e-07,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 hopper / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 hopper / contact,max trajectory deviation,m or rad,1.0200930297687982e-05,2.167736846137025e-06,2.167736846137025e-06,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 humanoid / free,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 humanoid / free,max trajectory deviation,m or rad,2.959749309527915e-07,6.157996779165842e-08,6.157996779165842e-08,0.0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 humanoid / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+MJCF import,"MJCF trajectories, MS4",ms3 humanoid / contact,max trajectory deviation,m or rad,0.02105287687713453,0.0007532854790586185,0.0007532854790586185,0.0,0,0,same
+USD import,USD consistency with the file,cartpole,file consistency,m or rad,1e-05,3.5762786865234375e-07,3.5762786865234375e-07,0.0,0,0,same
+USD import,USD consistency with the file,ant,file consistency,m or rad,1e-05,4.470348358154297e-08,4.470348358154297e-08,0.0,0,0,same
+USD import,USD consistency with the file,humanoid,file consistency,m or rad,1e-05,3.3217962376925686e-05,3.3217962376925686e-05,0.0,1,1,same
+USD import,USD consistency with the file,pendulum_revolute_vs_d6,file consistency,m or rad,1e-05,0.0,0.0,0.0,0,0,same
+USD import,USD consistency with the file,revolute_articulation,file consistency,m or rad,1e-05,9.685754776000977e-08,9.685754776000977e-08,0.0,0,0,same
+USD import,USD consistency with the file,four_link_chain_articulation,file consistency,m or rad,1e-05,2.000000052154064,2.000000052154064,0.0,1,1,same
+USD import,USD consistency with the file,simple_articulation_with_mesh,file consistency,m or rad,1e-05,2.9802322387695312e-08,2.9802322387695312e-08,0.0,0,0,same
+USD import,USD consistency with the file,cube_cylinder,file consistency,m or rad,1e-05,1.5869230682926043e-08,1.5869230682926043e-08,0.0,0,0,same
+USD import,USD consistency with the file,cartpole_mjc,file consistency,m or rad,1e-05,0.0,0.0,0.0,0,0,same
+USD import,USD consistency with the file,humanoid_mjc,file consistency,m or rad,1e-05,6.301663502128463e-08,6.301663502128463e-08,0.0,0,0,same
+USD import,USD consistency with the file,boxes_hinged,file consistency,m or rad,1e-05,7.450580569168253e-10,7.450580569168253e-10,0.0,0,0,same
+USD import,USD consistency with the file,test_geom_box,file consistency,m or rad,1e-05,0.0,0.0,0.0,0,0,same
+USD import,USD consistency with the file,test_geom_capsule,file consistency,m or rad,1e-05,0.0,0.0,0.0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,cartpole,parameter differences,count,0,4,4,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,cartpole,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,cartpole,incompatible parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,cartpole,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,cartpole,worst relative to tolerance,tolerance multiples,1,699999.988079071,699999.988079071,0.0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,ant,parameter differences,count,0,29,29,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,ant,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,ant,incompatible parameters,count,0,8,8,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,ant,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,ant,worst relative to tolerance,tolerance multiples,1,1000000.0,1000000.0,0.0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,humanoid,parameter differences,count,0,35,35,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,humanoid,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,humanoid,incompatible parameters,count,0,16,16,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,humanoid,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,humanoid,worst relative to tolerance,tolerance multiples,1,699999.988079071,699999.988079071,0.0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,pendulum_revolute_vs_d6,parameter differences,count,0,7,7,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,pendulum_revolute_vs_d6,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,pendulum_revolute_vs_d6,incompatible parameters,count,0,7,7,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,pendulum_revolute_vs_d6,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,pendulum_revolute_vs_d6,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,revolute_articulation,parameter differences,count,0,2,2,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,revolute_articulation,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,revolute_articulation,incompatible parameters,count,0,1,1,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,revolute_articulation,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,revolute_articulation,worst relative to tolerance,tolerance multiples,1,699999.988079071,699999.988079071,0.0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,four_link_chain_articulation,parameter differences,count,0,3,3,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,four_link_chain_articulation,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,four_link_chain_articulation,incompatible parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,four_link_chain_articulation,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,four_link_chain_articulation,worst relative to tolerance,tolerance multiples,1,699999.988079071,699999.988079071,0.0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,simple_articulation_with_mesh,parameter differences,count,0,2,2,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,simple_articulation_with_mesh,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,simple_articulation_with_mesh,incompatible parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,simple_articulation_with_mesh,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,simple_articulation_with_mesh,worst relative to tolerance,tolerance multiples,1,699999.988079071,699999.988079071,0.0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,cube_cylinder,parameter differences,count,0,1,1,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,cube_cylinder,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,cube_cylinder,incompatible parameters,count,0,1,1,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,cube_cylinder,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,cube_cylinder,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,cartpole_mjc,parameter differences,count,0,8,8,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,cartpole_mjc,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,cartpole_mjc,incompatible parameters,count,0,1,1,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,cartpole_mjc,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,cartpole_mjc,worst relative to tolerance,tolerance multiples,1,1000000.0,1000000.0,0.0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,humanoid_mjc,parameter differences,count,0,70,70,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,humanoid_mjc,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,humanoid_mjc,incompatible parameters,count,0,16,16,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,humanoid_mjc,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,humanoid_mjc,worst relative to tolerance,tolerance multiples,1,1000000.0,1000000.0,0.0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,boxes_hinged,parameter differences,count,0,1,1,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,boxes_hinged,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,boxes_hinged,incompatible parameters,count,0,1,1,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,boxes_hinged,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,boxes_hinged,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,test_geom_box,parameter differences,count,0,1,1,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,test_geom_box,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,test_geom_box,incompatible parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,test_geom_box,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,test_geom_box,worst relative to tolerance,tolerance multiples,1,699999.988079071,699999.988079071,0.0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,test_geom_capsule,parameter differences,count,0,1,1,0,1,1,same
+USD import,USD oracle 2: MS4 against add_usd,test_geom_capsule,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,test_geom_capsule,incompatible parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,test_geom_capsule,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 2: MS4 against add_usd,test_geom_capsule,worst relative to tolerance,tolerance multiples,1,699999.988079071,699999.988079071,0.0,1,1,same
+USD import,"USD forward kinematics, one axis of each joint moving",cartpole,FK pose,m or rad,1e-05,9.5367431640625e-07,9.5367431640625e-07,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",ant,FK pose,m or rad,1e-05,5.194985114533936e-07,5.194985114533936e-07,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",humanoid,FK pose,m or rad,1e-05,8.344650268554688e-07,8.344650268554688e-07,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",pendulum_revolute_vs_d6,FK pose,m or rad,1e-05,0.0,0.0,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",revolute_articulation,FK pose,m or rad,1e-05,2.980232238769531e-07,2.980232238769531e-07,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",four_link_chain_articulation,FK pose,m or rad,1e-05,2.980232238769531e-07,2.980232238769531e-07,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",simple_articulation_with_mesh,FK pose,m or rad,1e-05,3.391101130758016e-07,3.391101130758016e-07,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",cube_cylinder,FK pose,m or rad,1e-05,0.0,0.0,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",cartpole_mjc,FK pose,m or rad,1e-05,1.0322440147092498e-07,1.0322440147092498e-07,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",humanoid_mjc,FK pose,m or rad,1e-05,6.587529427436953e-07,6.587529427436953e-07,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",boxes_hinged,FK pose,m or rad,1e-05,0.0,0.0,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",test_geom_box,FK pose,m or rad,1e-05,0.0,0.0,0.0,0,0,same
+USD import,"USD forward kinematics, one axis of each joint moving",test_geom_capsule,FK pose,m or rad,1e-05,0.0,0.0,0.0,0,0,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,panda,parameter differences,count,0,84,84,0,1,1,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,panda,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,panda,incompatible parameters,count,0,84,84,0,1,1,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,panda,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,panda,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,ant,parameter differences,count,0,1,1,0,1,1,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,ant,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,ant,incompatible parameters,count,0,1,1,0,1,1,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,ant,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,ant,worst relative to tolerance,tolerance multiples,1,0.0,0.0,0.0,0,0,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,humanoid,parameter differences,count,0,67,67,0,1,1,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,humanoid,unexplained parameters,count,0,0,0,0,0,0,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,humanoid,incompatible parameters,count,0,11,11,0,1,1,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,humanoid,exact parameter mismatches,count,0,0,0,0,0,0,same
+USD import,USD oracle 3: converted robots against their URDF or MJCF,humanoid,worst relative to tolerance,tolerance multiples,1,52.95132731894525,52.95132731894525,0.0,1,1,same
+USD import,USD oracle 3: converted robots' trajectories,panda / free,unmatched bodies,flag,0,0,0,0,0,0,same
+USD import,USD oracle 3: converted robots' trajectories,panda / free,max trajectory deviation,m or rad,0.12971111296751658,0.03258213624472539,0.03258213624472539,0.0,0,0,same
+USD import,USD oracle 3: converted robots' trajectories,ant / free,unmatched bodies,flag,0,0,0,0,0,0,same
+USD import,USD oracle 3: converted robots' trajectories,ant / free,max trajectory deviation,m or rad,1.3726048697648707e-06,2.8427346449033664e-08,2.8427346449033664e-08,0.0,0,0,same
+USD import,USD oracle 3: converted robots' trajectories,ant / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+USD import,USD oracle 3: converted robots' trajectories,ant / contact,max trajectory deviation,m or rad,43.683796619580576,3.7631692972631017,3.7631692972631017,0.0,0,0,same
+USD import,USD oracle 3: converted robots' trajectories,humanoid / free,unmatched bodies,flag,0,0,0,0,0,0,same
+USD import,USD oracle 3: converted robots' trajectories,humanoid / free,max trajectory deviation,m or rad,1.3268874221594729e-07,5.311927747329859e-05,5.311927747329859e-05,0.0,1,1,same
+USD import,USD oracle 3: converted robots' trajectories,humanoid / contact,unmatched bodies,flag,0,0,0,0,0,0,same
+USD import,USD oracle 3: converted robots' trajectories,humanoid / contact,max trajectory deviation,m or rad,42.29376864386807,966.2976650571729,966.2976650571729,0.0,1,1,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 track_ms4,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 track_ms4,distance when missing 0.371,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 track_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 track_cpu,distance when missing 0.350,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 track_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 track_gpu,distance when missing 0.350,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 arm_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 arm_ms4_cpu,distance when missing 0.0266,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 arm_ms4_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 arm_ms4_gpu,distance when missing 0.0268,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 arm_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 arm_cpu_gpu,distance when missing 6.8e-4,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 finger_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 finger_ms4_cpu,distance when missing 5.80,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 finger_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 finger_cpu_gpu,distance when missing 0.001,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 tcp_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 tcp_ms4_cpu,distance when missing 7.8,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 tcp_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 tcp_cpu_gpu,distance when missing 0.63,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 step overshoot % ms4,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 step overshoot % ms4,distance when missing 8.5,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 step settling s ms4,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 step settling s ms4,distance when missing 0.83,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 step overshoot % cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 step overshoot % cpu,distance when missing 1.8,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 step settling s cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 step settling s cpu,distance when missing 0.60,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 no force limit arm MS4-CPU,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S1 no force limit arm MS4-CPU,distance when missing 0.0145,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 track_ms4,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 track_ms4,distance when missing 0.310,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 track_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 track_cpu,distance when missing 0.295,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 track_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 track_gpu,distance when missing 0.295,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 arm_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 arm_ms4_cpu,distance when missing 0.0151,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 arm_ms4_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 arm_ms4_gpu,distance when missing 0.0151,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 arm_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 arm_cpu_gpu,distance when missing 1.1e-4,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 finger_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 finger_ms4_cpu,distance when missing 4.46,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 finger_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 finger_cpu_gpu,distance when missing 0.004,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 tcp_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 tcp_ms4_cpu,distance when missing 3.6,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 tcp_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 tcp_cpu_gpu,distance when missing 0.13,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 no force limit arm MS4-CPU,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S2 no force limit arm MS4-CPU,distance when missing 0.0049,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 track_ms4,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 track_ms4,distance when missing 1.186,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 track_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 track_cpu,distance when missing 1.180,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 track_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 track_gpu,distance when missing 1.180,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 arm_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 arm_ms4_cpu,distance when missing 0.1618,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 arm_ms4_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 arm_ms4_gpu,distance when missing 0.1618,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 arm_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 arm_cpu_gpu,distance when missing 2.9e-3,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 finger_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 finger_ms4_cpu,distance when missing 1.85,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 finger_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 finger_cpu_gpu,distance when missing 0.011,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 tcp_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 tcp_ms4_cpu,distance when missing 73.6,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 tcp_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 tcp_cpu_gpu,distance when missing 2.75,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 RMS ms4,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 RMS ms4,distance when missing 0.121,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 RMS cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 RMS cpu,distance when missing 0.113,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 no force limit arm MS4-CPU,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S3 no force limit arm MS4-CPU,distance when missing 0.0349,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 track_ms4,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 track_ms4,distance when missing 0.123,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 track_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 track_cpu,distance when missing 0.126,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 track_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 track_gpu,distance when missing 0.126,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 arm_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 arm_ms4_cpu,distance when missing 0.0053,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 arm_ms4_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 arm_ms4_gpu,distance when missing 0.0052,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 arm_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 arm_cpu_gpu,distance when missing 1.2e-4,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 finger_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 finger_ms4_cpu,distance when missing 2.44,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 finger_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 finger_cpu_gpu,distance when missing 0.002,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 tcp_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 tcp_ms4_cpu,distance when missing 4.2,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 tcp_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda S4 tcp_cpu_gpu,distance when missing 0.13,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 track_ms4,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 track_ms4,distance when missing 0.266,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 track_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 track_cpu,distance when missing 0.250,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 track_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 track_gpu,distance when missing 0.250,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 arm_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 arm_ms4_cpu,distance when missing 0.0210,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 arm_ms4_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 arm_ms4_gpu,distance when missing 0.0210,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 arm_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 arm_cpu_gpu,distance when missing < 1e-5,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 tcp_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 tcp_ms4_cpu,distance when missing 7.9,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 tcp_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 tcp_cpu_gpu,distance when missing 0.00,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 no force limit arm MS4-CPU,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S1 no force limit arm MS4-CPU,distance when missing 0.0048,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 track_ms4,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 track_ms4,distance when missing 0.056,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 track_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 track_cpu,distance when missing 0.058,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 track_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 track_gpu,distance when missing 0.058,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 arm_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 arm_ms4_cpu,distance when missing 0.0019,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 arm_ms4_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 arm_ms4_gpu,distance when missing 0.0019,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 arm_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 arm_cpu_gpu,distance when missing < 1e-5,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 tcp_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 tcp_ms4_cpu,distance when missing 0.8,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 tcp_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 S4 tcp_cpu_gpu,distance when missing 0.00,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 track_ms4,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 track_ms4,distance when missing 0.264,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 track_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 track_cpu,distance when missing 0.255,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 track_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 track_gpu,distance when missing 0.255,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 arm_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 arm_ms4_cpu,distance when missing 0.0110,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 arm_ms4_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 arm_ms4_gpu,distance when missing 0.0110,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 arm_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 arm_cpu_gpu,distance when missing < 1e-5,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 tcp_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 tcp_ms4_cpu,distance when missing 3.1,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 tcp_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 tcp_cpu_gpu,distance when missing 0.00,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 no force limit arm MS4-CPU,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S1 no force limit arm MS4-CPU,distance when missing 0.0025,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 track_ms4,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 track_ms4,distance when missing 0.277,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 track_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 track_cpu,distance when missing 0.267,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 track_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 track_gpu,distance when missing 0.267,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 arm_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 arm_ms4_cpu,distance when missing 0.0118,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 arm_ms4_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 arm_ms4_gpu,distance when missing 0.0118,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 arm_cpu_gpu,mismatch,flag,0,1,1,0,1,1,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 arm_cpu_gpu,distance when missing 1e-5,table units,0,4.874000549316407e-06,4.874000549316407e-06,0.0,1,1,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 tcp_ms4_cpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 tcp_ms4_cpu,distance when missing 1.2,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 tcp_cpu_gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 tcp_cpu_gpu,distance when missing 0.00,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 no force limit arm MS4-CPU,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 S4 no force limit arm MS4-CPU,distance when missing 0.0029,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,spread over 16 worlds gpu,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,spread over 16 worlds gpu,distance when missing 8.3e-7,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,"xArm6, SO100 S1 step overshoot % (max)",mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,"xArm6, SO100 S1 step overshoot % (max)",distance when missing 0.02,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,"RMS MS4 against CPU, % (max)",mismatch,flag,0,1,1,0,1,1,same
+M1 three-way tracking,M1 report 3.3 numbers,"RMS MS4 against CPU, % (max)",distance when missing < 7,table units,0,0.20406778203923626,0.20406778203923626,0.0,1,1,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda zero passive damping change,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,Panda zero passive damping change,distance when missing 1.1e-4,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 zero passive damping change,mismatch,flag,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,xArm6 zero passive damping change,distance when missing 2.7e-3,table units,0,0,0,0,0,0,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 zero passive damping change,mismatch,flag,0,1,1,0,1,1,same
+M1 three-way tracking,M1 report 3.3 numbers,SO100 zero passive damping change,distance when missing 1.1e-4,table units,0,0.0001099999999999357,0.0001099999999999024,-3.3298559222461055e-17,1,1,smaller
+M1 three-way tracking,"MS4 vs PhysX CPU, revolute trajectory",Panda S1,revolute,rad,0.01,0.02661881595849991,0.02661881223320961,-3.725290298461914e-09,1,1,smaller
+M1 three-way tracking,"MS4 vs PhysX CPU, revolute trajectory",Panda S2,revolute,rad,0.01,0.015111386775970459,0.015111386775970459,0.0,1,1,same
+M1 three-way tracking,"MS4 vs PhysX CPU, revolute trajectory",Panda S3,revolute,rad,0.01,0.16177105903625488,0.16177105903625488,0.0,1,1,same
+M1 three-way tracking,"MS4 vs PhysX CPU, revolute trajectory",Panda S4,revolute,rad,0.01,0.005331665277481079,0.005331665277481079,0.0,0,0,same
+M1 three-way tracking,"MS4 vs PhysX CPU, revolute trajectory",xArm6 S1,revolute,rad,0.01,0.02103695273399353,0.02103695273399353,0.0,1,1,same
+M1 three-way tracking,"MS4 vs PhysX CPU, revolute trajectory",xArm6 S4,revolute,rad,0.01,0.0018824934959411621,0.0018824934959411621,0.0,0,0,same
+M1 three-way tracking,"MS4 vs PhysX CPU, revolute trajectory",SO100 S1,revolute,rad,0.01,0.011040329933166504,0.011040329933166504,0.0,1,1,same
+M1 three-way tracking,"MS4 vs PhysX CPU, revolute trajectory",SO100 S4,revolute,rad,0.01,0.01175987720489502,0.01175987720489502,0.0,1,1,same
+M1 three-way tracking,"MS4 vs PhysX CPU, prismatic trajectory",Panda S1,prismatic,mm,1.0,5.798882804811001,5.798882804811001,0.0,1,1,same
+M1 three-way tracking,"MS4 vs PhysX CPU, prismatic trajectory",Panda S2,prismatic,mm,1.0,4.45760041475296,4.45760041475296,0.0,1,1,same
+M1 three-way tracking,"MS4 vs PhysX CPU, prismatic trajectory",Panda S3,prismatic,mm,1.0,1.8538571894168854,1.8538571894168854,0.0,1,1,same
+M1 three-way tracking,"MS4 vs PhysX CPU, prismatic trajectory",Panda S4,prismatic,mm,1.0,2.4442195426672697,2.444220008328557,4.6566128730773926e-07,1,1,larger
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S1 1 worlds,arm,rad,0.01,2.384185791015625e-07,2.384185791015625e-07,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S1 1 worlds,fingers,m,0.001,1.4668330550193787e-08,1.210719347000122e-08,-2.561137080192566e-09,0,0,within
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S1 1024 worlds,arm,rad,0.01,2.384185791015625e-07,2.384185791015625e-07,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S1 1024 worlds,fingers,m,0.001,1.257285475730896e-08,1.257285475730896e-08,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S2 1 worlds,arm,rad,0.01,4.76837158203125e-07,4.76837158203125e-07,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S2 1 worlds,fingers,m,0.001,1.1175870895385742e-08,7.450580596923828e-09,-3.725290298461914e-09,0,0,within
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S2 1024 worlds,arm,rad,0.01,2.384185791015625e-07,4.76837158203125e-07,2.384185791015625e-07,0,0,within
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S2 1024 worlds,fingers,m,0.001,1.1175870895385742e-08,1.1175870895385742e-08,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S3 1 worlds,arm,rad,0.01,4.76837158203125e-07,2.384185791015625e-07,-2.384185791015625e-07,0,0,within
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S3 1 worlds,fingers,m,0.001,3.725290298461914e-09,3.725290298461914e-09,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S3 1024 worlds,arm,rad,0.01,3.5762786865234375e-07,5.960464477539062e-07,2.384185791015625e-07,0,0,within
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S3 1024 worlds,fingers,m,0.001,3.725290298461914e-09,3.725290298461914e-09,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S4 1 worlds,arm,rad,0.01,2.384185791015625e-07,2.384185791015625e-07,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S4 1 worlds,fingers,m,0.001,1.1175870895385742e-08,1.1175870895385742e-08,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S4 1024 worlds,arm,rad,0.01,2.384185791015625e-07,2.384185791015625e-07,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,Panda S4 1024 worlds,fingers,m,0.001,1.4901161193847656e-08,1.4901161193847656e-08,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,xArm6 S1 1 worlds,arm,rad,0.01,5.960464477539063e-08,5.960464477539063e-08,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,xArm6 S1 1024 worlds,arm,rad,0.01,5.960464477539063e-08,5.960464477539063e-08,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,xArm6 S4 1 worlds,arm,rad,0.01,4.172325134277344e-07,4.172325134277344e-07,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,xArm6 S4 1024 worlds,arm,rad,0.01,4.172325134277344e-07,4.172325134277344e-07,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,SO100 S1 1 worlds,arm,rad,0.01,2.384185791015625e-07,2.384185791015625e-07,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,SO100 S1 1024 worlds,arm,rad,0.01,2.384185791015625e-07,2.384185791015625e-07,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,SO100 S4 1 worlds,arm,rad,0.01,2.384185791015625e-07,2.384185791015625e-07,0.0,0,0,same
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,SO100 S4 1024 worlds,arm,rad,0.01,2.384185791015625e-07,2.384185791015625e-07,0.0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / off_axis_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / off_axis_m,distance when missing 4.4e-8,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / off_axis_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / off_axis_m,distance when missing 6.2e-6,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / off_axis_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / off_axis_m,distance when missing 4.8e-8,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / off_axis_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / off_axis_m,distance when missing 6.6e-6,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / time_to_open_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / time_to_open_s,distance when missing 0.717,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / time_to_open_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / time_to_open_s,distance when missing 0.717,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / time_to_open_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / time_to_open_s,distance when missing 0.667,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / time_to_open_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / time_to_open_s,distance when missing 0.667,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / time_to_shut_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / time_to_shut_s,distance when missing 0.717,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / time_to_shut_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / time_to_shut_s,distance when missing 0.717,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / time_to_shut_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / time_to_shut_s,distance when missing 0.667,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / time_to_shut_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / time_to_shut_s,distance when missing 0.667,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / end_of_pull_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / end_of_pull_m,distance when missing 0.3000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / end_of_pull_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / end_of_pull_m,distance when missing 0.3000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / end_of_pull_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / end_of_pull_m,distance when missing 0.3000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / end_of_pull_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / end_of_pull_m,distance when missing 0.3000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / end_of_push_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / end_of_push_m,distance when missing 0.0000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / end_of_push_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / end_of_push_m,distance when missing 0.0000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / end_of_push_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / end_of_push_m,distance when missing 0.0000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / end_of_push_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / end_of_push_m,distance when missing 0.0000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / max_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / max_m,distance when missing 0.3000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / max_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / max_m,distance when missing 0.3000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / max_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / max_m,distance when missing 0.3000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / max_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / max_m,distance when missing 0.3000,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / min_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / min_m,distance when missing 0,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / min_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / min_m,distance when missing 0,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / min_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / min_m,distance when missing 0,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / min_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / min_m,distance when missing 0,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / analytic_error_mm,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_default / analytic_error_mm,distance when missing 23,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / analytic_error_mm,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / analytic_error_mm,distance when missing 23,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / analytic_error_mm,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,cpu_zeroed / analytic_error_mm,distance when missing 0.96,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / analytic_error_mm,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / analytic_error_mm,distance when missing 0.96,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / spread_over_worlds,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_default / spread_over_worlds,distance when missing 0,table units,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / spread_over_worlds,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,PhysX reproduces M1 3.4,gpu_zeroed / spread_over_worlds,distance when missing 0,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / off_axis_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / off_axis_m,distance when missing 3.4e-8,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / off_axis_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / off_axis_m,distance when missing 3.4e-8,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / time_to_open_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / time_to_open_s,distance when missing 0.667,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / time_to_open_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / time_to_open_s,distance when missing 0.667,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / time_to_shut_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / time_to_shut_s,distance when missing 0.667,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / time_to_shut_s,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / time_to_shut_s,distance when missing 0.667,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / end_of_pull_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / end_of_pull_m,distance when missing 0.3003,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / end_of_pull_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / end_of_pull_m,distance when missing 0.3003,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / end_of_push_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / end_of_push_m,distance when missing -0.0003,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / end_of_push_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / end_of_push_m,distance when missing -0.0003,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / max_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / max_m,distance when missing 0.3038,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / max_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / max_m,distance when missing 0.3038,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / min_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / min_m,distance when missing -0.0036,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / min_m,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / min_m,distance when missing -0.0036,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / analytic_error_mm,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_cpu / analytic_error_mm,distance when missing 0.37,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / analytic_error_mm,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / analytic_error_mm,distance when missing 0.37,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / spread_over_worlds,mismatch,flag,0,0,0,0,0,0,same
+M1 drawer,MS4 native-limit replay,ms4_gpu / spread_over_worlds,distance when missing 0,table units,0,0,0,0,0,0,same
+M1 drawer,MS4 drawer overshoot,ms4_cpu,overshoot,m,0.002,0.0038201332092285267,0.0038201332092285267,0.0,1,1,same
+M1 drawer,MS4 drawer overshoot,ms4_gpu,overshoot,m,0.002,0.0038201332092285267,0.0038201332092285267,0.0,1,1,same
+M1 drawer,"Drawer native limit at physics steps, CPU × 1",opening,overshoot,m,0.002,0.004010748863220226,0.004010748863220226,0.0,1,1,same
+M1 drawer,"Drawer native limit at physics steps, CPU × 1",closing,overshoot,m,0.002,0.0037426312919706106,0.0037426312919706106,0.0,1,1,same
+M1 drawer,"Drawer native limit at physics steps, CPU × 1",all worlds,missed stop,flag,0,0,0,0,0,0,same
+M1 drawer,"Drawer two-step limit at physics steps, CPU × 1",opening,overshoot,m,0.002,0.001997363567352306,0.001997363567352306,0.0,0,0,same
+M1 drawer,"Drawer two-step limit at physics steps, CPU × 1",closing,overshoot,m,0.002,0.0018525090999901295,0.0018525090999901295,0.0,0,0,same
+M1 drawer,"Drawer two-step limit at physics steps, CPU × 1",all worlds,missed stop,flag,0,0,0,0,0,0,same
+M1 drawer,"Drawer native limit at physics steps, GPU × 1024",opening,overshoot,m,0.002,0.004010748863220226,0.004010748863220226,0.0,1,1,same
+M1 drawer,"Drawer native limit at physics steps, GPU × 1024",closing,overshoot,m,0.002,0.0037426312919706106,0.0037426312919706106,0.0,1,1,same
+M1 drawer,"Drawer native limit at physics steps, GPU × 1024",all worlds,missed stop,flag,0,0,0,0,0,0,same
+M1 drawer,"Drawer two-step limit at physics steps, GPU × 1024",opening,overshoot,m,0.002,0.001997363567352306,0.001997363567352306,0.0,0,0,same
+M1 drawer,"Drawer two-step limit at physics steps, GPU × 1024",closing,overshoot,m,0.002,0.0018525090999901295,0.0018525090999901295,0.0,0,0,same
+M1 drawer,"Drawer two-step limit at physics steps, GPU × 1024",all worlds,missed stop,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,a position / MS4 joint force,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,a position / MS4 joint force,distance when missing 5.0,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,a position / MS4 F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,a position / MS4 F_eff,distance when missing 3.53,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,b position_velocity v*=0 / MS4 joint force,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,b position_velocity v*=0 / MS4 joint force,distance when missing 5.0,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,b position_velocity v*=0 / MS4 F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,b position_velocity v*=0 / MS4 F_eff,distance when missing 3.53,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c position_velocity v*=10 / MS4 joint force,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c position_velocity v*=10 / MS4 joint force,distance when missing 5.0,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c position_velocity v*=10 / MS4 F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c position_velocity v*=10 / MS4 F_eff,distance when missing 3.53,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,d velocity v*=10 / MS4 joint force,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,d velocity v*=10 / MS4 joint force,distance when missing 5.0,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,d velocity v*=10 / MS4 F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,d velocity v*=10 / MS4 F_eff,distance when missing 3.53,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c' limit 3 N / MS4 joint force,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c' limit 3 N / MS4 joint force,distance when missing 3.0,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c' limit 3 N / MS4 F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c' limit 3 N / MS4 F_eff,distance when missing 2.12,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,a position / PhysX CPU F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,a position / PhysX CPU F_eff,distance when missing 5.00,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,"a position / PhysX CPU F_eff, default friction",mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,"a position / PhysX CPU F_eff, default friction",distance when missing 4.478,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,b position_velocity v*=0 / PhysX CPU F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,b position_velocity v*=0 / PhysX CPU F_eff,distance when missing 5.00,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c position_velocity v*=10 / PhysX CPU F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c position_velocity v*=10 / PhysX CPU F_eff,distance when missing 5.00,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,d velocity v*=10 / PhysX CPU F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,d velocity v*=10 / PhysX CPU F_eff,distance when missing 5.00,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c' limit 3 N / PhysX CPU F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c' limit 3 N / PhysX CPU F_eff,distance when missing 3.00,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,"c' limit 3 N / PhysX CPU F_eff, default friction",mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,"c' limit 3 N / PhysX CPU F_eff, default friction",distance when missing 2.478,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,a position / PhysX GPU F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,a position / PhysX GPU F_eff,distance when missing 5.00,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,"a position / PhysX GPU F_eff, default friction",mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,"a position / PhysX GPU F_eff, default friction",distance when missing 4.478,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,b position_velocity v*=0 / PhysX GPU F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,b position_velocity v*=0 / PhysX GPU F_eff,distance when missing 5.00,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c position_velocity v*=10 / PhysX GPU F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c position_velocity v*=10 / PhysX GPU F_eff,distance when missing 5.00,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,d velocity v*=10 / PhysX GPU F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,d velocity v*=10 / PhysX GPU F_eff,distance when missing 5.00,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c' limit 3 N / PhysX GPU F_eff,mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,c' limit 3 N / PhysX GPU F_eff,distance when missing 3.00,table units,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,"c' limit 3 N / PhysX GPU F_eff, default friction",mismatch,flag,0,0,0,0,0,0,same
+M1 force limit,M1 report 3.5 numbers,"c' limit 3 N / PhysX GPU F_eff, default friction",distance when missing 2.478,table units,0,0,0,0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",a position,MS4 CPU and GPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",b position_velocity v*=0,MS4 CPU and GPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",c position_velocity v*=10,MS4 CPU and GPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",d velocity v*=10,MS4 CPU and GPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",c' limit 3 N,MS4 CPU and GPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",a position,PhysX CPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",b position_velocity v*=0,PhysX CPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",c position_velocity v*=10,PhysX CPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",d velocity v*=10,PhysX CPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",c' limit 3 N,PhysX CPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",a position,PhysX GPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",b position_velocity v*=0,PhysX GPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",c position_velocity v*=10,PhysX GPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",d velocity v*=10,PhysX GPU spread,N,0,0.0,0.0,0.0,0,0,same
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",c' limit 3 N,PhysX GPU spread,N,0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,fall,ms4_cpu,fall_position,m,1e-05,2.1119888614313405e-06,2.1119888614313405e-06,0.0,0,0,same
+Layer 2: basic scenes,fall,ms4_cpu,fall_velocity,m/s,1e-05,2.3269782739934504e-06,2.3269782739934504e-06,0.0,0,0,same
+Layer 2: basic scenes,fall,ms4_cpu,fall_rotation,rad,0.0001,0.00011775561015007795,0.00011775561015007795,0.0,1,1,same
+Layer 2: basic scenes,fall,ms4_gpu_1,fall_position,m,1e-05,2.2293139577647616e-06,2.2293139577647616e-06,0.0,0,0,same
+Layer 2: basic scenes,fall,ms4_gpu_1,fall_velocity,m/s,1e-05,2.327081811105413e-06,2.327081811105413e-06,0.0,0,0,same
+Layer 2: basic scenes,fall,ms4_gpu_1,fall_rotation,rad,0.0001,0.00013179233065783546,0.00013179233065783546,0.0,1,1,same
+Layer 2: basic scenes,fall,ms4_gpu_1024,fall_position,m,1e-05,2.2293139577647616e-06,2.2293139577647616e-06,0.0,0,0,same
+Layer 2: basic scenes,fall,ms4_gpu_1024,fall_velocity,m/s,1e-05,2.327081811105413e-06,2.327081811105413e-06,0.0,0,0,same
+Layer 2: basic scenes,fall,ms4_gpu_1024,fall_rotation,rad,0.0001,0.00013179233065783546,0.00013179233065783546,0.0,1,1,same
+Layer 2: basic scenes,fall,physx_cpu,fall_position,m,1e-05,2.1119888183768125e-06,2.1119888183768125e-06,0.0,0,0,same
+Layer 2: basic scenes,fall,physx_cpu,fall_velocity,m/s,1e-05,2.32696533153387e-06,2.32696533153387e-06,0.0,0,0,same
+Layer 2: basic scenes,fall,physx_cpu,fall_rotation,rad,0.0001,0.00012164549915528861,0.00012164549915528861,0.0,1,1,same
+Layer 2: basic scenes,fall,physx_gpu,fall_position,m,1e-05,2.1237313296299724e-06,2.1237313296299724e-06,0.0,0,0,same
+Layer 2: basic scenes,fall,physx_gpu,fall_velocity,m/s,1e-05,2.32696533153387e-06,2.32696533153387e-06,0.0,0,0,same
+Layer 2: basic scenes,fall,physx_gpu,fall_rotation,rad,0.0001,8.035716197394984e-05,8.035716197394984e-05,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_cpu,rest_drift,m,0.001,5.539390030255302e-10,5.539390030255302e-10,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_cpu,rest_penetration,m,0.001,0.00010776191949844402,0.00010776191949844402,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_cpu,rest_penetration_max,m,0.001,0.00033020831644535106,0.00033020831644535106,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_cpu,rest_linear_speed,m/s,0.002,1.5113073459360749e-07,1.5113073459360749e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_cpu,rest_angular_speed,rad/s,0.1,1.5005443287918752e-07,1.5005443287918752e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_cpu,against_physx_cpu,m,0.001,0.00010772992253672611,0.00010772992253672611,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1,rest_drift,m,0.001,5.718139402950122e-10,5.718139402950122e-10,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1,rest_penetration,m,0.001,0.00010776191949844402,0.00010776191949844402,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1,rest_penetration_max,m,0.001,0.00033020831644535106,0.00033020831644535106,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1,rest_linear_speed,m/s,0.002,1.5103248074410658e-07,1.5103248074410658e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1,rest_angular_speed,rad/s,0.1,1.2727018372515886e-07,1.2727018372515886e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1,against_physx_cpu,m,0.001,0.00010772992243341149,0.00010772992243341149,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1024,rest_drift,m,0.001,5.718139402950122e-10,5.718139402950122e-10,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1024,rest_penetration,m,0.001,0.00010776191949844402,0.00010776191949844402,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1024,rest_penetration_max,m,0.001,0.00033020831644535106,0.00033020831644535106,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1024,rest_linear_speed,m/s,0.002,1.5103248074410658e-07,1.5103248074410658e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1024,rest_angular_speed,rad/s,0.1,1.2727018372515886e-07,1.2727018372515886e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 0.064 kg,ms4_gpu_1024,against_physx_cpu,m,0.001,0.00010772992243341149,0.00010772992243341149,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_cpu,rest_drift,m,0.001,2.986077029063457e-10,2.986077029063457e-10,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_cpu,rest_penetration,m,0.001,0.00010776191949844402,0.00010776191949844402,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_cpu,rest_penetration_max,m,0.001,0.00033020831644535106,0.00033020831644535106,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_cpu,rest_linear_speed,m/s,0.002,1.5154549259932537e-07,1.5154549259932537e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_cpu,rest_angular_speed,rad/s,0.1,1.3167598922336765e-07,1.3167598922336765e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_cpu,against_physx_cpu,m,0.001,0.0001077299221229486,0.0001077299221229486,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1,rest_drift,m,0.001,3.805069372016239e-10,3.805069372016239e-10,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1,rest_penetration,m,0.001,0.00010776191949844402,0.00010776191949844402,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1,rest_penetration_max,m,0.001,0.00033020831644535106,0.00033020831644535106,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1,rest_linear_speed,m/s,0.002,1.5129684527437348e-07,1.5129684527437348e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1,rest_angular_speed,rad/s,0.1,1.2469983801111084e-07,1.2469983801111084e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1,against_physx_cpu,m,0.001,0.0001077299219112925,0.0001077299219112925,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1024,rest_drift,m,0.001,3.805069372016239e-10,3.805069372016239e-10,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1024,rest_penetration,m,0.001,0.00010776191949844402,0.00010776191949844402,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1024,rest_penetration_max,m,0.001,0.00033020831644535106,0.00033020831644535106,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1024,rest_linear_speed,m/s,0.002,1.5129684527437348e-07,1.5129684527437348e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1024,rest_angular_speed,rad/s,0.1,1.2469983801111084e-07,1.2469983801111084e-07,0.0,0,0,same
+Layer 2: basic scenes,rest 1 kg,ms4_gpu_1024,against_physx_cpu,m,0.001,0.0001077299219112925,0.0001077299219112925,0.0,0,0,same
+Layer 2: basic scenes,incline 15 deg,ms4_cpu,incline_hold,m,0.001,6.908697893300705e-05,6.908697893300705e-05,0.0,0,0,same
+Layer 2: basic scenes,incline 15 deg,ms4_cpu,incline_tilt_deg,deg,1.43,0.07813450021321312,0.07813450021321312,0.0,0,0,same
+Layer 2: basic scenes,incline 15 deg,ms4_cpu,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 15 deg,ms4_gpu_1,incline_hold,m,0.001,6.914647101069427e-05,6.914647101069427e-05,0.0,0,0,same
+Layer 2: basic scenes,incline 15 deg,ms4_gpu_1,incline_tilt_deg,deg,1.43,0.0781005449973666,0.07810054499735983,-6.772360450213455e-15,0,0,within
+Layer 2: basic scenes,incline 15 deg,ms4_gpu_1,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 15 deg,ms4_gpu_1024,incline_hold,m,0.001,6.914647101069427e-05,6.914647101069427e-05,0.0,0,0,same
+Layer 2: basic scenes,incline 15 deg,ms4_gpu_1024,incline_tilt_deg,deg,1.43,0.07810054499735122,0.07810054499734902,-2.2065682614424986e-15,0,0,within
+Layer 2: basic scenes,incline 15 deg,ms4_gpu_1024,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 25 deg,ms4_cpu,incline_hold,m,0.001,0.00014068687592254695,0.00014068687592254695,0.0,0,0,same
+Layer 2: basic scenes,incline 25 deg,ms4_cpu,incline_tilt_deg,deg,1.43,0.11303269139937265,0.11303269139937265,0.0,0,0,same
+Layer 2: basic scenes,incline 25 deg,ms4_cpu,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 25 deg,ms4_gpu_1,incline_hold,m,0.001,0.0001473125723623758,0.00014739207343287067,7.950107049485328e-08,0,0,within
+Layer 2: basic scenes,incline 25 deg,ms4_gpu_1,incline_tilt_deg,deg,1.43,0.11269007015962981,0.11275922918918005,6.915902955023645e-05,0,0,within
+Layer 2: basic scenes,incline 25 deg,ms4_gpu_1,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 25 deg,ms4_gpu_1024,incline_hold,m,0.001,0.00014706067224870933,0.00014269654200248666,-4.364130246222662e-06,0,0,within
+Layer 2: basic scenes,incline 25 deg,ms4_gpu_1024,incline_tilt_deg,deg,1.43,0.11269006924304423,0.11275558467043706,6.551542739283156e-05,0,0,within
+Layer 2: basic scenes,incline 25 deg,ms4_gpu_1024,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 28 deg,ms4_cpu,incline_acceleration,relative,0.05,0.013356666716777127,0.013356666716777127,0.0,0,0,same
+Layer 2: basic scenes,incline 28 deg,ms4_cpu,incline_tilt_deg,deg,1.43,61.20478821447109,61.20478821447109,0.0,1,1,same
+Layer 2: basic scenes,incline 28 deg,ms4_cpu,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 28 deg,ms4_gpu_1,incline_acceleration,relative,0.05,0.013310907890323452,0.013329384543588795,1.847665326534277e-05,0,0,within
+Layer 2: basic scenes,incline 28 deg,ms4_gpu_1,incline_tilt_deg,deg,1.43,172.97888845364952,174.12146643571145,1.1425779820619368,1,1,larger
+Layer 2: basic scenes,incline 28 deg,ms4_gpu_1,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 28 deg,ms4_gpu_1024,incline_acceleration,relative,0.05,0.013332776811513512,0.013330684509932952,-2.0923015805595496e-06,0,0,within
+Layer 2: basic scenes,incline 28 deg,ms4_gpu_1024,incline_tilt_deg,deg,1.43,173.20491484596033,173.309947937089,0.10503309112866077,1,1,larger
+Layer 2: basic scenes,incline 28 deg,ms4_gpu_1024,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 35 deg,ms4_cpu,incline_acceleration,relative,0.05,0.2996876471768693,0.2996876471768693,0.0,1,1,same
+Layer 2: basic scenes,incline 35 deg,ms4_cpu,incline_tilt_deg,deg,1.43,172.41301356188896,172.41301356188896,0.0,1,1,same
+Layer 2: basic scenes,incline 35 deg,ms4_cpu,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 35 deg,ms4_gpu_1,incline_acceleration,relative,0.05,0.19720662845112105,0.33093569883195745,0.1337290703808364,1,1,larger
+Layer 2: basic scenes,incline 35 deg,ms4_gpu_1,incline_tilt_deg,deg,1.43,167.295703051858,174.66695473497523,7.3712516831172366,1,1,larger
+Layer 2: basic scenes,incline 35 deg,ms4_gpu_1,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 35 deg,ms4_gpu_1024,incline_acceleration,relative,0.05,0.31778126186943734,0.3331586828382841,0.015377420968846756,1,1,larger
+Layer 2: basic scenes,incline 35 deg,ms4_gpu_1024,incline_tilt_deg,deg,1.43,175.97083960985535,164.65800739286274,-11.312832216992604,1,1,smaller
+Layer 2: basic scenes,incline 35 deg,ms4_gpu_1024,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 45 deg,ms4_cpu,incline_acceleration,relative,0.05,0.08331787433372793,0.08331787433372793,0.0,1,1,same
+Layer 2: basic scenes,incline 45 deg,ms4_cpu,incline_tilt_deg,deg,1.43,177.51133482364608,177.51133482364608,0.0,1,1,same
+Layer 2: basic scenes,incline 45 deg,ms4_cpu,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 45 deg,ms4_gpu_1,incline_acceleration,relative,0.05,0.1591875394540288,0.20934664742013392,0.05015910796610512,1,1,larger
+Layer 2: basic scenes,incline 45 deg,ms4_gpu_1,incline_tilt_deg,deg,1.43,170.50590255738467,158.97694809137042,-11.528954466014255,1,1,smaller
+Layer 2: basic scenes,incline 45 deg,ms4_gpu_1,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,incline 45 deg,ms4_gpu_1024,incline_acceleration,relative,0.05,0.2186594111309103,0.21468426804943216,-0.003975143081478144,1,1,smaller
+Layer 2: basic scenes,incline 45 deg,ms4_gpu_1024,incline_tilt_deg,deg,1.43,174.3775717374927,159.2857526656849,-15.091819071807805,1,1,smaller
+Layer 2: basic scenes,incline 45 deg,ms4_gpu_1024,incline_bad_exit,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,stack of 3,ms4_cpu,stack_toppled,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,stack of 3,ms4_cpu,stack_drift,m,0.001,8.620552353356132e-09,8.620552353356132e-09,0.0,0,0,same
+Layer 2: basic scenes,stack of 3,ms4_cpu,stack_sink,m,0.003,0.0008683502674102783,0.0008683502674102783,0.0,0,0,same
+Layer 2: basic scenes,stack of 3,ms4_cpu,against_physx_cpu,m,0.001,0.0008628483965086741,0.0008628483965086741,0.0,0,0,same
+Layer 2: basic scenes,stack of 3,ms4_gpu_1,stack_toppled,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,stack of 3,ms4_gpu_1,stack_drift,m,0.001,1.0281300688233875e-08,1.0138747437376472e-08,-1.425532508574032e-10,0,0,within
+Layer 2: basic scenes,stack of 3,ms4_gpu_1,stack_sink,m,0.003,0.0008683502674102783,0.0008683502674102783,0.0,0,0,same
+Layer 2: basic scenes,stack of 3,ms4_gpu_1,against_physx_cpu,m,0.001,0.0008628483954286133,0.0008628484088191811,1.3390567842920531e-11,0,0,within
+Layer 2: basic scenes,stack of 3,ms4_gpu_1024,stack_toppled,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,stack of 3,ms4_gpu_1024,stack_drift,m,0.001,8.68826637562491e-09,8.485036558936428e-09,-2.0322981668848205e-10,0,0,within
+Layer 2: basic scenes,stack of 3,ms4_gpu_1024,stack_sink,m,0.003,0.0008683502674102783,0.0008683502674102783,0.0,0,0,same
+Layer 2: basic scenes,stack of 3,ms4_gpu_1024,against_physx_cpu,m,0.001,0.0008628484196979564,0.0008628484251778134,5.479856911121128e-12,0,0,within
+Layer 2: basic scenes,stack of 5,ms4_cpu,stack_toppled,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,stack of 5,ms4_cpu,stack_drift,m,0.001,1.6146357008114998e-08,1.6146357008114998e-08,0.0,0,0,same
+Layer 2: basic scenes,stack of 5,ms4_cpu,stack_sink,m,0.005,0.002046838402748108,0.002046838402748108,0.0,0,0,same
+Layer 2: basic scenes,stack of 5,ms4_cpu,against_physx_cpu,m,0.001,0.0020647723574656845,0.0020647723574656845,0.0,1,1,same
+Layer 2: basic scenes,stack of 5,ms4_gpu_1,stack_toppled,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,stack of 5,ms4_gpu_1,stack_drift,m,0.001,2.11771777932612e-08,3.2091029616626954e-08,1.0913851823365755e-08,0,0,within
+Layer 2: basic scenes,stack of 5,ms4_gpu_1,stack_sink,m,0.005,0.002046838402748108,0.002046838402748108,0.0,0,0,same
+Layer 2: basic scenes,stack of 5,ms4_gpu_1,against_physx_cpu,m,0.001,0.0020647724040886396,0.0020647724084441555,4.355515947906952e-12,1,1,larger
+Layer 2: basic scenes,stack of 5,ms4_gpu_1024,stack_toppled,flag,0.0,0.0,0.0,0.0,0,0,same
+Layer 2: basic scenes,stack of 5,ms4_gpu_1024,stack_drift,m,0.001,2.118320265794465e-08,2.381915549658813e-08,2.635952838643479e-09,0,0,within
+Layer 2: basic scenes,stack of 5,ms4_gpu_1024,stack_sink,m,0.005,0.002046823501586914,0.002046838402748108,1.4901161193847656e-08,0,0,within
+Layer 2: basic scenes,stack of 5,ms4_gpu_1024,against_physx_cpu,m,0.001,0.0020647575302608664,0.00206477233738195,1.480712108351337e-08,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / CPU,finger_gap,m,0.001,0.001155703328549862,0.001155703328549862,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / CPU,penetration_max,m,0.001,0.0414055953361094,0.0414055953361094,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / CPU,push,m,0.002,0.013127997593515631,0.013127997593515631,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / CPU,slip,m,0.002,199.4618010729602,199.4618010729602,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / CPU,release,m,0.005,363.24724459131215,363.24724459131215,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / CPU,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1,finger_gap,m,0.001,0.0011556434910744429,0.0011556078679859638,-3.562308847904205e-08,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1,penetration_max,m,0.001,0.04140556920086965,0.04140555406687781,-1.5133991837501526e-08,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1,push,m,0.002,0.013128009562721778,0.013127844772147792,-1.6479057398689767e-07,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1,slip,m,0.002,208.016595337648,208.87560925041652,0.8590139127685177,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1,release,m,0.005,374.78478068384754,375.9474760410706,1.1626953572230718,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1024,finger_gap,m,0.001,0.0011556230019778013,0.001155623234808445,2.3283064365386963e-10,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1024,penetration_max,m,0.001,0.041405554183293135,0.041405554765369744,5.820766091346741e-10,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1024,push,m,0.002,0.01312775581499254,0.013127952394684107,1.965796915665008e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1024,slip,m,0.002,208.67015929150867,209.1158187461724,0.44565945466374046,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1024,release,m,0.005,375.66005616949076,376.2640901220711,0.6040339525803233,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.05 kg / GPU 1024,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / CPU,finger_gap,m,0.001,5.417456850409508e-05,5.417456850409508e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / CPU,penetration_max,m,0.001,0.04135896768188104,0.04135896768188104,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / CPU,push,m,0.002,8.567871718672635e-05,8.567871718672635e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / CPU,slip,m,0.002,0.3352363065746795,0.3352363065746795,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / CPU,release,m,0.005,0.16779657219711433,0.16779657219711433,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / CPU,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1,finger_gap,m,0.001,5.4162926971912384e-05,5.416013300418854e-05,-2.7939677238464355e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1,penetration_max,m,0.001,0.04135894800769165,0.041358966052066536,1.8044374883174896e-08,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1,push,m,0.002,8.568038041071726e-05,8.568055996018839e-05,1.7954947112972831e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1,slip,m,0.002,0.3352434882474791,0.33528770679746844,4.4218549989316625e-05,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1,release,m,0.005,0.16780504950436834,0.16826391499198726,0.0004588654876189202,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1024,finger_gap,m,0.001,5.4163858294487e-05,5.416152998805046e-05,-2.3283064365386963e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1024,penetration_max,m,0.001,0.04135895499261096,0.041358961628284306,6.6356733441352844e-09,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1024,push,m,0.002,8.567723554957091e-05,8.568075434436594e-05,3.5187947950262232e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1024,slip,m,0.002,0.33528882140963207,0.3352339714955499,-5.484991408216677e-05,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1024,release,m,0.005,0.16826548087649185,0.1677938405487952,-0.000471640327696643,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, as now",0.2 kg / GPU 1024,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / CPU,finger_gap,m,0.001,5.4799020290374756e-05,5.4799020290374756e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / CPU,penetration_max,m,0.001,0.04124835013411939,0.04124835013411939,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / CPU,push,m,0.002,3.843126158194012e-05,3.843126158194012e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / CPU,slip,m,0.002,0.23035511131663786,0.23035511131663786,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / CPU,release,m,0.005,0.022843724854568075,0.022843724854568075,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / CPU,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1,finger_gap,m,0.001,5.479017272591591e-05,5.478784441947937e-05,-2.3283064365386963e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1,penetration_max,m,0.001,0.04124832254368812,0.041248352928087116,3.0384398996829987e-08,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1,push,m,0.002,3.8430878279158415e-05,3.8431516759869317e-05,6.384807109014942e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1,slip,m,0.002,0.2303548319335181,0.2303552968706011,4.649370830001054e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1,release,m,0.005,0.022843460244236665,0.022844497741706375,1.0374974697101302e-06,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1024,finger_gap,m,0.001,5.478318780660629e-05,5.479017272591591e-05,6.984919309616089e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1024,penetration_max,m,0.001,0.04124832341680303,0.04124832266010344,-7.566995918750763e-10,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1024,push,m,0.002,3.8431233940507535e-05,3.843041175420361e-05,-8.221863039229046e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1024,slip,m,0.002,0.23035435683168445,0.23035509044782218,7.336161377269335e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1024,release,m,0.005,0.022842840031740398,0.02284342113704034,5.811052999418753e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",0.5 kg / GPU 1024,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / CPU,finger_gap,m,0.001,5.512218922376633e-05,5.512218922376633e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / CPU,penetration_max,m,0.001,0.04125330255832523,0.04125330255832523,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / CPU,push,m,0.002,2.9243232077531462e-05,2.9243232077531462e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / CPU,slip,m,0.002,0.011853149690606097,0.011853149690606097,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / CPU,release,m,0.005,0.00875996859387079,0.00875996859387079,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / CPU,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1,finger_gap,m,0.001,5.511380732059479e-05,5.509890615940094e-05,-1.4901161193847656e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1,penetration_max,m,0.001,0.04125330046284944,0.041253279799129815,-2.066371962428093e-08,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1,push,m,0.002,2.924293897172228e-05,2.92429776996713e-05,3.872794901950611e-11,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1,slip,m,0.002,0.011853015429690751,0.011852826189225327,-1.892404654247476e-07,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1,release,m,0.005,0.00875822704027936,0.008758487937287162,2.60897007801561e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1024,finger_gap,m,0.001,5.5112410336732864e-05,5.511566996574402e-05,3.259629011154175e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1024,penetration_max,m,0.001,0.04125329877482727,0.041253316702786834,1.792795956134796e-08,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1024,push,m,0.002,2.9243836382732486e-05,2.924263484649065e-05,-1.2015362418361095e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1024,slip,m,0.002,0.011852903994039697,0.011852915972592679,1.1978552981115054e-08,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1024,release,m,0.005,0.008758152495618851,0.008758521593829713,3.6909821086138217e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, as now",1 kg / GPU 1024,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / CPU,finger_gap,m,0.001,4.302710294723511e-06,4.302710294723511e-06,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / CPU,penetration_max,m,0.001,0.015169019773602486,0.015169019773602486,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / CPU,push,m,0.002,4.824094349831285e-05,4.824094349831285e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / CPU,slip,m,0.002,0.0036448604330014877,0.0036448604330014877,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / CPU,release,m,0.005,0.00035245353588530723,0.00035245353588530723,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / CPU,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1,finger_gap,m,0.001,4.302710294723511e-06,4.302710294723511e-06,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1,penetration_max,m,0.001,0.015169016979634763,0.015169016979634763,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1,push,m,0.002,4.826673447353002e-05,4.824926236213593e-05,-1.7472111394090117e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1,slip,m,0.002,0.003645674099197015,0.003645305548375337,-3.6855082167792236e-07,1,1,smaller
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1,release,m,0.005,0.00035270817428152023,0.0003526270726317448,-8.110164977543103e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1024,finger_gap,m,0.001,4.302710294723511e-06,4.302710294723511e-06,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1024,penetration_max,m,0.001,0.015169017910957337,0.015169016979634763,-9.313225746154785e-10,1,1,smaller
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1024,push,m,0.002,4.826534803316676e-05,4.82712385237221e-05,5.890490555342156e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1024,slip,m,0.002,0.00364505808934988,0.0036454807539147522,4.2266456487223894e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1024,release,m,0.005,0.0003526561885415584,0.0003526714564668373,1.526792527887892e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.05 kg / GPU 1024,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / CPU,finger_gap,m,0.001,2.491474151611328e-05,2.491474151611328e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / CPU,penetration_max,m,0.001,0.014580533802509309,0.014580533802509309,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / CPU,push,m,0.002,7.052558591581242e-05,7.052558591581242e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / CPU,slip,m,0.002,0.003651330788328553,0.003651330788328553,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / CPU,release,m,0.005,0.0005089923262182899,0.0005089923262182899,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / CPU,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1,finger_gap,m,0.001,2.4906359612941742e-05,2.4897977709770203e-05,-8.381903171539307e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1,penetration_max,m,0.001,0.014580534733831883,0.014580531008541585,-3.725290298461914e-09,1,1,smaller
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1,push,m,0.002,7.055067329007634e-05,7.05405352537523e-05,-1.0138036324037992e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1,slip,m,0.002,0.0036509973070933525,0.0036513322543929574,3.349472996049159e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1,release,m,0.005,0.0005087850754236024,0.0005090908609215649,3.0578549796249615e-07,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1024,finger_gap,m,0.001,2.491101622581482e-05,2.491474151611328e-05,3.725290298461914e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1024,penetration_max,m,0.001,0.014580535665154458,0.014580532871186734,-2.7939677238464355e-09,1,1,smaller
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1024,push,m,0.002,7.052677218384701e-05,7.053637428480054e-05,9.602100953533233e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1024,slip,m,0.002,0.0036510811196892442,0.0036507843644617267,-2.9675522751756653e-07,1,1,smaller
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1024,release,m,0.005,0.0005075616513716976,0.0005090874634992302,1.5258121275325918e-06,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.2 kg / GPU 1024,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / CPU,finger_gap,m,0.001,0.00021076016128063202,0.00021076016128063202,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / CPU,penetration_max,m,0.001,0.014454290233552457,0.014454290233552457,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / CPU,push,m,0.002,0.0004221069372538865,0.0004221069372538865,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / CPU,slip,m,0.002,0.0036833315037480088,0.0036833315037480088,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / CPU,release,m,0.005,0.00044764409364622876,0.00044764409364622876,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / CPU,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1,finger_gap,m,0.001,0.00021075084805488586,0.0002107415348291397,-9.313225746154785e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1,penetration_max,m,0.001,0.014454291164875031,0.01445429302752018,1.862645149230957e-09,1,1,larger
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1,push,m,0.002,0.00042212681006804453,0.00042210130629432294,-2.550377372159164e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1,slip,m,0.002,0.003682811643628039,0.003683004898215394,1.9325458735499831e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1,release,m,0.005,0.0004481441484370913,0.0004478940496368595,-2.5009880023180945e-07,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1024,finger_gap,m,0.001,0.0002107471227645874,0.0002107471227645874,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1024,penetration_max,m,0.001,0.01445429302752018,0.014454292096197606,-9.313225746154785e-10,1,1,smaller
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1024,push,m,0.002,0.0004221338690514326,0.00042210927733158515,-2.4591719847435155e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1024,slip,m,0.002,0.0036827441181534045,0.003683002452855099,2.5833470169425374e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1024,release,m,0.005,0.0004479942374442554,0.0004481492349563282,1.5499751207281908e-07,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",0.5 kg / GPU 1024,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / CPU,finger_gap,m,0.001,3.1657516956329346e-05,3.1657516956329346e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / CPU,penetration_max,m,0.001,0.01441153321415186,0.01441153321415186,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / CPU,push,m,0.002,2.8174347090310095e-05,2.8174347090310095e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / CPU,slip,m,0.002,0.003734266969099239,0.003734266969099239,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / CPU,release,m,0.005,0.0005860020030902479,0.0005860020030902479,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / CPU,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1,finger_gap,m,0.001,3.166310489177704e-05,3.166124224662781e-05,-1.862645149230957e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1,penetration_max,m,0.001,0.014411534145474435,0.01441153321415186,-9.313225746154785e-10,1,1,smaller
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1,push,m,0.002,2.817320875892688e-05,2.8174467812302085e-05,1.2590533752058488e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1,slip,m,0.002,0.0037346143598792018,0.0037345093195213434,-1.0504035785835822e-07,1,1,smaller
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1,release,m,0.005,0.0005860475447024909,0.0005722593475244877,-1.3788197178003238e-05,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1024,finger_gap,m,0.001,3.166124224662781e-05,3.166124224662781e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1024,penetration_max,m,0.001,0.01441153321415186,0.01441153321415186,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1024,push,m,0.002,2.8172819617173946e-05,2.8173731741125225e-05,9.121239512793018e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1024,slip,m,0.002,0.003734500208774196,0.003734908222858183,4.0801408398736735e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1024,release,m,0.005,0.0005861720337057801,0.0005858265865705338,-3.4544713524626604e-07,0,0,within
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",1 kg / GPU 1024,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / CPU,finger_gap,m,0.001,4.127621650695801e-06,4.127621650695801e-06,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / CPU,penetration_max,m,0.001,0.015169112905859948,0.015169112905859948,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / CPU,push,m,0.002,4.824982693554292e-05,4.824982693554292e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / CPU,slip,m,0.002,0.003645485483445849,0.003645485483445849,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / CPU,release,m,0.005,0.00035262794765637974,0.00035262794765637974,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / CPU,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1,finger_gap,m,0.001,4.127621650695801e-06,4.131346940994263e-06,3.725290298461914e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1,penetration_max,m,0.001,0.015169112905859948,0.015169110111892224,-2.7939677238464355e-09,1,1,smaller
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1,push,m,0.002,4.825318606294651e-05,4.8268290651154985e-05,1.510458820847449e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1,slip,m,0.002,0.003645416251844484,0.0036453403829294602,-7.586891502368853e-08,1,1,smaller
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1,release,m,0.005,0.0003526496549179285,0.00035261030397586255,-3.935094206595265e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1024,finger_gap,m,0.001,4.131346940994263e-06,4.131346940994263e-06,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1024,penetration_max,m,0.001,0.015169111043214799,0.015169111043214799,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1024,push,m,0.002,4.827148006026492e-05,4.8245989415713784e-05,-2.5490644551138457e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1024,slip,m,0.002,0.003645224472028216,0.0036453022289635517,7.775693533582789e-08,1,1,larger
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1024,release,m,0.005,0.0003526342730066209,0.0003563473009462086,3.713027939587733e-06,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.05 kg / GPU 1024,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / CPU,finger_gap,m,0.001,2.492498606443405e-05,2.492498606443405e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / CPU,penetration_max,m,0.001,0.014580626003444196,0.014580626003444196,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / CPU,push,m,0.002,7.054331971588191e-05,7.054331971588191e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / CPU,slip,m,0.002,0.0036511895792275153,0.0036511895792275153,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / CPU,release,m,0.005,0.0005081331184990246,0.0005081331184990246,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / CPU,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1,finger_gap,m,0.001,2.4920329451560974e-05,2.4910084903240204e-05,-1.0244548320770264e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1,penetration_max,m,0.001,0.014580623209476472,0.014580622278153897,-9.313225746154785e-10,1,1,smaller
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1,push,m,0.002,7.053460334249509e-05,7.054772554079228e-05,1.3122198297191019e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1,slip,m,0.002,0.0036505906788056866,0.0036510407806704124,4.501018647257854e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1,release,m,0.005,0.0005077722431580928,0.0005086757273171281,9.034841590352524e-07,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1024,finger_gap,m,0.001,2.4922192096710205e-05,2.492312341928482e-05,9.313225746154785e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1024,penetration_max,m,0.001,0.014580623209476472,0.014580621346831323,-1.862645149230957e-09,1,1,smaller
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1024,push,m,0.002,7.053841975248283e-05,7.054732610741657e-05,8.906354933736088e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1024,slip,m,0.002,0.0036507972202284382,0.0036512248114750757,4.2759124663747927e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1024,release,m,0.005,0.0005071576250956836,0.0005088320230529686,1.6743979572849755e-06,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.2 kg / GPU 1024,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / CPU,finger_gap,m,0.001,0.00021074898540973663,0.00021074898540973663,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / CPU,penetration_max,m,0.001,0.01445437777787447,0.01445437777787447,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / CPU,push,m,0.002,0.0004220797440808969,0.0004220797440808969,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / CPU,slip,m,0.002,0.003683155525567123,0.003683155525567123,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / CPU,release,m,0.005,0.00044764609465221483,0.00044764609465221483,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / CPU,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1,finger_gap,m,0.001,0.00021074898540973663,0.0002107471227645874,-1.862645149230957e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1,penetration_max,m,0.001,0.014454378709197045,0.01445437964051962,9.313225746154785e-10,1,1,larger
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1,push,m,0.002,0.0004221303575159623,0.00042211892126389755,-1.1436252064756739e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1,slip,m,0.002,0.0036833066809747405,0.0036830896339644947,-2.1704701024579526e-07,1,1,smaller
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1,release,m,0.005,0.0004479564264046592,0.0004485168442947362,5.604178900770157e-07,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1024,finger_gap,m,0.001,0.0002107415348291397,0.0002107471227645874,5.587935447692871e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1024,penetration_max,m,0.001,0.014454378709197045,0.014454378709197045,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1024,push,m,0.002,0.0004221129868091663,0.00042211923655742555,6.249748259223083e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1024,slip,m,0.002,0.0036830949913648756,0.0036830117758309844,-8.321553389119621e-08,1,1,smaller
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1024,release,m,0.005,0.0004479038500519242,0.00044826953048568565,3.656804337614735e-07,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",0.5 kg / GPU 1024,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / CPU,finger_gap,m,0.001,3.167148679494858e-05,3.167148679494858e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / CPU,penetration_max,m,0.001,0.0144116198271513,0.0144116198271513,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / CPU,push,m,0.002,2.8175131812687258e-05,2.8175131812687258e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / CPU,slip,m,0.002,0.003734173064405739,0.003734173064405739,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / CPU,release,m,0.005,0.0005858019486426793,0.0005858019486426793,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / CPU,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1,finger_gap,m,0.001,3.166310489177704e-05,3.16668301820755e-05,3.725290298461914e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1,penetration_max,m,0.001,0.0144116198271513,0.014411621689796449,1.862645149230957e-09,1,1,larger
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1,push,m,0.002,2.817302058253992e-05,2.8173973646952392e-05,9.530644124716562e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1,slip,m,0.002,0.0037347641694800253,0.0037345339941809307,-2.3017529909461973e-07,1,1,smaller
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1,release,m,0.005,0.0005721221497935296,0.0005860793847075871,1.3957234914057487e-05,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1024,finger_gap,m,0.001,3.166310489177704e-05,3.16668301820755e-05,3.725290298461914e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1024,penetration_max,m,0.001,0.0144116198271513,0.014411620758473874,9.313225746154785e-10,1,1,larger
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1024,push,m,0.002,2.817444650287517e-05,2.8173930624457985e-05,-5.158784171836685e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1024,slip,m,0.002,0.003734348474321834,0.0037346468146543495,2.983403325153462e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1024,release,m,0.005,0.0005859374442901302,0.0005863483835655998,4.1093927546963574e-07,0,0,within
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",1 kg / GPU 1024,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / CPU,finger_gap,m,0.001,0.0005630920641124249,0.0005630920641124249,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / CPU,penetration_max,m,0.001,0.04141870725201443,0.04141870725201443,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / CPU,push,m,0.002,0.00047580833869560366,0.00047580833869560366,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / CPU,slip,m,0.002,0.007936396064370625,0.007936396064370625,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / CPU,release,m,0.005,0.00413643211115698,0.00413643211115698,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / CPU,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1,finger_gap,m,0.001,0.0005630543455481529,0.0005630147643387318,-3.958120942115784e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1,penetration_max,m,0.001,0.04141869706567377,0.04141869857907295,1.5133991837501526e-09,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1,push,m,0.002,0.00047576998135549455,0.0004758357425072304,6.576115173587138e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1,slip,m,0.002,0.007935829718116105,0.007936267938684398,4.382205682929713e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1,release,m,0.005,0.004136994514984108,0.004161595370986493,2.4600856002384916e-05,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1024,finger_gap,m,0.001,0.0005629826337099075,0.0005630194209516048,3.67872416973114e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1024,penetration_max,m,0.001,0.04141869095386937,0.041418700558133424,9.604264050722122e-09,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1024,push,m,0.002,0.00047589404448528463,0.00047583373570808175,-6.030877720288562e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1024,slip,m,0.002,0.007935882236384391,0.007936413274295721,5.310379113301206e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1024,release,m,0.005,0.004136327989557679,0.004136050000539672,-2.779890180071645e-07,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.05 kg / GPU 1024,dropped,mismatch,0,0,0,0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / CPU,finger_gap,m,0.001,5.4321251809597015e-05,5.4321251809597015e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / CPU,penetration_max,m,0.001,0.0413598034856841,0.0413598034856841,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / CPU,push,m,0.002,8.565932434656516e-05,8.565932434656516e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / CPU,slip,m,0.002,0.225916739335556,0.225916739335556,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / CPU,release,m,0.005,0.011440783053358689,0.011440783053358689,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / CPU,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1,finger_gap,m,0.001,5.4304953664541245e-05,5.430448800325394e-05,-4.656612873077393e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1,penetration_max,m,0.001,0.04135980761842802,0.04135980668710545,-9.313225746154785e-10,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1,push,m,0.002,8.565924639880499e-05,8.565957414907231e-05,3.277502673150164e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1,slip,m,0.002,0.22591683440609095,0.2259168697656299,3.535953896349753e-08,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1,release,m,0.005,0.011440736626378506,0.011441051029664133,3.144032856266382e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1024,finger_gap,m,0.001,5.429796874523163e-05,5.430588498711586e-05,7.916241884231567e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1024,penetration_max,m,0.001,0.04135980302002281,0.04135980552295223,2.5029294192790985e-09,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1024,push,m,0.002,8.565909231367226e-05,8.565919985715757e-05,1.0754348530683886e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1024,slip,m,0.002,0.22591679209133275,0.22591659300734604,-1.9908398671275584e-07,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1024,release,m,0.005,0.011440667327271819,0.011440913953779759,2.4662650793989827e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.2 kg / GPU 1024,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / CPU,finger_gap,m,0.001,5.495268851518631e-05,5.495268851518631e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / CPU,penetration_max,m,0.001,0.041255966257303954,0.041255966257303954,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / CPU,push,m,0.002,3.840891067511642e-05,3.840891067511642e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / CPU,slip,m,0.002,0.22608963674813776,0.22608963674813776,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / CPU,release,m,0.005,0.01472794617264195,0.01472794617264195,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / CPU,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1,finger_gap,m,0.001,5.493592470884323e-05,5.492940545082092e-05,-6.51925802230835e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1,penetration_max,m,0.001,0.04125593115808442,0.04125597731675953,4.6158675104379654e-08,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1,push,m,0.002,3.841189790067307e-05,3.841190498044551e-05,7.079772437247091e-12,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1,slip,m,0.002,0.22608989381281935,0.22608967581232892,-2.1800049043729786e-07,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1,release,m,0.005,0.014728328892882227,0.014728181211475852,-1.4768140637472227e-07,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1024,finger_gap,m,0.001,5.4931268095970154e-05,5.492381751537323e-05,-7.450580596923828e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1024,penetration_max,m,0.001,0.04125593418488279,0.04125592580297962,-8.381903171539307e-09,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1024,push,m,0.002,3.841351791180363e-05,3.841482218700345e-05,1.3042751998191366e-09,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1024,slip,m,0.002,0.22608978620024273,0.2260897152153276,-7.098491511259297e-08,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1024,release,m,0.005,0.014728850635686304,0.014728475787258806,-3.748484274975622e-07,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",0.5 kg / GPU 1024,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / CPU,finger_gap,m,0.001,5.525490269064903e-05,5.525490269064903e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / CPU,penetration_max,m,0.001,0.04125253351870924,0.04125253351870924,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / CPU,push,m,0.002,2.9236778493026424e-05,2.9236778493026424e-05,0.0,0,0,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / CPU,slip,m,0.002,0.24703320357870534,0.24703320357870534,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / CPU,release,m,0.005,0.0948831841515783,0.0948831841515783,0.0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / CPU,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1,finger_gap,m,0.001,5.524978041648865e-05,5.523953586816788e-05,-1.0244548320770264e-08,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1,penetration_max,m,0.001,0.04125254405429587,0.04125254143495113,-2.6193447411060333e-09,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1,push,m,0.002,2.923606264259562e-05,2.9237044969262253e-05,9.823266666345368e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1,slip,m,0.002,0.24703314947457214,0.24703359274152029,4.4326694814689205e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1,release,m,0.005,0.09488160924152818,0.09089091845808167,-0.003990690783446507,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1024,finger_gap,m,0.001,5.525723099708557e-05,5.5256299674510956e-05,-9.313225746154785e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1024,penetration_max,m,0.001,0.04125254521844909,0.0412525322381407,-1.2980308383703232e-08,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1024,push,m,0.002,2.9235750443383535e-05,2.92360929741446e-05,3.425307610655957e-10,0,0,within
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1024,slip,m,0.002,0.2470330015953609,0.24703349472513692,4.931297760135678e-07,1,1,larger
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1024,release,m,0.005,0.09488628738973393,0.0687312966906933,-0.02615499069904062,1,1,smaller
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",1 kg / GPU 1024,dropped,mismatch,0,1,1,0,1,1,same
+Layer 2: grasp,PhysX CPU replay of the plan,plan,max position error,m,1e-06,0.0,0.0,0.0,0,0,same
