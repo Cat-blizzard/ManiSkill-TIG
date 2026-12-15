@@ -5,8 +5,9 @@
 Use the [coverage matrix and risk register](AUDIT.md) for scope. See the
 [first acceptance record](HANDOFF.zh-CN.md),
 [R2 tool verification](R2-STAGE1.zh-CN.md),
-[R2 joint acceptance](R2-ACCEPTANCE.zh-CN.md) and
-[R3 CPU verification](R3-CPU.zh-CN.md) for measured outcomes.
+[R2 joint acceptance](R2-ACCEPTANCE.zh-CN.md),
+[R3 CPU verification](R3-CPU.zh-CN.md) and
+[R3 joint acceptance](R3-JOINT.zh-CN.md) for measured outcomes.
 The [integration review](../ms4-validation/joint-r2.zh-CN.md) separately covers
 the main Linux suite, solver measurements and release decision. The QA
 R3 branch starts from the public R2 integration tree. The independent QA
@@ -235,9 +236,19 @@ strict within one device. Across CPU and CUDA, `devices.json` checks event
 flags and clocks exactly and reports continuous differences at each boundary
 of each replay. State index 18 is the grasp bit and has its own discrete
 check. `semantic_status`, `numeric_status` and `frame_status` distinguish
-contract failures from continuous drift. A changed image at identical body
-poses fails even on CUDA. A moving CUDA scene with changed pixels requires
-review.
+contract failures from continuous drift.
+
+The follow-up probe at `199e29af` checks each archive independently against
+the fixed PickCube-v1 state contract. It reconstructs both displacement
+vectors, success and normalized dense reward after each action. Use the same
+host arithmetic and NumPy environment for recording and verification. A
+difference between valid CUDA rewards remains a numerical observation.
+An incorrect reward for a run's own state fails, even if all four cases
+agree. The image check uses the two contiguous groups of Newton bodies.
+A pixel change with identical body poses in that world fails, even if the
+other world moved. When the corresponding scene moved, changed pixels
+require review. The frozen R3 experiment used `8cce7aea`. Keep the original
+outputs and compare disposable copies when reviewing older archives.
 
 ## QA-08 balanced blocks
 

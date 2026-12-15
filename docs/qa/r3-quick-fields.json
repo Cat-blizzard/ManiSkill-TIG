@@ -1,0 +1,391 @@
+{
+  "measured": "1ced784df88c4412b237fd129ece8e6d09374f86",
+  "tree": "239bb6407def32f00b298bdcd3427664e297fd7a",
+  "comparator": "65274e3c147dad113330bf17ceaf68930e177810",
+  "artifact": "quick.json",
+  "sha256": "31579d0d23838ed82ef597835d3228318c5442d78cab1a92612f9c3a5ffd7b94",
+  "checks": {
+    "exceeds": 22,
+    "pass": 27,
+    "recorded": 19
+  },
+  "comparisons": {
+    "fixed": {
+      "baseline": "31d901be7654a64c8213a9bb6f3e347608b0681e",
+      "baseline_sha256": "921d3f222b8c1b3e40b3facf21b2a857f3728bf700cfe8cc4dcd0d6b30d436e3",
+      "output_sha256": "35a8438ffe3a9951b257ad745b16c3fdffade75ae4473f76b0351b2455c278b9",
+      "byte_identical_to_core": true,
+      "outcome": "review",
+      "exit": 1,
+      "persistent": 22,
+      "unassessed": 45,
+      "changes_only_in_metrics": 17,
+      "added_measurements": [
+        [
+          "Layer 2: joint limit impact",
+          "1 kg, 0.5 m/s / MS4 CPU, ke 1e5, critical"
+        ],
+        [
+          "Layer 2: joint limit impact",
+          "1 kg, 0.5 m/s / MS4 CPU, native solref (0.02 s, 1)"
+        ],
+        [
+          "Layer 2: joint limit impact",
+          "1 kg, 0.5 m/s / PhysX CPU"
+        ],
+        [
+          "Layer 2: joint limit impact",
+          "1 kg, 0.5 m/s / PhysX GPU"
+        ]
+      ],
+      "field_counts": {
+        ".runtime.config.deterministic_contacts": 4,
+        ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts": 4,
+        ".runtime_groups[0].runtime.simulation.config.deterministic_contacts": 4,
+        ".runtime_groups[0].runtime.source.commit": 4
+      },
+      "changed": [
+        {
+          "section": "First impact on a kinematic table",
+          "name": "240 Hz discrete control_step",
+          "leaf_changes": [
+            [
+              ".runtime.config.deterministic_contacts",
+              "<missing>",
+              false
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "First impact on a kinematic table",
+          "name": "240 Hz discrete physics_step",
+          "leaf_changes": [
+            [
+              ".runtime.config.deterministic_contacts",
+              "<missing>",
+              false
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "First impact on a kinematic table",
+          "name": "240 Hz implicitfast control_step",
+          "leaf_changes": [
+            [
+              ".runtime.config.deterministic_contacts",
+              "<missing>",
+              false
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "First impact on a kinematic table",
+          "name": "240 Hz implicitfast physics_step",
+          "leaf_changes": [
+            [
+              ".runtime.config.deterministic_contacts",
+              "<missing>",
+              false
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "Layer 3: task replays",
+          "name": "pickcube_100hz/MS4 CPU",
+          "leaf_changes": [
+            [
+              ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.simulation.config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.source.commit",
+              "31d901be7654a64c8213a9bb6f3e347608b0681e",
+              "1ced784df88c4412b237fd129ece8e6d09374f86"
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "Layer 3: task replays",
+          "name": "pullcube_100hz/MS4 CPU",
+          "leaf_changes": [
+            [
+              ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.simulation.config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.source.commit",
+              "31d901be7654a64c8213a9bb6f3e347608b0681e",
+              "1ced784df88c4412b237fd129ece8e6d09374f86"
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "Layer 3: task replays",
+          "name": "pushcube_100hz/MS4 CPU",
+          "leaf_changes": [
+            [
+              ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.simulation.config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.source.commit",
+              "31d901be7654a64c8213a9bb6f3e347608b0681e",
+              "1ced784df88c4412b237fd129ece8e6d09374f86"
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "Layer 3: task replays",
+          "name": "stackcube_100hz/MS4 CPU",
+          "leaf_changes": [
+            [
+              ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.simulation.config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.source.commit",
+              "31d901be7654a64c8213a9bb6f3e347608b0681e",
+              "1ced784df88c4412b237fd129ece8e6d09374f86"
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        }
+      ]
+    },
+    "r2": {
+      "baseline": "47d8bdeb092b4b1fae62244156fbf27c45807ef3",
+      "baseline_sha256": "89f0b15ec485ca62638db0be4f1719ff8eff7fc5ee56b23a37c7d329bbd6f417",
+      "output_sha256": "37d4358488263b4d815ffd83c438c759fa51fbac8ebb6789eba7995ac3381ff0",
+      "byte_identical_to_core": true,
+      "outcome": "no detected regression",
+      "exit": 0,
+      "persistent": 22,
+      "unassessed": 43,
+      "changes_only_in_metrics": 15,
+      "added_measurements": [],
+      "field_counts": {
+        ".runtime.config.deterministic_contacts": 4,
+        ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts": 4,
+        ".runtime_groups[0].runtime.simulation.config.deterministic_contacts": 4,
+        ".runtime_groups[0].runtime.source.commit": 4
+      },
+      "changed": [
+        {
+          "section": "First impact on a kinematic table",
+          "name": "240 Hz discrete control_step",
+          "leaf_changes": [
+            [
+              ".runtime.config.deterministic_contacts",
+              "<missing>",
+              false
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "First impact on a kinematic table",
+          "name": "240 Hz discrete physics_step",
+          "leaf_changes": [
+            [
+              ".runtime.config.deterministic_contacts",
+              "<missing>",
+              false
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "First impact on a kinematic table",
+          "name": "240 Hz implicitfast control_step",
+          "leaf_changes": [
+            [
+              ".runtime.config.deterministic_contacts",
+              "<missing>",
+              false
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "First impact on a kinematic table",
+          "name": "240 Hz implicitfast physics_step",
+          "leaf_changes": [
+            [
+              ".runtime.config.deterministic_contacts",
+              "<missing>",
+              false
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "Layer 3: task replays",
+          "name": "pickcube_100hz/MS4 CPU",
+          "leaf_changes": [
+            [
+              ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.simulation.config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.source.commit",
+              "47d8bdeb092b4b1fae62244156fbf27c45807ef3",
+              "1ced784df88c4412b237fd129ece8e6d09374f86"
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "Layer 3: task replays",
+          "name": "pullcube_100hz/MS4 CPU",
+          "leaf_changes": [
+            [
+              ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.simulation.config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.source.commit",
+              "47d8bdeb092b4b1fae62244156fbf27c45807ef3",
+              "1ced784df88c4412b237fd129ece8e6d09374f86"
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "Layer 3: task replays",
+          "name": "pushcube_100hz/MS4 CPU",
+          "leaf_changes": [
+            [
+              ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.simulation.config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.source.commit",
+              "47d8bdeb092b4b1fae62244156fbf27c45807ef3",
+              "1ced784df88c4412b237fd129ece8e6d09374f86"
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        },
+        {
+          "section": "Layer 3: task replays",
+          "name": "stackcube_100hz/MS4 CPU",
+          "leaf_changes": [
+            [
+              ".runtime_groups[0].runtime.requested.sim_config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.simulation.config.deterministic_contacts",
+              "<missing>",
+              false
+            ],
+            [
+              ".runtime_groups[0].runtime.source.commit",
+              "47d8bdeb092b4b1fae62244156fbf27c45807ef3",
+              "1ced784df88c4412b237fd129ece8e6d09374f86"
+            ]
+          ],
+          "compiled_deterministic_contacts": [
+            false,
+            false
+          ]
+        }
+      ]
+    }
+  }
+}

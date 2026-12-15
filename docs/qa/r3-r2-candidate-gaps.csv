@@ -1,0 +1,100 @@
+section,check,quick_without_metrics,full_without_metrics
+Layer 1: compiled model,compile_drawer,exceeds,exceeds
+Layer 1: compiled model,compile_mjcf,exceeds,exceeds
+Layer 1: compiled model,compile_panda,exceeds,exceeds
+Layer 1: compiled model,compile_shapes,exceeds,exceeds
+Layer 1: compiled model,compile_so100,exceeds,exceeds
+Layer 1: compiled model,compile_xarm6_nogripper,exceeds,exceeds
+Layer 2: basic scenes,fall,exceeds,exceeds
+Layer 2: basic scenes,incline 15 deg,,pass
+Layer 2: basic scenes,incline 25 deg,pass,pass
+Layer 2: basic scenes,incline 28 deg,,exceeds
+Layer 2: basic scenes,incline 35 deg,exceeds,exceeds
+Layer 2: basic scenes,incline 45 deg,,exceeds
+Layer 2: basic scenes,rest 0.064 kg,,pass
+Layer 2: basic scenes,rest 1 kg,pass,pass
+Layer 2: basic scenes,stack of 3,pass,pass
+Layer 2: basic scenes,stack of 5,,exceeds
+Layer 2: grasp,"MS4 grasp, A, as now",exceeds,exceeds
+Layer 2: grasp,"MS4 grasp, A, pad friction 1.15",,exceeds
+Layer 2: grasp,"MS4 grasp, B, armature 0.1",exceeds,exceeds
+Layer 2: grasp,"MS4 grasp, C, armature 0.1, limit dmax 0.99",,exceeds
+Layer 2: grasp,PhysX CPU replay of the plan,pass,pass
+Layer 3: task replays,PhysX CPU replay = recording: PickCube-v1 100/20 Hz,pass,pass
+Layer 3: task replays,PhysX CPU replay = recording: PickCube-v1 240/60 Hz,,pass
+Layer 3: task replays,PhysX CPU replay = recording: PullCube-v1 100/20 Hz,pass,pass
+Layer 3: task replays,PhysX CPU replay = recording: PullCube-v1 240/60 Hz,,pass
+Layer 3: task replays,PhysX CPU replay = recording: PushCube-v1 100/20 Hz,pass,pass
+Layer 3: task replays,PhysX CPU replay = recording: PushCube-v1 240/60 Hz,,pass
+Layer 3: task replays,PhysX CPU replay = recording: StackCube-v1 100/20 Hz,pass,pass
+Layer 3: task replays,PhysX CPU replay = recording: StackCube-v1 240/60 Hz,,pass
+Layer 3: task replays,"Replay input: PickCube-v1 100/20 Hz, MS4 CPU",pass,pass
+Layer 3: task replays,"Replay input: PickCube-v1 100/20 Hz, MS4 CPU, finger set B, armature 0.1",,pass
+Layer 3: task replays,"Replay input: PickCube-v1 100/20 Hz, MS4 GPU",,pass
+Layer 3: task replays,"Replay input: PickCube-v1 100/20 Hz, MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",,pass
+Layer 3: task replays,"Replay input: PickCube-v1 100/20 Hz, PhysX CPU",pass,pass
+Layer 3: task replays,"Replay input: PickCube-v1 100/20 Hz, PhysX GPU",,pass
+Layer 3: task replays,"Replay input: PickCube-v1 240/60 Hz, MS4 CPU",,pass
+Layer 3: task replays,"Replay input: PickCube-v1 240/60 Hz, MS4 CPU, finger set B, armature 0.1",,pass
+Layer 3: task replays,"Replay input: PickCube-v1 240/60 Hz, MS4 GPU",,pass
+Layer 3: task replays,"Replay input: PickCube-v1 240/60 Hz, MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",,pass
+Layer 3: task replays,"Replay input: PickCube-v1 240/60 Hz, PhysX CPU",,pass
+Layer 3: task replays,"Replay input: PickCube-v1 240/60 Hz, PhysX GPU",,pass
+Layer 3: task replays,"Replay input: PullCube-v1 100/20 Hz, MS4 CPU",pass,pass
+Layer 3: task replays,"Replay input: PullCube-v1 100/20 Hz, MS4 CPU, finger set B, armature 0.1",,pass
+Layer 3: task replays,"Replay input: PullCube-v1 100/20 Hz, MS4 GPU",,pass
+Layer 3: task replays,"Replay input: PullCube-v1 100/20 Hz, MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",,pass
+Layer 3: task replays,"Replay input: PullCube-v1 100/20 Hz, PhysX CPU",pass,pass
+Layer 3: task replays,"Replay input: PullCube-v1 100/20 Hz, PhysX GPU",,pass
+Layer 3: task replays,"Replay input: PullCube-v1 240/60 Hz, MS4 CPU",,pass
+Layer 3: task replays,"Replay input: PullCube-v1 240/60 Hz, MS4 CPU, finger set B, armature 0.1",,pass
+Layer 3: task replays,"Replay input: PullCube-v1 240/60 Hz, MS4 GPU",,pass
+Layer 3: task replays,"Replay input: PullCube-v1 240/60 Hz, MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",,pass
+Layer 3: task replays,"Replay input: PullCube-v1 240/60 Hz, PhysX CPU",,pass
+Layer 3: task replays,"Replay input: PullCube-v1 240/60 Hz, PhysX GPU",,pass
+Layer 3: task replays,"Replay input: PushCube-v1 100/20 Hz, MS4 CPU",pass,pass
+Layer 3: task replays,"Replay input: PushCube-v1 100/20 Hz, MS4 CPU, finger set B, armature 0.1",,pass
+Layer 3: task replays,"Replay input: PushCube-v1 100/20 Hz, MS4 GPU",,pass
+Layer 3: task replays,"Replay input: PushCube-v1 100/20 Hz, MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",,pass
+Layer 3: task replays,"Replay input: PushCube-v1 100/20 Hz, PhysX CPU",pass,pass
+Layer 3: task replays,"Replay input: PushCube-v1 100/20 Hz, PhysX GPU",,pass
+Layer 3: task replays,"Replay input: PushCube-v1 240/60 Hz, MS4 CPU",,pass
+Layer 3: task replays,"Replay input: PushCube-v1 240/60 Hz, MS4 CPU, finger set B, armature 0.1",,pass
+Layer 3: task replays,"Replay input: PushCube-v1 240/60 Hz, MS4 GPU",,pass
+Layer 3: task replays,"Replay input: PushCube-v1 240/60 Hz, MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",,pass
+Layer 3: task replays,"Replay input: PushCube-v1 240/60 Hz, PhysX CPU",,pass
+Layer 3: task replays,"Replay input: PushCube-v1 240/60 Hz, PhysX GPU",,pass
+Layer 3: task replays,"Replay input: StackCube-v1 100/20 Hz, MS4 CPU",pass,pass
+Layer 3: task replays,"Replay input: StackCube-v1 100/20 Hz, MS4 CPU, finger set B, armature 0.1",,pass
+Layer 3: task replays,"Replay input: StackCube-v1 100/20 Hz, MS4 GPU",,pass
+Layer 3: task replays,"Replay input: StackCube-v1 100/20 Hz, MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",,pass
+Layer 3: task replays,"Replay input: StackCube-v1 100/20 Hz, PhysX CPU",pass,pass
+Layer 3: task replays,"Replay input: StackCube-v1 100/20 Hz, PhysX GPU",,pass
+Layer 3: task replays,"Replay input: StackCube-v1 240/60 Hz, MS4 CPU",,pass
+Layer 3: task replays,"Replay input: StackCube-v1 240/60 Hz, MS4 CPU, finger set B, armature 0.1",,pass
+Layer 3: task replays,"Replay input: StackCube-v1 240/60 Hz, MS4 GPU",,pass
+Layer 3: task replays,"Replay input: StackCube-v1 240/60 Hz, MS4 GPU, stiff table + finger set B, per physics step, 60/20 iterations",,pass
+Layer 3: task replays,"Replay input: StackCube-v1 240/60 Hz, PhysX CPU",,pass
+Layer 3: task replays,"Replay input: StackCube-v1 240/60 Hz, PhysX GPU",,pass
+M1 drawer,"Drawer native limit at physics steps, CPU × 1",,exceeds
+M1 drawer,"Drawer native limit at physics steps, GPU × 1024",,exceeds
+M1 drawer,"Drawer two-step limit at physics steps, CPU × 1",,pass
+M1 drawer,"Drawer two-step limit at physics steps, GPU × 1024",,pass
+M1 drawer,MS4 drawer overshoot,exceeds,exceeds
+M1 drawer,MS4 native-limit replay,pass,pass
+M1 drawer,PhysX reproduces M1 3.4,pass,pass
+M1 force limit,M1 report 3.5 numbers,pass,pass
+M1 force limit,"Same F_eff in every world, MS4 CPU and GPU",pass,pass
+M1 three-way tracking,M1 report 3.3 numbers,exceeds,exceeds
+M1 three-way tracking,MS4 GPU 1 and 1024 worlds against MS4 CPU,,pass
+M1 three-way tracking,"MS4 vs PhysX CPU, prismatic trajectory",exceeds,exceeds
+M1 three-way tracking,"MS4 vs PhysX CPU, revolute trajectory",exceeds,exceeds
+MJCF import,"MJCF Newton FK, MS4",pass,pass
+MJCF import,MJCF oracle 1: records,pass,pass
+MJCF import,"MJCF oracle 2: parameters, MS4",exceeds,exceeds
+MJCF import,"MJCF trajectories, MS4",exceeds,exceeds
+USD import,USD consistency with the file,exceeds,exceeds
+USD import,"USD forward kinematics, one axis of each joint moving",pass,pass
+USD import,USD oracle 2: MS4 against add_usd,exceeds,exceeds
+USD import,USD oracle 3: converted robots against their URDF or MJCF,exceeds,exceeds
+USD import,USD oracle 3: converted robots' trajectories,exceeds,exceeds
