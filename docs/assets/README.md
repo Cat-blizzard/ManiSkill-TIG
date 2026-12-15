@@ -22,7 +22,8 @@ For an end-to-end recording with a live sensor rig, see
 [Run format and evidence](experiment-evidence.md) ·
 [Vision and proposed interfaces](vision-integration.md) ·
 [Cache and performance data](phase2-reliability.md) ·
-[Phase 2 handoff in Chinese](phase2-handoff.zh-CN.md)
+[Phase 2 handoff in Chinese](phase2-handoff.zh-CN.md) ·
+[R3 cache and read verification in Chinese](joint-r3.zh-CN.md)
 
 ## First checks
 

@@ -28,6 +28,9 @@ lightweight environment. Check the full stack separately.
 | --- | --- |
 | Stable IDs, 65 package files, no eager downloads, graph and path failures | [Registry tests](../../tests/asset_manager/test_registry.py) |
 | Interruption, crash, competing processes, read-only access, ZIP denial, pin conflicts | [HTTP and cache tests](../../tests/asset_manager/test_cache.py) |
+| R3 deadlines, retry order, header trickles, worker exit | [Loopback transfer cases](../../tests/asset_manager/test_transfer.py) |
+| R3 staging, lease contention, read-only integrity and process loss | [Concurrent cache](../../tests/asset_manager/test_cache_processes.py) and [permissions](../../tests/asset_manager/test_output_permissions.py) |
+| R3 returned stream bytes, aliases, private child replay and tamper checks | [Stream evidence](../../tests/asset_manager/test_stream_reads.py) and [joint acceptance](joint-r3.zh-CN.md) |
 | Direct and transitive file references, imports, custom reader scope | [Resource tests](../../tests/asset_manager/test_resources.py) and [USDZ cases](../../tests/asset_manager/test_usdz.py) |
 | Normal agents, raw models, compilation and measured limitations | [CPU integration](../../tests/asset_manager/test_integration.py) and [backend results](migration.md#cpu-evidence) |
 | Transactional load records, changed data, provenance, versions, relocation, real PickCube | [Experiment tests](../../tests/asset_manager/test_recording.py) |

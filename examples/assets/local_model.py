@@ -9,6 +9,7 @@ From the repository root, try
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 from mani_skill.asset_manager import (
@@ -19,6 +20,7 @@ from mani_skill.asset_manager import (
     AssetSpec,
     verify_manifest,
 )
+from mani_skill.asset_manager._snapshot import write_atomic
 
 
 def main() -> None:
@@ -43,7 +45,7 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     catalog = args.out / "catalog.json"
     manifest = args.out / "experiment.json"
-    catalog.write_text(AssetRegistry([pinned]).dumps(), encoding="utf-8")
+    write_atomic(catalog, json.loads(AssetRegistry([pinned]).dumps()))
     reader = AssetManager(AssetRegistry.from_file(catalog, local_root=root))
     recorder = AssetRecorder(reader)
     recorder.parse(ref)

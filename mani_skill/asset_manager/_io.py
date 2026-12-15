@@ -13,6 +13,11 @@ from typing import Any
 from .errors import CatalogError, MissingResourceError, ResourceError
 
 
+def private_opener(path: str, flags: int) -> int:
+    """Create cache files with private permissions even under inherited ACLs."""
+    return os.open(path, flags | os.O_NOFOLLOW, 0o600)
+
+
 def canonical(value: object) -> str:
     return json.dumps(value, allow_nan=False, sort_keys=True, separators=(",", ":"))
 

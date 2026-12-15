@@ -2,7 +2,7 @@
 
 from ._download import DownloadPolicy
 from ._formats import ResourceLink
-from ._history import RUN_SCHEMA, ReadObserver
+from ._history import RUN_SCHEMA, STREAM_RUN_SCHEMA, ReadObserver, StreamReceipt
 from ._io import sha256_file, tree_digest
 from ._snapshot import MANIFEST_SCHEMA
 from .cache import AssetCache
@@ -74,6 +74,8 @@ __all__ = [
     "ResourceLink",
     "ResourceScanner",
     "RUN_SCHEMA",
+    "STREAM_RUN_SCHEMA",
+    "StreamReceipt",
     "sha256_file",
     "tree_digest",
     "UnknownAssetError",

@@ -137,17 +137,62 @@ asset inside a model's search path. Keep directly referenced files in one tree.
 | Local files | Explicit binding, then `mani_skill.ASSET_DIR`, normally `~/.maniskill/data`. `MS_ASSET_DIR` selects the **parent** of `data` and `demos`. |
 | `AssetCache(root=...)` | Explicit directory, then `MS_ASSET_CACHE`, then `ASSET_DIR.parent / "cache" / "assets-v1"`. |
 | `offline=...` | Explicit boolean, then `MS_ASSET_OFFLINE`. Accepted values are `1/0`, `true/false` or `yes/no`. The default is online on demand. |
-| `policy=DownloadPolicy(...)` | Default 3 attempts per mirror, 30 s network operation timeout, 4 GiB per file, 16 GiB per asset or ZIP and 50,000 ZIP members. |
+| `policy=DownloadPolicy(...)` | Default 3 attempts per distinct mirror, 30 s idle timeout, 1,800 s total acquisition budget, 60 s cumulative lock wait, 60 s maximum server-requested delay, 4 GiB per file, 16 GiB per asset or ZIP and 50,000 ZIP members. |
 
 Use a private Linux filesystem supporting `flock`, directory `fsync` and atomic
 rename within the cache. Each ID/version has a separate hashed key. Concurrent
-readers share a lock. A writer rechecks after acquiring exclusive access. Downloaded
-partials remain outside the published tree. HTTP Range can resume an interrupted
+readers share the existing tree lock. A producer acquires a separate workspace
+lock, then checks the tree again. Preparation, ZIP verification and cleanup
+leave the published tree available. Readers see the current tree, a miss or
+a corruption diagnostic. Publication and eviction take the exclusive tree
+lock for the rename and directory sync. A producer takes its shared lease
+before releasing the workspace. No reader holds a tree lock while queuing
+for that workspace. Downloaded partials stay outside the published tree. HTTP Range can resume an interrupted
 file. A full reply restarts from zero, and the digest decides whether any bytes
 can be published. Staged files are verified, synced and renamed into place.
 Locks remain in `locks/` even after eviction so concurrent processes use the
 same inode. Store the entire cache, including lock files, if taking an offline
 copy while all writers are idle. A ZIP seed is often easier to move.
+Older read-only copies need no new lock. Stop older writers before allowing
+R3 updates in the same cache. They do not coordinate on the workspace lock.
+
+`DownloadPolicy(lock_timeout=...)` bounds combined lock waits within one
+cache operation in seconds. Expiry reports `CacheBusyError` with the asset
+and lock type. A caller holding a lease decides its lifetime. The timeout
+never revokes another process's lease.
+
+For example, allow a remote asset five minutes including at most ten seconds
+of contention and at most fifteen seconds for any one server-directed delay.
+
+```python
+from mani_skill.asset_manager import AssetCache, DownloadPolicy
+
+cache = AssetCache(policy=DownloadPolicy(
+    timeout=20, total_timeout=300, lock_timeout=10, max_retry_after=15,
+))
+```
+
+The CLI accepts `--total-timeout 300 --lock-timeout 10` before the subcommand.
+The monotonic acquisition budget is per remote version, including retries,
+different files and mirrors, network setup, backoff and lock waits. Lease
+use and independent assets in a dependency plan have separate lifetimes.
+Network I/O runs in a disposable standard-library interpreter over a Linux
+Unix-domain packet socket, started only when an HTTP request is needed.
+The caller owns the files and locks. Expiry closes the channel and reaps
+the worker, including during a slow header, redirect or body. Disallowing
+child processes or Unix-domain sockets prevents online transfer. A checked
+offline tree or local ZIP seed needs neither. Local copying and publication
+check time cooperatively. The library cannot interrupt a filesystem call,
+a digest in progress, cleanup, or a rename already being committed.
+
+A complete response with a bad SHA-256 retires that mirror. A bad assembled
+206 response permits one clean retry if attempts remain. An ignored Range
+returning 200 counts as a full reply. HTTP 429 and 503 honor a numeric or
+HTTP-date `Retry-After` up to `max_retry_after`. Invalid values use the
+normal bounded exponential backoff. When the delay would exhaust the
+remaining budget the caller can try another mirror without retrying the busy
+URL. A timeout can leave an unpublished prefix for a later Range request.
+Only the final matching digest can promote it.
 
 | Method on `AssetCache` | Semantics for one remote `AssetSpec` |
 | --- | --- |
@@ -164,6 +209,34 @@ A different tree, entry, archive, resolution setting, dependency or provenance
 for an existing version is a conflict. Choose a new version for changed content.
 Changing download mirrors alone can reuse the same verified bytes. A saved
 experiment additionally checks its recorded public source locations.
+
+### Sharing experimental results
+
+New reports are private by default (0600). To share newly created manifests,
+pinned catalogs, run records and PickCube comparison and sample outputs,
+set `MS_ASSET_SHARED_OUTPUTS=1` in the exporting process. Use a trusted
+results directory with suitable traversal permissions. For example, in a
+Linux shell run the export with a group-readable mask.
+
+```bash
+(umask 027 && MS_ASSET_SHARED_OUTPUTS=1 python -m examples.assets.reproduce_pickcube --out "$out")
+```
+
+New shared files get `0666 & ~umask`. When Linux thread status is unavailable
+the fallback is private. Replacement of an existing regular file preserves
+its ordinary read and write bits and group, even without the sharing flag.
+The writer must own it and be allowed to retain its group. Set the desired
+permissions before regenerating a report. No symbolic-link destination,
+special file, execute or privilege bits are carried forward. The parent
+directory determines inherited ACLs. Existing custom ACLs and extended
+attributes are not transferred. Staging starts at 0600 and the final mode
+is set on the finished file before atomic publication.
+
+This switch never shares a managed cache. New internal directories are
+created with mode 0700 and files with mode 0600, subject to further local
+restrictions. Existing directories and offline copies are not chmodded.
+Use a dedicated private cache root. Share an intentionally provisioned
+read-only copy or a pinned archive according to its redistribution terms.
 
 ## Resource inspection and extensions
 
@@ -253,6 +326,14 @@ a call. Keep the report separate from successful recorder uses. See the
 [joint R2 checks and reproduction commands](joint-r2.zh-CN.md).
 
 ## Experiment records
+
+`ReadObserver` is a callback taking the candidate paths and returning a context
+manager over a mapping of absolute paths to positive counts or
+`StreamReceipt(bytes_read, sha256, complete_reads=1)`. Install only a trusted
+synchronous collector. `RUN_SCHEMA` is the default ordered v1 record and
+`STREAM_RUN_SCHEMA` identifies v2 records with complete stream receipts.
+See [stream evidence](experiment-evidence.md#optional-complete-streams) for
+the precise producer contract and verification limits.
 
 `AssetRecorder(manager=None, *, history=False, read_observer=None)` represents
 one consistent collection of inputs.

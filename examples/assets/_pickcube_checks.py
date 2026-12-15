@@ -225,7 +225,9 @@ def compare(out: Path) -> Record:
     first = original["events"][0]
     config = original["runtime_configs"][first["runtime_sha256"]]
     meta = original["metadata"]
-    return {
+    for key in ("io_observer", "trimesh_version"):
+        require(meta.get(key) == relocated["metadata"].get(key), f"changed {key}")
+    result: Record = {
         "schema": "ms4.assets.pickcube-replay/v1",
         "backend": config["backend"]["physics_backend"],
         "source_context": meta["source_context"],
@@ -261,3 +263,18 @@ def compare(out: Path) -> Record:
             for r in (original, relocated)
         ],
     }
+
+    if meta["io_observer"] == "trimesh.read":
+        result["trimesh_version"] = meta["trimesh_version"]
+        result["stream_windows"] = [
+            {
+                "event": i,
+                "files": sum("stream_sha256" in row for row in e["observed_reads"]),
+                "complete_reads": sum(
+                    row.get("complete_reads", 0) for row in e["observed_reads"]
+                ),
+            }
+            for i, e in enumerate(original["events"])
+            if e["observed_reads"] is not None
+        ]
+    return result

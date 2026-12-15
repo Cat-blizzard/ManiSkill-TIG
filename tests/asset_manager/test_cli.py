@@ -358,3 +358,44 @@ def test_preflight_requires_neither_cache_nor_model_files(
         and main_asset["pinned_files"] == 0
     )
     assert not (tmp_path / "models").exists() and not (tmp_path / "cache").exists()
+
+
+def test_cli_limits_apply_to_http_and_cache_locks(tmp_path: Path, origin: Origin):
+    import fcntl
+
+    content = b"remote example"
+    url = origin.route("/too-many", 503)
+    spec = AssetSpec(
+        "budget",
+        "v1",
+        "Budget",
+        "data",
+        "example.bin",
+        origin="remote",
+        files=(AssetFile("example.bin", hashlib.sha256(content).hexdigest(), (url,)),),
+    )
+    catalog = tmp_path / "catalog.json"
+    catalog.write_text(AssetRegistry([spec]).dumps())
+    root = tmp_path / "private"
+    args = ("--catalog", catalog, "--cache-dir", root)
+    bad = invoke(tmp_path, *args, "--total-timeout", "0", "fetch", "budget", expected=1)
+    assert "total_timeout" in bad.stderr and not origin.requests
+    miss = invoke(
+        tmp_path, *args, "--total-timeout", "0.05", "fetch", "budget", expected=1
+    )
+    assert "total timeout" in miss.stderr and len(origin.requests) <= 1
+    origin.route("/too-many", content)
+    (entry,) = json.loads(invoke(tmp_path, *args, "fetch", "budget").stdout)
+    lock = root / "locks" / Path(entry["path"]).parent.parent.name
+    with lock.open("rb") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        busy = invoke(
+            tmp_path,
+            *args,
+            "--lock-timeout",
+            "0.15",
+            "cache-check",
+            "budget",
+            expected=1,
+        )
+        assert "CacheBusyError" in busy.stderr and "timed out" in busy.stderr

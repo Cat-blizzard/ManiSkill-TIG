@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Generator, Mapping
 from contextlib import AbstractContextManager, contextmanager
 from copy import deepcopy
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -17,10 +18,41 @@ from .registry import Selection
 from .resources import ResourceGraph
 
 RUN_SCHEMA = "maniskill.asset-run/v1"
+STREAM_RUN_SCHEMA = "maniskill.asset-run/v2"
+
+
+@dataclass(frozen=True)
+class StreamReceipt:
+    """A trusted observer saw at least one complete, ordered stream on one handle.
+
+    bytes_read counts all positive returns, including partial and repeated reads.
+    sha256 covers one whole stream. Every complete read must agree.
+    """
+
+    bytes_read: int
+    sha256: str
+    complete_reads: int = 1
+
+    def check(self, name: str, expected: str, size: int) -> None:
+        if (
+            type(self.complete_reads) is not int
+            or self.complete_reads <= 0
+            or type(self.bytes_read) is not int
+            or size <= 0
+            or self.bytes_read < size * self.complete_reads
+        ):
+            raise ManifestError(f"invalid stream byte or completion count for {name}")
+        if self.sha256 != expected:
+            raise IntegrityError(
+                f"{name}: expected stream SHA-256 {expected}, got {self.sha256}"
+            )
+
 
 # A caller-installed, scoped collector. Positive counts only. Never opened for
 # preflight scans, graph checks, builder readback or manifest serialization.
-ReadObserver = Callable[[tuple[Path, ...]], AbstractContextManager[Mapping[Path, int]]]
+ReadObserver = Callable[
+    [tuple[Path, ...]], AbstractContextManager[Mapping[Path, int | StreamReceipt]]
+]
 
 
 def snapshot(value: Record) -> Record:
@@ -89,13 +121,25 @@ class Capture:
             candidates.setdefault(path.resolve(), []).append(key)
         with self.observer(tuple(candidates)) as counts:
             yield
-        for path, count in counts.items():
+        files = {(str(g.asset), f.path): f for g in self.graphs for f in g.files}
+        for path, observed in counts.items():
+            count = (
+                observed.bytes_read if isinstance(observed, StreamReceipt) else observed
+            )
             if type(count) is not int or count <= 0:
                 raise ManifestError("read observer must report positive byte counts")
             keys = candidates.get(path, [])
             if len(keys) == 1:
                 asset, name = keys[0]
-                self.io.append({"asset": asset, "path": name, "bytes": count})
+                row: Record = {"asset": asset, "path": name, "bytes": count}
+                if isinstance(observed, StreamReceipt):
+                    file = files[asset, name]
+                    observed.check(f"{asset} {name}", file.sha256, file.size)
+                    row.update(
+                        stream_sha256=observed.sha256,
+                        complete_reads=observed.complete_reads,
+                    )
+                self.io.append(row)
         self.io.sort(key=lambda row: (row["asset"], row["path"]))
 
     def event(
@@ -168,9 +212,12 @@ def resource_index(manifest: Record, events: list[Record]) -> list[Record]:
         for path in event["reader_sha256"]:
             rows[event["requests"][0]["resolved"], path]["reader_at"].append(i)
         for read in event["observed_reads"] or ():
-            rows[read["asset"], read["path"]]["io_at"].append(i)
+            row = rows[read["asset"], read["path"]]
+            row["io_at"].append(i)
+            if "stream_sha256" in read:
+                row.setdefault("stream_at", []).append(i)
     for row in rows.values():
-        if row["reader_at"] or row["parser_report_at"]:
+        if row["reader_at"] or row["parser_report_at"] or row.get("stream_at"):
             row["read"] = "verified_bytes"
         elif row["io_at"]:
             row["read"] = "positive_io"
@@ -201,14 +248,16 @@ class History:
         return len(self.events) - 1
 
     def document(self, manifest: Record, metadata: dict[str, Any] | None) -> Record:
+        resources = resource_index(manifest, self.events)
+        streams = any("stream_at" in row for row in resources)
         result: Record = {
-            "schema": RUN_SCHEMA,
+            "schema": STREAM_RUN_SCHEMA if streams else RUN_SCHEMA,
             "manifest": manifest,
             "manifest_sha256": manifest["manifest_sha256"],
             "runtime_configs": deepcopy(self.runtimes),
             "topologies": deepcopy(self.topologies),
             "events": deepcopy(self.events),
-            "resources": resource_index(manifest, self.events),
+            "resources": resources,
             "metadata": snapshot(metadata or {}),
         }
         result["run_sha256"] = digest(result)

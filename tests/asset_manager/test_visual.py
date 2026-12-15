@@ -212,14 +212,14 @@ def test_visual_evidence_must_match(field: str):
 def test_optional_live_visual_checkpoint(tmp_path: Path):
     pytest.importorskip("newton")
     pytest.importorskip("mujoco_warp")
-    provenance = pytest.importorskip("mani_skill.vision.provenance")
-    vision = pytest.importorskip("mani_skill.vision.env")
-    cameras = pytest.importorskip("mani_skill.vision.pick_cube").pick_cube_cameras(
-        40, 30
-    )
-    appearance = pytest.importorskip("mani_skill.vision.scene").Appearance()
     from mani_skill.envs import make
+    from mani_skill.vision.env import VisionEnv
+    from mani_skill.vision.pick_cube import pick_cube_cameras
+    from mani_skill.vision.provenance import visual_manifest
+    from mani_skill.vision.scene import Appearance
 
+    cameras = pick_cube_cameras(40, 30)
+    appearance = Appearance()
     r = AssetRecorder(history=True)
     with r.environment(
         lambda: make("PickCube-v1", num_envs=2, physics_backend="newton.mj_warp:cpu"),
@@ -227,7 +227,7 @@ def test_optional_live_visual_checkpoint(tmp_path: Path):
         "table",
     ) as s:
         view = s.bind(
-            lambda raw: vision.VisionEnv(
+            lambda raw: VisionEnv(
                 raw, cameras[:1], appearance=appearance, obs_mode="rgbd"
             ),
             owns_on_entry=True,
@@ -237,7 +237,7 @@ def test_optional_live_visual_checkpoint(tmp_path: Path):
             manifest: dict[str, Any], roots: Mapping[str, Path]
         ) -> dict[str, Any]:
             assert len(roots) == 2
-            return provenance.visual_manifest(
+            return visual_manifest(
                 view.visual_scene,
                 appearance,
                 assets=manifest,

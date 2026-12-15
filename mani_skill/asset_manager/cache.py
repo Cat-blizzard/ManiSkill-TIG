@@ -7,16 +7,17 @@ import json
 import os
 import shutil
 import stat
-import tempfile
+import time
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any
 
 from mani_skill import ASSET_DIR
 
 from ._download import DownloadPolicy, copy_stream, materialize
-from ._io import digest, read_json, sha256_file
+from ._http import remaining
+from ._io import digest, private_opener, read_json, sha256_file
 from .errors import (
     CacheBusyError,
     CatalogError,
@@ -148,12 +149,42 @@ def _walk_error(error: OSError) -> None:
     raise IntegrityError(f"cannot enumerate cached files: {error}") from error
 
 
+class _Budget:
+    """Charge all contended acquisitions for one operation to a single allowance."""
+
+    def __init__(self, policy: DownloadPolicy) -> None:
+        self.remaining = policy.lock_timeout
+        self.deadline = time.monotonic() + policy.total_timeout
+
+    def acquire(
+        self, fd: int, mode: int, spec: AssetSpec, *, wait: bool, workspace: bool
+    ) -> None:
+        label = "workspace" if workspace else "published tree"
+        started = time.monotonic()
+        until = min(started + self.remaining, self.deadline)
+        interval = 0.005
+        while True:
+            try:
+                fcntl.flock(fd, mode | fcntl.LOCK_NB)
+                self.remaining -= time.monotonic() - started
+                return
+            except BlockingIOError as exc:
+                if not wait:
+                    raise CacheBusyError(f"{spec.ref}: {label} in use") from exc
+            left = until - time.monotonic()
+            if left > 0:
+                time.sleep(min(interval, left))
+                interval = min(interval * 2, 0.05)
+            if time.monotonic() >= until:
+                raise CacheBusyError(f"{spec.ref}: timed out waiting for {label} lock")
+
+
 class AssetCache:
     """Cache immutable remote IDs and versions. Construction performs no downloads.
 
     A lease protects a verified tree from eviction through this API until the
-    caller finishes reading. Readers share a lock. Downloads and evictions take
-    an exclusive lock and repeat the integrity check after waiting.
+    caller finishes reading. Readers share a tree lock. Producers and eviction
+    serialize access to the workspace separately from the published tree.
     """
 
     def __init__(
@@ -183,11 +214,20 @@ class AssetCache:
 
     @contextmanager
     def _lock(
-        self, spec: AssetSpec, *, write: bool, readonly: bool = False, wait: bool = True
+        self,
+        spec: AssetSpec,
+        budget: _Budget,
+        *,
+        write: bool,
+        workspace: bool = False,
+        readonly: bool = False,
+        wait: bool = True,
     ) -> Generator[Path, None, None]:
         key = self._key(spec)
         try:
-            lock = self.root / "locks" / key
+            # Both locks live outside the replaceable directories. Keep the R2
+            # tree lock name so a populated read-only cache needs no migration.
+            lock = self.root / "locks" / (key + ".work" if workspace else key)
             trees = self.root / "trees"
             flags = os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
             if readonly:
@@ -209,10 +249,7 @@ class AssetCache:
                 if not stat.S_ISREG(os.fstat(fd).st_mode):
                     raise IntegrityError(f"bad lock file {lock}")
                 mode = fcntl.LOCK_EX if write else fcntl.LOCK_SH
-                try:
-                    fcntl.flock(fd, mode if wait else mode | fcntl.LOCK_NB)
-                except BlockingIOError as exc:
-                    raise CacheBusyError(f"{spec.ref}: cache version in use") from exc
+                budget.acquire(fd, mode, spec, wait=wait, workspace=workspace)
             except BaseException:
                 os.close(fd)
                 raise
@@ -226,29 +263,41 @@ class AssetCache:
     @contextmanager
     def lease(self, spec: AssetSpec) -> Generator[Path, None, None]:
         """Yield a verified root. A missing or corrupt tree is fetched only online."""
-        key = self._key(spec)
-        # Re-enter as a shared reader after install. Never yield under a write lock.
-        while True:
-            with self._lock(spec, write=False, readonly=self.offline) as tree:
+        budget = _Budget(self.policy)
+        with ExitStack() as reader:
+
+            def probe() -> Path | None:
+                tree = reader.enter_context(
+                    self._lock(spec, budget, write=False, readonly=self.offline)
+                )
                 if tree.exists() or tree.is_symlink():
                     try:
-                        ready = _check_tree(spec, tree)
+                        return _check_tree(spec, tree)
                     except IntegrityError:
                         if self.offline:
                             raise
-                    else:
-                        yield ready
-                        return
                 elif self.offline:
                     raise OfflineError(
                         f"{spec.ref} is absent from {self.root}. Fetch it once online with "
                         f"python -m mani_skill.asset_manager --catalog CATALOG fetch {spec.ref}"
                     )
-            with self._lock(spec, write=True) as tree:
-                try:
-                    _check_tree(spec, tree)
-                except IntegrityError:
-                    self._install(spec, key, tree)
+                # Never queue for a writer while holding a tree lease.
+                reader.close()
+                return None
+
+            ready = probe()
+            if ready is None:
+                with self._lock(spec, budget, write=True, workspace=True):
+                    # A previous producer might have published while we waited.
+                    ready = probe()
+                    if ready is None:
+                        self._install(spec, budget)
+                        # Take the shared lease before letting an evictor through.
+                        tree = reader.enter_context(
+                            self._lock(spec, budget, write=False)
+                        )
+                        ready = _check_tree(spec, tree)
+            yield ready
 
     def seed(self, spec: AssetSpec, archive: Path) -> Path:
         """Import a local ZIP against its catalog pins, even when offline."""
@@ -257,40 +306,76 @@ class AssetCache:
             raise CatalogError(f"{spec.ref} has no ZIP source")
         if not Path(archive).is_file():
             raise ResourceError(f"expected a local ZIP file: {archive}")
-        with self._lock(spec, write=True) as tree:
-            work = _directory(self.root / "work")
+        budget = _Budget(self.policy)
+        with self._lock(spec, budget, write=True, workspace=True):
+            # A killed seed may leave a full private ZIP. Keep it under the
+            # locked key so retry and exact-version eviction can reclaim it.
+            work = _directory(_directory(self.root / "work") / key)
+            private = work / "seed.zip"
             try:
-                with tempfile.TemporaryDirectory(dir=work) as tmp:
-                    private = Path(tmp) / "seed.zip"
+                supplied = Path(os.path.abspath(archive))
+                if supplied.is_relative_to(work) or supplied.resolve().is_relative_to(
+                    work
+                ):
+                    raise ResourceError(
+                        "supply a seed outside its disposable cache workspace"
+                    )
+                _discard(private)
+                try:
                     with Path(archive).open("rb") as stream:
-                        copy_stream(stream, private, limit=self.policy.max_asset_bytes)
+                        copy_stream(
+                            stream,
+                            private,
+                            limit=self.policy.max_asset_bytes,
+                            deadline=budget.deadline,
+                        )
                     actual = sha256_file(private)
+                    remaining(budget.deadline)
                     if actual != spec.archive.sha256:
                         raise IntegrityError(
                             f"{spec.ref}: expected ZIP SHA-256 {spec.archive.sha256}, got {actual}"
                         )
-                    try:
-                        _check_tree(spec, tree)
-                    except IntegrityError:
-                        self._install(spec, key, tree, seed=private)
+                    with self._lock(spec, budget, write=False) as tree:
+                        try:
+                            _check_tree(spec, tree)
+                        except IntegrityError:
+                            pass
+                        else:
+                            return self.path(spec)
+                    self._install(spec, budget, seed=private)
+                finally:
+                    private.unlink(missing_ok=True)
+                    if work.is_dir() and not any(work.iterdir()):
+                        work.rmdir()
             except OSError as exc:
                 raise ResourceError(f"cannot seed {spec.ref}: {exc}") from exc
             return self.path(spec)
 
     def _install(
-        self, spec: AssetSpec, key: str, tree: Path, *, seed: Path | None = None
+        self, spec: AssetSpec, budget: _Budget, *, seed: Path | None = None
     ) -> None:
+        """Prepare under the workspace lock. Only the rename needs tree exclusion."""
         try:
-            work = _directory(_directory(self.root / "work") / key)
+            work = _directory(_directory(self.root / "work") / self._key(spec))
             partials = _directory(work / "downloads")
             stage = work / "stage"
             _discard(stage)
             files = _directory(_directory(stage) / "files")
             try:
-                materialize(spec, partials, files, self.policy, seed=seed)
+                materialize(
+                    spec,
+                    partials,
+                    files,
+                    self.policy,
+                    seed=seed,
+                    deadline=budget.deadline,
+                )
+                remaining(budget.deadline)
                 record = _receipt(spec)
                 record["receipt_sha256"] = digest(record)
-                with (stage / "receipt.json").open("x", encoding="utf-8") as out:
+                with open(
+                    stage / "receipt.json", "x", encoding="utf-8", opener=private_opener
+                ) as out:
                     json.dump(record, out, sort_keys=True, indent=2)
                     out.flush()
                     os.fsync(out.fileno())
@@ -298,13 +383,23 @@ class AssetCache:
                 for directory, _, _ in os.walk(
                     stage, topdown=False, onerror=_walk_error
                 ):
+                    remaining(budget.deadline)
                     _sync_dir(Path(directory))
-                if tree.exists() or tree.is_symlink():
-                    rejected = work / "rejected"
-                    _discard(rejected)
-                    os.replace(tree, rejected)
-                os.replace(stage, tree)
-                _sync_dir(tree.parent)
+                rejected = work / "rejected"
+                _discard(rejected)
+                with self._lock(spec, budget, write=True) as tree:
+                    remaining(budget.deadline)
+                    replacing = tree.exists() or tree.is_symlink()
+                    if replacing:
+                        os.replace(tree, rejected)
+                    try:
+                        os.replace(stage, tree)
+                    except OSError:
+                        if replacing:
+                            os.replace(rejected, tree)
+                            _sync_dir(tree.parent)
+                        raise
+                    _sync_dir(tree.parent)
             finally:
                 _discard(stage)
             _discard(work)
@@ -318,17 +413,25 @@ class AssetCache:
 
     def check(self, spec: AssetSpec) -> Path:
         """Verify a cache entry without downloading or repairing it."""
-        with self._lock(spec, write=False, readonly=True) as tree:
+        with self._lock(spec, _Budget(self.policy), write=False, readonly=True) as tree:
             if not tree.exists() and not tree.is_symlink():
                 raise OfflineError(f"{spec.ref} is absent from {self.root}")
             return _check_tree(spec, tree) / spec.entrypoint
 
     def evict(self, spec: AssetSpec, *, wait: bool = True) -> bool:
-        """Remove one version. wait=False reports a busy lease without blocking."""
+        """Remove one version. wait=False fails on a busy workspace or tree."""
         key = self._key(spec)
-        with self._lock(spec, write=True, wait=wait) as tree:
-            work = _directory(self.root / "work") / key
-            present = any(p.exists() or p.is_symlink() for p in (tree, work))
-            _discard(tree)
+        budget = _Budget(self.policy)
+        with self._lock(spec, budget, write=True, workspace=True, wait=wait):
+            root = _directory(self.root / "work")
+            work, removed = root / key, root / (key + ".evicted")
+            _discard(removed)
+            with self._lock(spec, budget, write=True, wait=wait) as tree:
+                present = tree.exists() or tree.is_symlink()
+                if present:
+                    os.replace(tree, removed)
+                    _sync_dir(tree.parent)
+            present = present or work.exists() or work.is_symlink()
+            _discard(removed)
             _discard(work)
             return present
