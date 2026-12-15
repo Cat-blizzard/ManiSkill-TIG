@@ -16,6 +16,14 @@ deselected: list[str] = []
 selected: list[str] = []
 
 
+def pytest_unconfigure() -> None:
+    """Do not leak nodes into a subsequent pytest.main call in the same process."""
+    selected.clear()
+    deselected.clear()
+    results.clear()
+    warnings.clear()
+
+
 def pytest_collection_finish(session: pytest.Session) -> None:
     """Save exact selected IDs to detect missing tests between runs."""
     selected.extend(item.nodeid for item in session.items)
@@ -41,7 +49,9 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
     expected = getattr(report, "wasxfail", None)
     if report.passed and report.when != "call":
         return
-    if report.failed:
+    if report.failed and str(report.longrepr).startswith("[XPASS(strict)]"):
+        status = "xpass"
+    elif report.failed:
         status = "fail" if report.when == "call" else "error"
     elif expected is not None:
         status = "xfail" if report.skipped else "xpass"

@@ -29,9 +29,9 @@ def test_aborted_pytest_is_a_failure_even_without_a_receipt(tmp_path: Path) -> N
     suite = _suite(tmp_path)
     suite.pytest("aborted", [str(test)])
     stage = json.loads((suite.out / "report.json").read_text())["stages"]["aborted"]
-    assert stage["exit"] == -signal.SIGABRT
+    assert stage.get("exit") == -signal.SIGABRT
     assert stage["status"] == "fail" and stage["signal"] == signal.SIGABRT
-    assert "SIGABRT" in stage["reason"] and "receipt" in stage["reason"]
+    assert "SIGABRT" in stage.get("reason", "") and "receipt" in stage.get("reason", "")
     assert "receipt" not in stage
     assert (suite.out / "aborted.log").is_file()
     assert "SIGABRT" in (suite.out / "report.md").read_text()
@@ -44,8 +44,8 @@ def test_missing_receipt_cannot_pass_or_block(tmp_path: Path, code: int) -> None
         "lost", [sys.executable, "-c", f"raise SystemExit({code})"], tests=True
     )
     stage = suite.report["stages"]["lost"]
-    assert stage["status"] == "fail" and stage["exit"] == code
-    assert "receipt" in stage["reason"] and "signal" not in stage
+    assert stage["status"] == "fail" and stage.get("exit") == code
+    assert "receipt" in stage.get("reason", "") and "signal" not in stage
 
 
 @pytest.mark.parametrize(
@@ -60,8 +60,8 @@ def test_malformed_receipt_is_a_stage_failure(tmp_path: Path, raw: str) -> None:
     )
     assert not suite.run("malformed", [sys.executable, "-c", code], tests=True)
     stage = suite.report["stages"]["malformed"]
-    assert stage["status"] == "fail" and "receipt" in stage["reason"]
-    assert stage["receipt"] == "malformed.pytest.json"
+    assert stage["status"] == "fail" and "receipt" in stage.get("reason", "")
+    assert "receipt" in stage and stage["receipt"] == "malformed.pytest.json"
     assert (suite.out / stage["receipt"]).read_text() == raw
 
 
@@ -103,7 +103,7 @@ def test_strict_xpass_is_labeled_as_such(tmp_path: Path) -> None:
     suite = _suite(tmp_path)
     suite.pytest("xpass", [str(case)])
     stage = suite.report["stages"]["xpass"]
-    assert stage["status"] == "fail" and stage["counts"] == {"xpass": 1}
+    assert stage["status"] == "fail" and stage.get("counts") == {"xpass": 1}
 
 
 @pytest.mark.parametrize("export", [False, True])
@@ -143,3 +143,51 @@ def test_cpu_workflow_installs_and_exercises_optional_system_libraries() -> None
     assert "PYOPENGL_PLATFORM: osmesa" in workflow
     assert "workflow_dispatch:" in workflow and "contents: read" in workflow
     assert "contents: write" not in workflow and "pypi" not in workflow.lower()
+
+
+def test_reusing_python_for_collection_does_not_mix_receipts(tmp_path: Path) -> None:
+    test = tmp_path / "test_runs.py"
+    test.write_text("def test_first(): pass\ndef test_second(): pass\n")
+    command = """
+import os, pytest
+for name in ('first','second'):
+    os.environ['MS4_QA_RECEIPT']=name+'.json'
+    assert pytest.main(['-q','-p','no:cacheprovider','-p','tools.qa.pytest_evidence',
+                        f'test_runs.py::test_{name}'])==0
+"""
+    suite = _suite(tmp_path)
+    assert suite.run(
+        "pytest-twice",
+        [sys.executable, "-c", f"import os;os.chdir({str(tmp_path)!r})\n" + command],
+    )
+    for name in ("first", "second"):
+        data = json.loads((tmp_path / f"{name}.json").read_text())
+        assert data["selected"] == [f"test_runs.py::test_{name}"]
+        assert set(data["nodes"]) == set(data["selected"])
+
+
+def test_failure_classification_does_not_trust_a_success_receipt_after_signal(
+    tmp_path: Path,
+) -> None:
+    suite = _suite(tmp_path)
+    code = """
+import pathlib,os,signal,json
+pathlib.Path(os.environ['MS4_QA_RECEIPT']).write_text(json.dumps({
+    'selected':['a'],'nodes':{'a':{'status':'pass'}},'deselected':[], 'warnings':[],'exit':0}))
+os.kill(os.getpid(),signal.SIGTERM)
+"""
+    assert not suite.run("signal", [sys.executable, "-c", code], tests=True)
+    stage = suite.report["stages"]["signal"]
+    assert stage["status"] == "fail" and stage.get("exit") == -signal.SIGTERM
+    assert "SIGTERM" in stage.get("reason", "") and "exit" in stage.get("reason", "")
+    assert stage.get("passed") is False
+
+
+def test_timed_out_pytest_is_a_failed_execution(tmp_path: Path) -> None:
+    suite = _suite(tmp_path)
+    suite.args.pytest_timeout = 0.5
+    assert not suite.run(
+        "timeout", [sys.executable, "-c", "import time;time.sleep(1)"], tests=True
+    )
+    stage = suite.report["stages"]["timeout"]
+    assert stage["status"] == "fail" and "timed out" in stage.get("reason", "")

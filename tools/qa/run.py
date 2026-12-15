@@ -3,10 +3,12 @@
 import argparse
 import fcntl
 import json
+import math
 import os
 import platform
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -18,10 +20,22 @@ from tempfile import TemporaryDirectory
 
 from tools.qa.exports import CORE, ROOT, SOURCES, git, install_probe
 from tools.qa.packages import package_evidence
-from tools.qa.reporting import DeviceCheck, Report, Stage, compare, publish, receipt
+from tools.qa.reporting import (
+    DeviceCheck,
+    Report,
+    Stage,
+    compare,
+    publish,
+    read_receipt,
+    receipt,
+)
 
 FAST = [
     "tests/qa",
+    "tests/asset_manager/test_linux_reads.py::test_actual_reads_exclude_scanner",
+    "tests/vision/test_calibration.py::test_cpu_calibration",
+    "tests/integration/test_pickcube_recording.py::test_pickcube_recording",
+    "tests/parity/test_metric_gate.py",
     "tests/agents/test_agent_core.py",
     "tests/envs/test_gymnasium.py",
     "tests/envs/test_backend_selection.py",
@@ -115,6 +129,45 @@ def start(args: argparse.Namespace) -> Report:
     }
 
 
+def _completed(stage: Stage, code: int, path: Path | None) -> Stage:
+    """Once a child ran, a crash or broken receipt is a failure, never a prerequisite."""
+    stage["exit"] = code
+    reasons: list[str] = []
+    process = "pytest" if path else "process"
+    if code < 0:
+        stage["signal"] = -code
+        try:
+            label = signal.Signals(-code).name
+        except ValueError:
+            label = "unknown signal"
+        reasons.append(f"{process} terminated by signal {-code} ({label})")
+    elif code:
+        reasons.append(f"{process} exited with code {code}")
+    if path is not None:
+        stage["passed"] = False
+        if path.is_file():
+            stage["receipt"] = path.name
+            try:
+                data = read_receipt(path)
+                stage = {**stage, **receipt(data)}
+                if data["exit"] != code:
+                    reasons.append(
+                        f"receipt exit {data['exit']} disagrees with process exit {code}"
+                    )
+                if not stage["passed"] and not code:
+                    reasons.append("unexpected pytest outcome or incomplete selection")
+            except (OSError, ValueError, RecursionError) as error:
+                reasons.append(f"invalid pytest receipt ({error})")
+        else:
+            reasons.append("missing pytest receipt")
+        stage["passed"] = not reasons
+    if reasons:
+        stage["reason"] = ". ".join(reasons)
+    else:
+        stage.update(status="pass", severity="none")
+    return stage
+
+
 class Suite:
     """Collect receipts even if an earlier layer has failed."""
 
@@ -162,13 +215,15 @@ class Suite:
             OPENBLAS_NUM_THREADS="1",
             MKL_NUM_THREADS="1",
         )
-        if root != ROOT:
-            env.update(
+        if root != ROOT or (tests and not cuda):
+            render = dict(
                 PYOPENGL_PLATFORM="osmesa",
                 LIBGL_ALWAYS_SOFTWARE="1",
                 GALLIUM_DRIVER="llvmpipe",
                 LP_NUM_THREADS="1",
             )
+            env.update(render)
+            stage["render_environment"] = render
         stage["cuda_visible_devices"] = env["CUDA_VISIBLE_DEVICES"]
         stage["pythonpath"] = env["PYTHONPATH"].split(os.pathsep)
         start_time = time.monotonic()
@@ -181,16 +236,20 @@ class Suite:
             try:
                 with guard:
                     proc = subprocess.run(
-                        command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT
+                        command,
+                        cwd=root,
+                        env=env,
+                        stdout=log,
+                        stderr=subprocess.STDOUT,
+                        timeout=getattr(self.args, "pytest_timeout", None)
+                        if tests
+                        else None,
                     )
-                stage["exit"] = proc.returncode
-                if tests:
-                    stage["receipt"] = path.name
-                    stage = {**stage, **receipt(json.loads(path.read_text()))}
-                if not proc.returncode and stage.get("passed", True):
-                    stage.update(status="pass", severity="none")
-                elif not proc.returncode:
-                    stage["reason"] = "Unexpected skip, XPASS or missing test evidence."
+            except subprocess.TimeoutExpired as error:
+                stage.update(
+                    reason=f"pytest timed out after {error.timeout} seconds",
+                    passed=False,
+                )
             except (
                 OSError,
                 ValueError,
@@ -198,7 +257,10 @@ class Suite:
                 subprocess.SubprocessError,
             ) as error:
                 stage.update(status="blocked", reason=str(error))
-                print(error, file=log)
+            else:
+                stage = _completed(stage, proc.returncode, path if tests else None)
+            if reason := stage.get("reason"):
+                print(reason, file=log)
         stage["seconds"] = time.monotonic() - start_time
         self.report["stages"][name] = stage
         publish(self.out, self.report)
@@ -533,6 +595,11 @@ def main() -> int:
     )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--previous", type=Path)
+    parser.add_argument(
+        "--pytest-timeout",
+        type=float,
+        help="optional limit in seconds per pytest process",
+    )
     parser.add_argument("--ppo-python", default=PY)
     parser.add_argument("--ppo-path", default="")
     parser.add_argument(
@@ -550,6 +617,10 @@ def main() -> int:
     source.add_argument("--ms3-python", type=Path)
     args = parser.parse_args()
     args.out = args.out.resolve()
+    if args.pytest_timeout is not None and (
+        not math.isfinite(args.pytest_timeout) or args.pytest_timeout <= 0
+    ):
+        parser.error("--pytest-timeout must be finite and positive")
     if args.optional_dir:
         args.optional_dir = args.optional_dir.resolve()
         if not args.optional_dir.is_dir():
