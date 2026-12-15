@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 import warp as wp
 
+from benchmarks.vision.references import ResourceRefs, live_counts, watch_resources
 from benchmarks.vision.throughput import memory_sample, occupancy
 from mani_skill.vision.env import VisionEnv, make_vision
 from mani_skill.vision.pick_cube import pick_cube_cameras
@@ -36,11 +37,30 @@ def exercise(
         raise ValueError("choose CPU for software stability checks")
     records: list[dict[str, Any]] = []
     start = occupancy()
+    retired: list[ResourceRefs] = []
 
     def sample(stage: str, n: int) -> None:
         if gpu.is_cuda:
             wp.synchronize_device(gpu)
-        records.append({"stage": stage, "index": n, **memory_sample([gpu])})
+        alive = live_counts(retired)
+        if any(
+            n_live and not key.startswith("native_") for key, n_live in alive.items()
+        ):
+            raise AssertionError(
+                f"retired visual resources still reachable at {stage} {n}: {alive}"
+            )
+        records.append(
+            {
+                "stage": stage,
+                "index": n,
+                **memory_sample([gpu]),
+                "fd_count": sum(
+                    fd.is_symlink() for fd in Path("/proc/self/fd").iterdir()
+                ),
+                "retired_bindings": len(retired),
+                "alive": alive,
+            }
+        )
 
     def open_view() -> VisionEnv:
         return make_vision(
@@ -92,16 +112,22 @@ def exercise(
         gc.collect()
         sample("steady_collected", steps)
         for i in range(1, cycles + 1):
+            retired.append(watch_resources(view, view.env))
             view.reset(reconfigure=True, seed=42)
             np.testing.assert_array_equal(view.render(), reference)
             if view.binding_generation != i + 1:
                 raise AssertionError("missed a model replacement")
             sample("rebound", i)
+        retired.append(watch_resources(view, view.env))
         view.close()
         view.close()
         sample("closed", 0)
         view.reset(seed=42)
         np.testing.assert_array_equal(view.render(), reference)
+        if view.binding_generation != cycles + 2:
+            raise AssertionError("reopen did not create a new camera binding")
+        sample("reopened", 0)
+        retired.append(watch_resources(view, view.env))
     refs = [weakref.ref(view)]
     del view
     gc.collect()
@@ -112,7 +138,9 @@ def exercise(
             np.testing.assert_array_equal(fresh.render(), reference)
             fresh.step(None)
             sample("fresh", i)
+            retired.append(watch_resources(fresh, fresh.env))
         fresh.close()
+        sample("fresh_closed", i)
         refs.append(weakref.ref(fresh))
         del fresh
         gc.collect()
@@ -127,6 +155,7 @@ def exercise(
         "reset_worlds": resets,
         "stable_buffers_checked": len(storage),
         "collected_wrappers": len(refs),
+        "retired_bindings": len(retired),
         "samples": records,
         "occupation_start": start,
         "occupation_end": occupancy(),

@@ -102,5 +102,13 @@ def test_retired_camera_resources() -> None:
         values = [s for s in samples if s["stage"] == stage]
         assert values
         for row in values:
-            for key in ("source", "camera", "recording", "display_model", "sensor"):
+            for key in (
+                "source",
+                "camera",
+                "recording",
+                "display_model",
+                "sensor",
+                "recording_model",
+                "recording_sensor",
+            ):
                 assert row["alive"][key] == 0

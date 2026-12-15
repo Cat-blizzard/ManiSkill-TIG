@@ -23,8 +23,10 @@ from mani_skill.vision.pick_cube import pick_cube_cameras
 from mani_skill.vision.rendering import Backend
 from mani_skill.vision.scene import Scene
 
+ResourceRefs = dict[str, weakref.ReferenceType[Any]]
 
-def _watch(owner: Any, raw: Any) -> dict[str, weakref.ReferenceType[Any]]:
+
+def watch_resources(owner: Any, raw: Any) -> ResourceRefs:
     """Inspect the tested implementation only here. Store no strong references."""
     sim = raw.scene.physics_sim
     watched = {"native_scene": raw.scene, "native_sim": sim, "native_model": sim.model}
@@ -36,6 +38,8 @@ def _watch(owner: Any, raw: Any) -> dict[str, weakref.ReferenceType[Any]]:
             source=owner._source,
             display_model=getattr(owner._policy, "_model", None),
             sensor=getattr(owner._policy, "_sensor", None),
+            recording_model=getattr(owner._recording, "_model", None),
+            recording_sensor=getattr(owner._recording, "_sensor", None),
             texture=next(
                 (
                     v.mesh.texture
@@ -48,6 +52,15 @@ def _watch(owner: Any, raw: Any) -> dict[str, weakref.ReferenceType[Any]]:
     return {
         name: weakref.ref(item) for name, item in watched.items() if item is not None
     }
+
+
+def live_counts(refs: list[ResourceRefs]) -> dict[str, int]:
+    """Count only retired generations, including resources initialized lazily."""
+    alive: dict[str, int] = {}
+    for generation in refs:
+        for name, ref in generation.items():
+            alive[name] = alive.get(name, 0) + int(ref() is not None)
+    return alive
 
 
 def probe(
@@ -67,7 +80,7 @@ def probe(
     target = wp.get_device(device)
     physics = f"newton.mj_warp:{device}"
     samples: list[dict[str, Any]] = []
-    refs: list[dict[str, weakref.ReferenceType[Any]]] = []
+    refs: list[ResourceRefs] = []
     libc = ctypes.CDLL(None) if trim else None
 
     def sample(stage: str) -> None:
@@ -75,7 +88,7 @@ def probe(
             wp.synchronize_device(target)
         status = Path("/proc/self/status").read_text("utf8").splitlines()
         rss = next(int(s.split()[1]) * 1024 for s in status if s.startswith("VmRSS:"))
-        alive = {k: sum(r[k]() is not None for r in refs) for k in refs[0]}
+        alive = live_counts(refs)
         samples.append(
             {
                 "stage": stage,
@@ -114,10 +127,14 @@ def probe(
             for i in range(cycles):
                 if owner is not raw:
                     owner.render()
-                refs.append(_watch(owner, raw))
+                refs.append(watch_resources(owner, raw))
                 owner.reset(reconfigure=True, seed=42)
                 sample(f"rebuild-{group}-{i + 1}")
             if group == 2:
+                # Also watch the final live generation, including the lazy recorder.
+                if owner is not raw:
+                    owner.render()
+                refs.append(watch_resources(owner, raw))
                 owner.close()
                 sample("closed")
             gc.collect()
